@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.env*
+.vercel
+dfurn-telephony-android
+.agents
+docs
+public/uploads
+public/downloads/*.apk
+scripts/__pycache__
+*.pdf
+*.keystore
+*.jks
+test-results
+playwright-report
