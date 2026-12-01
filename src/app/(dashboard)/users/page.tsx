@@ -53,7 +53,7 @@ export default function UsersPage() {
       </div>
 
       <div className="flex justify-end mb-4 animate-slide-up stagger-2">
-        <button onClick={() => setIsFormOpen(true)} className="text-sm font-bold bg-[#ff7f11] hover:bg-[#e06d0b] text-white px-5 py-2.5 rounded shadow-sm transition-colors flex items-center gap-1">
+        <button onClick={() => setIsFormOpen(true)} className="text-sm font-bold bg-[#ff7f11] hover:bg-[#e06d0b] text-white px-5 py-2.5 rounded shadow-sm transition-colors flex items-center gap-1 cursor-pointer">
           + New User
         </button>
       </div>
@@ -81,9 +81,12 @@ export default function UsersPage() {
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{u.name}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.username}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                    ₹{u.role === 'SUPER_ADMIN' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}`}>
-                    {u.role.replace('_', ' ')}
+                  <span className={`px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full border ${
+                    u.role === 'SUPER_ADMIN' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                    u.role.startsWith('LEAD_ANALYST') ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold' :
+                    'bg-blue-50 text-blue-700 border-blue-200'
+                  }`}>
+                    {u.role.replace(/_/g, ' ')}
                   </span>
                 </td>
               </tr>
@@ -125,7 +128,7 @@ function UserForm({ onClose, onSuccess, optimisticUpdate }: { onClose: () => voi
       <div className="bg-white w-full max-w-md h-full shadow-xl flex flex-col animate-slide-up">
         <div className="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
           <h2 className="text-xl font-bold">New User Account</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-900 font-bold text-xl transition-colors">&times;</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-900 font-bold text-xl transition-colors cursor-pointer">&times;</button>
         </div>
         
         <form onSubmit={handleSubmit} className="p-6 flex-1 overflow-y-auto space-y-4">
@@ -150,6 +153,9 @@ function UserForm({ onClose, onSuccess, optimisticUpdate }: { onClose: () => voi
               value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})}>
               <option value="SALES">Sales Rep</option>
               <option value="MANAGER">Manager</option>
+              <option value="LEAD_ANALYST">Lead Analyst (Leads Only)</option>
+              <option value="LEAD_ANALYST_TEST_1">Lead Analyst (Test 1)</option>
+              <option value="LEAD_ANALYST_TEST_2">Lead Analyst (Test 2)</option>
               <option value="INVENTORY">Inventory Admin</option>
               <option value="FINANCE">Finance Dept</option>
               <option value="SUPER_ADMIN">Super Admin</option>
@@ -157,8 +163,8 @@ function UserForm({ onClose, onSuccess, optimisticUpdate }: { onClose: () => voi
           </div>
           
           <div className="pt-4 flex justify-end gap-3 border-t mt-8">
-            <button type="button" onClick={onClose} className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-50 transition-colors active:scale-95">Cancel</button>
-            <button disabled={isSaving} type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-70 flex items-center gap-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-50 transition-colors active:scale-95 cursor-pointer">Cancel</button>
+            <button disabled={isSaving} type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-70 flex items-center gap-2 cursor-pointer">
               {isSaving && <Loader2 size={16} className="animate-spin" />}
               {isSaving ? 'Creating...' : 'Create User'}
             </button>

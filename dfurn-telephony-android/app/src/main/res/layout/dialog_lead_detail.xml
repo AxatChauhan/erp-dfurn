@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/dfurn_bg"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="24dp">
+
+    <!-- Top Grab Handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="#D1D5DB"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Header Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvSheetLeadCode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DF-LEAD-2026-0001"
+                android:fontFamily="monospace"
+                android:textSize="11sp"
+                android:textColor="@color/dfurn_text_secondary" />
+
+            <TextView
+                android:id="@+id/tvSheetCompanyName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CodeTrade Technologies"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetClose"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="✕"
+            android:textSize="18sp"
+            android:textColor="@color/dfurn_black"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Card 1: Key Contact & Address -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/dfurn_border"
+                app:cardBackgroundColor="@color/dfurn_card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="KEY CONTACT &amp; LOCATION"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_orange"
+                        android:layout_marginBottom="8dp" />
+
+                    <TextView
+                        android:id="@+id/tvSheetContact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="👤 Hardik Soni · Decision Maker"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_black"
+                        android:layout_marginBottom="4dp" />
+
+                    <TextView
+                        android:id="@+id/tvSheetPhone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📞 +91 9428613980"
+                        android:textSize="13sp"
+                        android:textColor="@color/dfurn_text_primary"
+                        android:layout_marginBottom="4dp" />
+
+                    <TextView
+                        android:id="@+id/tvSheetAddress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📍 302, Shapath V, SG Highway, Ahmedabad"
+                        android:textSize="12.5sp"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginBottom="12dp" />
+
+                    <!-- Quick Navigate in Google Maps Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSheetOpenMaps"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:text="🗺 Navigate in Google Maps"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_black"
+                        app:strokeColor="@color/dfurn_black"
+                        app:strokeWidth="1dp"
+                        app:cornerRadius="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 2: Boss Notes & Scope -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBossNotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/dfurn_orange"
+                app:cardBackgroundColor="#FFF8F0">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⭐ BOSS DIRECTIVE"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_orange"
+                        android:layout_marginBottom="4dp" />
+
+                    <TextView
+                        android:id="@+id/tvSheetBossNotes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Focus on commercial workstations and executive cabins."
+                        android:textSize="12.5sp"
+                        android:textColor="@color/dfurn_black" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 3: Complete Call History & Verbatim Transcripts (ADMIN ONLY) -->
+            <LinearLayout
+                android:id="@+id/llCallsTranscriptSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="CALLS &amp; GEMINI AI TRANSCRIPTS"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:layout_marginBottom="6dp" />
+
+                <!-- Admin On-Phone Audio Actions -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRecordAudioMemo"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:text="🎙 Record Audio"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_black"
+                        app:strokeColor="@color/dfurn_orange"
+                        app:strokeWidth="1dp"
+                        app:cornerRadius="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:layout_marginEnd="6dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPickAudioFile"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:text="📁 Pick Recording"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_black"
+                        app:strokeColor="@color/dfurn_border"
+                        app:strokeWidth="1dp"
+                        app:cornerRadius="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvAudioTranscribeStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Uploading audio..."
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_orange"
+                    android:background="#FFF8F0"
+                    android:padding="8dp"
+                    android:layout_marginBottom="8dp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/llCallHistoryContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="12dp">
+                    <!-- Dynamically populated call session blocks -->
+                    <TextView
+                        android:id="@+id/tvNoCallsNotice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No call sessions recorded yet."
+                        android:textSize="12sp"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:padding="8dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Card 4: Outreach Messages (WhatsApp & SMS) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="OUTREACH MESSAGES (WHATSAPP &amp; SMS)"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_text_secondary"
+                android:layout_marginBottom="6dp" />
+
+            <LinearLayout
+                android:id="@+id/llOutreachMessagesContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="16dp">
+                <!-- Dynamically populated message entries -->
+                <TextView
+                    android:id="@+id/tvNoMessagesNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="No outreach messages sent yet."
+                    android:textSize="12sp"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:padding="8dp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Bottom Action Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="10dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetLogVisit"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="📍 Log Site Visit"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_card"
+            android:backgroundTint="@color/dfurn_orange"
+            app:cornerRadius="10dp"
+            android:layout_marginEnd="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetConvertEnquiry"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="🚀 Convert Enquiry"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_card"
+            android:backgroundTint="@color/dfurn_black"
+            app:cornerRadius="10dp" />
+    </LinearLayout>
+</LinearLayout>

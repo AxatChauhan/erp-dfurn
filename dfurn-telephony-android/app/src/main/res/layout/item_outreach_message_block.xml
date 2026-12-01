@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/dfurn_border"
+    app:cardBackgroundColor="@color/dfurn_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvOutreachChannelBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="💬 WhatsApp"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_green" />
+
+            <TextView
+                android:id="@+id/tvOutreachRecipient"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text=" · +91 9428613980"
+                android:textSize="11.5sp"
+                android:textColor="@color/dfurn_text_secondary" />
+
+            <TextView
+                android:id="@+id/tvOutreachTimestamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="28 Nov, 4:30 PM"
+                android:textSize="10.5sp"
+                android:textColor="@color/dfurn_text_secondary" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvOutreachBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Hello Hardik, reaching out from D'furn Modular Systems Ahmedabad regarding your commercial office workstation requirements..."
+            android:textSize="12sp"
+            android:textColor="@color/dfurn_text_primary"
+            android:background="#F9F8F5"
+            android:padding="8dp" />
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

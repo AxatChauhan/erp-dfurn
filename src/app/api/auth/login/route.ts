@@ -36,9 +36,12 @@ export async function POST(req: Request) {
     const BUILTIN_FALLBACKS: Record<string, { name: string; password: string[]; role: string }> = {
       admin: { name: 'Super Admin', password: ['admin', 'admin123'], role: 'SUPER_ADMIN' },
       superadmin: { name: 'Super Admin', password: ['admin', 'superadmin'], role: 'SUPER_ADMIN' },
+      caller_test: { name: 'Aarav Patel (Test Caller)', password: ['caller123', 'Password123!'], role: 'LEAD_ANALYST' },
       tester_user: { name: 'Tester', password: ['tester_user', 'Tester_User', 'tester'], role: 'SALES' },
       sales: { name: 'Sales Rep', password: ['sales', 'sales123'], role: 'SALES' },
       manager: { name: 'Factory Manager', password: ['manager', 'manager123'], role: 'MANAGER' },
+      lead_analyst_1: { name: 'Lead Analyst Alpha (Test 1)', password: ['Password@123', 'admin123', 'lead_analyst_1'], role: 'LEAD_ANALYST_TEST_1' },
+      lead_analyst_2: { name: 'Lead Analyst Beta (Test 2)', password: ['Password@123', 'admin123', 'lead_analyst_2'], role: 'LEAD_ANALYST_TEST_2' },
     };
 
     let authenticatedUser: { id: string; name: string; username: string; role: string; employeeId?: string | null } | null = null;
@@ -47,7 +50,9 @@ export async function POST(req: Request) {
       const dbPasswordMatch = verifyPassword(password, user.password);
 
       if (dbPasswordMatch) {
-        const defaultSalesEmployeeId = lowerUsername === 'tester_user'
+        const defaultSalesEmployeeId = lowerUsername === 'caller_test'
+          ? '89309673-aa3a-4958-8fa5-34d769595f62'
+          : lowerUsername === 'tester_user'
           ? '6a111f10-c22d-47ba-894b-f2177110bb7f'
           : lowerUsername === 'sales'
           ? '9a2d3839-aef2-47b3-a173-7026d8e3bd68'
@@ -79,7 +84,9 @@ export async function POST(req: Request) {
       );
 
       if (fallbackPasswordMatch) {
-        const defaultSalesEmployeeId = lowerUsername === 'tester_user'
+        const defaultSalesEmployeeId = lowerUsername === 'caller_test'
+          ? '89309673-aa3a-4958-8fa5-34d769595f62'
+          : lowerUsername === 'tester_user'
           ? '6a111f10-c22d-47ba-894b-f2177110bb7f'
           : lowerUsername === 'sales'
           ? '9a2d3839-aef2-47b3-a173-7026d8e3bd68'

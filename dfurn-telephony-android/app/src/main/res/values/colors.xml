@@ -1,0 +1,17 @@
+<resources>
+    <color name="dfurn_black">#000000</color>
+    <color name="dfurn_orange">#FF7700</color>
+    <color name="dfurn_green">#16A34A</color>
+    <color name="dfurn_green_light">#DCFCE7</color>
+    <color name="dfurn_green_dark">#166534</color>
+    <color name="dfurn_red">#EB5757</color>
+    <color name="dfurn_bg">#F8F9FA</color>
+    <color name="dfurn_card">#FFFFFF</color>
+    <color name="dfurn_text_primary">#18181B</color>
+    <color name="dfurn_text_secondary">#71717A</color>
+    <color name="dfurn_border">#E4E4E7</color>
+    <color name="dfurn_purple_bg">#F3E8FF</color>
+    <color name="dfurn_purple_text">#7E22CE</color>
+    <color name="dfurn_blue_bg">#EFF6FF</color>
+    <color name="dfurn_blue_text">#1D4ED8</color>
+</resources>

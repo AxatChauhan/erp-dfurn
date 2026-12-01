@@ -1,0 +1,572 @@
+/* D'furn Modular Systems - Autonomous Lead Engine Stylesheet */
+/* Unified with Clients, Enquiries & Quotations Design Tokens */
+
+/* Canvas & Layout */
+.le-container {
+  max-width: 1720px;
+  padding: 20px 24px;
+  margin: 0 auto;
+  background: #FAF8F5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 4 Time-Scoped KPI Insight Cards */
+.le-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1024px) {
+  .le-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .le-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Floating Island Table Row Styles (1+3+4 Combo) */
+.le-table-wrap {
+  background: #FFFFFF;
+  border: 1px solid #E5DFD3;
+  border-radius: 12px;
+  overflow-x: hidden;
+  width: 100%;
+  overflow-y: visible;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.le-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+
+.le-table th {
+  text-align: left;
+  padding: 10px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8B8778;
+  border-bottom: 1.5px solid #E5DFD3;
+  background: #FAF8F5;
+  white-space: nowrap;
+}
+
+.le-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #F0ECE4;
+  color: #333333;
+  vertical-align: middle;
+}
+
+/* 1+3+4 Hover Combo */
+.le-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.le-row:hover td {
+  background: #F7F5F0;
+}
+
+.le-row.selected td {
+  background: #F4F0E8;
+}
+
+.le-row.open td {
+  background: #F4F1EC;
+  border-bottom-color: transparent;
+}
+
+.le-row.open td:first-child,
+.le-x-row td:first-child {
+  box-shadow: inset 4px 0 0 #000000;
+}
+
+/* ==========================================================================
+   State-Based Background Color Coding (Very Subtle Tints)
+   - Interested: Blue (very subtle)
+   - Qualified: Green (very subtle)
+   - Call Back Later: Yellow Orangish / Warm Amber (very subtle)
+   - Disqualified: Greyed out with a dark shade
+   ========================================================================== */
+
+/* 1. Interested State (Subtle Blue) */
+.le-row-interested td {
+  background: #F0F7FF !important;
+}
+
+.le-row-interested:hover td {
+  background: #E3EFFC !important;
+}
+
+.le-row-interested td:first-child {
+  box-shadow: inset 4px 0 0 #0284C7 !important;
+}
+
+/* 2. Qualified State (Subtle Green) */
+.le-row-qualified td {
+  background: #F0FDF4 !important;
+}
+
+.le-row-qualified:hover td {
+  background: #E3F8EB !important;
+}
+
+.le-row-qualified td:first-child {
+  box-shadow: inset 4px 0 0 #16A34A !important;
+}
+
+/* 3. Call Back Later State (Subtle Yellow Orangish / Amber) */
+.le-row-follow-up td {
+  background: #FFFBEB !important;
+}
+
+.le-row-follow-up:hover td {
+  background: #FEF3C7 !important;
+}
+
+.le-row-follow-up td:first-child {
+  box-shadow: inset 4px 0 0 #F59E0B !important;
+}
+
+/* 4. Disqualified State (Greyed out with a dark shade) */
+.le-row-disqualified td {
+  background: #E5E7EB !important;
+  color: #475569 !important;
+}
+
+.le-row-disqualified:hover td {
+  background: #DCDFE4 !important;
+}
+
+.le-row-disqualified td:first-child {
+  box-shadow: inset 4px 0 0 #64748B !important;
+}
+
+.le-row-disqualified .le-company-name {
+  color: #475569 !important;
+}
+
+.le-row-disqualified .cd-st {
+  opacity: 0.65;
+  filter: grayscale(0.8);
+}
+
+/* Lead Card Modal State Color Tints */
+.le-card-interested {
+  background: #F8FAFC;
+  border-color: #BAE6FD !important;
+}
+
+.le-card-interested-header {
+  background: #EFF6FF !important;
+  border-bottom: 1px solid #BFDBFE !important;
+}
+
+.le-card-qualified {
+  background: #FDFBF7;
+  border-color: #BBF7D0 !important;
+}
+
+.le-card-qualified-header {
+  background: #F0FDF4 !important;
+  border-bottom: 1px solid #BBF7D0 !important;
+}
+
+.le-card-follow-up {
+  background: #FDFBF7;
+  border-color: #FDE68A !important;
+}
+
+.le-card-follow-up-header {
+  background: #FFFBEB !important;
+  border-bottom: 1px solid #FDE68A !important;
+}
+
+.le-card-disqualified {
+  background: #F8FAFC;
+  border-color: #CBD5E1 !important;
+}
+
+.le-card-disqualified-header {
+  background: #E2E8F0 !important;
+  border-bottom: 1px solid #CBD5E1 !important;
+  color: #475569 !important;
+}
+
+/* ==========================================================================
+   Mobile Phone Caller Layout (Big tactile icons, locked button placement)
+   ========================================================================== */
+
+.le-phone-caller-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.le-phone-caller-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #FFFFFF;
+  border: 1.5px solid #E5DFD3;
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 56px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.15s ease;
+}
+
+.le-phone-caller-row:hover {
+  border-color: #16A34A;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.07);
+}
+
+.le-phone-caller-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.le-phone-caller-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.le-phone-caller-number {
+  font-family: monospace;
+  font-size: 15px;
+  font-weight: 800;
+  color: #000000;
+  letter-spacing: 0.02em;
+}
+
+.le-phone-caller-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #F4F1EC;
+  color: #555555;
+  letter-spacing: 0.04em;
+}
+
+.le-phone-caller-badge-primary {
+  background: #E8F7EE;
+  color: #1E7E44;
+  border: 1px solid #C3E6D0;
+}
+
+.le-phone-caller-badge-mca {
+  background: #EFF6FF;
+  color: #0369A1;
+  border: 1px solid #BAE6FD;
+}
+
+.le-phone-caller-sub {
+  font-size: 11px;
+  color: #8B8778;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Locked Action Button Group on Right */
+.le-phone-caller-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Big Tactile Mobile Call Button */
+.le-phone-btn-call {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.32);
+  transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.le-phone-btn-call:hover {
+  background: #15803D;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(22, 163, 74, 0.42);
+}
+
+.le-phone-btn-call:active {
+  transform: scale(0.95);
+}
+
+/* Big Tactile Mobile WhatsApp Button */
+.le-phone-btn-wa {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #25D366;
+  color: #FFFFFF;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(37, 211, 102, 0.28);
+  transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.le-phone-btn-wa:hover {
+  background: #1EBE5D;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(37, 211, 102, 0.4);
+}
+
+.le-phone-btn-wa:active {
+  transform: scale(0.95);
+}
+
+/* Tactile Copy Button */
+.le-phone-btn-copy {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #FAF8F5;
+  color: #666666;
+  border: 1px solid #DCD5C4;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.le-phone-btn-copy:hover {
+  background: #F0ECE4;
+  color: #000000;
+  border-color: #B5AFA4;
+}
+
+.le-phone-btn-copy:active {
+  transform: scale(0.95);
+}
+
+/* Compact Table Row Phone Stack (Consistent Button Placements) */
+.le-table-phone-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.le-table-phone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid #E5DFD3;
+  border-radius: 6px;
+  padding: 4px 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.le-table-phone-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.le-table-btn-call {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease;
+}
+
+.le-table-btn-call:hover {
+  background: #15803D;
+  transform: translateY(-1px);
+}
+
+.le-table-btn-call:active {
+  transform: scale(0.94);
+}
+
+.le-table-btn-wa {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #25D366;
+  color: #FFFFFF;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease;
+}
+
+.le-table-btn-wa:hover {
+  background: #1EBE5D;
+  transform: translateY(-1px);
+}
+
+.le-table-btn-wa:active {
+  transform: scale(0.94);
+}
+
+/* Dialer Calling Strip Buttons */
+.le-dial-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2.5px 7px;
+  border-radius: 5px;
+  background: #000000;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.le-dial-btn:hover {
+  background: #222222;
+  transform: translateY(-1px);
+}
+
+.le-dial-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.le-wa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2.5px 7px;
+  border-radius: 5px;
+  background: #E8F7EE;
+  color: #1E7E44;
+  border: 1px solid #C3E6D0;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.le-wa-btn:hover {
+  background: #D4EFE0;
+  transform: translateY(-1px);
+}
+
+/* Non-bold Decision Maker Name (Strict Owner Mandate) */
+.le-decision-maker-name {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #333333;
+  line-height: 1.25;
+}
+
+.le-decision-maker-title {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #8B8778;
+}
+
+/* Floating Manager Bulk Action Bar */
+.le-bulk-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #000000;
+  color: #FFFFFF;
+  padding: 10px 20px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  z-index: 1000;
+  animation: le-slide-up 0.25s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+@keyframes le-slide-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Primary Brand Action Button */
+.le-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: #FF7700;
+  border: none;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 119, 0, 0.22);
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.le-btn-primary:hover {
+  background: #E56B00;
+  transform: translateY(-1px);
+}
+
+.le-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}

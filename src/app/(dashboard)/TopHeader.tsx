@@ -7,6 +7,7 @@ export default function TopHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
   
   let pageTitle = 'Dashboard';
+  if (pathname.includes('/lead-engine') || pathname.includes('/leads')) pageTitle = 'Sales · Autonomous Lead Engine';
   if (pathname.includes('/enquiries')) pageTitle = 'Enquiries Pipeline';
   if (pathname.includes('/quotations')) pageTitle = 'Quotations';
   if (pathname.includes('/clients')) pageTitle = 'Clients Directory';

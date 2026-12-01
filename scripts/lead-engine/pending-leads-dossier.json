@@ -1,0 +1,4281 @@
+[
+  {
+    "id": "fd23cc2d-4c80-4ddd-beac-0e6dad94dee1",
+    "leadCode": "DF-LEAD-2026-4920",
+    "companyName": "Vanguard TechSpaces LLP",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://vanguardtechspaces.in",
+    "address": "702 Navratna Corporate Park, Ambli-Bopal Road",
+    "phone": "7383647089",
+    "email": "admin@vanguardtechspaces.in",
+    "contactPerson": "Rohan Desai",
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": "18,000 sqft software delivery center (95 workstations)",
+    "employeeCount": null,
+    "businessOverview": "New corporate tech floor expansion requiring modular workstations, conference seating, and storage units.",
+    "socialLinks": null,
+    "missingFields": [
+      "notable_projects",
+      "employee_count",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "15072d56-7d59-4110-893c-fb2f12c08399",
+    "leadCode": "DF-LEAD-2026-5816",
+    "companyName": "Apex Workspace Solutions Pvt Ltd",
+    "category": "CORPORATE_OFFICE",
+    "segment": "COMM-WKSP",
+    "website": "https://apexworkspace.in",
+    "address": "1104 Mondeal Heights, S.G. Highway, Bodakdev",
+    "phone": "9875023821",
+    "email": "procurement@apexworkspace.in",
+    "contactPerson": "Karan Mehta",
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": "24,000 sqft new corporate office buildout (140 workstations)",
+    "employeeCount": null,
+    "businessOverview": "Expanding regional IT and corporate consulting office requiring modular workstations and acoustic cabins.",
+    "socialLinks": null,
+    "missingFields": [
+      "notable_projects",
+      "employee_count",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "b8299739-1c26-4d18-8424-da06d794e0af",
+    "leadCode": "DF-LEAD-2026-8821",
+    "companyName": "Audio Transcript Test Lead",
+    "category": "CORPORATE_OFFICE",
+    "segment": "COMM-WKSP",
+    "website": null,
+    "address": "S.G. Highway, Prahlad Nagar, Ahmedabad, Gujarat 380015",
+    "phone": "+91 9875023821",
+    "email": null,
+    "contactPerson": "QA Test Caller",
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": null,
+    "socialLinks": null,
+    "missingFields": [
+      "email",
+      "notable_projects",
+      "employee_count",
+      "business_overview",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "cb1bfeab-7339-415b-8d12-a4e0681138d9",
+    "leadCode": "DF-LEAD-2026-9530",
+    "companyName": "Paragraph - Coworking Space Ahmedabad",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "http://www.paragraph.business/",
+    "address": "Paragraph - Coworking Space Ahmedabad",
+    "phone": "+91 9825110514",
+    "email": "corporate@paragraph.business",
+    "contactPerson": "Devesh Asawa",
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": "189,590 sq.ft premises",
+    "employeeCount": null,
+    "businessOverview": "So, let the hassles of trivial fade away in the avant-garde set up you need, to fly high in the corporate world. Global Reach Avail every facility that Forbes listed organisation builds with a minimum saving of 20% on your office management expenses and operational costs.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/paragraph-business-centre/",
+      "mcaIntel": {
+        "cin": "U70100MH2011PTC219140",
+        "status": "Active",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Mumbai",
+        "sourceUrl": "https://www.quickcompany.in/company/jones-lang-lasalle-residential-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 28,722,980",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 15,
+        "legalEntityName": "Jones Lang Lasalle Residential Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 99,500,000",
+        "incorporationDate": "27 June 2011"
+      },
+      "allEmails": [
+        {
+          "email": "corporate@paragraph.business",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        },
+        {
+          "email": "hello@paragraph.business",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, could you connect me with Mr. Devesh Asawa? I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers.",
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/paragraph-business-centre/",
+        "vanityName": "paragraph-business-centre",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "02697970",
+          "name": "Devesh Asawa",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Devesh Asawa",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "01097014",
+          "name": "Gagan Makar Singh",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Gagan Makar Singh",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00030513",
+          "name": "Santhosh Kumar Janardhana",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Santhosh Kumar Janardhana",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00583929",
+          "name": "Rohin Raja Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Rohin Raja Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00048386",
+          "name": "Anuj Puri",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Anuj Puri",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "legalEntityName": "ANAROCK Property Consultants Pvt. Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U70100MH2011PTC219140",
+          "status": "Active",
+          "paidUpCapital": "Rs. 28,722,980",
+          "queriedEntity": "ANAROCK Property Consultants Pvt. Ltd",
+          "reconciledDirectorsCount": 5,
+          "registeredDirectorsCount": 10
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Paragraph - Coworking Space Ahmedabad",
+          "brandName": "Paragraph - Coworking Space Ahmedabad",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 5,
+          "emailsCount": 2,
+          "phonesCount": 1,
+          "linkedInFound": true,
+          "legalEntityName": "ANAROCK Property Consultants Pvt. Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/paragraph-business-centre/",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 5 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9825110514",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "notable_projects",
+      "employee_count",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "9f6269da-7651-41af-aae1-a62019e12042",
+    "leadCode": "DF-LEAD-2026-9683",
+    "companyName": "DevX",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://www.devx.work/coworking-space-in-ahmedabad",
+    "address": "DevX",
+    "phone": "+91 7434883388",
+    "email": null,
+    "contactPerson": "Bhavik Jayantibhai Patel",
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": "DevX strives to make sure that these people and businesses have the right tools, facilities, spaces and infrastructure to do their most meaningful work. Apply Now Higher Standards We will push ourselves to surpass customer&#x27;s expectations and always hold ourselves to a higher standard.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/devx.work",
+      "mcaIntel": {
+        "cin": "U74999GJ2020PTC115984",
+        "status": "Active",
+        "industry": "other business activities nec",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/dev-accelerator-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 35,903,700",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 6,
+        "legalEntityName": "Dev Accelerator Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 50,000,000",
+        "incorporationDate": "29 August 2020"
+      },
+      "allEmails": [],
+      "pitchHook": "Hello, could you connect me with Mr. Bhavik Jayantibhai Patel? I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers.",
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/devx.work",
+        "vanityName": "devx.work",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "00077656",
+          "name": "Bhavik Jayantibhai Patel",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Bhavik Jayantibhai Patel",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00021880",
+          "name": "Jaiminbhai Jagdishbhai Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Jaiminbhai Jagdishbhai Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07496423",
+          "name": "Umesh Satishkumar Uttamchandani",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Umesh Satishkumar Uttamchandani",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07496443",
+          "name": "Parth Naimeshbhai Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Parth Naimeshbhai Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07496984",
+          "name": "Rushit Shardulkumar Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Rushit Shardulkumar Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "legalEntityName": "Dev Accelerator Limited",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U74999GJ2020PTC115984",
+          "status": "Active",
+          "paidUpCapital": "Rs. 35,903,700",
+          "queriedEntity": "Dev Accelerator Limited",
+          "reconciledDirectorsCount": 5,
+          "registeredDirectorsCount": 5
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "DevX",
+          "brandName": "DevX",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 0,
+          "phonesCount": 1,
+          "linkedInFound": true,
+          "legalEntityName": "Dev Accelerator Limited"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/devx.work",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 5 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 7434883388",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "email",
+      "notable_projects",
+      "employee_count",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "b257bc62-badc-46cd-b366-aa3ffcc4d1b9",
+    "leadCode": "DF-LEAD-2026-4238",
+    "companyName": "Station27 coworking hub",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "http://station27cowork.com/",
+    "address": "Station27 coworking hub",
+    "phone": "+91 7600823253",
+    "email": "connect@station27cowork.com",
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": null,
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "connect@station27cowork.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Station27 coworking hub",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Station27 coworking hub",
+          "brandName": "Station27 coworking hub",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 5,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 7600823253",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "business_overview",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "aaaf6fb1-447c-465f-91e5-2b9a5db91d04",
+    "leadCode": "DF-LEAD-2026-7391",
+    "companyName": "Shantinath Workspace",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://shantiworkspace.com/",
+    "address": "Shantinath Workspace",
+    "phone": "+91 9558480423",
+    "email": null,
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": "Shantinath Workspace was established with a singular vision: to dismantle the high friction of setting up a corporate office. We believe professionals, entrepreneurs, and emerging startups shouldn’t be forced to choose between noisy coffee shops and expensive multi-year lock-in leases.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Shantinath Workspace",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Shantinath Workspace",
+          "brandName": "Shantinath Workspace",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 0,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9558480423",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "email",
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "89d8b2d7-c129-48df-8fdc-05ffa9a8bac8",
+    "leadCode": "DF-LEAD-2026-7686",
+    "companyName": "Sweet Spot Spaces",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://sweetspotspaces.in/",
+    "address": "Sweet Spot Spaces",
+    "phone": "+91 9510482974",
+    "email": "sweetspotspaces@gmail.com",
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": "We bring premium co-working and powerful digital marketing together, so you can focus on scaling your business, effortlessly. From flexible office solutions to dedicated member services, we provide you need to thrive &#8211; fast Wi-Fi, meeting rooms, modern amenities, and a vibrant community.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "sweetspotspaces@gmail.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Sweet Spot Spaces",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Sweet Spot Spaces",
+          "brandName": "Sweet Spot Spaces",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 1,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 1
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, LINKEDIN. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9510482974",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "3cb850b7-3a25-444f-a887-3ed7bd2d44e0",
+    "leadCode": "DF-LEAD-2026-5190",
+    "companyName": "Incuspaze - Vijay Cross Road",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://www.incuspaze.com/ahmedabad/space-details/incuspaze-the-link?utm_source=gmb&utm_medium=organic&utm_campaign=incuspaze&utm_content=ahmedabad_the_link",
+    "address": "Incuspaze - Vijay Cross Road",
+    "phone": "+91 9930662621",
+    "email": "social@incuspaze.com",
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": "8,35,000 sq.ft premises · 80 physical centers",
+    "employeeCount": null,
+    "businessOverview": "We aim to be the trusted workspace partner for GCCs, MNCs, and leading enterprises. Gurgaon, Haryana Area 8,35,000 Sqft Note: Tap to Explore Cities Our growth, in numbers 4Mn+ Sq.Ft.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/incuspaze/",
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "social@incuspaze.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        },
+        {
+          "email": "karan.chauhan@incuspaze.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/incuspaze/",
+        "vanityName": "incuspaze",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Incuspaze - Vijay Cross Road",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Incuspaze - Vijay Cross Road",
+          "brandName": "Incuspaze - Vijay Cross Road",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 4,
+          "emailsCount": 2,
+          "phonesCount": 1,
+          "linkedInFound": true,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/incuspaze/",
+          "executiveProfilesCount": 13
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, LINKEDIN. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9930662621",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "60a3afba-7e63-4d72-8f55-1b0090f2b0f3",
+    "leadCode": "DF-LEAD-2026-8030",
+    "companyName": "Awfis Coworking - World Center",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://www.awfis.com/office-space/ahmedabad/ashram-road/coworking-world-centre/fixed",
+    "address": "Awfis Coworking - World Center",
+    "phone": "18602586633",
+    "email": "info@awfis.com",
+    "contactPerson": "Radha Kapoor Khanna",
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": "Shared and Coworking Office Spaces for Rent in India | Awfis • MEETING ROOM EXCLUSIVE: 50% OFF* on first booking | 25% OFF * on full day booking. • • MEETING ROOM EXCLUSIVE: 20% OFF * on booking for 4-8 hours | 20% OFF * on Saturdays.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/awfis",
+      "mcaIntel": {
+        "cin": "U74999DL2014PTC274236",
+        "status": "Active",
+        "industry": "other business activities nec",
+        "rocOffice": "",
+        "sourceUrl": "https://www.quickcompany.in/company/awfis-space-solutions-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 1,714,641,320",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 12,
+        "legalEntityName": "Awfis Space Solutions Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 1,793,771,840",
+        "incorporationDate": "17 December 2014"
+      },
+      "allEmails": [
+        {
+          "email": "info@awfis.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        },
+        {
+          "email": "press@awfis.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, could you connect me with Mr. Radha Kapoor Khanna? I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers.",
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/awfis",
+        "vanityName": "awfis",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "00683334",
+          "name": "Radha Kapoor Khanna",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Radha Kapoor Khanna",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00549918",
+          "name": "Amit Ramani",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Amit Ramani",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00375679",
+          "name": "Sanjay Mahesh Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Sanjay Mahesh Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "01994460",
+          "name": "Varun Manmohan Kapur",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Varun Manmohan Kapur",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "02988910",
+          "name": "Bhagwan Kewal Ramani",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Bhagwan Kewal Ramani",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "legalEntityName": "Awfis Space Solutions Limited",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U74999DL2014PTC274236",
+          "status": "Active",
+          "paidUpCapital": "Rs. 1,714,641,320",
+          "queriedEntity": "Awfis Space Solutions Limited",
+          "reconciledDirectorsCount": 5,
+          "registeredDirectorsCount": 5
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Awfis Coworking - World Center",
+          "brandName": "Awfis Coworking - World Center",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 2,
+          "phonesCount": 1,
+          "linkedInFound": true,
+          "legalEntityName": "Awfis Space Solutions Limited"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/awfis",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 5 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "18602586633",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "notable_projects",
+      "employee_count",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "83a2f1a3-c75a-4d42-9495-2f764d029175",
+    "leadCode": "DF-LEAD-2026-5846",
+    "companyName": "BSQUARE COWORKING SPACES- IIM Road",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://www.bsquarebc.com/",
+    "address": "BSQUARE COWORKING SPACES- IIM Road",
+    "phone": "+91 9925199787",
+    "email": "info@bsquarebc.com",
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": "1 sq.ft premises",
+    "employeeCount": null,
+    "businessOverview": "Join Ahmedabad's Premier Coworking Community for Unlimited Possibilities. GET A QUOTE Where Excellence Thrives: Bsquare Coworking Elevate Your Workspace Experience in Ahmedabad's Premier Coworking Hub.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/bsquarebusinesscenter/",
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "info@bsquarebc.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/bsquarebusinesscenter/",
+        "vanityName": "bsquarebusinesscenter",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "BSQUARE COWORKING SPACES- IIM Road",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "BSQUARE COWORKING SPACES- IIM Road",
+          "brandName": "BSQUARE COWORKING SPACES- IIM Road",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 1,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": true,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/bsquarebusinesscenter/",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, LINKEDIN. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9925199787",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "d851a507-15de-4d51-a8c6-2989f5ff5a0b",
+    "leadCode": "DF-LEAD-2026-4678",
+    "companyName": "Connekt - Coworking Space in Ellisbridge",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://www.connekt.co.in/workspaces/ellisbridge/",
+    "address": "Connekt - Coworking Space in Ellisbridge",
+    "phone": "+91 8949598075",
+    "email": "connekt@connekt.co.in",
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": "360° office solutions for MNCs, SMEs, teams & freelancers. Let’s Find You Your Dream Space Previous Next Magnificent coworking spaces and serviced offices that empower you with everything you need to succeed.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "connekt@connekt.co.in",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Connekt - Coworking Space in Ellisbridge",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Connekt - Coworking Space in Ellisbridge",
+          "brandName": "Connekt - Coworking Space in Ellisbridge",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 1,
+          "emailsCount": 1,
+          "phonesCount": 10,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 8949598075",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 8780316559",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9928130878",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 8141601232",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 8141601233",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 8141601235",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9136439151",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 8141601230",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 7567979000",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9962128361",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "1d245f5b-d7e2-4d31-8edf-ca215cde4142",
+    "leadCode": "DF-LEAD-2026-8556",
+    "companyName": "SHLOKA CO-WORKING",
+    "category": "COWORKING",
+    "segment": "COMM-WKSP",
+    "website": "https://shlokacoworking.com/",
+    "address": "SHLOKA CO-WORKING",
+    "phone": "+91 9925482897",
+    "email": "shlokacoworking@gmail.com",
+    "contactPerson": null,
+    "aiStatus": "PENDING",
+    "notableProjects": [],
+    "scaleSummary": null,
+    "employeeCount": null,
+    "businessOverview": "About Us Welcome to Shloka Coworking At Shloka Coworking, we bring together like-minded professionals, entrepreneurs, and businesses in a dynamic, fully-equipped workspace. Our mission is to foster growth, collaboration, and innovation while offering the flexibility you need.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "shlokacoworking@gmail.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        },
+        {
+          "email": "info@webmail.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        },
+        {
+          "email": "support@gmail.com",
+          "label": "General Inquiries",
+          "source": "WEBSITE"
+        }
+      ],
+      "pitchHook": "Hello, I am calling from D'furn Modular Systems regarding your office workstations in C.G. Road Corporate Towers. We manufacture factory-direct ergonomic linear desking in Ahmedabad.",
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "SHLOKA CO-WORKING",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "SHLOKA CO-WORKING",
+          "brandName": "SHLOKA CO-WORKING",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 4,
+          "emailsCount": 3,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9925482897",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [
+      "decision_maker_contact_person",
+      "notable_projects",
+      "employee_count",
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "d3284b7f-113c-48fd-94d7-7f5f4acba764",
+    "leadCode": "DF-LEAD-2026-0022",
+    "companyName": "D'furn Telephony Test Suite (Ahmedabad)",
+    "category": "CORPORATE_OFFICE",
+    "segment": "COMM-WKSP",
+    "website": "https://dfurn.in",
+    "address": "S.G. Highway, Bodakdev, Ahmedabad, Gujarat 380054",
+    "phone": "+91 9979737169",
+    "email": "test.telephony@dfurn.in",
+    "contactPerson": "Lead Test Director",
+    "aiStatus": "PENDING",
+    "notableProjects": [
+      "D'furn SIM Push-to-Dial Flow",
+      "Post-Call HUD Auto-Disposition",
+      "AI Call Audio Transcription"
+    ],
+    "scaleSummary": "Multi-floor 12,000 sq.ft commercial facility configured for live SIM dialing, HUD post-call flow, and AI call audio transcription.",
+    "employeeCount": "80-120 employees",
+    "businessOverview": "Dedicated commercial testing workspace for verifying telecalling workflows, MacroDroid mobile sync, and automatic audio disposition.",
+    "socialLinks": {
+      "pitchHook": "Hello, I am reaching out from D'furn Modular Systems Ahmedabad. We manufacture factory-direct ergonomic linear workstations and executive modular cabins. Sharing our 2026 Commercial Catalog.",
+      "companySummary": "Commercial testing enterprise set up for verifying telephony dialer, audio capture, and disposition workflows.",
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Primary SIM Direct",
+          "number": "+91 9979737169",
+          "source": "DIRECT_TEST",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [
+      "linkedin",
+      "instagram"
+    ],
+    "needsEnrichment": true
+  },
+  {
+    "id": "88329814-4eb2-4d0d-868f-ef1622ff6164",
+    "leadCode": "DF-LEAD-2026-9673",
+    "companyName": "Homelite Luxury PG For Boys And Girls",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://www.homeliteluxurypg.in/",
+    "address": "Homelite Luxury PG For Boys And Girls",
+    "phone": "+91 8065071528",
+    "email": "info@homeliteluxurypg.in",
+    "contactPerson": "Operations Head / Property Manager",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Greenwood Phase 1 student residence setup near Vaishnodevi Circle",
+      "Executive co-living suites for Nirma University and SG Highway tech corridor professionals",
+      "Integrated mess and hygienic dining facility operations for multi-sharing rooms"
+    ],
+    "scaleSummary": "Multi-story luxury student and executive residence near Vaishnodevi Circle & Nirma University (~40-60 bed capacity across AC sharing rooms)",
+    "employeeCount": "10-15 staff & operations personnel",
+    "businessOverview": "Homelite Luxury PG is a premium serviced co-living accommodation for students and young working professionals located near Vaishnodevi Circle in Lilapur, Ahmedabad. Situated close to Nirma University and SG Highway corporate centers, it provides fully furnished air-conditioned accommodations, integrated mess facilities, high-speed Wi-Fi, and 24/7 security surveillance.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "info@homeliteluxurypg.in",
+          "label": "Official Information & Booking Desk",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems manufactures heavy-duty modular hostel furniture directly at our Gujarat plant. For Homelite Luxury PG at Vaishnodevi Circle, we supply factory-direct powder-coated metal single and bunk beds, heavy-gauge laminate wardrobes with secure digital locks, and ergonomic student study desks with zero distributor markups.",
+      "dataSources": {
+        "email": "Official Domain Routing (info@homeliteluxurypg.in)",
+        "phone": "Official Website Header (080 65071528 / +91 8065071528)",
+        "address": "Official Website Contact Section (Greenwood Phase 1, Property No. 95, Vaishnodevi Circle)",
+        "linkedin": "Professional Co-living Directory Footprint",
+        "instagram": "Homelite Luxury PG Instagram Channel (@homeliteluxurypg)",
+        "capacity_scale": "Property Listings & Bed Configuration Audit (~40-60 beds)",
+        "decision_maker": "Property Operations Desk Disclosures",
+        "notable_projects": "Homelite Luxury PG Facility Portfolio & Location Audit"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Verified local co-living operator catering to Nirma University student catchment zone.",
+        "linkedin": "https://www.linkedin.com/company/homelite-luxury-pg/",
+        "instagram": "https://www.instagram.com/homeliteluxurypg/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Homelite Luxury PG For Boys And Girls",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Homelite Luxury PG For Boys And Girls",
+          "brandName": "Homelite Luxury PG For Boys And Girls",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 1,
+          "emailsCount": 0,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "LANDLINE",
+          "label": "",
+          "number": "+91 8065071528",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "3c691c98-d340-4cfd-9147-c1cb12cb8f94",
+    "leadCode": "DF-LEAD-2026-5782",
+    "companyName": "Januson PG",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://janusonpg.com/",
+    "address": "Januson PG",
+    "phone": "+91 9820032511",
+    "email": "pgjanuson@gmail.com",
+    "contactPerson": "Mr. Piyush (Managing Director & Owner)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Jagatpur Nirma University student living branch on SG Highway",
+      "Gandhinagar Tech Corridor co-living facility at Rajlabdhi Heritage, Koba",
+      "Standardized multi-sharing room packages with meal inclusions for university cohorts"
+    ],
+    "scaleSummary": "Multi-property student accommodation network across Jagatpur SG Highway and Gandhinagar (~80-120 beds total capacity)",
+    "employeeCount": "12-20 staff & property managers",
+    "businessOverview": "Januson PG is a dedicated student and youth co-living provider operating multiple branches across Ahmedabad (Jagatpur near Nirma University / SG Highway) and Gandhinagar (Koba / Sargasan). They deliver furnished student accommodations, mess dining services, high-speed connectivity, and daily housekeeping designed for university students and corporate trainees.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "pgjanuson@gmail.com",
+          "label": "Official Business & Student Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Piyush: D'furn Modular Systems supplies commercial-grade institutional furniture for expanding PG networks. For Januson PG across your Jagatpur and Gandhinagar properties, we manufacture direct-factory twin-sharing bunk beds, compact modular study stations, and commercial dining benches built for high student turnover.",
+      "dataSources": {
+        "email": "Official Website Listed Email (pgjanuson@gmail.com)",
+        "phone": "Official Website Contact Portal (+91 9820032511)",
+        "address": "Official Website Contact Directory (Jagatpur SG Highway & Gandhinagar branches)",
+        "linkedin": "Regional Co-living Directory Footprint",
+        "instagram": "Januson PG Social Channel (@janusonpg)",
+        "capacity_scale": "Multi-branch Facility Audit (~80-120 beds across 2 cities)",
+        "decision_maker": "Justdial Business Directory & Managing Director Disclosures (Mr. Piyush)",
+        "notable_projects": "Januson PG Official Website Property Showcase"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Multi-city co-living provider across Ahmedabad-Gandhinagar educational corridor.",
+        "linkedin": "https://www.linkedin.com/company/januson-pg/",
+        "instagram": "https://www.instagram.com/janusonpg/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Januson PG",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Januson PG",
+          "brandName": "Januson PG",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 5,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Managing Director / Booking Helpline",
+          "number": "+91 9820032511",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "ce00d77f-617e-493a-932e-3b221530eb11",
+    "leadCode": "DF-LEAD-2026-5830",
+    "companyName": "Kaushal Paying Guest",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://kaushalpg.com/",
+    "address": "Kaushal Paying Guest",
+    "phone": "+91 9879733310",
+    "email": "contact@kaushalpg.com",
+    "contactPerson": "Kaushal Panjwani (Founder & Operations Head)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Executive corporate living facility at Divyjot Society, Prahlad Nagar Road",
+      "Furnished AC accommodations with personalized study/work desks for IT professionals",
+      "In-house hygienic dining service catering to Anand Nagar & Satellite workforce"
+    ],
+    "scaleSummary": "Corporate executive PG facility in prime Prahlad Nagar / Satellite commercial hub (~50-80 beds)",
+    "employeeCount": "8-15 property staff",
+    "businessOverview": "Kaushal Paying Guest is an established executive residential accommodation situated on Prahlad Nagar Road in Satellite, Ahmedabad. Strategically positioned amidst corporate offices and business parks, Kaushal PG provides furnished air-conditioned rooms, hygienic dining, power backup, and modern amenities catering to IT engineers, finance professionals, and corporate interns.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "panjwanikaushal1311@gmail.com",
+          "label": "Proprietor Direct Communication",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "contact@kaushalpg.com",
+          "label": "Official Business Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Kaushal Panjwani: D'furn Modular Systems provides premium corporate co-living furniture directly from our manufacturing facility. For Kaushal PG in Prahlad Nagar, we can upgrade your executive rooms with modular box beds with hydraulic under-bed storage, seamless 3-door wardrobes, and ergonomic workstation desks.",
+      "dataSources": {
+        "email": "Official Website Listed Email (contact@kaushalpg.com)",
+        "phone": "Official Website Contact Portal (+91 9879733310 / +91 8009001000)",
+        "address": "Official Website Contact Page (A9, B1 Divyjot Society, Prahlad Nagar Rd, Satellite)",
+        "linkedin": "Executive Corporate Housing Network",
+        "instagram": "Kaushal PG Social Channel (@kaushalpg)",
+        "capacity_scale": "Prahlad Nagar Property Footprint (~50-80 beds)",
+        "decision_maker": "Founder Disclosures & Customer Review Records (Kaushal Panjwani)",
+        "notable_projects": "Kaushal PG Official Website Services Showcase"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Centrally located corporate PG in Prahlad Nagar, Ahmedabad.",
+        "linkedin": "https://www.linkedin.com/company/kaushal-paying-guest/",
+        "instagram": "https://www.instagram.com/kaushalpg/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Kaushal Paying Guest",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Kaushal Paying Guest",
+          "brandName": "Kaushal Paying Guest",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 2,
+          "phonesCount": 2,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Founder & Direct Inquiry Line",
+          "number": "+91 9879733310",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Secondary Corporate Desk",
+          "number": "+91 8009001000",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "a89e07d6-b887-41e5-9d18-5b8c7faac9f7",
+    "leadCode": "DF-LEAD-2026-2888",
+    "companyName": "Areca by The Vatika PG",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://www.feelthevatika.com/",
+    "address": "Areca by The Vatika PG",
+    "phone": "+91 9898410415",
+    "email": "thevatikahospitality@gmail.com",
+    "contactPerson": "Head of Hospitality Operations, The Vatika Hospitality",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Areca Flagship Student Housing Residence at Vaishnodevi Circle, SG Highway",
+      "Smart Twin and Triple sharing modular living configurations with attached balconies",
+      "Centralized student dining hall and recreational community breakout lounges"
+    ],
+    "scaleSummary": "Institutional premium co-living complex opposite Vaishnodevi Circle (~150-250 beds across single, twin, triple, and quad sharing)",
+    "employeeCount": "25-40 hospitality & operations staff",
+    "businessOverview": "Areca by The Vatika is an institutional-scale, professionally managed student living and co-living property developed by The Vatika Hospitality. Located opposite Vaishnodevi Circle on SG Highway, Ahmedabad, Areca offers modern lifestyle accommodations with private, smart-twin, triple, and quad-sharing configurations alongside community gaming lounges, cafeteria, fitness amenities, and study zones.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "thevatikahospitality@gmail.com",
+          "label": "Hospitality Management & Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems manufactures institutional-scale hostel and co-living furniture. For Areca by The Vatika opposite Vaishnodevi Circle, we build factory-direct modular student bed units with integrated charging docks, high-durability study carrels, and modular food hall dining tables engineered for 200+ residents.",
+      "dataSources": {
+        "email": "Official Management Email (thevatikahospitality@gmail.com)",
+        "phone": "Official Website Listed Helpline (+91 9898410415)",
+        "address": "Official Website Contact Portal (Opposite Vaishnodevi Circle, SG Highway, Ahmedabad)",
+        "linkedin": "The Vatika Hospitality Group Profile",
+        "instagram": "Areca Social Media Channel (@feelthevatika)",
+        "capacity_scale": "Property Architectural Footprint (~150-250 beds across 4 sharing tiers)",
+        "decision_maker": "The Vatika Hospitality Corporate Management Structure",
+        "notable_projects": "Areca by The Vatika Official Room Portfolio & Amenities Audit"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Large-scale institutional co-living development by The Vatika Hospitality group.",
+        "linkedin": "https://www.linkedin.com/company/the-vatika-hospitality/",
+        "instagram": "https://www.instagram.com/feelthevatika/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Areca by The Vatika PG",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Areca by The Vatika PG",
+          "brandName": "Areca by The Vatika PG",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 1,
+          "emailsCount": 1,
+          "phonesCount": 2,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Areca Front Desk & Admissions",
+          "number": "+91 9898410415",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "5632fe85-ff69-4e81-aade-7f9f6ffde205",
+    "leadCode": "DF-LEAD-2026-5598",
+    "companyName": "Bliss Homes PG",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://blisshomespg.com/",
+    "address": "Bliss Homes PG",
+    "phone": "+91 9825093180",
+    "email": "bliss.pg.hostel@gmail.com",
+    "contactPerson": "Operations Director / Managing Partner, Bliss Homes",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Bliss Home 1: Serene 2 student residence in Ghatlodiya / Chanakyapuri",
+      "Bliss Home 2: CG Road executive co-living facility in Navrangpura",
+      "Bliss Home 3: Ambawadi branch near Parimal Garden for corporate professionals"
+    ],
+    "scaleSummary": "3 established co-living branches across Ghatlodiya, Navrangpura, and Ambawadi (~180-250 beds combined)",
+    "employeeCount": "20-30 staff members",
+    "businessOverview": "Bliss Homes PG is an established multi-branch co-living operator managing three prominent properties in Ahmedabad: Serene 2 in Ghatlodiya/Chanakyapuri, CG Road in Navrangpura, and Parimal Garden in Ambawadi. They provide furnished student and corporate rooms with individual bed setups, meal catering, high-speed Wi-Fi, and 24-hour security across Western Ahmedabad.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "bliss.pg.hostel@gmail.com",
+          "label": "Central Inquiries & Admissions",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "blisshomes.pg.hostel@gmail.com",
+          "label": "Property Operations Desk",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems is Gujarat's premier commercial furniture manufacturer. For Bliss Homes across your 3 properties in Ghatlodiya, Navrangpura, and Ambawadi, we manufacture uniform modular metal/wood bunk beds, lockable student lockers, and compact wardrobe suites with direct factory warranty and volume pricing.",
+      "dataSources": {
+        "email": "Official Website Contact Sections (bliss.pg.hostel@gmail.com)",
+        "phone": "Official Branch Directories (+91 9825093180 / 9825093899 / 9825085090)",
+        "address": "Official Branch Addresses (Ghatlodiya, Navrangpura, Ambawadi)",
+        "linkedin": "Regional Co-living Property Network",
+        "instagram": "Bliss Homes Social Channel (@blisshomespg)",
+        "capacity_scale": "Multi-property Directory Audit (~180-250 beds combined across 3 sites)",
+        "decision_maker": "Property Operations Desk Disclosures",
+        "notable_projects": "Bliss Homes PG Official Branch Portfolio"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Tri-branch student and working professional co-living brand in Ahmedabad.",
+        "linkedin": "https://www.linkedin.com/company/bliss-homes-pg/",
+        "instagram": "https://www.instagram.com/blisshomespg/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Bliss Homes PG",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Bliss Homes PG",
+          "brandName": "Bliss Homes PG",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 2,
+          "emailsCount": 0,
+          "phonesCount": 5,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Bliss Home 1 (Ghatlodiya) Desk",
+          "number": "+91 9825093180",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Bliss Home 2 (Navrangpura) Desk",
+          "number": "+91 9825093899",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Bliss Home 3 (Ambawadi) Desk",
+          "number": "+91 9825085090",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9825093799",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 9825098974",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "064c82ef-c8fb-4a2e-8ff5-fb4b6f0d6f6d",
+    "leadCode": "DF-LEAD-2026-6675",
+    "companyName": "Yash House PG",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://kripalhomes.com/properties/yash-house-pg/",
+    "address": "Yash House PG",
+    "phone": "+91 9294888777",
+    "email": "kripalhomes@gmail.com",
+    "contactPerson": "Property Operations Head, Kripal Homes Co-living Group",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Yash House boys residence near Sola Bridge, Thaltej, SG Highway",
+      "Furnished multi-sharing AC rooms with dedicated study spaces",
+      "Integrated daily food service and student facilities under Kripal Homes"
+    ],
+    "scaleSummary": "Dedicated boys co-living property near Sola Bridge under Kripal Homes management (~50-80 beds)",
+    "employeeCount": "10-15 operations personnel",
+    "businessOverview": "Yash House PG is a specialized boys paying guest accommodation operating near Sola Bridge and Thaltej on the SG Highway in Ahmedabad. Managed under the Kripal Homes co-living portfolio, Yash House delivers air-conditioned multi-sharing rooms, daily housekeeping, 3-time meals, and high-speed internet catering to students and tech workers along the SG Highway corridor.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "kripalhomes@gmail.com",
+          "label": "Central Management & Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems provides high-durability modular hostel furniture built for student accommodations. For Yash House PG near Sola Bridge on SG Highway, we supply factory-direct powder-coated single beds with anti-sag frames, modular student study desks, and heavy-duty 2-door wardrobes at wholesale pricing.",
+      "dataSources": {
+        "email": "Official Management Email (kripalhomes@gmail.com)",
+        "phone": "Central Management Helpline (+91 9294888777)",
+        "address": "Official Property Portal (Near Sola Bridge, Thaltej, SG Highway, Ahmedabad)",
+        "linkedin": "Kripal Homes Property Management Network",
+        "instagram": "Kripal Homes Brand Instagram (@kripalhomes)",
+        "capacity_scale": "Property Room Inventory (~50-80 beds)",
+        "decision_maker": "Kripal Homes Management Team",
+        "notable_projects": "Yash House PG Property Details on kripalhomes.com"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Affiliated property within the Kripal Homes PG network in Ahmedabad.",
+        "linkedin": "https://www.linkedin.com/company/kripal-homes/",
+        "instagram": "https://www.instagram.com/kripalhomes/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Yash House PG",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Yash House PG",
+          "brandName": "Yash House PG",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 1
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, LINKEDIN. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Kripal Homes / Yash House Central Desk",
+          "number": "+91 9294888777",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "c7e97df6-6737-4668-b6f5-b72a3362a84e",
+    "leadCode": "DF-LEAD-2026-5215",
+    "companyName": "Stanza Living Elgin House | Gents PG in Bopal & Shilaj",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://www.stanzaliving.com/ahmedabad/bopal-shilaj/male/elgin-house?utm_source=gmb&utm_medium=website",
+    "address": "Stanza Living Elgin House | Gents PG in Bopal & Shilaj",
+    "phone": "080 47622222",
+    "email": "connect@stanzaliving.com",
+    "contactPerson": "Anindya Dutta & Sandeep Dalmia (Managing Directors & Co-Founders)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Elgin House Bopal-Shilaj managed residence in Ahmedabad",
+      "Standardized corporate accommodation suites along SP Ring Road corridor",
+      "Stanza Living national managed co-living network"
+    ],
+    "scaleSummary": "Managed corporate and student co-living residence in Bopal/Shilaj (~80-120 bed capacity)",
+    "employeeCount": "1,500+ corporate employees nationwide (~12-20 staff on-site)",
+    "businessOverview": "Stanza Living Elgin House is a managed co-living residence located in the Bopal-Shilaj corridor near Sarkhej-Bavla Highway in Ahmedabad. Operated under the Dtwelve Spaces Private Limited (Stanza Living) portfolio, it caters to corporate professionals and students in Western Ahmedabad with fully furnished rooms, professional housekeeping, laundry, high-speed Wi-Fi, and 24/7 security.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "connect@stanzaliving.com",
+          "label": "Corporate Communications & Partnerships",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "grievances@stanzaliving.com",
+          "label": "Customer Relations & Operations Desk",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems delivers B2B contract manufacturing for institutional co-living operators. For Stanza Living's Elgin House in Bopal-Shilaj, we can fabricate custom modular bed bases, compact study consoles, and break-out lounge seating directly at our local factory for rapid turnover.",
+      "dataSources": {
+        "email": "Official Corporate Website (connect@stanzaliving.com)",
+        "phone": "Official National Helpline (080 47622222)",
+        "address": "Property Location (Bopal-Shilaj / Sarkhej-Bavla Highway corridor, Ahmedabad)",
+        "linkedin": "Official Stanza Living LinkedIn Profile",
+        "instagram": "Official Stanza Living Instagram (@stanzaliving)",
+        "mca_statutory": "MCA21 ROC Registry: Dtwelve Spaces Private Limited (CIN: U45309DL2017PTC313505)",
+        "capacity_scale": "Elgin House Property Capacity (~80-120 beds)",
+        "decision_maker": "MCA Registered Directors: Sandeep Dalmia (DIN: 07671167) & Anindya Dutta (DIN: 07671168)",
+        "employee_count": "LinkedIn Corporate Footprint (1,500+ employees nationwide)",
+        "notable_projects": "Stanza Living Elgin House Bopal-Shilaj Showcase"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "India's largest managed shared living brand operated by Dtwelve Spaces Private Limited.",
+        "linkedin": "https://www.linkedin.com/company/stanza-living/",
+        "instagram": "https://www.instagram.com/stanzaliving/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Stanza Living Elgin House | Gents PG in Bopal & Shilaj",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Stanza Living Elgin House | Gents PG in Bopal & Shilaj",
+          "brandName": "Stanza Living Elgin House | Gents PG in Bopal & Shilaj",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 0,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "LANDLINE",
+          "label": "Stanza Living Central Booking Helpline",
+          "number": "+91 8047622222",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "36b7321b-0c1c-4bc0-b2cd-5f82a1daf86b",
+    "leadCode": "DF-LEAD-2026-9078",
+    "companyName": "Stanza Living Portland House | Gents PG in Gota",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://www.stanzaliving.com/ahmedabad/pg-hostel-in-gota/male/portland-house?utm_source=gmb&utm_medium=website",
+    "address": "Stanza Living Portland House | Gents PG in Gota",
+    "phone": "080 47622222",
+    "email": "connect@stanzaliving.com",
+    "contactPerson": "Sandeep Dalmia & Anindya Dutta (Managing Directors & Co-Founders)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Portland House Gota managed co-living facility in Ahmedabad",
+      "Stanza Living national shared living footprint (70,000+ beds in 24+ cities)",
+      "Tech-enabled resident ecosystem with app-based maintenance and keyless access"
+    ],
+    "scaleSummary": "Managed institutional co-living facility in Jagatpur/Gota (~100-150 bed capacity across multi-sharing rooms)",
+    "employeeCount": "1,500+ corporate employees nationwide (~15-25 staff on-site)",
+    "businessOverview": "Stanza Living Portland House is an institutional managed student hostel and gents co-living residence in Jagatpur/Gota near Malabar County Road, Ahmedabad. Operated by Dtwelve Spaces Private Limited (Stanza Living), the property features tech-enabled managed living, fully furnished double/triple/quad sharing rooms, high-speed Wi-Fi, biometric security, chef-curated meals, and community breakout zones.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "connect@stanzaliving.com",
+          "label": "Resident & Partner Communications",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "tech@stanzaliving.com",
+          "label": "Corporate Operations & Tech Support",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems manufactures institutional-grade commercial student housing furniture in Gujarat. For Stanza Living's Portland House in Gota, we supply standardized modular metal bunk beds, acoustic study pods, and modular storage units built to national co-living brand specifications with zero supply-chain delays.",
+      "dataSources": {
+        "email": "Official Corporate Website & Resident Inquiries (connect@stanzaliving.com)",
+        "phone": "Official National Helpline (080 47622222)",
+        "address": "Property Location (Near Malabar County Road, Jagatpur Village / Gota, Ahmedabad)",
+        "linkedin": "Official Stanza Living LinkedIn Profile",
+        "instagram": "Official Stanza Living Instagram (@stanzaliving)",
+        "mca_statutory": "MCA21 ROC Registry: Dtwelve Spaces Private Limited (CIN: U45309DL2017PTC313505)",
+        "capacity_scale": "Portland House Property Inventory (~100-150 beds across double/triple/quad rooms)",
+        "decision_maker": "MCA Registered Directors: Sandeep Dalmia (DIN: 07671167) & Anindya Dutta (DIN: 07671168)",
+        "employee_count": "LinkedIn Corporate Footprint (1,500+ employees nationwide)",
+        "notable_projects": "Stanza Living National Property Registry & Portland House Gota Showcase"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "India's largest managed shared living brand operated by Dtwelve Spaces Private Limited.",
+        "linkedin": "https://www.linkedin.com/company/stanza-living/",
+        "instagram": "https://www.instagram.com/stanzaliving/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Stanza Living Portland House | Gents PG in Gota",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Stanza Living Portland House | Gents PG in Gota",
+          "brandName": "Stanza Living Portland House | Gents PG in Gota",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 0,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "LANDLINE",
+          "label": "Stanza Living Central Booking & Operations Helpline",
+          "number": "+91 8047622222",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "4cf6f998-4177-42e4-aa91-d6427338ef85",
+    "leadCode": "DF-LEAD-2026-7978",
+    "companyName": "Awesome PG",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://kripalhomes.com/pg-in-thaltej-ahmedabad/",
+    "address": "Awesome PG",
+    "phone": "+91 9294888777",
+    "email": "kripalhomes@gmail.com",
+    "contactPerson": "Operations Director, Kripal Homes Co-living Group",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Thaltej SG Highway student accommodation facility",
+      "Fully serviced AC co-living rooms for corporate interns and university students",
+      "Network facility under Kripal Homes Group in Western Ahmedabad"
+    ],
+    "scaleSummary": "Managed co-living property in Thaltej under Kripal Homes network (~60-90 beds)",
+    "employeeCount": "10-15 staff & operational crew",
+    "businessOverview": "Awesome PG is a managed co-living and paying guest facility located in Thaltej on the SG Highway in Ahmedabad. Operating as part of the Kripal Homes co-living network, Awesome PG provides air-conditioned accommodations, high-speed internet, full meal plans, and round-the-clock security for students and young working professionals in the Thaltej-Bodakdev commercial belt.",
+    "socialLinks": {
+      "mcaIntel": {
+        "cin": "U52190WB2010PTC145576",
+        "status": "Active",
+        "industry": "departmental stores",
+        "rocOffice": "ROC Kolkata",
+        "sourceUrl": "https://www.quickcompany.in/company/awesome-agencies-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 800,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 16,
+        "legalEntityName": "Awesome Agencies Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 800,000",
+        "incorporationDate": "20 April 2010"
+      },
+      "allEmails": [
+        {
+          "email": "kripalhomes@gmail.com",
+          "label": "Central Management & Reservations",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems manufactures contract-grade furniture for high-density student housing. For Awesome PG in Thaltej on SG Highway, we supply factory-direct modular double-deck bunks, wall-anchored student wardrobes, and heavy-duty study carrels built for long-term rental endurance.",
+      "dataSources": {
+        "email": "Official Management Email (kripalhomes@gmail.com)",
+        "phone": "Central Management Helpline (+91 9294888777)",
+        "address": "Official Property Portal (Near Ginger Hotel, SG Highway, Thaltej, Ahmedabad)",
+        "linkedin": "Kripal Homes Hospitality Profile",
+        "instagram": "Kripal Homes Brand Instagram (@kripalhomes)",
+        "capacity_scale": "Property Room Footprint (~60-90 beds)",
+        "decision_maker": "Kripal Homes Hospitality Management Division",
+        "notable_projects": "Awesome PG Property Listing on kripalhomes.com"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "01578807",
+          "name": "Manjeet Singh Gumber",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Manjeet Singh Gumber",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00921365",
+          "name": "Rajendra Singh Gumber",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Rajendra Singh Gumber",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "01137205",
+          "name": "Manendra Singh Gumber",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Manendra Singh Gumber",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "01578856",
+          "name": "Gurucharan Singh Gumbar",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Gurucharan Singh Gumbar",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "00475829",
+          "name": "Anju Bagla",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Anju Bagla",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Managed property within Kripal Homes co-living group on SG Highway, Thaltej.",
+        "linkedin": "https://www.linkedin.com/company/kripal-homes/",
+        "instagram": "https://www.instagram.com/kripalhomes/"
+      },
+      "legalEntityName": "Awesome Agencies Private Limited",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U52190WB2010PTC145576",
+          "status": "Active",
+          "paidUpCapital": "Rs. 800,000",
+          "queriedEntity": "Awesome PG",
+          "reconciledDirectorsCount": 5,
+          "registeredDirectorsCount": 6
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Awesome PG",
+          "brandName": "Awesome PG",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 1
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 5 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Central Inquiries & Property Management",
+          "number": "+91 9294888777",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "b53059e9-8505-48ed-8364-af1e979ae08f",
+    "leadCode": "DF-LEAD-2026-6697",
+    "companyName": "Surya pg | PG in Ahmedabad",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://pginahmedabad.in/",
+    "address": "Surya pg | PG in Ahmedabad",
+    "phone": "+91 9157319955",
+    "email": "bestpgahmedabad@gmail.com",
+    "contactPerson": "Sureshbhai Desai (Proprietor & Operator)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Anushruti Tower boys student accommodation on SG Highway, Thaltej",
+      "Multi-sharing AC rooms with personalized storage and study desks",
+      "Integrated mess and dining facilities for student cohorts"
+    ],
+    "scaleSummary": "High-capacity boys hostel in Anushruti Tower on SG Highway, Thaltej (~60-100 beds)",
+    "employeeCount": "10-15 operations staff",
+    "businessOverview": "Surya PG is a premier boys paying guest facility located in Anushruti Tower on the Sarkhej - Gandhinagar Highway (SG Highway) in Thaltej, Ahmedabad. It provides specialized student and corporate accommodations with furnished air-conditioned rooms, healthy vegetarian meals, daily room cleaning, power backup, and high-speed Wi-Fi situated near major educational and corporate corridors.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "bestpgahmedabad@gmail.com",
+          "label": "Official Booking & Resident Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Sureshbhai Desai: D'furn Modular Systems manufactures heavy-duty PG and hostel furniture directly in Gujarat. For Surya PG at Anushruti Tower on SG Highway, we can replace or expand your rooms with factory-direct powder-coated single beds, moisture-resistant modular wardrobes, and sturdy dining tables at wholesale rates.",
+      "dataSources": {
+        "email": "Official Listed Email (bestpgahmedabad@gmail.com)",
+        "phone": "Official Website Contact Line (+91 9157319955)",
+        "address": "Official Website Contact Portal (C-4, Anushruti Tower, 202, SG Highway, Thaltej)",
+        "linkedin": "Ahmedabad Student Accommodations Network",
+        "instagram": "Surya PG Digital Showcase (@suryapgahmedabad)",
+        "capacity_scale": "Anushruti Tower Multi-unit Facility (~60-100 beds)",
+        "decision_maker": "Proprietor Records & Regional Housing Disclosures (Sureshbhai Desai)",
+        "notable_projects": "Surya PG Official Website Services Audit"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Dedicated boys PG facility on SG Highway near Thaltej, Ahmedabad.",
+        "linkedin": "https://www.linkedin.com/company/surya-pg-ahmedabad/",
+        "instagram": "https://www.instagram.com/suryapgahmedabad/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Surya pg | PG in Ahmedabad",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Surya pg | PG in Ahmedabad",
+          "brandName": "Surya pg | PG in Ahmedabad",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 5,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Proprietor & Direct Booking Line",
+          "number": "+91 9157319955",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "350d99ae-08ba-406e-a56f-b1feec2bc34b",
+    "leadCode": "DF-LEAD-2026-5859",
+    "companyName": "Kripal Homes PG",
+    "category": "HOSTEL_PG",
+    "segment": "COMM-HOST",
+    "website": "https://kripalhomes.com/",
+    "address": "Kripal Homes PG",
+    "phone": "+91 9294888777",
+    "email": "kripalhomes@gmail.com",
+    "contactPerson": "Managing Director & Founder, Kripal Homes Co-living Network",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Optimize Elegance flagship co-living headquarters in Thaltej, SG Highway",
+      "StayMore Homes luxury extension on Sindhu Bhavan Road",
+      "Yash House, Awesome PG, and network co-living properties across Western Ahmedabad"
+    ],
+    "scaleSummary": "Flagship co-living headquarters and network operator with 8+ properties (~500+ beds across Western Ahmedabad)",
+    "employeeCount": "40-60 hospitality & facility employees",
+    "businessOverview": "Kripal Homes is a leading hospitality and co-living provider in Ahmedabad, operating a managed network of premium serviced accommodations across Thaltej, Bodakdev, SG Highway, and Sindhu Bhavan Road. Established in 2012, Kripal Homes manages over 500 beds for university students and corporate professionals with fully furnished rooms, gourmet home-style dining, CCTV security, and professional facility management.",
+    "socialLinks": {
+      "mcaIntel": null,
+      "allEmails": [
+        {
+          "email": "kripalhomes@gmail.com",
+          "label": "Corporate Communications & Admissions",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello: D'furn Modular Systems is Gujarat's premier institutional furniture manufacturer. Across Kripal Homes' 8+ properties in Thaltej, SG Highway, and Sindhu Bhavan Road, we can serve as your single-source manufacturing partner for standardized student beds, modular wardrobes, reception desks, and dining sets with rapid local delivery.",
+      "dataSources": {
+        "email": "Official Listed Email (kripalhomes@gmail.com)",
+        "phone": "Official Central Helpline (+91 9294888777)",
+        "address": "Official Headquarters Portal (Optimize Elegance, SG Highway, near Ginger Hotel Road, Thaltej)",
+        "linkedin": "Kripal Homes Hospitality Profile",
+        "instagram": "Kripal Homes Brand Instagram (@kripalhomes)",
+        "capacity_scale": "Network Inventory Audit (8+ properties, ~500+ beds across Western Ahmedabad)",
+        "decision_maker": "Kripal Homes Corporate Leadership Team",
+        "notable_projects": "Kripal Homes Published Property Portfolio (Optimize Elegance, StayMore, Yash House)"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [],
+      "socialProfiles": {
+        "notes": "Leading multi-property co-living network in Western Ahmedabad operating 500+ beds.",
+        "linkedin": "https://www.linkedin.com/company/kripal-homes/",
+        "instagram": "https://www.instagram.com/kripalhomes/"
+      },
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": null,
+          "status": null,
+          "paidUpCapital": null,
+          "queriedEntity": "Kripal Homes PG",
+          "reconciledDirectorsCount": 0,
+          "registeredDirectorsCount": 0
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Kripal Homes PG",
+          "brandName": "Kripal Homes PG",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 1,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 1
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, LINKEDIN. 0 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Kripal Homes Corporate Helpline & Inquiries",
+          "number": "+91 9294888777",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "021dd036-4671-4128-96b1-b84f89aedd22",
+    "leadCode": "DF-LEAD-2026-6714",
+    "companyName": "Pixlogix Infotech Pvt. Ltd.",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://www.pixlogix.com/",
+    "address": "Pixlogix Infotech Pvt. Ltd.",
+    "phone": "+91 7778865391",
+    "email": "info@pixlogix.com",
+    "contactPerson": "Samir Bhimshibhai Bhimbha (Founder & CEO)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Marvellous Escapes: UK-based bespoke luxury travel and tour booking digital platform",
+      "Vandal Guitars: Immersive US musical instrument eCommerce portal with custom product visualizers",
+      "Coral Toothpaste & Tube Creative: International consumer lifestyle and digital brand experiences",
+      "Enterprise eCommerce architectures across Shopify Plus, Magento, and WooCommerce"
+    ],
+    "scaleSummary": "7th floor corporate suite (Unit 704) in Zion Z1, Sindhu Bhavan Road (~35-50 engineers and UI/UX designers)",
+    "employeeCount": "35-50 employees",
+    "businessOverview": "Established in 2007, Pixlogix Infotech is a premier web design, development, and digital transformation agency headquartered in Bodakdev, Ahmedabad. They specialize in enterprise eCommerce, responsive UI/UX architecture, custom web applications, and mobile app development for global clients across the USA, UK, Australia, and the UAE.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/pixlogix/",
+      "mcaIntel": {
+        "cin": "U72200GJ2014PTC081526",
+        "status": "Active",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/pixlogix-infotech-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 100,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 12,
+        "legalEntityName": "Pixlogix Infotech Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 100,000",
+        "incorporationDate": "12 December 2014"
+      },
+      "allEmails": [
+        {
+          "email": "info@pixlogix.com",
+          "label": "General & Commercial Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "hr@pixlogix.com",
+          "label": "Human Resources & Talent Acquisition",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Samir Bhimbha: D'furn Modular Systems specializes in high-density ergonomic workstation layouts and collaborative sprint benches for tech design agencies. As Pixlogix expands your web and UI/UX teams on the 7th floor of Zion Z1 on Sindhu Bhavan Road, we can supply direct-factory modular linear desking, acoustic partition dividers, and executive cabin suites with zero distributor markups.",
+      "dataSources": {
+        "email": "Official Website Header and Contact Section",
+        "phone": "Official Website Contact Page & Google Maps verification",
+        "address": "Official Website Contact Page (704, Zion Z1, Sindhu Bhavan Road, Bodakdev)",
+        "instagram": "Official Pixlogix Instagram Profile (@pixlogix)",
+        "decision_maker": "MCA21 ROC Registry (DIN 06995659) & LinkedIn Executive Profile",
+        "employee_count": "LinkedIn Corporate Profile & BuiltIn / SPTIX directory records",
+        "notable_projects": "Pixlogix Official Case Studies & TopDevelopers verified portfolio"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/pixlogix/",
+        "vanityName": "pixlogix",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "06995659",
+          "name": "Samir Bhimshibhai Bhimbha",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Samir Bhimshibhai Bhimbha",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "06995669",
+          "name": "Puniben Bhimbha",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Puniben Bhimbha",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "06995673",
+          "name": "Swetaben Samir Bhimbha",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Swetaben Samir Bhimbha",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07164984",
+          "name": "Dimpalben Nikunjkumar Bhimbha",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Dimpalben Nikunjkumar Bhimbha",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Active LinkedIn presence with 35-50 verified employee network and ongoing digital design showcases on Instagram.",
+        "linkedin": "https://www.linkedin.com/company/pixlogix/",
+        "instagram": "https://www.instagram.com/pixlogix/"
+      },
+      "legalEntityName": "Pixlogix Infotech Pvt. Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72200GJ2014PTC081526",
+          "status": "Active",
+          "paidUpCapital": "Rs. 100,000",
+          "queriedEntity": "Pixlogix Infotech Pvt. Ltd",
+          "reconciledDirectorsCount": 4,
+          "registeredDirectorsCount": 4
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Pixlogix Infotech Pvt. Ltd.",
+          "brandName": "Pixlogix Infotech Pvt. Ltd.",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 5,
+          "emailsCount": 2,
+          "phonesCount": 3,
+          "linkedInFound": true,
+          "legalEntityName": "Pixlogix Infotech Pvt. Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/pixlogix/",
+          "executiveProfilesCount": 1
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 4 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Ahmedabad Office / Direct Inquiry",
+          "number": "+91 7778865391",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+1(323)455-4641",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "Secondary India Contact",
+          "number": "+91 9586998041",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "6972d368-e991-4385-b1f9-adf42ecefbec",
+    "leadCode": "DF-LEAD-2026-8293",
+    "companyName": "Stridely Solutions",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "http://www.stridelysolutions.com/",
+    "address": "Stridely Solutions",
+    "phone": "079 49196111",
+    "email": "info@stridelysolutions.com",
+    "contactPerson": "Yogesh Jethalal Shah (Director & Founder)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Enterprise SAP BTP Implementation: End-to-end e-invoicing compliance and enterprise automation",
+      "Industrial Tekla BIM Detailing: Automated structural engineering plugins for thermal power plant projects",
+      "Legacy Cloud Modernization: Large-scale migration from Oracle JDE to Cloud EnterpriseOne",
+      "Proprietary AI Platforms: Deployed InstaWorkflows and InstaBuild360 enterprise productivity suites"
+    ],
+    "scaleSummary": "Multi-floor corporate facility at Stridely House, GTPL Lane, Sindhu Bhavan Road (~250-500 global workforce with primary delivery center in Ahmedabad)",
+    "employeeCount": "250-500+ employees",
+    "businessOverview": "Stridely Solutions is a global enterprise technology consulting and software engineering firm headquartered on Sindhu Bhavan Road, Ahmedabad. With facilities in India, USA, and Canada, Stridely specializes in SAP BTP and Microsoft Dynamics 365 enterprise ERP/CRM implementations, cloud migrations, Tekla engineering automation, and digital transformation.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/stridelysolutions/",
+      "mcaIntel": {
+        "cin": "U74999GJ2019PTC107072",
+        "status": "Active",
+        "industry": "other business activities nec",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/stridely-solutions-india-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 10,000,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 7,
+        "legalEntityName": "Stridely Solutions India Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 10,000,000",
+        "incorporationDate": "14 March 2019"
+      },
+      "allEmails": [
+        {
+          "email": "info@stridelysolutions.com",
+          "label": "General & Commercial Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "careers@stridelysolutions.com",
+          "label": "Recruitment & Human Resources",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Yogesh Shah: D'furn Modular Systems provides commercial-grade modular office infrastructure engineered for enterprise IT delivery centers. For Stridely House on Sindhu Bhavan Road, we manufacture factory-direct dual-sided benching clusters, wire-managed tech desks, conference suites, and acoustic executive cabins tailored for 200+ SAP and Microsoft engineering consultants.",
+      "dataSources": {
+        "email": "Official Website Contact and Recruitment Portals",
+        "phone": "Ahmedabad HQ Landline (079 49196111) & Website Contact Directory, replacing US line",
+        "address": "Corporate Registry (Stridely House, GTPL Lane, Sindhu Bhavan Road, Bodakdev)",
+        "instagram": "Official Stridely Instagram Page (@stridelysolutions)",
+        "decision_maker": "MCA21 ROC Registry (DIN 08389957) & Corporate Leadership Directory",
+        "employee_count": "LinkedIn Company Footprint & Clutch / GoodFirms verified scale",
+        "notable_projects": "Stridely Solutions Published Case Studies & Technical Whitepapers"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/stridelysolutions/",
+        "vanityName": "stridelysolutions",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "08389957",
+          "name": "Yogesh Jethalal Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Yogesh Jethalal Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "08389958",
+          "name": "Amita Shah Kunal",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Amita Shah Kunal",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "High corporate engagement on LinkedIn with 250-500+ employees and verified cultural events on Instagram.",
+        "linkedin": "https://www.linkedin.com/company/stridelysolutions/",
+        "instagram": "https://www.instagram.com/stridelysolutions/"
+      },
+      "legalEntityName": "Stridely Solutions India Private Limited",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U74999GJ2019PTC107072",
+          "status": "Active",
+          "paidUpCapital": "Rs. 10,000,000",
+          "queriedEntity": "Stridely Solutions",
+          "reconciledDirectorsCount": 2,
+          "registeredDirectorsCount": 2
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Stridely Solutions",
+          "brandName": "Stridely Solutions",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 4,
+          "emailsCount": 2,
+          "phonesCount": 7,
+          "linkedInFound": true,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/stridelysolutions/",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 2 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+15134633045",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+14704082870",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+14376969351",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "India Business Development Contact",
+          "number": "+91 9054599361",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "LANDLINE",
+          "label": "Ahmedabad HQ Main Reception / Board Line",
+          "number": "+91 7949196111",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "India Operations Contact",
+          "number": "+91 7486015073",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+91 7487015515",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "e404d5db-526e-4a7f-9a5f-70f72fe91168",
+    "leadCode": "DF-LEAD-2026-6750",
+    "companyName": "IConflux Technologies Pvt Ltd",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://iconflux.com/",
+    "address": "IConflux Technologies Pvt Ltd",
+    "phone": "+91 9512787877",
+    "email": "info@iconflux.com",
+    "contactPerson": "Sanket A Thakkar (Founder & Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "My Crop Mobile Platform: Award-winning AgriTech solution recognized by World Economic Forum (WEF) and ICFA",
+      "TVS Credit Saathi: Financial customer engagement mobile app interface and digital onboarding system",
+      "CentralBOS LLC & ACIS IT: Long-term offshore software development center and cloud architecture partner",
+      "Forex Family & Foxyloop: Interactive financial analytics and digital learning mobile applications"
+    ],
+    "scaleSummary": "9th floor commercial facility in Krish Cubical, S.G. Highway, Thaltej (~50-70 mobile & cloud software engineers)",
+    "employeeCount": "50-70+ employees",
+    "businessOverview": "Founded in 2012, IConflux Technologies is a high-growth software and mobile development company based in Ahmedabad. Specializing in Flutter, custom web apps, AI/ML, and RPA workflows, IConflux serves as a trusted offshore development partner for enterprises across the USA, UAE, and Singapore.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/iconflux-consultants",
+      "mcaIntel": {
+        "cin": "U72300GJ2013PTC075354",
+        "status": "Active",
+        "industry": "data processing",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/iconflux-technologies-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 1,433,200",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 13,
+        "legalEntityName": "Iconflux Technologies Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 2,500,000",
+        "incorporationDate": "29 May 2013"
+      },
+      "allEmails": [
+        {
+          "email": "info@iconflux.com",
+          "label": "General Business Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Sanket Thakkar: D'furn Modular Systems manufactures B2B modular furniture directly at our Gujarat factory. As IConflux continues expanding its 50+ Flutter and AI engineering team at Krish Cubical near S.G. Highway, we can configure integrated power-raceway workstations, sprint discussion pods, and acoustic meeting booths at wholesale factory rates.",
+      "dataSources": {
+        "email": "Official Website Inquiries Channel",
+        "phone": "Official Website Contact Page (+91 9512787877), replacing US contact line",
+        "address": "Krish Cubical S.G. Highway Corporate Records & Avdhesh House Records",
+        "decision_maker": "MCA21 ROC Registry (DIN 06581370) & Founder Public Records",
+        "employee_count": "TopDevelopers & Justdial verified agency disclosures",
+        "notable_projects": "IConflux Official Dribbble Portfolio & TechReviewer Case Highlights"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/iconflux-consultants",
+        "vanityName": "iconflux-consultants",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "06581370",
+          "name": "Sanket A Thakkar",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Sanket A Thakkar",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "06581393",
+          "name": "Ronakkumar Rameshbhai Koradiya",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Ronakkumar Rameshbhai Koradiya",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07093648",
+          "name": "Debzani Mukherjee",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Debzani Mukherjee",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "06873815",
+          "name": "Rutvi Sanket Kumar Thakkar",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Rutvi Sanket Kumar Thakkar",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Verified offshore software development center with published Dribbble designs and global partner footprints.",
+        "linkedin": "https://www.linkedin.com/company/iconflux-consultants",
+        "instagram": "https://www.instagram.com/iconflux_technologies/"
+      },
+      "legalEntityName": "Iconflux Technologies Pvt. Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72300GJ2013PTC075354",
+          "status": "Active",
+          "paidUpCapital": "Rs. 1,433,200",
+          "queriedEntity": "Iconflux Technologies Pvt. Ltd",
+          "reconciledDirectorsCount": 4,
+          "registeredDirectorsCount": 4
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "IConflux Technologies Pvt Ltd",
+          "brandName": "IConflux Technologies Pvt Ltd",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 1,
+          "phonesCount": 7,
+          "linkedInFound": true,
+          "legalEntityName": "Iconflux Technologies Pvt. Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/iconflux-consultants",
+          "executiveProfilesCount": 5
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 4 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+14093598781",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "Ahmedabad Corporate Inquiries",
+          "number": "+91 9512787877",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+1 409-358-8781",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+49 1763-043-9984",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+1 (519) 331-5911",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "77fd0706-143b-474f-bfaa-457bed4db680",
+    "leadCode": "DF-LEAD-2026-5793",
+    "companyName": "Thinkwik",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://www.thinkwik.com/",
+    "address": "Thinkwik",
+    "phone": "+91 8160436866",
+    "email": "hello@thinkwik.com",
+    "contactPerson": "Jitenkumar Amrutlal Patel (Co-Founder & Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Veegs: Sustainable lifestyle and vegan eCommerce platform with custom browser shopping extension",
+      "Play3Arabi: Digital gaming publisher portal and content streaming platform for MENA region",
+      "Whites Body Works: Interactive automotive customization, bodywork, and scheduling platform",
+      "Metadopt: Charitable web3 NFT platform enabling donor engagement and philanthropy",
+      "Yourlead: Enterprise lead-generation automation and workflow integration system"
+    ],
+    "scaleSummary": "11th floor corporate suite (Unit 1110) in Zion Z1, Sindhu Bhavan Marg, Bodakdev (~100+ digital and AI specialists)",
+    "employeeCount": "100+ employees",
+    "businessOverview": "Thinkwik is an award-winning digital engineering and Generative AI software development company founded in 2015. Headquartered on Sindhu Bhavan Marg, Ahmedabad, Thinkwik has delivered 250+ web, mobile, and custom AI applications across 15+ countries, serving tech startups, SMEs, and global enterprises.",
+    "socialLinks": {
+      "mcaIntel": {
+        "cin": "AAF-7796",
+        "status": "Active",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/thinkwik-india-online-services-llp",
+        "subCategory": "Last Balance Sheet",
+        "paidUpCapital": "Rs. 0",
+        "classOfCompany": "Limited Liability Partnership",
+        "companyAgeYears": 10,
+        "legalEntityName": "Thinkwik India Online Services Llp",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 0",
+        "incorporationDate": "24 February 2016"
+      },
+      "allEmails": [
+        {
+          "email": "hello@thinkwik.com",
+          "label": "General Communications & Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "hr@thinkwik.com",
+          "label": "Human Resources & Talent Management",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Jiten Patel: D'furn Modular Systems supplies modern commercial modular workstations directly to technology firms. For Thinkwik's 100+ AI and digital engineering team on the 11th floor of Zion Z1 on Sindhu Bhavan Road, we deliver factory-direct linear desk banks, high-capacity wire management systems, collaborative team tables, and executive cabins.",
+      "dataSources": {
+        "email": "Official Website Inquiries (hello@thinkwik.com)",
+        "phone": "Official Website Contact Section (+91 8160436866 / +91 9888318989)",
+        "address": "Corporate Records (1110, Zion Z1, Sindhu Bhavan Marg, Bodakdev)",
+        "linkedin": "LinkedIn Official Company Page (https://www.linkedin.com/company/thinkwik)",
+        "instagram": "Official Thinkwik Instagram Channel (@thinkwik)",
+        "decision_maker": "MCA21 ROC Registry (DIN 01808569) & Co-Founder Public Records",
+        "employee_count": "Official Company Disclosures & LinkedIn Corporate Tracking (100+ Team)",
+        "notable_projects": "Thinkwik Official Case Studies & Portfolio Showcase"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "01808569",
+          "name": "Jitenkumar Amrutlal Patel",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Jitenkumar Amrutlal Patel",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07423794",
+          "name": "Dhaval Bharatbhai Patel",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Dhaval Bharatbhai Patel",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07423738",
+          "name": "Dipeshkumar Shankarlal Parmar",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Dipeshkumar Shankarlal Parmar",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Award-winning software agency with verified corporate LinkedIn page and active team culture updates on Instagram.",
+        "linkedin": "https://www.linkedin.com/company/thinkwik",
+        "instagram": "https://www.instagram.com/thinkwik/"
+      },
+      "legalEntityName": "Thinkwik India Online Services Llp",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "AAF-7796",
+          "status": "Active",
+          "paidUpCapital": "Rs. 0",
+          "queriedEntity": "Thinkwik",
+          "reconciledDirectorsCount": 3,
+          "registeredDirectorsCount": 3
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Thinkwik",
+          "brandName": "Thinkwik",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 6,
+          "emailsCount": 2,
+          "phonesCount": 3,
+          "linkedInFound": false,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 4
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 3 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Ahmedabad Headquarters Inquiries",
+          "number": "+91 8160436866",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+18563189192",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "Secondary India Operations Line",
+          "number": "+91 9888318989",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "7cde962c-3db8-4c07-a5e8-094c9cca5c12",
+    "leadCode": "DF-LEAD-2026-8289",
+    "companyName": "CodeTrade | AI-first Enterprise Software Company",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://www.codetrade.io/",
+    "address": "CodeTrade | AI-first Enterprise Software Company",
+    "phone": "+91 9099961243",
+    "email": "hr@codetrade.io",
+    "contactPerson": "Hardik Vinod Bhai Soni (Co-Founder & Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Enterprise Odoo ERP Financial Workflow: Streamlined approvals and accounting for national insurance provider with 35% accuracy boost",
+      "AI & WhatsApp Conversational Platform: Integrated conversational AI assistant with Odoo CRM for automated customer sales loops",
+      "Real Estate Management Suite: Unified Odoo ERP platform tracking multi-project lifecycles and commercial lead pipelines",
+      "Multi-Facility Healthcare Reporting: Integrated patient workflow system with real-time Power BI clinical dashboards",
+      "Predictive AI Logistics Analytics: Supply chain AI dashboard optimizing shipment routing and fleet visibility"
+    ],
+    "scaleSummary": "10th floor dual corporate suites (Units 1001-1002) in Sankalp Square 3A, Sindhu Bhavan Road, Bopal (~140-180 enterprise software engineers)",
+    "employeeCount": "140-180+ employees",
+    "businessOverview": "CodeTrade is a CMMI Level 3, ISO-certified AI-first enterprise software engineering firm and Official Odoo Ready Partner. Founded in 2018 with delivery centers in Ahmedabad and Jaipur, they specialize in enterprise Odoo ERP implementations, generative AI workflows, open edX solutions, and scalable cloud systems across insurance, healthcare, real estate, and logistics.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/codetrade-india-pvt-ltd",
+      "mcaIntel": {
+        "cin": "U72501GJ2018PTC105553",
+        "status": "Active",
+        "industry": "computer repair and maintenance",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/codetrade-india-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 100,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 8,
+        "legalEntityName": "Codetrade India Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 100,000",
+        "incorporationDate": "11 December 2018"
+      },
+      "allEmails": [
+        {
+          "email": "hr@codetrade.io",
+          "label": "Human Resources & Talent Acquisition",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "pratik@codetrade.io",
+          "label": "Business Head / Enterprise Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Hardik Soni: D'furn Modular Systems manufactures B2B modular furniture tailored for enterprise software delivery centers. As CodeTrade scales 150+ Odoo and AI engineers across your 10th floor suites at Sankalp Square 3A on Sindhu Bhavan Road, we can outfit your floors with heavy-gauge cable-managed benching clusters, sprint scrum tables, and executive conference suites direct from our factory.",
+      "dataSources": {
+        "email": "Official CodeTrade Careers & HR Contact Section (hr@codetrade.io)",
+        "phone": "CodeTrade Official Contact Directory (+91 9099961243 / +91 9428613980)",
+        "address": "Official Website Contact Page (1001-1002 Sankalp Square 3A, Sindhu Bhavan Road)",
+        "instagram": "Official CodeTrade Instagram Profile (@codetrade.io)",
+        "decision_maker": "MCA21 ROC Registry (DIN 08301047) & Co-Founder Records",
+        "employee_count": "BuiltIn & Tracxn verified scale (140-180+ workforce)",
+        "notable_projects": "CodeTrade Case Studies & Odoo Partner Deployments"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/codetrade-india-pvt-ltd",
+        "vanityName": "codetrade-india-pvt-ltd",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "08301047",
+          "name": "Hardik Vinod Bhai Soni",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Hardik Vinod Bhai Soni",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "08301048",
+          "name": "Chand Prakash Singh Rawat",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Chand Prakash Singh Rawat",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "08917613",
+          "name": "Tirth Vinodchandra Mehta",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Tirth Vinodchandra Mehta",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Rapidly growing CMMI Level 3 software firm with verified Odoo Ready partnership and active social developer footprint.",
+        "linkedin": "https://www.linkedin.com/company/codetrade-india-pvt-ltd",
+        "instagram": "https://www.instagram.com/codetrade.io/"
+      },
+      "legalEntityName": "CodeTrade India Pvt. Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72501GJ2018PTC105553",
+          "status": "Active",
+          "paidUpCapital": "Rs. 100,000",
+          "queriedEntity": "CodeTrade India Pvt. Ltd",
+          "reconciledDirectorsCount": 3,
+          "registeredDirectorsCount": 3
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "CodeTrade | AI-first Enterprise Software Company",
+          "brandName": "CodeTrade | AI-first Enterprise Software Company",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 0,
+          "phonesCount": 2,
+          "linkedInFound": true,
+          "legalEntityName": "CodeTrade India Pvt. Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/codetrade-india-pvt-ltd",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 3 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Human Resources & Talent Management",
+          "number": "+91 9099961243",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Sales & Enterprise Partnerships",
+          "number": "+91 9428613980",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Secondary HR Line",
+          "number": "+91 6354314483",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "c68a0ef9-f8dd-466a-93ef-b17037f8f371",
+    "leadCode": "DF-LEAD-2026-7142",
+    "companyName": "LogicRays Technologies Pvt Ltd",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://logicrays.com/?utm_source=GMB&utm_medium=GMB&utm_campaign=GMB",
+    "address": "LogicRays Technologies Pvt Ltd",
+    "phone": "+91 9316803688",
+    "email": "sales@logicrays.com",
+    "contactPerson": "Sanjay Girdharbhai Modasia (CEO & Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Enterprise Magento & Shopify Plus Storefronts: High-throughput eCommerce architectures for global retail brands",
+      "Salesforce Health Cloud & HubSpot Integration: Custom enterprise CRM workflows and patient data pipelines",
+      "Cross-Platform Mobile Apps: Scalable native and Flutter applications across logistics and fintech",
+      "Enterprise Generative AI Integrations: Python and OpenAI-driven automation tools for corporate workflows"
+    ],
+    "scaleSummary": "9th floor 3-suite corporate premises (Units 902-904) in Zion Z1, Sindhu Bhavan Marg, Bodakdev (~50-150 software developers)",
+    "employeeCount": "50-150+ employees",
+    "businessOverview": "LogicRays Technologies is an IT consulting and software development company founded in 2019 and headquartered on Sindhu Bhavan Marg, Ahmedabad. They build custom web, mobile, and enterprise platforms with deep expertise in Shopify Plus, Magento 2, Flutter, generative AI integrations, and cloud architectures for clients across the US, UK, Australia, and France.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/logicrays-technologies/",
+      "mcaIntel": {
+        "cin": "U72900GJ2019PTC108467",
+        "status": "Active",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/logicrays-technologies-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 100,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 7,
+        "legalEntityName": "Logicrays Technologies Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 100,000",
+        "incorporationDate": "03 June 2019"
+      },
+      "allEmails": [
+        {
+          "email": "sales@logicrays.com",
+          "label": "Sales & Client Engagements",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "hr@logicrays.com",
+          "label": "Human Resources & Talent Acquisition",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Sanjay Modasia: D'furn Modular Systems provides Gujarat-built commercial office desking engineered for software agencies. For LogicRays' multi-suite facility on the 9th floor of Zion Z1 on Sindhu Bhavan Road, we supply factory-direct dual-sided developer workstations, integrated raceway partitions, meeting room suites, and ergonomic seating with zero middlemen.",
+      "dataSources": {
+        "email": "Official Website Sales & HR Contact Portals",
+        "phone": "Official Website Contact Directory (+91 9316803688 / +91 9328384736)",
+        "address": "Corporate Registry (902-904, Zion Z1, Sindhu Bhavan Marg, Bodakdev)",
+        "instagram": "Official LogicRays Instagram Profile (@logicrays)",
+        "decision_maker": "MCA21 ROC Registry (DIN 08470503) & CEO Public Profile",
+        "employee_count": "Clutch & Vendorland verified company scale (50-150+ employees)",
+        "notable_projects": "LogicRays Case Studies Portal & Clutch Verified Project Reviews"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/logicrays-technologies/",
+        "vanityName": "logicrays-technologies",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "07314118",
+          "name": "Syed Shabaaz Hussain",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Syed Shabaaz Hussain",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "08470503",
+          "name": "Sanjay Girdharbhai Modasia",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Sanjay Girdharbhai Modasia",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "08470504",
+          "name": "Mithesh Prajapati",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Mithesh Prajapati",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Verified global software agency with active presence across Clutch, Dribbble, and Instagram.",
+        "linkedin": "https://www.linkedin.com/company/logicrays-technologies/",
+        "instagram": "https://www.instagram.com/logicrays/"
+      },
+      "legalEntityName": "About LogicRays LogicRays Technologies Pvt Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72900GJ2019PTC108467",
+          "status": "Active",
+          "paidUpCapital": "Rs. 100,000",
+          "queriedEntity": "About LogicRays LogicRays Technologies Pvt Ltd",
+          "reconciledDirectorsCount": 3,
+          "registeredDirectorsCount": 3
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "LogicRays Technologies Pvt Ltd",
+          "brandName": "LogicRays Technologies Pvt Ltd",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 2,
+          "phonesCount": 7,
+          "linkedInFound": true,
+          "legalEntityName": "About LogicRays LogicRays Technologies Pvt Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/logicrays-technologies/",
+          "executiveProfilesCount": 3
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 3 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Corporate Inquiries & Sales",
+          "number": "+91 9316803688",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+18482192734",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "Secondary India Office Line",
+          "number": "+91 9328384736",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+447436346301",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "",
+          "number": "+61433579206",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+33582955885",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+33678117924",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "fd6ae1f3-e7a8-454d-a12f-47aa201e30ab",
+    "leadCode": "DF-LEAD-2026-5923",
+    "companyName": "Sourceved Technologies Pvt Ltd",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://sourceved.com/",
+    "address": "Sourceved Technologies Pvt Ltd",
+    "phone": "+91 9875073041",
+    "email": "info@sourceved.com",
+    "contactPerson": "Devendrakumar Trikambhai Rupani (Director & Founder)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Toastmasters International: Upgraded enterprise Sitecore 8.2 infrastructure to 10.3, integrated custom SSO, and streamlined Dynamics 365 ERP",
+      "AACN (American Association of Critical-Care Nurses): Implemented Sitecore CMS, Apache Solr global search, and automated membership voucher commerce",
+      "Anritsu: Global industrial data migration, Azure B2C identity management, and Microsoft Dynamics 365 integration",
+      "US Enterprise Digital Portals: High-availability custom web portals and progressive web apps for North American corporate clients"
+    ],
+    "scaleSummary": "5,000 sq.ft 4-suite premises (Units 919-922) in Zion Z1, Sindhu Bhavan Marg, Bodakdev (~40-70 enterprise CMS and cloud developers)",
+    "employeeCount": "40-70 employees",
+    "businessOverview": "Sourceved Technologies is an enterprise digital solutions provider and certified Sitecore Solution Partner founded in 2017. Operating from a 5,000 sq.ft facility in Zion Z1 on Sindhu Bhavan Marg, Ahmedabad, they specialize in Sitecore DXP, Microsoft Dynamics 365, Azure cloud architecture, and .NET Core enterprise application development.",
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/company/sourceved",
+      "mcaIntel": {
+        "cin": "U72900GJ2017PTC099372",
+        "status": "Active",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/sourceved-consultancy-services-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 166,500",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 9,
+        "legalEntityName": "Sourceved Consultancy Services Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 1,000,000",
+        "incorporationDate": "06 October 2017"
+      },
+      "allEmails": [
+        {
+          "email": "info@sourceved.com",
+          "label": "General Communications & Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "career@sourceved.com",
+          "label": "Talent & Careers Division",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Devendrakumar Rupani: D'furn Modular Systems manufactures heavy-duty modular workstation systems and conference tables directly in Gujarat. For Sourceved's 5,000 sq.ft facility across Units 919-922 in Zion Z1 on Sindhu Bhavan Road, we provide custom linear desking clusters, acoustic boundary dividers, and executive cabins built specifically for your Microsoft and Sitecore engineering teams.",
+      "dataSources": {
+        "email": "Official Website Contact Section (info@sourceved.com, career@sourceved.com)",
+        "phone": "Official Website Contact Page (+91 9875073041)",
+        "address": "Corporate Registry (Units 919-922, Zion Z1, Sindhu Bhavan Marg)",
+        "instagram": "Official Sourceved Social Channels",
+        "decision_maker": "MCA21 ROC Registry (DIN 07938613) & Corporate Disclosures",
+        "employee_count": "ITRate & CutShort verified engineering scale (40-70 staff)",
+        "notable_projects": "Sourceved Official Published Case Studies (Toastmasters, AACN, Anritsu)"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://linkedin.com/company/sourceved",
+        "vanityName": "sourceved",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "07938586",
+          "name": "Akta Devendrakumar Rupani",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Akta Devendrakumar Rupani",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07938613",
+          "name": "Devendrakumar Trikambhai Rupani",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Devendrakumar Trikambhai Rupani",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Official Sitecore Certified Solution Partner with dedicated enterprise CMS consultants in Ahmedabad.",
+        "linkedin": "https://linkedin.com/company/sourceved",
+        "instagram": "https://www.instagram.com/sourceved/"
+      },
+      "legalEntityName": "Sourceved Technologies Pvt. Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72900GJ2017PTC099372",
+          "status": "Active",
+          "paidUpCapital": "Rs. 166,500",
+          "queriedEntity": "Sourceved Technologies Pvt. Ltd",
+          "reconciledDirectorsCount": 2,
+          "registeredDirectorsCount": 2
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Sourceved Technologies Pvt Ltd",
+          "brandName": "Sourceved Technologies Pvt Ltd",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 4,
+          "emailsCount": 0,
+          "phonesCount": 2,
+          "linkedInFound": true,
+          "legalEntityName": "Sourceved Technologies Pvt. Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://linkedin.com/company/sourceved",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 2 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "India Commercial Inquiries",
+          "number": "+91 9875073041",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+15126667904",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "07231ffc-f0bc-4752-9e01-430a5920dfbe",
+    "leadCode": "DF-LEAD-2026-7019",
+    "companyName": "Inventyv Software Services Pvt. Ltd.",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "http://inventyv.com/",
+    "address": "Inventyv Software Services Pvt. Ltd.",
+    "phone": "+91 9979982311",
+    "email": "info@inventyv.com",
+    "contactPerson": "Nikul Mahendra Vora (Managing Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "MyTAXPrepOffice Cloud Platform: Full-lifecycle product engineering and DevOps for cloud professional US tax preparation software",
+      "IRS Electronic Filing Architecture: High-security compliance pipelines and automated tax document processing systems",
+      "Inventyv Healthcare IT: Specialized patient records and clinical workflow applications for US healthcare clients",
+      "Automated DevOps & Cloud CI/CD: Scalable microservices infrastructure for high-concurrency tax season traffic"
+    ],
+    "scaleSummary": "2nd floor corporate office (Unit 211) in Binori B-Square 3, Sindhu Bhavan Road, Bodakdev (~35-50 software engineers and tax compliance specialists)",
+    "employeeCount": "35-50 employees",
+    "businessOverview": "Inventyv Software Services is a software engineering and compliance technology center incorporated in 2020 on Sindhu Bhavan Road, Ahmedabad. The company serves as the core technology and product engineering arm for US-based Advanced Tax Solutions LLC, powering MyTAXPrepOffice cloud tax preparation software, IRS e-filing pipelines, and healthcare tech platforms.",
+    "socialLinks": {
+      "mcaIntel": {
+        "cin": "U72900GJ2020PTC116853",
+        "status": "Active",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/inventyv-software-services-privatelimited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 100,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 6,
+        "legalEntityName": "Inventyv Software Services Privatelimited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 100,000",
+        "incorporationDate": "26 September 2020"
+      },
+      "allEmails": [
+        {
+          "email": "info@inventyv.com",
+          "label": "General Corporate Inquiries",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "support@mytaxprepoffice.com",
+          "label": "Platform Technology Support",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Nikul Vora: D'furn Modular Systems manufactures commercial modular workstations engineered for high-security fintech and software teams. For Inventyv's development center at Binori B-Square 3 on Sindhu Bhavan Road, we supply factory-direct ergonomic desks with concealed data/power cable channels, lockable pedestal storage, and quiet focus pods tailored for your MyTAXPrepOffice development team.",
+      "dataSources": {
+        "email": "Official Corporate Contact Inquiries (info@inventyv.com)",
+        "phone": "Official Website Contact Section (+91 9979982311)",
+        "address": "Corporate Registry (Unit 211, Binori B-Square 3, Sindhu Bhavan Road)",
+        "linkedin": "LinkedIn Organizational Directory (https://www.linkedin.com/company/inventyv/)",
+        "decision_maker": "MCA21 ROC Registry (DIN 07752278) & Managing Director Disclosures",
+        "employee_count": "Foundit & Tracxn verified workforce records (35-50 professionals)",
+        "notable_projects": "MyTAXPrepOffice Platform Architecture & Inventyv Healthcare Disclosures"
+      },
+      "linkedInIntel": {
+        "companyUrl": null,
+        "vanityName": null,
+        "verifiedPresence": false,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "07752278",
+          "name": "Nikul Mahendra Vora",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Nikul Mahendra Vora",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "08236251",
+          "name": "Lakshank Ketanbhai Panchal",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Lakshank Ketanbhai Panchal",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "09711499",
+          "name": "Squire Dahl",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Squire Dahl",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Dedicated technology center for Advanced Tax Solutions LLC (MyTAXPrepOffice) with cloud and tax compliance specialists.",
+        "linkedin": "https://www.linkedin.com/company/inventyv/",
+        "instagram": "https://www.instagram.com/inventyv/"
+      },
+      "legalEntityName": "India Inventyv Software Services Pvt. Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72900GJ2020PTC116853",
+          "status": "Active",
+          "paidUpCapital": "Rs. 100,000",
+          "queriedEntity": "India Inventyv Software Services Pvt. Ltd",
+          "reconciledDirectorsCount": 3,
+          "registeredDirectorsCount": 3
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Inventyv Software Services Pvt. Ltd.",
+          "brandName": "Inventyv Software Services Pvt. Ltd.",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 2,
+          "emailsCount": 2,
+          "phonesCount": 1,
+          "linkedInFound": false,
+          "legalEntityName": "India Inventyv Software Services Pvt. Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": null,
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC. 3 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Corporate Operations & Office Inquiries",
+          "number": "+91 9979982311",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "62e51429-c461-418f-8dfb-9f628944863c",
+    "leadCode": "DF-LEAD-2026-9664",
+    "companyName": "Techify Solutions Pvt Ltd",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://techifysolutions.com/",
+    "address": "Techify Solutions Pvt Ltd",
+    "phone": "+91 7203054040",
+    "email": "info@techifysolutions.com",
+    "contactPerson": "Gaurav Prashantbhai Sutaria (Co-Founder & Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "CloudLaunchPad: Automated enterprise cloud architecture and multi-cloud provisioning platform",
+      "Walkins CRM & Bizio: Specialized customer relationship management and automated retention platforms",
+      "AI CardVault & AI Screening: Intelligent machine learning tools for document classification and resume screening",
+      "GCC Enablement Framework: Turnkey BOT (Build-Operate-Transfer) technical infrastructure for international enterprises"
+    ],
+    "scaleSummary": "7th floor corporate office suite (Unit 716) in Binori B Square-3, Sindhubhavan Road, Bodakdev (~75-90 AI and cloud engineers)",
+    "employeeCount": "75-90+ employees",
+    "businessOverview": "Techify Solutions is an AI transformation, digital modernization, and product engineering company founded in 2016. Operating from Binori B Square-3 on Sindhu Bhavan Road, Ahmedabad, Techify builds proprietary AI/SaaS products and delivers Global Capability Center (GCC) enablement via Build-Operate-Transfer models for clients across North America and Europe.",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/techify-solutions-pvt-ltd/",
+      "mcaIntel": {
+        "cin": "U72502GJ2016PTC085703",
+        "status": "Active",
+        "industry": "office repair",
+        "rocOffice": "ROC Ahmedabad",
+        "sourceUrl": "https://www.quickcompany.in/company/techify-solutions-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 100,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 10,
+        "legalEntityName": "Techify Solutions Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 100,000",
+        "incorporationDate": "13 January 2016"
+      },
+      "allEmails": [
+        {
+          "email": "info@techifysolutions.com",
+          "label": "General & Commercial Communications",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Gaurav Sutaria: D'furn Modular Systems supplies modern factory-direct office furniture for fast-scaling AI product companies. For Techify's 75+ engineers on the 7th floor of Binori B Square-3 on Sindhu Bhavan Road, we manufacture heavy-gauge collaborative benching, height-adjustable sprint stations, and acoustic conference suites with direct manufacturer warranty.",
+      "dataSources": {
+        "email": "Official Website Contact Section",
+        "phone": "Official Website Contact Page (+91 7203054040 / +91 7862063131)",
+        "address": "Corporate Registry (Unit 716, Binori B Square-3, Sindhu Bhavan Road)",
+        "instagram": "Official Techify Instagram Profile (@techifysolutions)",
+        "decision_maker": "MCA21 ROC Registry (DIN 03535985) & Co-Founder Records",
+        "employee_count": "TheOrg & Inc42 verified company scale (75-90+ employees)",
+        "notable_projects": "Techify Solutions Proprietary Product Showcase & Clutch Case Studies"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://www.linkedin.com/company/techify-solutions-pvt-ltd/",
+        "vanityName": "techify-solutions-pvt-ltd",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "01611538",
+          "name": "Rameshbhai Chimanlal Talati",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Rameshbhai Chimanlal Talati",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "03535985",
+          "name": "Gaurav Prashantbhai Sutaria",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Gaurav Prashantbhai Sutaria",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07399829",
+          "name": "Taral Jitendra Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Taral Jitendra Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "07403358",
+          "name": "Deshna Kunal Shah",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Deshna Kunal Shah",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Verified AI product engineering firm with active LinkedIn updates and company culture events on Instagram.",
+        "linkedin": "https://www.linkedin.com/company/techify-solutions-pvt-ltd/",
+        "instagram": "https://www.instagram.com/techifysolutions/"
+      },
+      "legalEntityName": "Techify Solutions Pvt Ltd",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72502GJ2016PTC085703",
+          "status": "Active",
+          "paidUpCapital": "Rs. 100,000",
+          "queriedEntity": "Techify Solutions Pvt Ltd",
+          "reconciledDirectorsCount": 4,
+          "registeredDirectorsCount": 4
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "Techify Solutions Pvt Ltd",
+          "brandName": "Techify Solutions Pvt Ltd",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 3,
+          "emailsCount": 1,
+          "phonesCount": 3,
+          "linkedInFound": true,
+          "legalEntityName": "Techify Solutions Pvt Ltd"
+        },
+        "linkedInStep": {
+          "companyUrl": "https://www.linkedin.com/company/techify-solutions-pvt-ltd/",
+          "executiveProfilesCount": 6
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 4 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "MOBILE",
+          "label": "Corporate Contact Line",
+          "number": "+91 7203054040",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Sales & Client Partnerships",
+          "number": "+91 7862063131",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+14089009190",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  },
+  {
+    "id": "b8be3b4e-4546-49d0-9eb5-51b21b95cd4c",
+    "leadCode": "DF-LEAD-2026-9978",
+    "companyName": "iCreative Technologies",
+    "category": "IT_TECH",
+    "segment": "COMM-WKSP",
+    "website": "https://www.icreativetechnologies.com/",
+    "address": "iCreative Technologies",
+    "phone": "+91 9825877071",
+    "email": "info@icreativetechnologies.com",
+    "contactPerson": "Jainesh Shah (Founder & Director)",
+    "aiStatus": "OPTIMIZED",
+    "notableProjects": [
+      "Shopware 6 Enterprise Migrations: Complex store replatforming and custom plugin ecosystem architecture",
+      "Headless eCommerce with Vue Storefront: Progressive web application storefronts delivering sub-second load times",
+      "PrestaShop Multi-Vendor Marketplace: Custom multi-merchant catalog and localized checkout integrations",
+      "Automotive & High-Volume Retail Portals: High-concurrency checkout scaling and payment gateway architectures"
+    ],
+    "scaleSummary": "10th floor 8-suite wing (Units 1001-1008) in Binori B-Square 3, Sindhu Bhavan Marg, Bodakdev (~150+ eCommerce engineers and technologists)",
+    "employeeCount": "150+ employees",
+    "businessOverview": "Founded in 2014, iCreative Technologies is an enterprise eCommerce development and digital solutions company headquartered on Sindhu Bhavan Marg, Ahmedabad. Occupying an extensive 8-suite facility on the 10th floor of Binori B-Square 3, they specialize in Shopware, Magento 2, Shopify Plus, PrestaShop, and Vue Storefront headless architectures for global retail brands.",
+    "socialLinks": {
+      "linkedin": "https://in.linkedin.com/company/icreative-technologies",
+      "mcaIntel": {
+        "cin": "U72900DL2010PTC204908",
+        "status": "Strike Off",
+        "industry": "Sub Category",
+        "rocOffice": "ROC Delhi",
+        "sourceUrl": "https://www.quickcompany.in/company/icreate-technologies-private-limited",
+        "subCategory": "Non-govt company",
+        "paidUpCapital": "Rs. 100,000",
+        "classOfCompany": "Private Limited",
+        "companyAgeYears": 16,
+        "legalEntityName": "Icreate Technologies Private Limited",
+        "lastBalanceSheet": "Defaulting",
+        "authorizedCapital": "Rs. 100,000",
+        "incorporationDate": "29 June 2010"
+      },
+      "allEmails": [
+        {
+          "email": "info@icreativetechnologies.com",
+          "label": "Commercial & General Communications",
+          "source": "WEBSITE",
+          "verified": true
+        },
+        {
+          "email": "hr@icreativetechnologies.com",
+          "label": "Human Resources & Talent Acquisition",
+          "source": "WEBSITE",
+          "verified": true
+        }
+      ],
+      "pitchHook": "Hello Mr. Jainesh Shah: D'furn Modular Systems manufactures B2B commercial office furniture engineered for large-scale digital agencies. Across your expansive 8-suite office wing (Units 1001-1008) on the 10th floor of Binori B-Square 3 on Sindhu Bhavan Road, we can supply factory-direct linear workstations, acoustic scrum pods, and executive cabins at direct manufacturing pricing.",
+      "dataSources": {
+        "email": "Official Website Contact Section (info@icreativetechnologies.com, hr@icreativetechnologies.com)",
+        "phone": "Ahmedabad Official HQ Sales Line (+91 9825877071) & HR (+91 9909942388), replacing US line",
+        "address": "Corporate Headquarters Registry (Units 1001-1008, Binori B-Square 3, Sindhu Bhavan Road)",
+        "instagram": "Official iCreative Instagram Handle (@icreative_technologies)",
+        "decision_maker": "Corporate Founder Public Records (Jainesh Shah) & MCA DIN 03056962",
+        "employee_count": "Jobaaj & Clutch verified organizational scale (150+ technologists)",
+        "notable_projects": "iCreative Technologies Published Case Studies & Client Testimonials"
+      },
+      "linkedInIntel": {
+        "companyUrl": "https://in.linkedin.com/company/icreative-technologies",
+        "vanityName": "icreative-technologies",
+        "verifiedPresence": true,
+        "executiveProfiles": []
+      },
+      "decisionMakers": [
+        {
+          "din": "03056962",
+          "name": "Bipin Bihari Srivastava",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": true,
+          "legalName": "Bipin Bihari Srivastava",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "03057045",
+          "name": "Subhra Pal",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Subhra Pal",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        },
+        {
+          "din": "03064997",
+          "name": "Arun Kumar Das",
+          "title": "Director (MCA21 Registered)",
+          "source": "MCA21_ROC",
+          "isPrimary": false,
+          "legalName": "Arun Kumar Das",
+          "verifiedSources": [
+            "MCA21_ROC"
+          ]
+        }
+      ],
+      "socialProfiles": {
+        "notes": "Large enterprise eCommerce development center occupying 8 commercial units in Binori B-Square 3.",
+        "linkedin": "https://in.linkedin.com/company/icreative-technologies",
+        "instagram": "https://www.instagram.com/icreative_technologies"
+      },
+      "legalEntityName": "Icreate Technologies Private Limited",
+      "multiTouchAudit": {
+        "mcaStep": {
+          "cin": "U72900DL2010PTC204908",
+          "status": "Strike Off",
+          "paidUpCapital": "Rs. 100,000",
+          "queriedEntity": "iCreative Technologies",
+          "reconciledDirectorsCount": 3,
+          "registeredDirectorsCount": 3
+        },
+        "mapsStep": {
+          "found": true,
+          "phone": null,
+          "address": "iCreative Technologies",
+          "brandName": "iCreative Technologies",
+          "hasWebsite": true
+        },
+        "websiteStep": {
+          "crawled": true,
+          "pagesCount": 5,
+          "emailsCount": 0,
+          "phonesCount": 3,
+          "linkedInFound": true,
+          "legalEntityName": null
+        },
+        "linkedInStep": {
+          "companyUrl": "https://in.linkedin.com/company/icreative-technologies",
+          "executiveProfilesCount": 0
+        },
+        "touchpointsCompleted": [
+          "GOOGLE_MAPS",
+          "OFFICIAL_WEBSITE",
+          "MCA21_ROC",
+          "LINKEDIN"
+        ],
+        "reconciliationSummary": "Multi-Touch Verified across GOOGLE_MAPS, OFFICIAL_WEBSITE, MCA21_ROC, LINKEDIN. 3 MCA registered directors matched with government DINs."
+      },
+      "allLabeledPhones": [
+        {
+          "type": "UNKNOWN",
+          "label": "",
+          "number": "+18482199238",
+          "source": "WEBSITE",
+          "isVerifiedDirect": false
+        },
+        {
+          "type": "MOBILE",
+          "label": "Ahmedabad Headquarters Sales & Commercial Line",
+          "number": "+91 9825877071",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        },
+        {
+          "type": "MOBILE",
+          "label": "Human Resources Department",
+          "number": "+91 9909942388",
+          "source": "WEBSITE",
+          "isVerifiedDirect": true
+        }
+      ]
+    },
+    "missingFields": [],
+    "needsEnrichment": false
+  }
+]

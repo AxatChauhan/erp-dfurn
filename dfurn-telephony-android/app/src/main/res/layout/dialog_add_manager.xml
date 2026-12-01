@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/dfurn_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ADMIN · CREATE SALES ACCOUNT"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_orange" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add Sales Manager &amp; Login"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_black" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddMgrClose"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:text="✕"
+                android:textSize="18sp"
+                android:textColor="@color/dfurn_black"
+                android:padding="0dp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PROFILE DETAILS"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="4dp" />
+
+        <EditText
+            android:id="@+id/etNewMgrName"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="Full Name * (e.g. Priya Sharma)"
+            android:inputType="textPersonName"
+            android:background="@color/dfurn_card"
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etNewMgrPhone"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="Mobile Number (10 digits)"
+            android:inputType="phone"
+            android:background="@color/dfurn_card"
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etNewMgrDesignation"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="Designation"
+            android:text="Commercial Sales Executive"
+            android:inputType="text"
+            android:background="@color/dfurn_card"
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="LOGIN CREDENTIALS"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="4dp" />
+
+        <EditText
+            android:id="@+id/etNewMgrUsername"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="Username * (e.g. priya)"
+            android:inputType="textNoSuggestions"
+            android:background="@color/dfurn_card"
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etNewMgrPassword"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="Password * (min 4 characters)"
+            android:inputType="textVisiblePassword"
+            android:background="@color/dfurn_card"
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ACCOUNT ROLE"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="4dp" />
+
+        <Spinner
+            android:id="@+id/spinnerNewMgrRole"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="INITIAL LEAD CATEGORIES (OPTIONAL)"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="4dp" />
+
+        <LinearLayout
+            android:id="@+id/llNewMgrCategories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="14dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCreateManagerAccount"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="CREATE ACCOUNT &amp; MANAGER"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_card"
+            android:backgroundTint="@color/dfurn_orange"
+            app:cornerRadius="10dp" />
+
+    </LinearLayout>
+</ScrollView>

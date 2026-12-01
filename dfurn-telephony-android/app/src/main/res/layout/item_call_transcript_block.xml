@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/dfurn_border"
+    app:cardBackgroundColor="@color/dfurn_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- Top Row: Outcome Tag + Duration -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="6dp">
+
+            <TextView
+                android:id="@+id/tvCallOutcomeTag"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="📞 Call (2m 14s)"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black" />
+
+            <TextView
+                android:id="@+id/tvCallDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="28 Nov, 4:15 PM"
+                android:textSize="11sp"
+                android:textColor="@color/dfurn_text_secondary" />
+        </LinearLayout>
+
+        <!-- Gemini AI Summary Pill -->
+        <TextView
+            android:id="@+id/tvAiSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="AI Summary: Spoke with Hardik Soni. Requested modular storage &amp; 4 executive desks for their new Prahlad Nagar floor."
+            android:textSize="12sp"
+            android:textColor="@color/dfurn_text_primary"
+            android:background="#F9F8F5"
+            android:padding="8dp"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Verbatim Transcript Box -->
+        <LinearLayout
+            android:id="@+id/llTranscriptSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#F3F4F6"
+            android:padding="8dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="FULL VERBATIM TRANSCRIPT"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#4B5563" />
+
+                <TextView
+                    android:id="@+id/btnCopyTranscript"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="COPY"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_orange"
+                    android:padding="2dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvVerbatimTranscript"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Complete dialogue..."
+                android:textSize="11.5sp"
+                android:textColor="#1F2937"
+                android:lineSpacingExtra="2dp" />
+        </LinearLayout>
+
+        <!-- Action Row: Toggle Transcript & Play Audio -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/btnToggleTranscript"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="▼ View Full Transcript"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_orange" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPlayAudio"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:text="▶ Play Audio"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

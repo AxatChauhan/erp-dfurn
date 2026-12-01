@@ -13,10 +13,18 @@ model User {
   name      String
   username  String   @unique
   password  String   // In a real app, hash this!
-  role              String    @default("SALES") // SUPER_ADMIN, SALES, MANAGER, etc.
+  role              String    @default("SALES") // SUPER_ADMIN, LEAD_ANALYST, SALES, MANAGER, USER
   employeeId        String?   @unique
   employee          Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   enteredEnquiries  Enquiry[] @relation("EnteredByUser")
+  
+  // Telephony and Handset Pairing
+  telephonyEnabled    Boolean   @default(false)
+  telephonyWebhookUrl String?   // Legacy field preserved for migration compatibility
+  telephonyDeviceName String?   // e.g. OnePlus Nord (Mobile App)
+  callSessions        TelephonyCallSession[]
+  activityLogs        AgentActivityLog[]
+  
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }
@@ -56,6 +64,7 @@ model Client {
   enquiries          Enquiry[]
   quotations         Quotation[]
   jobOrders          JobOrder[]
+  callSessions       TelephonyCallSession[]
   
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
@@ -112,6 +121,8 @@ model Enquiry {
   // Category & Classification
   categoryId       String?
   category         Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId    String?
+  orderTypeId      String?
   sourceCategoryId String?
   sourceCategory   String?       // 'DIRECT', 'REFERRAL', 'ARCHITECT', 'WEBSITE', 'INSTAGRAM'
   sourceName       String?
@@ -122,6 +133,9 @@ model Enquiry {
   files            EnquiryFile[]
   quotations       Quotation[]
   jobOrders        JobOrder[]
+  leadEngineItem   LeadEngineItem?
+  callSessions     TelephonyCallSession[]
+  siteVisits       LeadSiteVisit[]
   
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -384,6 +398,23 @@ model Employee {
   monthlyEntries        MonthlyAttendance[]
   salesEnquiries        Enquiry[]           @relation("SalespersonEnquiries")
   user                  User?
+  assignedLeadJobs      LeadGenerationJob[] @relation("AssignedLeadJobs")
+  assignedLeads         LeadEngineItem[]    @relation("AssignedLeads")
+  assignedCategories    String[]            @default([]) // Lead categories allocated to this Lead Manager
+  
+  // Mobile App Telemetry & Tracking
+  telephonyEnabled      Boolean             @default(false)
+  telephonyWebhookUrl   String?             // Legacy field
+  telephonyDeviceName   String?             // Device model
+  lastCallDispatchedAt  DateTime?
+  lastActiveAt          DateTime?
+  lastKnownLat          Float?
+  lastKnownLng          Float?
+  callSessions          TelephonyCallSession[]
+  siteVisits            LeadSiteVisit[]
+  outreachLogs          LeadOutreachLog[]
+  activityLogs          AgentActivityLog[]
+  locationPings         AgentLocationPing[]
   
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
@@ -594,5 +625,352 @@ model SemiFinishedGood {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@index([variantId])
+}
+
+model LeadGenerationJob {
+  id              String           @id @default(uuid())
+  category        String           // CORPORATE_OFFICE, IT_TECH, PG_HOSTEL, COWORKING, ARCHITECT
+  zone            String           // e.g. Bodakdev, SG Highway, GIFT City
+  query           String           // e.g. commercial interior designers Bodakdev Ahmedabad
+  targetLimit     Int              @default(25)
+  status          String           @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED, ABORTED, INTERRUPTED
+  progress        Int              @default(0)         // 0 to 100 percentage
+  statusMessage   String?          // e.g. Auto-enriching decision makers and emails
+  
+  totalDiscovered Int              @default(0)
+  commercialCount Int              @default(0)
+  discardedCount  Int              @default(0)
+  
+  // Batch Assignment to Employee (Sales Rep)
+  assignedToId    String?
+  assignedTo      Employee?        @relation("AssignedLeadJobs", fields: [assignedToId], references: [id], onDelete: SetNull)
+  
+  leads           LeadEngineItem[]
+  
+  startedAt       DateTime?
+  completedAt     DateTime?
+  errorMessage    String?
+  
+  triggeredById   String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([assignedToId])
+}
+
+model LeadEngineItem {
+  id                 String             @id @default(uuid())
+  leadCode           String             @unique // e.g. DF-LEAD-2026-0001
+  jobId              String?
+  job                LeadGenerationJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  
+  companyName        String
+  category           String             // CORPORATE_OFFICE, IT_TECH, PG_HOSTEL, COWORKING, ARCHITECT
+  contactPerson      String?            // Auto-enriched Decision Maker (Facility Head, HR, Director, Founder)
+  phone              String?            // Normalized E.164
+  whatsappPhone      String?            // Direct WhatsApp contact
+  email              String?            // Direct or executive email
+  website            String?
+  mapsUrl            String?
+  address            String?
+  city               String             @default("Ahmedabad")
+  
+  // Categorization and Quality
+  commercialFit      String             // COMMERCIAL_EXCLUSIVE, MIXED, RESIDENTIAL_ONLY
+  qualityScore       Int                @default(0) // 0 to 100 composite score
+  leadTier           String             @default("B") // A+, A, B, C
+  
+  // Business Intelligence & Scale (For Boss / Admin Review)
+  segment            String             @default("COMM-WKSP") // COMM-WKSP, COMM-EDUC, COMM-HOSP, COMM-IND, COMM-HOST, HOSP-FURN
+  scaleSummary       String?            // Physical scale (e.g. 150-bed hospital, 3 campuses, 50,000 sqft plant)
+  notableProjects    String[]           @default([]) // Key projects, notable clients, major achievements
+  businessOverview   String?            // Concise summary of business operations
+  bossPriority       String             @default("NORMAL") // HIGH, NORMAL, LOW
+  bossNotes          String?            // Direct boss instructions for lead managers
+  isStarredByBoss    Boolean            @default(false)
+  
+  // AI Optimization & Audit Trail
+  aiStatus           String             @default("PENDING") // PENDING, OPTIMIZED
+  auditLog           Json?              // Verbose step-by-step execution log for troubleshooting
+  employeeCount      String?            // Extracted / verified staff or employee count
+  
+  // Scraped Specifier Intelligence
+  commercialKeywords String[]
+  socialLinks        Json?              // { linkedin, instagram, facebook }
+  enrichmentLog      String?            // e.g. Extracted Director from about page
+  rawIntelligence    Json?              // Dynamic open-attribute envelope for zero data loss
+  doNotCall          Boolean            @default(false)
+  icpVerdictReason   String?            // Plain-English qualification verdict reason
+  primaryDecisionMaker Json?            // Strongly verified PDM: { name, title, din, phone, isDirectVerified }
+  
+  // ERP Pipeline Status
+  status             String             @default("NEW") // NEW, CONTACTED, QUALIFIED, CONVERTED, DISQUALIFIED
+  
+  // Assignment to Employee (Sales Rep)
+  assignedToId       String?            // Links to Employee.id (Sales Rep)
+  assignedTo         Employee?          @relation("AssignedLeads", fields: [assignedToId], references: [id], onDelete: SetNull)
+  
+  // Conversion to ERP Enquiry
+  convertedEnquiryId String?            @unique
+  convertedEnquiry   Enquiry?           @relation(fields: [convertedEnquiryId], references: [id], onDelete: SetNull)
+  callSessions       TelephonyCallSession[]
+  siteVisits         LeadSiteVisit[]
+  attachments        LeadAttachment[]
+  outreachLogs       LeadOutreachLog[]
+  nextFollowUpAt     DateTime?
+  
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([qualityScore(sort: Desc), leadTier])
+  @@index([status])
+  @@index([assignedToId])
+  @@index([category])
+  @@index([segment])
+  @@index([bossPriority])
+  @@index([isStarredByBoss])
+  @@index([aiStatus])
+  @@index([doNotCall])
+  @@index([nextFollowUpAt])
+}
+
+model LeadSiteVisit {
+  id                   String          @id @default(uuid())
+  visitCode            String          @unique // e.g. DF-VST-2026-0001
+  leadId               String
+  lead                 LeadEngineItem  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  enquiryId            String?
+  enquiry              Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  
+  repId                String?
+  rep                  Employee?       @relation(fields: [repId], references: [id], onDelete: SetNull)
+  
+  // Status & Timestamps (Asia/Kolkata)
+  status               String          @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED
+  scheduledAt          DateTime
+  checkedInAt          DateTime?
+  checkedOutAt         DateTime?
+  
+  // Geofence Validation
+  checkInLat           Float?
+  checkInLng           Float?
+  checkInAddress       String?
+  distanceToSiteMeters Float?
+  isGeofenceVerified   Boolean         @default(false)
+  
+  // Space Readiness
+  propertyType         String          @default("Commercial Office") // IT Park, Coworking, Industrial, Corporate HQ
+  siteReadiness        String          @default("Bare Shell")        // Bare Shell, Civil Done, Flooring Done, Ready to Install
+  
+  // Selected D'furn Products & Scope
+  productRequirements  Json?           @default("[]") // [{ masterProductId?, categoryName, productName, l, b, h, unit, qty, notes }]
+  
+  // Structured Measurements (JSON array of { areaName, l, b, h, unit, qty, notes })
+  measurements         Json?           @default("[]")
+  
+  // Site Logistics Checklist
+  liftAvailable        Boolean         @default(true)
+  loadingBayAccess     Boolean         @default(true)
+  powerReady           Boolean         @default(false)
+  floorPlanAvailable   Boolean         @default(false)
+  
+  // Contact Met On Site
+  metContactName       String?
+  metContactRole       String?
+  metContactPhone      String?
+  
+  visitNotes           String?         @db.Text
+  nextAction           String?         // SEND_CATALOG, QUOTE_REQUESTED, SECOND_VISIT, CONVERT_ENQUIRY, NOT_VIABLE
+  nextFollowUpAt       DateTime?
+  
+  photos               LeadAttachment[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([leadId, status])
+  @@index([scheduledAt])
+  @@index([repId])
+}
+
+model LeadAttachment {
+  id              String          @id @default(uuid())
+  leadId          String
+  lead            LeadEngineItem  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  siteVisitId     String?
+  siteVisit       LeadSiteVisit?  @relation(fields: [siteVisitId], references: [id], onDelete: SetNull)
+  
+  category        String          @default("SITE_PHOTO") // SITE_PHOTO, FLOOR_PLAN, VISITING_CARD, SKETCH
+  originalName    String
+  mimeType        String          @default("image/jpeg")
+  sizeBytes       Int
+  url             String
+  caption         String?
+  uploadedByName  String?
+  
+  createdAt       DateTime        @default(now())
+
+  @@index([leadId])
+  @@index([siteVisitId])
+}
+
+model LeadOutreachLog {
+  id              String          @id @default(uuid())
+  leadId          String
+  lead            LeadEngineItem  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  repId           String?
+  rep             Employee?       @relation(fields: [repId], references: [id], onDelete: SetNull)
+  
+  channel         String          // WHATSAPP, SMS, EMAIL
+  recipientPhone  String
+  recipientEmail  String?
+  
+  // Full Message Content & Metadata
+  messageContent  String          @db.Text
+  templateType    String?         // MISSED_CALL_AUTO_SMS, CATALOG_DISPATCH, POST_VISIT_ACK, CUSTOM
+  dispatchedAt    DateTime        @default(now())
+  status          String          @default("SENT") // SENT, DELIVERED, FAILED
+  notes           String?
+  
+  createdAt       DateTime        @default(now())
+
+  @@index([leadId, dispatchedAt(sort: Desc)])
+  @@index([repId])
+  @@index([channel])
+}
+
+model RejectedLead {
+  id              String   @id @default(uuid())
+  companyName     String
+  normalizedName  String   @unique
+  area            String?
+  category        String?
+  rejectionReason String   // REJECTED_RESIDENTIAL, REJECTED_RETAIL_SHOP, REJECTED_CONSUMER_SERVICES, REJECTED_PERMANENTLY_CLOSED, REJECTED_NO_CONTACT_FOUND
+  rawAddress      String?
+  website         String?
+  phone           String?
+  rawIntelligence Json?
+  jobId           String?
+  createdAt       DateTime @default(now())
+
+  @@index([normalizedName])
+  @@index([rejectionReason])
+  @@index([area])
+}
+
+model OrderType {
+  id        String   @id @default(uuid())
+  name      String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+model TelephonyCallSession {
+  id                String             @id @default(uuid())
+  sessionCode       String             @unique // e.g. DF-CALL-2026-1049
+  
+  // Relations
+  repId             String?
+  rep               Employee?          @relation(fields: [repId], references: [id], onDelete: SetNull)
+  userId            String?
+  user              User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  leadId            String?
+  lead              LeadEngineItem?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  enquiryId         String?
+  enquiry           Enquiry?           @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  clientId          String?
+  client            Client?            @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  // Target Details
+  companyName       String
+  contactPerson     String?
+  phoneNumber       String             // Normalized dialing string
+  phoneType         String             @default("UNKNOWN") // MOBILE, LANDLINE
+
+  // Call Lifecycle and Timestamps
+  status            String             @default("DISPATCHED") // DISPATCHED, RINGING, CONNECTED, ENDED, FAILED
+  dispatchedAt      DateTime           @default(now())
+  connectedAt       DateTime?
+  endedAt           DateTime?
+  durationSeconds   Int                @default(0)
+  durationFormatted String?            // e.g. 2m 14s
+
+  // Commercial Outcome (Post-Call Disposition)
+  outcome           String?            // INTERESTED_CATALOG, QUOTE_REQUESTED, FOLLOW_UP, GATEKEEPER, NOT_ICP, WRONG_NUMBER
+  quickNotes        String?            @db.Text
+  nextFollowUpAt    DateTime?
+  dispositionSaved  Boolean            @default(false)
+
+  // Call Recording
+  recordingUrl      String?            // Public URL or storage path to call recording
+  recordingDuration Int?               // Recording duration in seconds
+
+  // AI Auto-Disposition & Transcription (D'furn Dialer & Sync Audio)
+  transcription       String?            @db.Text
+  aiSummary           String?            @db.Text
+  detectedOutcome     String?
+  suggestedFollowUp   DateTime?
+  aiDispositionReady  Boolean            @default(false)
+
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([repId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([phoneNumber])
+  @@index([status])
+}
+
+model AgentActivityLog {
+  id           String    @id @default(uuid())
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  employeeId   String?
+  employee     Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  employeeName String
+  eventType    String    // LOGIN, LOGOUT, CALL_INITIATED, CALL_ENDED, CALL_TRANSCRIBED, WHATSAPP_OPENED, SMS_SENT, MAPS_OPENED, VISIT_CHECK_IN, VISIT_COMPLETED, PHOTO_UPLOADED, LEAD_CREATED, BATCH_ASSIGNED, LEAD_CONVERTED
+  leadId       String?
+  leadName     String?
+  description  String    @db.Text
+  metadata     Json?
+  lat          Float?
+  lng          Float?
+  createdAt    DateTime  @default(now())
+
+  @@index([employeeId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([eventType, createdAt(sort: Desc)])
+}
+
+model AgentLocationPing {
+  id             String    @id @default(uuid())
+  employeeId     String?
+  employee       Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  employeeName   String
+  lat            Float
+  lng            Float
+  accuracyMeters Float?
+  speedMps       Float?
+  batteryPct     Int?
+  isMoving       Boolean   @default(false)
+  recordedAt     DateTime  @default(now())
+
+  @@index([employeeId, recordedAt(sort: Desc)])
+  @@index([recordedAt(sort: Desc)])
+}
+
+model AntigravityConversation {
+  id             String    @id
+  title          String
+  status         String
+  lastModified   DateTime? @map("last_modified")
+  stepCount      Int?      @default(0) @map("step_count")
+  processesCount Int?      @default(0) @map("processes_count")
+  answersCount   Int?      @default(0) @map("answers_count")
+  latestAnswer   String?   @map("latest_answer")
+  data           Json?
+  updatedAt      DateTime? @default(now()) @map("updated_at")
+
+  @@map("antigravity_conversations")
 }
 

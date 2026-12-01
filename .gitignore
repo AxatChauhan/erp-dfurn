@@ -49,3 +49,11 @@ test-results/
 playwright-report/
 
 cookies.txt
+
+# python & local runtime binaries/uploads
+scripts/__pycache__/
+*.pyc
+public/uploads/
+public/downloads/*.apk
+*.keystore
+*.jks

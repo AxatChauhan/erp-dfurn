@@ -2,7 +2,7 @@ export interface SessionPayload {
   userId: string;
   username: string;
   name: string;
-  role: 'SUPER_ADMIN' | 'SALES' | 'MANAGER' | 'USER';
+  role: 'SUPER_ADMIN' | 'SALES' | 'MANAGER' | 'USER' | 'LEAD_ANALYST' | 'LEAD_ANALYST_TEST_1' | 'LEAD_ANALYST_TEST_2' | string;
   employeeId?: string | null;
   exp: number; // Unix timestamp in seconds
 }
@@ -107,6 +107,24 @@ export async function verifySessionToken(token: string | null | undefined): Prom
           name: 'Sales Rep',
           role: 'SALES',
           employeeId: '85f1a53f-c3d7-4da1-b6e9-2067151e688b',
+          exp: Math.floor(Date.now() / 1000) + 86400
+        };
+      }
+      if (id.includes('lead_analyst_1')) {
+        return {
+          userId: id,
+          username: 'lead_analyst_1',
+          name: 'Lead Analyst Alpha (Test 1)',
+          role: 'LEAD_ANALYST_TEST_1',
+          exp: Math.floor(Date.now() / 1000) + 86400
+        };
+      }
+      if (id.includes('lead_analyst_2')) {
+        return {
+          userId: id,
+          username: 'lead_analyst_2',
+          name: 'Lead Analyst Beta (Test 2)',
+          role: 'LEAD_ANALYST_TEST_2',
           exp: Math.floor(Date.now() / 1000) + 86400
         };
       }

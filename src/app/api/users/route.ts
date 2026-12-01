@@ -27,13 +27,47 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Username and password are required' }, { status: 400 });
   }
 
+  const role = String(body.role || 'SALES').toUpperCase();
+  const name = String(body.name || body.username).trim();
+  let employeeId: string | null = body.employeeId || null;
+
+  if (!employeeId && (role === 'SALES' || body.createEmployee === true)) {
+    const salesDept =
+      (await prisma.department.findFirst({ where: { code: 'DEP-OFFC' } })) ||
+      (await prisma.department.findFirst());
+    if (!salesDept) {
+      return NextResponse.json({ error: 'No Department found to link Employee' }, { status: 400 });
+    }
+    const empCode = `SLS-${Math.floor(1000 + Math.random() * 9000)}`;
+    const emp = await prisma.employee.create({
+      data: {
+        employeeCode: empCode,
+        name,
+        departmentId: salesDept.id,
+        designation: body.designation || 'Commercial Sales Executive',
+        phone: String(body.phone || '').trim() || 'Not provided',
+        isActive: true,
+        telephonyEnabled: true,
+        assignedCategories: Array.isArray(body.assignedCategories) ? body.assignedCategories : [],
+      },
+    });
+    employeeId = emp.id;
+  }
+
   const newUser = await prisma.user.create({
     data: {
-      name: body.name || body.username,
+      name,
       username: body.username.trim(),
       password: hashPassword(body.password),
-      role: body.role || 'USER',
+      role,
+      employeeId,
     },
   });
-  return NextResponse.json({ id: newUser.id, name: newUser.name, username: newUser.username, role: newUser.role });
+  return NextResponse.json({
+    id: newUser.id,
+    name: newUser.name,
+    username: newUser.username,
+    role: newUser.role,
+    employeeId: newUser.employeeId,
+  });
 }

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/dfurn_bg"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="24dp">
+
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="#D1D5DB"
+        android:layout_marginBottom="12dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ADMIN BATCH &amp; CATEGORY ALLOCATION"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_orange" />
+
+            <TextView
+                android:id="@+id/tvAssignManagerName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pooja Verma"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAssignClose"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:text="✕"
+            android:textSize="18sp"
+            android:textColor="@color/dfurn_black"
+            android:padding="0dp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ASSIGN LEAD BATCH (OPTIONAL)"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="@color/dfurn_text_secondary"
+        android:layout_marginBottom="4dp" />
+
+    <Spinner
+        android:id="@+id/spinnerAssignBatch"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ALLOWED LEAD CATEGORIES"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="@color/dfurn_text_secondary"
+        android:layout_marginBottom="6dp" />
+
+    <LinearLayout
+        android:id="@+id/llCategoryCheckboxes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="14dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSaveAssignment"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:text="SAVE BATCH &amp; CATEGORY ACCESS"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="@color/dfurn_card"
+        android:backgroundTint="@color/dfurn_black"
+        app:cornerRadius="10dp"
+        android:layout_marginBottom="8dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRemoveManager"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:text="Remove Manager &amp; Revoke Login"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="@color/dfurn_red"
+        app:strokeColor="@color/dfurn_red"
+        app:strokeWidth="1dp"
+        app:cornerRadius="10dp" />
+
+</LinearLayout>

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/dfurn_border"
+    app:cardBackgroundColor="@color/dfurn_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvManagerName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Pooja Verma"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black" />
+
+            <TextView
+                android:id="@+id/tvManagerStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="● Active"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_green" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvManagerMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Commercial Sales Specialist · Categories: CORPORATE_OFFICE"
+            android:textSize="11.5sp"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManagerAssign"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:text="📋 Assign Batch"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black"
+                app:strokeColor="@color/dfurn_border"
+                app:cornerRadius="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:layout_marginEnd="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManagerGps"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:text="🗺 Live GPS"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_orange"
+                app:strokeColor="@color/dfurn_orange"
+                app:cornerRadius="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:layout_marginEnd="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManagerLogs"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:text="👁 Events"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black"
+                app:strokeColor="@color/dfurn_border"
+                app:cornerRadius="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -42,10 +42,18 @@ export default function LoginPage() {
         const urlParams = new URLSearchParams(window.location.search);
         const redirectParam = urlParams.get('redirect') || urlParams.get('next');
         const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
-        
-        // On mobile, default to mobile app /app/enquiries unless explicitly redirecting to another /app route
+
+        const isLeadAnalyst =
+          data.role === 'LEAD_ANALYST' ||
+          data.role === 'LEAD_ANALYST_TEST_1' ||
+          data.role === 'LEAD_ANALYST_TEST_2' ||
+          (data.role && data.role.startsWith('LEAD_ANALYST'));
+
+        // Route Lead Analysts strictly to /lead-engine
         let target = '/clients';
-        if (isMobile) {
+        if (isLeadAnalyst) {
+          target = '/lead-engine';
+        } else if (isMobile) {
           target = redirectParam && redirectParam.startsWith('/app') ? redirectParam : '/app/enquiries';
         } else {
           target = redirectParam || '/clients';
@@ -156,22 +164,30 @@ export default function LoginPage() {
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 text-center">
               Quick Fill Credentials
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => fillCredentials('admin', 'admin123')}
-                className="p-2.5 bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 rounded-xl text-left transition-all cursor-pointer group"
+                className="p-2 bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 rounded-xl text-left transition-all cursor-pointer group"
               >
-                <div className="text-xs font-bold text-slate-800 group-hover:text-orange-600">Super Admin</div>
-                <div className="text-[11px] text-slate-400 font-mono">admin / admin123</div>
+                <div className="text-xs font-bold text-slate-800 group-hover:text-orange-600 truncate">Super Admin</div>
+                <div className="text-[10px] text-slate-400 font-mono truncate">admin</div>
               </button>
               <button
                 type="button"
-                onClick={() => fillCredentials('Tester_User', 'Tester_User')}
-                className="p-2.5 bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 rounded-xl text-left transition-all cursor-pointer group"
+                onClick={() => fillCredentials('sales', 'sales123')}
+                className="p-2 bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 rounded-xl text-left transition-all cursor-pointer group"
               >
-                <div className="text-xs font-bold text-slate-800 group-hover:text-orange-600">Sales Rep</div>
-                <div className="text-[11px] text-slate-400 font-mono">Tester_User</div>
+                <div className="text-xs font-bold text-slate-800 group-hover:text-orange-600 truncate">Sales Rep</div>
+                <div className="text-[10px] text-slate-400 font-mono truncate">sales</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => fillCredentials('lead_analyst_1', 'Password@123')}
+                className="p-2 bg-white border border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/50 rounded-xl text-left transition-all cursor-pointer group"
+              >
+                <div className="text-xs font-bold text-emerald-800 group-hover:text-emerald-600 truncate">Lead Analyst</div>
+                <div className="text-[10px] text-slate-400 font-mono truncate">analyst_1</div>
               </button>
             </div>
           </div>

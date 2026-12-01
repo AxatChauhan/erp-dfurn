@@ -1,0 +1,15 @@
+<resources>
+    <style name="Theme.DfurnTelephony" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/dfurn_black</item>
+        <item name="colorPrimaryVariant">@color/dfurn_black</item>
+        <item name="colorOnPrimary">@color/dfurn_card</item>
+        <item name="colorSecondary">@color/dfurn_orange</item>
+        <item name="colorSecondaryVariant">@color/dfurn_orange</item>
+        <item name="colorOnSecondary">@color/dfurn_card</item>
+        <item name="android:statusBarColor">@color/dfurn_black</item>
+        <item name="editTextColor">@color/dfurn_black</item>
+        <item name="android:editTextColor">@color/dfurn_black</item>
+        <item name="android:textColorPrimary">@color/dfurn_text_primary</item>
+        <item name="android:textColorSecondary">@color/dfurn_text_secondary</item>
+    </style>
+</resources>

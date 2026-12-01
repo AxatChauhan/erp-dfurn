@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="#F9F8F5"
+    android:padding="10dp"
+    android:layout_marginBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvEventTypeBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CALL_ENDED"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_orange"
+            android:layout_marginEnd="6dp" />
+
+        <TextView
+            android:id="@+id/tvEventAgent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Pooja Verma"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_black" />
+
+        <TextView
+            android:id="@+id/tvEventTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="12:15"
+            android:textSize="10.5sp"
+            android:textColor="@color/dfurn_text_secondary" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvEventDescription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Checked in at client office"
+        android:textSize="11.5sp"
+        android:textColor="@color/dfurn_text_primary"
+        android:layout_marginTop="2dp" />
+
+    <TextView
+        android:id="@+id/tvEventMapPin"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="📍 Open GPS Ping in Maps"
+        android:textSize="10.5sp"
+        android:textStyle="bold"
+        android:textColor="@color/dfurn_orange"
+        android:layout_marginTop="3dp"
+        android:visibility="gone" />
+
+</LinearLayout>

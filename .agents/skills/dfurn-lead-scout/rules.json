@@ -1,0 +1,195 @@
+{
+  "version": "2.0.0",
+  "name": "Dfurn Lead Scout Customization Rules (Agentic Synthesis Model)",
+  "description": "Rules, geographical scopes, rejection taxonomy, and agentic analysis directives for Scout-1. Employs raw comprehensive ingestion followed by AI semantic analysis rather than rigid scraper rules.",
+  "batchExecution": {
+    "defaultTarget": 25,
+    "minTarget": 10,
+    "maxTarget": 300,
+    "presets": [10, 25, 50, 100, 200, 250],
+    "requestTimeoutMs": 30000,
+    "stepDelayMs": 800
+  },
+  "geographicalScope": {
+    "defaultCity": "Ahmedabad",
+    "defaultState": "Gujarat",
+    "defaultCountry": "India",
+    "areaPincodeMap": {
+      "Maninagar": "380008",
+      "Sindhu Bhavan Road": "380054",
+      "Bodakdev": "380054",
+      "Prahlad Nagar": "380015",
+      "SG Highway": "380054",
+      "Navrangpura": "380009",
+      "C.G. Road": "380006",
+      "Ashram Road": "380009",
+      "GIFT City": "382355",
+      "Gandhinagar Infocity": "382007",
+      "Makarba": "380051",
+      "Thaltej": "380059",
+      "Vastrapur": "380015",
+      "Gota": "382481",
+      "Chandkheda": "382424"
+    }
+  },
+  "searchTemplates": {
+    "candidateDiscovery": [
+      "${category} in ${area} ${city}",
+      "corporate offices in ${area} ${city}",
+      "Pvt Ltd companies in ${area} ${city}"
+    ],
+    "mcaSnippetSearch": "\"${companyName}\" (\"CIN\" OR \"Director\" OR \"DIN\") (site:zaubacorp.com OR site:thecompanycheck.com OR site:indiafilings.com)",
+    "linkedinXraySearch": "site:linkedin.com/in \"${companyName}\" \"${city}\"",
+    "publicWebSearch": "\"${companyName}\" \"${city}\" (\"phone\" OR \"mobile\" OR \"contact\" OR \"director\" OR \"office\")"
+  },
+  "rawHarvestDirectives": {
+    "maps": ["allTextContent", "allLinks", "phone", "website", "address", "operatingStatus"],
+    "websiteSubpaths": [
+      "/",
+      "/about",
+      "/about-us",
+      "/our-story",
+      "/team",
+      "/leadership",
+      "/our-team",
+      "/management",
+      "/board-of-directors",
+      "/contact",
+      "/contact-us",
+      "/locations",
+      "/careers",
+      "/jobs"
+    ],
+    "harvestElements": [
+      "allVisibleText",
+      "allTelLinks",
+      "allMailtoLinks",
+      "allWhatsAppLinks",
+      "allTableRows",
+      "allTeamCards",
+      "metaDescription"
+    ]
+  },
+  "agenticAnalysisDirectives": {
+    "contactNumberAnalysis": {
+      "instruction": "Examine every extracted phone number in its surrounding textual context. Determine whether it has an associated label of any kind. If a human name, department, office location, or title appears near the number, construct a clear natural label. If no contextual label exists, label it based on number format (e.g. landline vs mobile).",
+      "examples": [
+        { "context": "For corporate inquiries call Mr. Amit Shah at 98250xxxxx", "expectedLabel": "Amit Shah (Corporate Inquiries)" },
+        { "context": "Ketan Parikh, Managing Director - Mobile: 98980xxxxx", "expectedLabel": "Ketan Parikh (Managing Director Mobile)" },
+        { "context": "Ahmedabad Works / Plant: 02717-xxxxx (Contact: Dilipbhai)", "expectedLabel": "Dilipbhai (Plant Contact)" },
+        { "context": "Board Line: 079-2656xxxx", "expectedLabel": "Ahmedabad Office Board Line" },
+        { "context": "https://wa.me/919825000000", "expectedLabel": "Direct WhatsApp Contact" },
+        { "context": "Isolated number +91 9824012345 in footer", "expectedLabel": "Mobile Contact" }
+      ]
+    },
+    "emailAnalysis": {
+      "instruction": "Analyze all harvested emails. Determine whether each email belongs to a specific person, a department, or general switchboard.",
+      "labelRules": {
+        "personalExecutive": "Executive Email (mapped to person name if email username matches)",
+        "departmental": "Department Email (e.g. sales, hr, admin, procurement, usa, export)",
+        "generic": "General Inquiries"
+      }
+    },
+    "peopleAnalysis": {
+      "instruction": "Identify every individual human person mentioned across the website, MCA filings, and LinkedIn snippets. Extract their full name, their designation, their department, and their DIN if applicable. Never guess or fabricate names."
+    },
+    "aiOptimizationProtocol": {
+      "exportCommand": "npx tsx scripts/lead-engine/export-pending-for-ai.ts",
+      "commitCommand": "npx tsx scripts/lead-engine/commit-ai-optimization.ts",
+      "resultsFilePath": "scripts/lead-engine/ai-optimized-results.json",
+      "dossierFilePath": "scripts/lead-engine/pending-leads-dossier.json",
+      "directives": [
+        "Inspect missingFields for each lead in pending-leads-dossier.json.",
+        "Recover missing local Indian phones (+91) via /contact pages, Google Maps, or business directories.",
+        "Recover missing corporate emails and MCA/LinkedIn decision makers.",
+        "Strictly zero fake boilerplate projects (leave empty array if unverified).",
+        "Strictly zero speculative scale/headcount guessing (leave null if unverified).",
+        "Record field-by-field source provenance in dataSources (e.g. LinkedIn, MCA21, Website Contact Page)."
+      ]
+    }
+  },
+  "rejectionTaxonomy": {
+    "REJECTED_RESIDENTIAL": {
+      "description": "B2C residential decorators, flat fitters, modular kitchen dealers, home decor retailers",
+      "keywords": [
+        "2bhk",
+        "3bhk",
+        "4bhk",
+        "flat",
+        "apartment",
+        "villa",
+        "bungalow",
+        "modular kitchen",
+        "home decor",
+        "wardrobe",
+        "pooja room",
+        "curtain store",
+        "mattress shop",
+        "residential interior"
+      ]
+    },
+    "REJECTED_RETAIL_SHOP": {
+      "description": "Consumer walk-in retail shops, consumer showrooms, food outlets, personal care",
+      "keywords": [
+        "retail store",
+        "walk-in showroom",
+        "clothing boutique",
+        "apparel",
+        "jewellers",
+        "bakery",
+        "cafe",
+        "restaurant",
+        "salon",
+        "beauty parlour",
+        "spa",
+        "gym",
+        "hardware store",
+        "kirana",
+        "medical store",
+        "chemist",
+        "sweet shop"
+      ]
+    },
+    "REJECTED_CONSUMER_SERVICES": {
+      "description": "Micro consumer repairs and individual repair services",
+      "keywords": [
+        "mobile repair",
+        "used laptops",
+        "computer repair shop",
+        "car wash",
+        "laundry service",
+        "dry cleaner"
+      ]
+    },
+    "REJECTED_PERMANENTLY_CLOSED": {
+      "description": "Defunct, relocated, or marked permanently closed on Google Maps"
+    },
+    "REJECTED_NO_CONTACT_FOUND": {
+      "description": "Commercial company found, but zero working phone numbers and zero email addresses exist publicly"
+    }
+  },
+  "deduplicationMemory": {
+    "acceptedTable": "lead_engine_items",
+    "rejectedTable": "rejected_leads",
+    "fuzzyThreshold": 0.85,
+    "stripWords": [
+      "private limited",
+      "pvt ltd",
+      "limited",
+      "ltd",
+      "llp",
+      "and associates",
+      "associates",
+      "technologies",
+      "solutions",
+      "enterprises",
+      "ahmedabad",
+      "gujarat"
+    ]
+  },
+  "ownerMandates": {
+    "strictlyNoEmDashes": true,
+    "noDeskScalePrediction": true,
+    "enforceAllContactsRetained": true
+  }
+}
