@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { normalizeIndianPhone } from '@/lib/lead-engine/enricher';
+import { verifyTelephonyDeviceAuth } from '@/lib/telephony/webhook-security';
 
 function formatDuration(seconds: number): string {
   if (!seconds || seconds <= 0) return '0s (Missed / Unanswered)';
@@ -209,8 +210,21 @@ async function processCallLog(payload: Record<string, any>) {
       leadCode: targetLead.leadCode,
     };
 
-    // Automatically transition NEW -> CONTACTED
-    const updateData: any = {};
+    // Automatically transition NEW -> CONTACTED and stamp contactedAt
+    const nowIso = new Date().toISOString();
+    const rawIntel =
+      targetLead.rawIntelligence && typeof targetLead.rawIntelligence === 'object'
+        ? { ...(targetLead.rawIntelligence as Record<string, any>) }
+        : {};
+    const stageDates =
+      rawIntel.leadStageDates && typeof rawIntel.leadStageDates === 'object'
+        ? { ...(rawIntel.leadStageDates as Record<string, string>) }
+        : {};
+    if (!stageDates.contactedAt) stageDates.contactedAt = nowIso;
+
+    const updateData: any = {
+      rawIntelligence: { ...rawIntel, leadStageDates: stageDates },
+    };
     if (targetLead.status === 'NEW') {
       updateData.status = 'CONTACTED';
     }
@@ -292,6 +306,10 @@ export async function GET(req: Request) {
     const hasSession = url.searchParams.has('sessionId') || url.searchParams.has('session_id');
 
     if (hasPhone || hasSession) {
+      const auth = await verifyTelephonyDeviceAuth(req);
+      if (!auth) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
       const payload = await extractPayload(req);
       return await processCallLog(payload);
     }
@@ -310,6 +328,10 @@ export async function GET(req: Request) {
 // POST endpoint supports JSON, Form-data, and URL parameters
 export async function POST(req: Request) {
   try {
+    const auth = await verifyTelephonyDeviceAuth(req);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const payload = await extractPayload(req);
     return await processCallLog(payload);
   } catch (err: any) {

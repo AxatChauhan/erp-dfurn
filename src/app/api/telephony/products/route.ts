@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedSession } from '@/lib/auth';
 
 let cachedProducts: any = null;
 let lastCacheTime = 0;
 const CACHE_TTL_MS = 60 * 1000; // 60s micro-cache
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const now = Date.now();
     if (cachedProducts && now - lastCacheTime < CACHE_TTL_MS) {
       return NextResponse.json(cachedProducts);

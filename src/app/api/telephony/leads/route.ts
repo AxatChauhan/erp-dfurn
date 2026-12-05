@@ -5,6 +5,9 @@ import { getAuthenticatedSession } from '@/lib/auth';
 export async function GET(req: Request) {
   try {
     const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const url = new URL(req.url);
     const search = url.searchParams.get('search')?.trim() || '';
     const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
@@ -15,9 +18,9 @@ export async function GET(req: Request) {
       doNotCall: false,
     };
 
-    // Rep isolation for sales role
-    if (session?.role === 'SALES' && session.employeeId) {
-      where.assignedToId = session.employeeId;
+    // Rep isolation for sales/user role
+    if (session.role === 'SALES' || session.role === 'USER') {
+      where.assignedToId = session.employeeId || 'unassigned_blocked';
     }
 
     if (search) {
@@ -50,7 +53,7 @@ export async function GET(req: Request) {
         { leadTier: { in: ['A+', 'A', 'TIER_1_ENTERPRISE', 'TIER_1', 'PRIORITY', 'ENTERPRISE'] } },
       ];
     } else if (filter === 'FOLLOW_UP') {
-      where.status = { in: ['IN_DISCUSSION', 'CONTACTED', 'FOLLOW_UP'] };
+      where.status = { in: ['CONTACTED', 'FOLLOW_UP'] };
     } else if (filter === 'VISIT_PENDING') {
       where.siteVisits = { some: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } };
     }

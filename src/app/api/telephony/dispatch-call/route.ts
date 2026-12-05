@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
 
 function cleanDialingNumber(raw: string): { cleanNumber: string; phoneType: string } {
   const digits = raw.replace(/\D/g, '');
@@ -94,6 +95,13 @@ export async function POST(req: Request) {
       );
     }
 
+    let safeWebhookUrl: string;
+    try {
+      safeWebhookUrl = assertSafeWebhookUrl(webhookUrl).toString();
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message || 'Invalid handset webhook URL' }, { status: 400 });
+    }
+
     // 2. Strict Do-Not-Call (DNC) check for Leads
     let leadRecord: any = null;
     if (leadId) {
@@ -157,9 +165,9 @@ export async function POST(req: Request) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-      const separator = webhookUrl.includes('?') ? '&' : '?';
+      const separator = safeWebhookUrl.includes('?') ? '&' : '?';
       const plain10 = cleanNumber.replace(/\D/g, '').slice(-10);
-      const dispatchUrl = `${webhookUrl}${separator}action=DIAL&number=${encodeURIComponent(cleanNumber)}&phone=${plain10}&clean_number=${plain10}&company=${encodeURIComponent(targetCompany)}&contact=${encodeURIComponent(targetContact || '')}&sessionId=${callSession.id}`;
+      const dispatchUrl = `${safeWebhookUrl}${separator}action=DIAL&number=${encodeURIComponent(cleanNumber)}&phone=${plain10}&clean_number=${plain10}&company=${encodeURIComponent(targetCompany)}&contact=${encodeURIComponent(targetContact || '')}&sessionId=${callSession.id}`;
 
       // Dispatch via GET first (Handset relay format)
       let webhookResponse = await fetch(dispatchUrl, {
@@ -202,6 +210,11 @@ export async function POST(req: Request) {
     }
 
     if (!webhookDelivered) {
+      await prisma.telephonyCallSession.update({
+        where: { id: callSession.id },
+        data: { status: 'FAILED', endedAt: new Date() },
+      }).catch(() => {});
+
       return NextResponse.json(
         {
           error: `Could not reach your phone: ${webhookErrorMessage}. Please ensure D'furn Dialer & Sync bridge is active on your device.`,
@@ -209,6 +222,27 @@ export async function POST(req: Request) {
         },
         { status: 400 }
       );
+    }
+
+    if (leadRecord) {
+      const nowIso = new Date().toISOString();
+      const rawIntel =
+        leadRecord.rawIntelligence && typeof leadRecord.rawIntelligence === 'object'
+          ? { ...(leadRecord.rawIntelligence as Record<string, any>) }
+          : {};
+      const stageDates =
+        rawIntel.leadStageDates && typeof rawIntel.leadStageDates === 'object'
+          ? { ...(rawIntel.leadStageDates as Record<string, string>) }
+          : {};
+      if (!stageDates.contactedAt) stageDates.contactedAt = nowIso;
+
+      await prisma.leadEngineItem.update({
+        where: { id: leadRecord.id },
+        data: {
+          ...(leadRecord.status === 'NEW' ? { status: 'CONTACTED' } : {}),
+          rawIntelligence: { ...rawIntel, leadStageDates: stageDates },
+        },
+      }).catch(() => {});
     }
 
     return NextResponse.json({

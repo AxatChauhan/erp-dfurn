@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { processCallAudioForDisposition } from '@/lib/telephony/ai-disposition';
 import { uploadCallRecordingToSupabase } from '@/lib/telephony/supabase-storage';
-import fs from 'fs';
-import path from 'path';
+import { verifyTelephonyDeviceAuth } from '@/lib/telephony/webhook-security';
 import crypto from 'crypto';
 
 const MAX_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB audio limit
@@ -29,7 +28,11 @@ function extOf(filename: string): string {
   return m ? m[1].toLowerCase() : '';
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const auth = await verifyTelephonyDeviceAuth(req);
+  if (!auth) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   return NextResponse.json({
     status: 'ONLINE',
     service: "D'furn Telephony Recording Storage",
@@ -40,6 +43,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await verifyTelephonyDeviceAuth(req);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const url = new URL(req.url);
     const searchParams = url.searchParams;
 
@@ -104,32 +111,26 @@ export async function POST(req: NextRequest) {
 
     const durationSeconds = parseInt(String(rawDuration || '0'), 10) || 0;
 
-    // 1. Save audio file locally in public/uploads/callRecordings/<today> as persistent offline cache
+    // Upload directly to Supabase Storage (call-recordings bucket)
     const today = new Date().toISOString().split('T')[0];
     const randomSuffix = crypto.randomBytes(3).toString('hex');
     const safeBaseName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storedFileName = `${Date.now()}_${randomSuffix}_${safeBaseName}`;
 
-    try {
-      const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'callRecordings', today);
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-      fs.writeFileSync(path.join(uploadDir, storedFileName), buffer);
-    } catch (diskErr) {
-      console.warn('Local disk recording cache warning:', diskErr);
-    }
-
-    // 2. Upload directly to Supabase Storage (call-recordings bucket)
     const supabaseUpload = await uploadCallRecordingToSupabase({
       buffer,
       fileName,
       todayDate: today,
     });
 
-    const publicUrl = supabaseUpload.success
-      ? supabaseUpload.publicUrl
-      : `/uploads/callRecordings/${today}/${storedFileName}`;
+    if (!supabaseUpload.success || !supabaseUpload.publicUrl) {
+      return NextResponse.json(
+        { error: `Call recording upload failed: ${supabaseUpload.error || 'Storage unavailable'}` },
+        { status: 503 }
+      );
+    }
+
+    const publicUrl = supabaseUpload.publicUrl;
 
     const phoneDigits = rawPhone.replace(/\D/g, '');
     const last10Digits = phoneDigits.slice(-10);

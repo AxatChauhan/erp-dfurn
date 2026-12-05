@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
+import { verifyTelephonyDeviceAuth } from '@/lib/telephony/webhook-security';
+import { uploadMediaToSupabase } from '@/lib/telephony/supabase-storage';
 
 const MAX_IMAGE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB limit
+const SITE_PHOTOS_BUCKET = process.env.SUPABASE_SITE_PHOTOS_BUCKET || 'call-recordings';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await verifyTelephonyDeviceAuth(req);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const formData = await req.formData().catch(() => null);
     if (!formData) {
       return NextResponse.json({ error: 'Multipart form data is required' }, { status: 400 });
@@ -18,7 +23,7 @@ export async function POST(req: NextRequest) {
     const siteVisitId = String(formData.get('siteVisitId') || '') || null;
     const category = String(formData.get('category') || 'SITE_PHOTO');
     const caption = String(formData.get('caption') || '');
-    const agentName = String(formData.get('agentName') || 'Field Agent');
+    const agentName = String(formData.get('agentName') || (typeof auth === 'object' ? auth.name : 'Field Agent'));
 
     if (!file || !leadId) {
       return NextResponse.json({ error: 'Photo file and leadId are required' }, { status: 400 });
@@ -31,22 +36,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Photo exceeds 15 MB limit' }, { status: 400 });
     }
 
-    // Save locally into public/uploads/sitePhotos/<today>
     const today = new Date().toISOString().split('T')[0];
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'sitePhotos', today);
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
+    const safeFileName = `sitePhotos/${file.name || 'photo.jpg'}`;
+    const upload = await uploadMediaToSupabase({
+      bucket: SITE_PHOTOS_BUCKET,
+      buffer,
+      fileName: safeFileName,
+      contentType: file.type || 'image/jpeg',
+      todayDate: today,
+    });
+
+    if (!upload.success || !upload.publicUrl) {
+      return NextResponse.json(
+        { error: `Cloud storage upload failed: ${upload.error || 'Storage unavailable'}` },
+        { status: 503 }
+      );
     }
 
-    const randomSuffix = crypto.randomBytes(3).toString('hex');
-    const safeName = (file.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storedFileName = `${Date.now()}_${randomSuffix}_${safeName}`;
-    const localFilePath = path.join(uploadDir, storedFileName);
-    fs.writeFileSync(localFilePath, buffer);
-
-    const publicUrl = `/uploads/sitePhotos/${today}/${storedFileName}`;
-
-    // Create database LeadAttachment record
     const attachment = await prisma.leadAttachment.create({
       data: {
         leadId,
@@ -55,7 +61,7 @@ export async function POST(req: NextRequest) {
         originalName: file.name || 'photo.jpg',
         mimeType: file.type || 'image/jpeg',
         sizeBytes: buffer.length,
-        url: publicUrl,
+        url: upload.publicUrl,
         caption: caption || null,
         uploadedByName: agentName,
       },

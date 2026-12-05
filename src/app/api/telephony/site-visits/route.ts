@@ -44,6 +44,9 @@ function extractCoordinatesFromMapsUrl(url: string | null): { lat: number; lng: 
 export async function GET(req: Request) {
   try {
     const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const url = new URL(req.url);
     const leadId = url.searchParams.get('leadId');
     const todayOnly = url.searchParams.get('todayOnly') === 'true';
@@ -112,6 +115,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const body = await req.json().catch(() => ({}));
     const { action = 'SCHEDULE' } = body;
 

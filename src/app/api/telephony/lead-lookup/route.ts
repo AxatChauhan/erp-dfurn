@@ -5,7 +5,9 @@ import { getAuthenticatedSession } from '@/lib/auth';
 export async function GET(req: Request) {
   try {
     const session = await getAuthenticatedSession(req);
-    // Note: Allow lookup from internal Android handsets on local network
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const url = new URL(req.url);
     const rawPhone = url.searchParams.get('phone') || url.searchParams.get('number') || '';
     const cleanDigits = rawPhone.replace(/\D/g, '').slice(-10);

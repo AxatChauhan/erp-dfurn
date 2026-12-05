@@ -1,16 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
-
-const OUTCOME_LABELS: Record<string, string> = {
-  INTERESTED_CATALOG: 'Interested: Send Catalog',
-  QUOTE_REQUESTED: 'Need Workstation Quote',
-  FOLLOW_UP: 'Follow Up Scheduled',
-  GATEKEEPER: 'Gatekeeper Refused / Transferred',
-  BUSY_CALLBACK: 'Busy / Callback Requested',
-  NOT_ICP: 'Not ICP / Residential Only',
-  WRONG_NUMBER: 'Wrong / Inactive Number',
-};
+import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
+import { OUTCOME_LABELS, resolveDispositionLeadUpdate } from '@/lib/telephony/disposition-mapper';
 
 export async function POST(req: Request) {
   try {
@@ -43,8 +35,9 @@ export async function POST(req: Request) {
     }
 
     const parsedFollowUp = nextFollowUpAt ? new Date(nextFollowUpAt) : null;
+    const validFollowUp = parsedFollowUp && !isNaN(parsedFollowUp.getTime()) ? parsedFollowUp : null;
     const outcomeLabel = OUTCOME_LABELS[outcome] || outcome;
-    const notesSummary = quickNotes ? quickNotes.trim() : null;
+    const notesSummary = quickNotes ? String(quickNotes).trim() : null;
 
     // 1. Update TelephonyCallSession
     const updatedSession = await prisma.telephonyCallSession.update({
@@ -52,45 +45,47 @@ export async function POST(req: Request) {
       data: {
         outcome,
         quickNotes: notesSummary,
-        nextFollowUpAt: parsedFollowUp,
+        nextFollowUpAt: validFollowUp,
         dispositionSaved: true,
-        status: callSession.status === 'ENDED' ? 'ENDED' : 'ENDED',
+        status: 'ENDED',
+        ...(callSession.endedAt ? {} : { endedAt: new Date() }),
       },
     });
 
     // Notify handset to dismiss floating mobile disposition prompt if active
     try {
-      const rep = callSession.repId ? await prisma.employee.findUnique({ where: { id: callSession.repId }, select: { telephonyWebhookUrl: true } }) : null;
-      const webhook = rep?.telephonyWebhookUrl || (callSession.userId ? (await prisma.user.findUnique({ where: { id: callSession.userId }, select: { telephonyWebhookUrl: true } }))?.telephonyWebhookUrl : null);
+      const rep = callSession.repId
+        ? await prisma.employee.findUnique({ where: { id: callSession.repId }, select: { telephonyWebhookUrl: true } })
+        : null;
+      const webhook =
+        rep?.telephonyWebhookUrl ||
+        (callSession.userId
+          ? (await prisma.user.findUnique({ where: { id: callSession.userId }, select: { telephonyWebhookUrl: true } }))?.telephonyWebhookUrl
+          : null);
       if (webhook) {
-        const phoneHost = webhook.replace(/\/dial.*$/, '');
+        const phoneHost = assertSafeWebhookUrl(webhook.replace(/\/dial.*$/, '')).toString();
         fetch(`${phoneHost}/dismiss-hud`, { method: 'POST', signal: AbortSignal.timeout(1500) }).catch(() => {});
       }
     } catch {}
 
-    // 2. Lead Pipeline Updates
-    if (callSession.leadId) {
-      const currentLead = callSession.lead;
-      if (currentLead) {
-        const leadUpdates: any = {};
+    // 2. Lead Pipeline Updates (unified status, nextFollowUpAt, leadStageDates, auditLog)
+    if (callSession.leadId && callSession.lead) {
+      const leadUpdate = resolveDispositionLeadUpdate({
+        outcome,
+        currentStatus: callSession.lead.status,
+        currentEnrichmentLog: callSession.lead.enrichmentLog,
+        currentRawIntelligence: callSession.lead.rawIntelligence,
+        currentAuditLog: callSession.lead.auditLog,
+        notesSummary,
+        nextFollowUpAt: validFollowUp,
+        actorName: session.name || session.username || 'Caller',
+        actorRole: session.role || 'USER',
+      });
 
-        if (outcome === 'NOT_ICP') {
-          leadUpdates.status = 'DISQUALIFIED';
-          leadUpdates.icpVerdictReason = notesSummary || 'Marked Not ICP / Residential by sales rep via mobile call';
-        } else if (outcome === 'QUOTE_REQUESTED' || outcome === 'INTERESTED_CATALOG') {
-          if (currentLead.status === 'NEW') {
-            leadUpdates.status = 'CONTACTED';
-          }
-        }
-
-        const logEntry = `Disposition [${outcomeLabel}]: ${notesSummary || 'No notes'}`;
-        leadUpdates.enrichmentLog = `${currentLead.enrichmentLog || ''} · ${logEntry}`.trim();
-
-        await prisma.leadEngineItem.update({
-          where: { id: currentLead.id },
-          data: leadUpdates,
-        });
-      }
+      await prisma.leadEngineItem.update({
+        where: { id: callSession.lead.id },
+        data: leadUpdate,
+      });
     }
 
     // 3. Enquiry & CommunicationLog Updates
@@ -98,11 +93,11 @@ export async function POST(req: Request) {
     if (targetEnquiryId) {
       const today = new Date().toISOString().split('T')[0];
 
-      if (parsedFollowUp) {
+      if (validFollowUp) {
         await prisma.enquiry.update({
           where: { id: targetEnquiryId },
           data: {
-            nextFollowUp: parsedFollowUp,
+            nextFollowUp: validFollowUp,
             hasCommunication: true,
           },
         });

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
 
 export async function GET(req: Request) {
   try {
@@ -84,12 +85,19 @@ export async function POST(req: Request) {
         );
       }
 
+      let safeUrl: URL;
+      try {
+        safeUrl = assertSafeWebhookUrl(webhookUrl);
+      } catch (err: any) {
+        return NextResponse.json({ error: err.message || 'Unsafe webhook URL' }, { status: 400 });
+      }
+
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-        const separator = webhookUrl.includes('?') ? '&' : '?';
-        const pingUrl = `${webhookUrl}${separator}action=TEST_PING&message=Dfurn+Telephony+Handset+Test+Ring&rep=${encodeURIComponent(session.name)}`;
+        const separator = safeUrl.toString().includes('?') ? '&' : '?';
+        const pingUrl = `${safeUrl.toString()}${separator}action=TEST_PING&message=Dfurn+Telephony+Handset+Test+Ring&rep=${encodeURIComponent(session.name)}`;
 
         const response = await fetch(pingUrl, {
           method: 'POST',
@@ -123,6 +131,13 @@ export async function POST(req: Request) {
 
     // Save Handset Configuration
     const cleanUrl = telephonyWebhookUrl ? telephonyWebhookUrl.trim() : null;
+    if (cleanUrl) {
+      try {
+        assertSafeWebhookUrl(cleanUrl);
+      } catch (err: any) {
+        return NextResponse.json({ error: err.message || 'Unsafe webhook URL' }, { status: 400 });
+      }
+    }
     const cleanDevice = telephonyDeviceName ? telephonyDeviceName.trim() : 'Company Mobile';
     const isEnabled = Boolean(telephonyEnabled);
 

@@ -7,6 +7,11 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { id } = await params;
     if (!id) {
       return NextResponse.json({ error: 'Lead ID is required' }, { status: 400 });
@@ -83,6 +88,10 @@ export async function GET(
 
     if (!lead) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+    }
+
+    if ((session.role === 'SALES' || session.role === 'USER') && lead.assignedToId !== session.employeeId) {
+      return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
     }
 
     return NextResponse.json({

@@ -5,6 +5,9 @@ import { getAuthenticatedSession } from '@/lib/auth';
 export async function POST(req: Request) {
   try {
     const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const body = await req.json().catch(() => ({}));
 
     const {
