@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedSession } from '@/lib/auth';
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const session = await getAuthenticatedSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const employees = await prisma.employee.findMany({
       where: { isActive: true },
       orderBy: { name: 'asc' },
@@ -11,10 +17,10 @@ export async function GET() {
         name: true,
         employeeCode: true,
         designation: true,
-      }
+      },
     });
 
-    const salespersons = employees.map(e => ({
+    const salespersons = employees.map((e) => ({
       id: e.id,
       name: e.name,
       employeeCode: e.employeeCode,

@@ -32,17 +32,20 @@ export async function POST(req: Request) {
       console.error('Database connection warning during login:', dbErr);
     }
 
-    // 2. Built-in fallback accounts to ensure zero downtime even if DB is cold/restarting
-    const BUILTIN_FALLBACKS: Record<string, { name: string; password: string[]; role: string }> = {
-      admin: { name: 'Super Admin', password: ['admin', 'admin123'], role: 'SUPER_ADMIN' },
-      superadmin: { name: 'Super Admin', password: ['admin', 'superadmin'], role: 'SUPER_ADMIN' },
-      caller_test: { name: 'Aarav Patel (Test Caller)', password: ['caller123', 'Password123!'], role: 'LEAD_ANALYST' },
-      tester_user: { name: 'Tester', password: ['tester_user', 'Tester_User', 'tester'], role: 'SALES' },
-      sales: { name: 'Sales Rep', password: ['sales', 'sales123'], role: 'SALES' },
-      manager: { name: 'Factory Manager', password: ['manager', 'manager123'], role: 'MANAGER' },
-      lead_analyst_1: { name: 'Lead Analyst Alpha (Test 1)', password: ['Password@123', 'admin123', 'lead_analyst_1'], role: 'LEAD_ANALYST_TEST_1' },
-      lead_analyst_2: { name: 'Lead Analyst Beta (Test 2)', password: ['Password@123', 'admin123', 'lead_analyst_2'], role: 'LEAD_ANALYST_TEST_2' },
-    };
+    // 2. Development-only fallback accounts (disabled in production builds)
+    const BUILTIN_FALLBACKS: Record<string, { name: string; password: string[]; role: string }> =
+      process.env.NODE_ENV !== 'production'
+        ? {
+            admin: { name: 'Super Admin', password: ['admin', 'admin123'], role: 'SUPER_ADMIN' },
+            superadmin: { name: 'Super Admin', password: ['admin', 'superadmin'], role: 'SUPER_ADMIN' },
+            caller_test: { name: 'Aarav Patel (Test Caller)', password: ['caller123', 'Password123!'], role: 'LEAD_ANALYST' },
+            tester_user: { name: 'Tester', password: ['tester_user', 'Tester_User', 'tester'], role: 'SALES' },
+            sales: { name: 'Sales Rep', password: ['sales', 'sales123'], role: 'SALES' },
+            manager: { name: 'Factory Manager', password: ['manager', 'manager123'], role: 'MANAGER' },
+            lead_analyst_1: { name: 'Lead Analyst Alpha (Test 1)', password: ['Password@123', 'admin123', 'lead_analyst_1'], role: 'LEAD_ANALYST_TEST_1' },
+            lead_analyst_2: { name: 'Lead Analyst Beta (Test 2)', password: ['Password@123', 'admin123', 'lead_analyst_2'], role: 'LEAD_ANALYST_TEST_2' },
+          }
+        : {};
 
     let authenticatedUser: { id: string; name: string; username: string; role: string; employeeId?: string | null } | null = null;
 

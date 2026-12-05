@@ -7,8 +7,15 @@ export interface SessionPayload {
   exp: number; // Unix timestamp in seconds
 }
 
-const DEFAULT_SECRET = 'dfurn-erp-secure-session-secret-key-2026-mumbai';
-const SECRET_KEY = process.env.SESSION_SECRET || DEFAULT_SECRET;
+const DEV_FALLBACK_SECRET = 'dfurn-erp-dev-only-session-secret-2026-mumbai';
+
+function resolveSessionSecret(): string {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET environment variable is required in production.');
+  }
+  return DEV_FALLBACK_SECRET;
+}
 
 // -------------------------------------------------------------
 // Base64URL Helpers (Universal: Works in Edge, Browser, and Node.js)
@@ -43,7 +50,7 @@ async function getHmacKey(): Promise<CryptoKey> {
   const enc = new TextEncoder();
   cachedCryptoKey = await globalThis.crypto.subtle.importKey(
     'raw',
-    enc.encode(SECRET_KEY),
+    enc.encode(resolveSessionSecret()),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign', 'verify']
@@ -88,47 +95,6 @@ export async function verifySessionToken(token: string | null | undefined): Prom
 
   const parts = token.split('.');
   if (parts.length !== 2) {
-    // Fallback for legacy test tokens (e.g. token-admin, token-sales)
-    if (token.startsWith('token-')) {
-      const id = token.replace('token-', '');
-      if (id === 'admin' || id === 'usr-admin' || id.includes('admin')) {
-        return {
-          userId: id,
-          username: 'admin',
-          name: 'Super Admin',
-          role: 'SUPER_ADMIN',
-          exp: Math.floor(Date.now() / 1000) + 86400
-        };
-      }
-      if (id === 'sales' || id === 'usr-sales' || id.includes('sales')) {
-        return {
-          userId: id,
-          username: 'sales',
-          name: 'Sales Rep',
-          role: 'SALES',
-          employeeId: '85f1a53f-c3d7-4da1-b6e9-2067151e688b',
-          exp: Math.floor(Date.now() / 1000) + 86400
-        };
-      }
-      if (id.includes('lead_analyst_1')) {
-        return {
-          userId: id,
-          username: 'lead_analyst_1',
-          name: 'Lead Analyst Alpha (Test 1)',
-          role: 'LEAD_ANALYST_TEST_1',
-          exp: Math.floor(Date.now() / 1000) + 86400
-        };
-      }
-      if (id.includes('lead_analyst_2')) {
-        return {
-          userId: id,
-          username: 'lead_analyst_2',
-          name: 'Lead Analyst Beta (Test 2)',
-          role: 'LEAD_ANALYST_TEST_2',
-          exp: Math.floor(Date.now() / 1000) + 86400
-        };
-      }
-    }
     return null;
   }
 

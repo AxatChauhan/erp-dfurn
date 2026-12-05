@@ -159,7 +159,8 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Quick Demo Logins */}
+          {/* Quick Demo Logins (Non-Production Only) */}
+          {process.env.NODE_ENV !== 'production' && (
           <div className="mt-8 pt-6 border-t border-slate-200/80">
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 text-center">
               Quick Fill Credentials
@@ -191,6 +192,7 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

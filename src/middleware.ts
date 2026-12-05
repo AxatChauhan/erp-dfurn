@@ -5,16 +5,16 @@ import { verifySessionToken } from './lib/session';
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow static assets, images, manifest, auth APIs, mobile APK distribution, and agent monitor through unconditionally
+  // Allow static assets, images, manifest, auth APIs, mobile APK distribution, device-secret telephony hooks, and agent monitor
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/auth') ||
-    pathname.startsWith('/api/telephony') ||
+    pathname === '/api/telephony/call-log' ||
+    pathname === '/api/telephony/recording' ||
+    pathname === '/api/telephony/site-photos' ||
     pathname.startsWith('/api/mobile/download') ||
     pathname.startsWith('/download-app') ||
     pathname.startsWith('/downloads/') ||
-    pathname.startsWith('/api/leads-explorer') ||
-    pathname.startsWith('/leads-explorer') ||
     pathname.startsWith('/api/agent-monitor') ||
     pathname.startsWith('/agent-monitor') ||
     pathname === '/favicon.ico' ||
@@ -80,9 +80,9 @@ export async function middleware(request: NextRequest) {
     }
 
     if (pathname.startsWith('/api/lead-engine/jobs') && request.method === 'POST') {
-      if (session.role !== 'SUPER_ADMIN') {
+      if (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER') {
         return NextResponse.json(
-          { error: 'Forbidden: Super Admin access required to launch lead discovery' },
+          { error: 'Forbidden: Super Admin or Manager access required to launch lead discovery' },
           { status: 403 }
         );
       }
