@@ -48,6 +48,10 @@ next-env.d.ts
 test-results/
 playwright-report/
 
+# git worktrees & superpowers workspace
+.worktrees/
+.superpowers/
+
 cookies.txt
 
 # python & local runtime binaries/uploads
