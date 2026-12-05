@@ -10,6 +10,14 @@ import { harvestMapsCandidates } from './maps-harvester';
 import { crawlWebsiteRaw } from './website-crawler';
 import { queryMcaRegistry } from './mca-registry';
 import { analyzeLeadDossier } from './agentic-analyzer';
+import { generateNextLeadCode, invalidateLeadKpiCache } from './lead-service';
+
+export function resolveCityForArea(area?: string | null): string {
+  if (area && /gift\s*city|infocity|gandhinagar/i.test(area)) {
+    return 'Gandhinagar';
+  }
+  return 'Ahmedabad';
+}
 
 function normalizeFuzzyName(name: string): string {
   return name
@@ -163,9 +171,8 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
       console.log(`[SCOUT_RUNNER] -> QUALIFIED [${qualifiedCount + 1}/${targetLimit}]: ${analyzed.companyName} | Score: ${analyzed.qualityScore} | Phone: ${analyzed.phone || 'N/A'}`);
 
       // Step 5: Package Qualified Multi-Touch Lead into PostgreSQL
-      const year = new Date().getFullYear();
-      const randomSeq = Math.floor(1000 + Math.random() * 9000);
-      const leadCode = `DF-LEAD-${year}-${randomSeq}`;
+      const leadCode = await generateNextLeadCode();
+      const nowIso = new Date().toISOString();
 
       await prisma.leadEngineItem.create({
         data: {
@@ -180,7 +187,7 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
           website: analyzed.website,
           mapsUrl: analyzed.mapsUrl,
           address: analyzed.address,
-          city: 'Ahmedabad',
+          city: resolveCityForArea(area),
           commercialFit: analyzed.commercialFit,
           qualityScore: analyzed.qualityScore,
           leadTier: analyzed.leadTier,
@@ -194,6 +201,15 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
           primaryDecisionMaker: analyzed.primaryDecisionMaker ? (analyzed.primaryDecisionMaker as any) : undefined,
           rawIntelligence: analyzed.rawIntelligence,
           commercialKeywords: [],
+          enrichmentLog: `Discovered in ${area} (${resolveCityForArea(area)}).`,
+          auditLog: [
+            {
+              action: 'DISCOVERED',
+              timestamp: nowIso,
+              by: 'Lead Scout',
+              notes: `Discovered via scout job ${jobId} in ${area}.`,
+            },
+          ],
           socialLinks: {
             linkedin: analyzed.companyLinkedInUrl || undefined,
             legalEntityName: analyzed.legalEntityName || undefined,
@@ -226,6 +242,7 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
         statusMessage: `Mission Complete: ${qualifiedCount} qualified commercial leads secured in ${area}. ${rejectedCount} rejected businesses memorized (${skippedCount} duplicates skipped).`,
       },
     });
+    invalidateLeadKpiCache();
   } catch (err: any) {
     const isAborted = err?.message === 'ABORTED_BY_USER';
     console.error(`[SCOUT_RUNNER] Mission ended with error:`, err?.message || err);

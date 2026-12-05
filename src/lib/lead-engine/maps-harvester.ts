@@ -4,7 +4,6 @@
  * Strictly zero em dashes.
  */
 
-import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import type { DiscoveredCandidate } from './types';
 
 const CONSENT_COOKIES = [
@@ -19,16 +18,26 @@ export async function harvestMapsCandidates(options: {
   onProgress?: (count: number) => void;
 }): Promise<DiscoveredCandidate[]> {
   const { query, maxCandidates = 40, signal, onProgress } = options;
-  let browser: Browser | null = null;
+  let browser: any = null;
   const candidates: Map<string, DiscoveredCandidate> = new Map();
 
   try {
+    const pwModule: any = await (
+      Function('return import("playwright")')().catch(() =>
+        Function('return import("@playwright/test")')()
+      )
+    );
+    const chromium = pwModule.chromium;
+    if (!chromium) {
+      throw new Error('Playwright chromium runtime is unavailable in this environment.');
+    }
+
     browser = await chromium.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
     });
 
-    const context: BrowserContext = await browser.newContext({
+    const context: any = await browser.newContext({
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
       viewport: { width: 1280, height: 900 },
     });
@@ -36,10 +45,10 @@ export async function harvestMapsCandidates(options: {
     // Inject bypass cookies for zero consent interstitials
     await context.addCookies(CONSENT_COOKIES);
 
-    const page: Page = await context.newPage();
+    const page: any = await context.newPage();
 
     // Block heavy media for high speed
-    await page.route('**/*', (route) => {
+    await page.route('**/*', (route: any) => {
       const type = route.request().resourceType();
       if (['image', 'media', 'font'].includes(type)) {
         return route.abort();
@@ -48,7 +57,7 @@ export async function harvestMapsCandidates(options: {
     });
 
     // Listen to Google Maps network responses for direct structured place entities
-    page.on('response', async (res) => {
+    page.on('response', async (res: any) => {
       const url = res.url();
       if (url.includes('/search?') && url.includes('tbm=map')) {
         try {
@@ -165,7 +174,7 @@ export async function harvestMapsCandidates(options: {
         }
 
         previousCount = candidates.size;
-        await page.evaluate((el) => el.scrollBy(0, 1800), feed);
+        await page.evaluate((el: any) => el.scrollBy(0, 1800), feed);
         await page.waitForTimeout(1600);
       }
     }

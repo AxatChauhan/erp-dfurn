@@ -4,11 +4,16 @@ import { getAuthenticatedSession } from '@/lib/auth';
 import { isJobLocked, registerActiveRun } from '@/lib/lead-engine/mutex';
 import { executeScoutMission } from '@/lib/lead-engine/scout-runner';
 import { LEAD_CATEGORIES } from '@/lib/lead-engine/config';
+import { isLeadAnalystRole, isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
+import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
 
 export async function GET(req: Request) {
   const session = await getAuthenticatedSession(req);
-  if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'ADMIN' && session.role !== 'LEAD_ANALYST' && session.role !== 'MANAGER')) {
+  if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!isManagerOrAdminRole(session.role) && !isLeadAnalystRole(session.role)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const jobs = await prisma.leadGenerationJob.findMany({
@@ -26,8 +31,25 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const session = await getAuthenticatedSession(req);
-  if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'ADMIN' && session.role !== 'MANAGER' && session.role !== 'LEAD_ANALYST')) {
-    return NextResponse.json({ error: 'Forbidden: Admin access required to launch lead generation.' }, { status: 403 });
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!isManagerOrAdminRole(session.role)) {
+    return NextResponse.json(
+      { error: 'Forbidden: Only Super Admin or Manager can launch lead discovery jobs.' },
+      { status: 403 }
+    );
+  }
+
+  const workerUrl = process.env.LEAD_DISCOVERY_WORKER_URL?.trim();
+  if (Boolean(process.env.VERCEL) && !workerUrl) {
+    return NextResponse.json(
+      {
+        error:
+          'Automated Playwright discovery is unavailable on Vercel serverless without LEAD_DISCOVERY_WORKER_URL configured.',
+      },
+      { status: 503 }
+    );
   }
 
   const body = await req.json().catch(() => ({}));
@@ -56,6 +78,19 @@ export async function POST(req: Request) {
     );
   }
 
+  // Validate worker URL before creating DB record if configured
+  let validatedWorkerUrl: URL | null = null;
+  if (workerUrl) {
+    try {
+      validatedWorkerUrl = assertSafeWebhookUrl(workerUrl);
+    } catch (err: any) {
+      return NextResponse.json(
+        { error: err?.message || 'Invalid discovery worker URL configuration.' },
+        { status: 500 }
+      );
+    }
+  }
+
   // 2. Create Job in Database
   const job = await prisma.leadGenerationJob.create({
     data: {
@@ -71,22 +106,56 @@ export async function POST(req: Request) {
     },
   });
 
-  // 3. Register Abort Controller and Execute in Background
-  const abortController = new AbortController();
-  registerActiveRun(job.id, query, abortController);
+  if (validatedWorkerUrl) {
+    try {
+      const workerResp = await fetch(validatedWorkerUrl.toString(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jobId: job.id,
+          area: zone,
+          category,
+          query,
+          targetLimit,
+          assignedToId,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!workerResp.ok) {
+        throw new Error(`Discovery worker responded with status ${workerResp.status}`);
+      }
+    } catch (err: any) {
+      await prisma.leadGenerationJob.update({
+        where: { id: job.id },
+        data: {
+          status: 'FAILED',
+          completedAt: new Date(),
+          errorMessage: err?.message || 'Failed to dispatch discovery worker',
+          statusMessage: 'Failed to reach discovery worker.',
+        },
+      });
+      return NextResponse.json(
+        { error: err?.message || 'Failed to reach discovery worker.' },
+        { status: 502 }
+      );
+    }
+  } else {
+    // 3. Register Abort Controller and Execute locally in Background
+    const abortController = new AbortController();
+    registerActiveRun(job.id, query, abortController);
 
-  // Background execution with Scout-1 bounded pipeline
-  executeScoutMission({
-    jobId: job.id,
-    area: zone,
-    category,
-    query,
-    targetLimit,
-    assignedToId,
-    signal: abortController.signal,
-  }).catch((err) => {
-    console.error(`[LEAD_ENGINE_SCOUT_FATAL] Job ${job.id} failed:`, err);
-  });
+    executeScoutMission({
+      jobId: job.id,
+      area: zone,
+      category,
+      query,
+      targetLimit,
+      assignedToId,
+      signal: abortController.signal,
+    }).catch((err) => {
+      console.error(`[LEAD_ENGINE_SCOUT_FATAL] Job ${job.id} failed:`, err);
+    });
+  }
 
   return NextResponse.json({
     success: true,
