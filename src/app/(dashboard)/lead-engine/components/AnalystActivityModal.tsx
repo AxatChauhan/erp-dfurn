@@ -3,7 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { X, RefreshCw, Headphones, PhoneCall, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatDateTimeIST, formatPhoneForDisplay } from './leadHelpers';
+import {
+  formatDateTimeIST,
+  formatPhoneForDisplay,
+  normalizeSiteVisitMeasurements,
+  normalizeSiteVisitProducts,
+} from './leadHelpers';
 
 interface AnalystActivityModalProps {
   onClose: () => void;
@@ -243,29 +248,66 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                   {siteVisits.length === 0 ? (
                     <div className="text-[12px] text-[#8B8778]">No field site visits logged yet.</div>
                   ) : (
-                    siteVisits.map((visit: any) => (
-                      <div
-                        key={visit.id}
-                        className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
-                      >
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2 text-[12px]">
-                            <MapPin size={13} className="text-[#FF7700]" />
-                            <span className="font-bold text-[#000000]">{visit.companyName}</span>
-                            <span className="text-[#666258]">({visit.visitCode})</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-[#DCD5C4]">
-                              {visit.status}
+                    siteVisits.map((visit: any) => {
+                      const visitProducts = normalizeSiteVisitProducts(visit.productRequirements);
+                      const visitMeasurements = normalizeSiteVisitMeasurements(visit.measurements);
+                      return (
+                        <div
+                          key={visit.id}
+                          className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
+                        >
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 text-[12px]">
+                              <MapPin size={13} className="text-[#FF7700]" />
+                              <span className="font-bold text-[#000000]">{visit.companyName}</span>
+                              <span className="text-[#666258]">({visit.visitCode})</span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-[#DCD5C4]">
+                                {visit.status}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-[#8B8778]">
+                              {visit.repName} · {formatDateTimeIST(visit.scheduledAt)}
                             </span>
                           </div>
-                          <span className="text-[11px] text-[#8B8778]">
-                            {visit.repName} · {formatDateTimeIST(visit.scheduledAt)}
-                          </span>
+                          {visitProducts.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {visitProducts.map((p, idx) => (
+                                <span
+                                  key={`${visit.id}-vp-${idx}`}
+                                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-[#EAE4D8] text-[11px] text-[#111111]"
+                                >
+                                  <strong>{p.productName}</strong>
+                                  {p.productCode && <span className="font-mono text-[#666258]">({p.productCode})</span>}
+                                  <span className="px-1.5 py-0.5 rounded bg-[#000000] text-white text-[10px] font-bold">
+                                    Qty {p.quantity}
+                                  </span>
+                                  {p.dimensionsLabel && (
+                                    <span className="font-mono text-[10px] text-[#666258]">
+                                      {p.dimensionsLabel}
+                                    </span>
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {visitMeasurements.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {visitMeasurements.map((m, idx) => (
+                                <span
+                                  key={`${visit.id}-vm-${idx}`}
+                                  className="px-2 py-0.5 rounded bg-white border border-[#EAE4D8] text-[10.5px] text-[#444444]"
+                                >
+                                  {m.areaName}: {m.dimensionsLabel || '–'}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {visit.visitNotes && (
+                            <div className="mt-1.5 text-[11.5px] text-[#333333]">{visit.visitNotes}</div>
+                          )}
                         </div>
-                        {visit.visitNotes && (
-                          <div className="mt-1.5 text-[11.5px] text-[#333333]">{visit.visitNotes}</div>
-                        )}
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               )}

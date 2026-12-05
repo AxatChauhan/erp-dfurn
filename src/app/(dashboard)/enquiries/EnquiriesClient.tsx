@@ -815,9 +815,32 @@ export default function EnquiriesClient({
                             <div className="clt-x-in">
                               <div className="clt-x-inner">
                                 <div className="clt-kv" style={{ marginBottom: 10 }}>
-                                  <div className="clt-kv-l" style={{ fontSize: 11, fontWeight: 700, color: '#8B8778', textTransform: 'uppercase', marginBottom: 2 }}>PRODUCTS</div>
-                                  <div className="clt-kv-v" style={{ fontSize: 13.5, color: '#111111' }}>
-                                    {e.items?.length ? `${e.items.length} product${e.items.length > 1 ? 's' : ''}` : 'No products'}
+                                  <div className="clt-kv-l" style={{ fontSize: 11, fontWeight: 700, color: '#8B8778', textTransform: 'uppercase', marginBottom: 4 }}>PRODUCTS ({e.items?.length || 0})</div>
+                                  <div className="clt-kv-v" style={{ fontSize: 12.5, color: '#111111' }}>
+                                    {e.items?.length ? (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                        {e.items.slice(0, 4).map((it: any, idx: number) => (
+                                          <div key={it.id || idx} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                            <span style={{ fontWeight: 600 }}>{it.description || it.name || 'Item'}</span>
+                                            <span style={{ fontSize: 11, fontWeight: 700, background: '#000000', color: '#FFFFFF', padding: '1px 6px', borderRadius: 4 }}>
+                                              Qty {it.quantity || 1}
+                                            </span>
+                                            {it.expectedDimensions && (
+                                              <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#6F6858' }}>
+                                                {it.expectedDimensions}
+                                              </span>
+                                            )}
+                                          </div>
+                                        ))}
+                                        {e.items.length > 4 && (
+                                          <span style={{ fontSize: 11, color: '#8B8778' }}>
+                                            +{e.items.length - 4} more product{e.items.length - 4 > 1 ? 's' : ''}
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      'No products'
+                                    )}
                                   </div>
                                 </div>
                                 <div className="clt-kv">

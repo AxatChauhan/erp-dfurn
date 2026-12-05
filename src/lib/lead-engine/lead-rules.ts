@@ -84,3 +84,115 @@ export function canConvertToEnquiry(lead: LeadConversionCandidate): {
 
   return { allowed: true };
 }
+
+export interface NormalizedSiteVisitProduct {
+  productId: string | null;
+  productCode: string | null;
+  productName: string;
+  categoryName: string | null;
+  quantity: number;
+  l: number | null;
+  b: number | null;
+  h: number | null;
+  unit: string;
+  dimensionsLabel: string | null;
+  notes: string | null;
+}
+
+export function normalizeSiteVisitProducts(rawProducts: any): NormalizedSiteVisitProduct[] {
+  if (!Array.isArray(rawProducts)) return [];
+  const items: NormalizedSiteVisitProduct[] = [];
+
+  for (const prod of rawProducts) {
+    if (!prod || typeof prod !== 'object') continue;
+
+    const rawQty = prod.quantity ?? prod.qty ?? 1;
+    const quantity = Math.max(1, parseInt(String(rawQty), 10) || 1);
+
+    const rawDims = prod.dimensions && typeof prod.dimensions === 'object' ? prod.dimensions : {};
+    const lVal = rawDims.l ?? rawDims.length ?? prod.l ?? prod.length ?? null;
+    const bVal = rawDims.b ?? rawDims.breadth ?? rawDims.width ?? prod.b ?? prod.breadth ?? null;
+    const hVal = rawDims.h ?? rawDims.height ?? prod.h ?? prod.height ?? null;
+
+    const l = lVal !== null && lVal !== undefined && !Number.isNaN(Number(lVal)) ? Number(lVal) : null;
+    const b = bVal !== null && bVal !== undefined && !Number.isNaN(Number(bVal)) ? Number(bVal) : null;
+    const h = hVal !== null && hVal !== undefined && !Number.isNaN(Number(hVal)) ? Number(hVal) : null;
+    const unit = String(prod.unit || rawDims.unit || 'mm').trim() || 'mm';
+
+    const dimensionsLabel =
+      l !== null || b !== null || h !== null
+        ? `L ${l ?? '–'} × B ${b ?? '–'} × H ${h ?? '–'} ${unit}`
+        : null;
+
+    const productId = (prod.productId || prod.masterProductId || prod.refId || null) as string | null;
+    const productCode = (prod.productCode || prod.code || null) as string | null;
+    const categoryName = (prod.categoryName || null) as string | null;
+    const productName = String(
+      prod.productName || prod.name || categoryName || 'Commercial Furniture Item'
+    ).trim();
+    const notes = (prod.notes || prod.comment || prod.clientComment || null) as string | null;
+
+    items.push({
+      productId,
+      productCode,
+      productName,
+      categoryName,
+      quantity,
+      l,
+      b,
+      h,
+      unit,
+      dimensionsLabel,
+      notes,
+    });
+  }
+
+  return items;
+}
+
+export interface NormalizedSiteVisitMeasurement {
+  areaName: string;
+  l: string | number | null;
+  b: string | number | null;
+  h: string | number | null;
+  unit: string;
+  quantity: number;
+  dimensionsLabel: string | null;
+  notes: string | null;
+}
+
+export function normalizeSiteVisitMeasurements(rawMeasurements: any): NormalizedSiteVisitMeasurement[] {
+  if (!Array.isArray(rawMeasurements)) return [];
+  const rows: NormalizedSiteVisitMeasurement[] = [];
+
+  for (const m of rawMeasurements) {
+    if (!m || typeof m !== 'object') continue;
+    const areaName = String(m.roomName || m.areaName || 'Site Area').trim();
+    const l = m.length ?? m.l ?? null;
+    const b = m.breadth ?? m.b ?? m.width ?? null;
+    const h = m.height ?? m.h ?? null;
+    const unit = String(m.unit || 'mm').trim() || 'mm';
+    const quantity = Math.max(1, parseInt(String(m.qty ?? m.quantity ?? 1), 10) || 1);
+    const hasAnyDim =
+      (l !== null && l !== undefined && String(l).trim() !== '') ||
+      (b !== null && b !== undefined && String(b).trim() !== '') ||
+      (h !== null && h !== undefined && String(h).trim() !== '');
+
+    const dimensionsLabel = hasAnyDim
+      ? `L ${l || '–'} × B ${b || '–'} × H ${h || '–'} ${unit}`
+      : null;
+
+    rows.push({
+      areaName,
+      l,
+      b,
+      h,
+      unit,
+      quantity,
+      dimensionsLabel,
+      notes: (m.notes || null) as string | null,
+    });
+  }
+
+  return rows;
+}

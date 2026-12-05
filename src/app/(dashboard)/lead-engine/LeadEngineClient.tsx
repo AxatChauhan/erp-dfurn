@@ -32,6 +32,7 @@ import './lead-engine.css';
 import '../clients/clients.css';
 import '../enquiries/enquiries.css';
 import LeadCallHistory from './components/LeadCallHistory';
+import LeadSiteVisitsSection from './components/LeadSiteVisitsSection';
 import {
   ActiveCallSession,
   ActiveJob,
@@ -1704,6 +1705,14 @@ export default function LeadEngineClient({
                           <div className="mt-3">
                             <LeadCallHistory callSessions={lead.callSessions} compact />
                           </div>
+                          {lead.siteVisits && lead.siteVisits.length > 0 && (
+                            <div className="mt-3">
+                              <LeadSiteVisitsSection
+                                siteVisits={lead.siteVisits}
+                                onPreviewPhoto={setPreviewPhoto}
+                              />
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex flex-col gap-2">

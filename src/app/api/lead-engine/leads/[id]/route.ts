@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
 import { invalidateLeadKpiCache, isManagerOrAdminRole } from '@/lib/lead-engine/lead-service';
+import { normalizeSiteVisitProducts } from '@/lib/lead-engine/lead-rules';
 
 export async function GET(
   req: Request,
@@ -55,6 +56,7 @@ export async function GET(
         select: {
           id: true,
           visitCode: true,
+          enquiryId: true,
           status: true,
           scheduledAt: true,
           checkedInAt: true,
@@ -63,11 +65,18 @@ export async function GET(
           isGeofenceVerified: true,
           propertyType: true,
           siteReadiness: true,
+          productRequirements: true,
+          measurements: true,
+          liftAvailable: true,
+          loadingBayAccess: true,
+          powerReady: true,
+          floorPlanAvailable: true,
           metContactName: true,
           metContactRole: true,
           metContactPhone: true,
           visitNotes: true,
           nextAction: true,
+          nextFollowUpAt: true,
           rep: {
             select: { id: true, name: true, employeeCode: true },
           },
@@ -96,7 +105,67 @@ export async function GET(
     return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
   }
 
-  return NextResponse.json({ lead });
+  // Enrich site visit productRequirements with live MasterProduct thumbnails, SKUs, and rates
+  const allVisitProds = (lead.siteVisits || []).flatMap((v) =>
+    normalizeSiteVisitProducts(v.productRequirements)
+  );
+  const productIds = Array.from(
+    new Set(allVisitProds.map((p) => p.productId).filter((pid): pid is string => Boolean(pid)))
+  );
+  const productCodes = Array.from(
+    new Set(allVisitProds.map((p) => p.productCode).filter((c): c is string => Boolean(c)))
+  );
+
+  const masterById = new Map<string, any>();
+  const masterByCode = new Map<string, any>();
+  if (productIds.length > 0 || productCodes.length > 0) {
+    const masters = await prisma.masterProduct.findMany({
+      where: {
+        OR: [
+          ...(productIds.length > 0 ? [{ id: { in: productIds } }] : []),
+          ...(productCodes.length > 0 ? [{ code: { in: productCodes } }] : []),
+        ],
+      },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        thumbnail: true,
+        baseSellingRate: true,
+        unitOfMeasurement: true,
+        nakedDimensions: true,
+      },
+    });
+    for (const m of masters) {
+      masterById.set(m.id, m);
+      if (m.code) masterByCode.set(m.code, m);
+    }
+  }
+
+  const enrichedLead = {
+    ...lead,
+    siteVisits: (lead.siteVisits || []).map((visit) => ({
+      ...visit,
+      productRequirements: Array.isArray(visit.productRequirements)
+        ? (visit.productRequirements as any[]).map((rawProd: any) => {
+            if (!rawProd || typeof rawProd !== 'object') return rawProd;
+            const pid = rawProd.productId || rawProd.masterProductId || rawProd.refId;
+            const pcode = rawProd.productCode || rawProd.code;
+            const master = (pid && masterById.get(pid)) || (pcode && masterByCode.get(pcode)) || null;
+            return {
+              ...rawProd,
+              productCode: pcode || master?.code || null,
+              productName: rawProd.productName || rawProd.name || master?.name || 'Commercial Furniture Item',
+              thumbnail: rawProd.thumbnail || master?.thumbnail || null,
+              unitPrice: rawProd.unitPrice ?? master?.baseSellingRate ?? null,
+              unit: rawProd.unit || master?.unitOfMeasurement || 'mm',
+            };
+          })
+        : [],
+    })),
+  };
+
+  return NextResponse.json({ lead: enrichedLead });
 }
 
 export async function DELETE(

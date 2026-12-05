@@ -4,6 +4,10 @@ import {
   canConvertToEnquiry,
   isLeadAnalystRole,
   isManagerOrAdminRole,
+  normalizeSiteVisitProducts,
+  normalizeSiteVisitMeasurements,
+  type NormalizedSiteVisitProduct,
+  type NormalizedSiteVisitMeasurement,
 } from '@/lib/lead-engine/lead-rules';
 
 export {
@@ -12,6 +16,10 @@ export {
   canConvertToEnquiry,
   isLeadAnalystRole,
   isManagerOrAdminRole,
+  normalizeSiteVisitProducts,
+  normalizeSiteVisitMeasurements,
+  type NormalizedSiteVisitProduct,
+  type NormalizedSiteVisitMeasurement,
 };
 
 export interface LeadAuditEntry {
@@ -79,6 +87,13 @@ export interface LeadSiteVisit {
   metContactPhone?: string | null;
   visitNotes?: string | null;
   nextAction?: string | null;
+  nextFollowUpAt?: string | Date | null;
+  liftAvailable?: boolean;
+  loadingBayAccess?: boolean;
+  powerReady?: boolean;
+  floorPlanAvailable?: boolean;
+  productRequirements?: any[];
+  measurements?: any[];
   rep?: {
     id: string;
     name: string;
