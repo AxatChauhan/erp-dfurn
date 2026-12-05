@@ -4,7 +4,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   serverExternalPackages: ['playwright-core', '@sparticuz/chromium'],
   outputFileTracingIncludes: {
-    '/api/lead-engine/jobs': ['./node_modules/@sparticuz/chromium/**/*'],
+    '/api/lead-engine/jobs': [
+      './node_modules/@sparticuz/chromium/**/*',
+      './node_modules/modern-tar/**/*',
+      './node_modules/playwright-core/**/*',
+    ],
   },
   allowedDevOrigins: [
     '192.168.0.10',
