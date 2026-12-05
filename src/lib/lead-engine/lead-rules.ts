@@ -33,7 +33,8 @@ export interface LeadConversionCandidate {
   convertedEnquiry?: { id: string } | null;
   rawIntelligence?: any;
   callSessions?: Array<unknown>;
-  _count?: { callSessions?: number };
+  siteVisits?: Array<{ status?: string | null }>;
+  _count?: { callSessions?: number; siteVisits?: number };
   auditLog?: any;
 }
 
@@ -66,6 +67,9 @@ export function canConvertToEnquiry(lead: LeadConversionCandidate): {
   const hasCallSession =
     (Array.isArray(lead.callSessions) && lead.callSessions.length > 0) ||
     ((lead._count?.callSessions ?? 0) > 0);
+  const hasCompletedVisit =
+    Array.isArray(lead.siteVisits) &&
+    lead.siteVisits.some((v) => v?.status === 'COMPLETED');
   const hasContactedAudit =
     Array.isArray(lead.auditLog) &&
     lead.auditLog.some(
@@ -75,7 +79,7 @@ export function canConvertToEnquiry(lead: LeadConversionCandidate): {
         entry?.action === 'CALL_DISPOSITION'
     );
 
-  if (!hasContactedTimestamp && !hasCallSession && !hasContactedAudit) {
+  if (!hasContactedTimestamp && !hasCallSession && !hasCompletedVisit && !hasContactedAudit) {
     return {
       allowed: false,
       reason: 'Lead must be contacted first before converting to Enquiry.',

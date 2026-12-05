@@ -326,14 +326,27 @@ export async function POST(req: Request) {
         },
       });
 
-      // Update lead's status and enrichment log
+      // Update lead's status, contactedAt/qualifiedAt stageDates, and enrichment log
       const summaryTag = `Site Visit Completed (${siteReadiness}) · Products: ${productRequirements.length} items · Measurements: ${measurements.length} rooms`;
+      const existingRaw = (existingVisit.lead.rawIntelligence as Record<string, any>) || {};
+      const existingStageDates = (existingRaw.leadStageDates as Record<string, string>) || {};
+      const nowIso = new Date().toISOString();
+      const nextStatus = existingVisit.lead.status === 'NEW' ? 'QUALIFIED' : existingVisit.lead.status;
+
       await prisma.leadEngineItem.update({
         where: { id: existingVisit.leadId },
         data: {
-          status: existingVisit.lead.status === 'NEW' ? 'QUALIFIED' : existingVisit.lead.status,
+          status: nextStatus,
           nextFollowUpAt: parsedFollowUp || existingVisit.lead.nextFollowUpAt,
           enrichmentLog: `${existingVisit.lead.enrichmentLog || ''} · [${summaryTag}]`.trim(),
+          rawIntelligence: {
+            ...existingRaw,
+            leadStageDates: {
+              ...existingStageDates,
+              contactedAt: existingStageDates.contactedAt || nowIso,
+              ...(nextStatus === 'QUALIFIED' ? { qualifiedAt: existingStageDates.qualifiedAt || nowIso } : {}),
+            },
+          },
         },
       });
 

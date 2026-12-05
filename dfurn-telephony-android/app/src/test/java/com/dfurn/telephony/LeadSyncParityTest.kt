@@ -1,0 +1,216 @@
+package com.dfurn.telephony
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LeadSyncParityTest {
+
+    @Test
+    fun conversionGate_requiresContactedAndInterestedOrQualified() {
+        assertFalse(
+            LeadRules.canConvertToEnquiry(
+                status = "NEW",
+                convertedEnquiryId = null,
+                contactedAt = null,
+                callsCount = 0,
+                hasCompletedVisit = false,
+                auditEntries = emptyList()
+            ).allowed
+        )
+
+        assertFalse(
+            LeadRules.canConvertToEnquiry(
+                status = "CONTACTED",
+                convertedEnquiryId = null,
+                contactedAt = "2026-12-05T10:00:00Z",
+                callsCount = 1,
+                hasCompletedVisit = false,
+                auditEntries = emptyList()
+            ).allowed
+        )
+
+        // INTERESTED without prior contact must stay blocked
+        assertFalse(
+            LeadRules.canConvertToEnquiry(
+                status = "INTERESTED",
+                convertedEnquiryId = null,
+                contactedAt = null,
+                callsCount = 0,
+                hasCompletedVisit = false,
+                auditEntries = emptyList()
+            ).allowed
+        )
+
+        // Already converted must be blocked
+        assertFalse(
+            LeadRules.canConvertToEnquiry(
+                status = "INTERESTED",
+                convertedEnquiryId = "enq-1",
+                contactedAt = "2026-12-05T10:00:00Z",
+                callsCount = 1,
+                hasCompletedVisit = false,
+                auditEntries = emptyList()
+            ).allowed
+        )
+
+        // INTERESTED + contactedAt -> allowed
+        assertTrue(
+            LeadRules.canConvertToEnquiry(
+                status = "INTERESTED",
+                convertedEnquiryId = null,
+                contactedAt = "2026-12-05T10:00:00Z",
+                callsCount = 0,
+                hasCompletedVisit = false,
+                auditEntries = emptyList()
+            ).allowed
+        )
+
+        // QUALIFIED + completed visit -> allowed
+        assertTrue(
+            LeadRules.canConvertToEnquiry(
+                status = "QUALIFIED",
+                convertedEnquiryId = null,
+                contactedAt = null,
+                callsCount = 0,
+                hasCompletedVisit = true,
+                auditEntries = emptyList()
+            ).allowed
+        )
+    }
+
+    @Test
+    fun roleChecks_restrictAdminWriteActionsToSuperAdminAndManager_andKeepAnalystAccess() {
+        assertTrue(LeadRules.isManagerOrAdminRole("SUPER_ADMIN"))
+        assertTrue(LeadRules.isManagerOrAdminRole("MANAGER"))
+        assertFalse(LeadRules.isManagerOrAdminRole("LEAD_ANALYST"))
+        assertFalse(LeadRules.isManagerOrAdminRole("LEAD_ANALYST_TEST_1"))
+        assertFalse(LeadRules.isManagerOrAdminRole("SALES"))
+
+        assertTrue(LeadRules.isLeadAnalystRole("LEAD_ANALYST"))
+        assertTrue(LeadRules.isLeadAnalystRole("LEAD_ANALYST_TEST_1"))
+        assertTrue(LeadRules.canViewTeamTelemetry("LEAD_ANALYST_TEST_1"))
+        assertTrue(LeadRules.canViewTeamTelemetry("MANAGER"))
+        assertFalse(LeadRules.canViewTeamTelemetry("SALES"))
+    }
+
+    @Test
+    fun dispositionMapper_mapsOutcomesToCanonicalStatuses() {
+        val u1 = DispositionMapper.resolveDispositionLeadUpdate("INTERESTED_CATALOG", "NEW")
+        assertEquals("INTERESTED", u1.nextStatus)
+        assertTrue(u1.stampInterestedAt)
+
+        val u2 = DispositionMapper.resolveDispositionLeadUpdate("FOLLOW_UP", "CONTACTED")
+        assertEquals("FOLLOW_UP", u2.nextStatus)
+
+        val u3 = DispositionMapper.resolveDispositionLeadUpdate("NOT_ICP", "CONTACTED")
+        assertEquals("DISQUALIFIED", u3.nextStatus)
+
+        val u4 = DispositionMapper.resolveDispositionLeadUpdate("GATEKEEPER", "NEW")
+        assertEquals("CONTACTED", u4.nextStatus)
+    }
+
+    @Test
+    fun siteVisitAndConversionMapper_preserveQuantitiesDimensionsPricingAndMetadata() {
+        val rawProducts = listOf(
+            mapOf(
+                "productId" to "mp-flow",
+                "productCode" to "WKSP-OCH-0038",
+                "productName" to "FlowSpin",
+                "quantity" to 3,
+                "dimensions" to mapOf("l" to 650, "b" to 650, "h" to 1150)
+            )
+        )
+
+        val parsed = LeadRules.normalizeSurveyProductsFromMaps(rawProducts)
+        assertEquals(1, parsed.size)
+        assertEquals(3, parsed[0].quantity)
+        assertEquals("L 650 × B 650 × H 1150 mm", parsed[0].dimensionsLabel)
+        assertEquals("WKSP-OCH-0038", parsed[0].productCode)
+
+        val masterMap = mapOf(
+            "mp-flow" to MasterProductSnapshot(
+                id = "mp-flow",
+                code = "WKSP-OCH-0038",
+                name = "FlowSpin",
+                baseSellingRate = 8500.0,
+                categoryId = "cat-och",
+                thumbnail = null
+            )
+        )
+
+        val transfer = LeadConversionMapper.buildTransferPayload(
+            leadCode = "DF-LEAD-2026-0022",
+            companyName = "Apex Workspaces Pvt Ltd",
+            contactPerson = "Rohan Mehta",
+            phone = "+91 98981 23456",
+            whatsappPhone = "+919898123456",
+            email = "rohan@apex.in",
+            address = "SG Highway, Ahmedabad",
+            city = "Ahmedabad",
+            category = "CORPORATE_OFFICE",
+            segment = "COMM-WKSP",
+            qualityScore = 95,
+            leadTier = "A+",
+            businessOverview = "Corporate headquarters expansion",
+            icpVerdictReason = null,
+            scaleSummary = "120 seats",
+            bossNotes = "Priority account",
+            nextFollowUpAt = null,
+            pdmName = "Rohan Mehta",
+            pdmTitle = "Director",
+            pdmDin = "00112233",
+            pdmPhone = "+91 98981 23456",
+            gstin = "24AAAAA0000A1Z5",
+            auditLog = listOf(
+                LeadAuditEntry(
+                    timestamp = "2026-12-05T07:00:00Z",
+                    action = "CALLER_NOTE",
+                    note = "Client requested 3 FlowSpin chairs",
+                    changedBy = "Pooja Verma"
+                )
+            ),
+            siteVisits = listOf(
+                SiteVisitTransferInput(
+                    visitCode = "DF-VST-1",
+                    status = "COMPLETED",
+                    propertyType = "Commercial Office",
+                    siteReadiness = "Flooring Done",
+                    liftAvailable = true,
+                    loadingBayAccess = true,
+                    powerReady = false,
+                    floorPlanAvailable = true,
+                    visitNotes = "Inspected 2nd floor",
+                    products = parsed
+                )
+            ),
+            callSessions = listOf(
+                CallSessionTransferInput(
+                    outcome = "INTERESTED",
+                    durationFormatted = "2m 10s",
+                    repName = "Pooja Verma",
+                    createdAt = "2026-12-05T06:30:00Z"
+                )
+            ),
+            masterById = masterMap,
+            fallbackCategoryId = "cat-fallback",
+            convertedByName = "Pooja Verma",
+            todayDateIso = "2026-12-05"
+        )
+
+        assertEquals(1, transfer.enquiryItems.size)
+        assertEquals(3, transfer.enquiryItems[0].quantity)
+        assertEquals("L 650 × B 650 × H 1150 mm", transfer.enquiryItems[0].expectedDimensions)
+        assertEquals(25500.0, transfer.enquiryItems[0].total, 0.01)
+        assertEquals(25500.0, transfer.opportunityValue!!, 0.01)
+        assertEquals("cat-och", transfer.inferredCategoryId)
+        assertEquals("24AAAAA0000A1Z5", transfer.clientTaxId)
+        assertEquals(1, transfer.clientAddresses.size)
+        assertEquals(3, transfer.communicationLogs.size)
+        assertTrue(transfer.notes.contains("Priority account"))
+
+        assertEquals("DF/C/B2B/00008", LeadConversionMapper.nextClientCode("B2B", "DF/C/B2B/00007"))
+        assertEquals("DF_ENQ_05122026_03", LeadConversionMapper.nextEnquiryNumber("DF_ENQ_05122026_02", "05122026"))
+    }
+}
