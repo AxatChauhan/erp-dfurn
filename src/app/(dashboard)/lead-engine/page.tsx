@@ -43,7 +43,7 @@ async function LeadEngineDataLoader({
     ),
     canManage
       ? prisma.employee.findMany({
-          where: { isActive: true },
+          where: { isActive: true, user: { isNot: null } },
           orderBy: { name: 'asc' },
           select: {
             id: true,

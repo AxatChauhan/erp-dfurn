@@ -165,7 +165,7 @@ export default function LoginPage() {
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 text-center">
               Quick Fill Credentials
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => fillCredentials('admin', 'admin123')}
@@ -179,16 +179,8 @@ export default function LoginPage() {
                 onClick={() => fillCredentials('sales', 'sales123')}
                 className="p-2 bg-white border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 rounded-xl text-left transition-all cursor-pointer group"
               >
-                <div className="text-xs font-bold text-slate-800 group-hover:text-orange-600 truncate">Sales Rep</div>
+                <div className="text-xs font-bold text-slate-800 group-hover:text-orange-600 truncate">Pooja Verma</div>
                 <div className="text-[10px] text-slate-400 font-mono truncate">sales</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => fillCredentials('lead_analyst_1', 'Password@123')}
-                className="p-2 bg-white border border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/50 rounded-xl text-left transition-all cursor-pointer group"
-              >
-                <div className="text-xs font-bold text-emerald-800 group-hover:text-emerald-600 truncate">Lead Analyst</div>
-                <div className="text-[10px] text-slate-400 font-mono truncate">analyst_1</div>
               </button>
             </div>
           </div>

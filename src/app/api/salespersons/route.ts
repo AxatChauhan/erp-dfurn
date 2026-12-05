@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     }
 
     const employees = await prisma.employee.findMany({
-      where: { isActive: true },
+      where: { isActive: true, user: { isNot: null } },
       orderBy: { name: 'asc' },
       select: {
         id: true,

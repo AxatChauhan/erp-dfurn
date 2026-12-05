@@ -1,6 +1,32 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession, hashPassword } from '@/lib/auth';
+import {
+  createLinkedEmployeeTx,
+  normalizeRoleInput,
+  normalizeUsername,
+  sanitizeUserRecord,
+  validateUserCredentialsInput,
+} from '@/lib/users/user-admin';
+
+const USER_SELECT_WITH_EMPLOYEE = {
+  id: true,
+  name: true,
+  username: true,
+  role: true,
+  employeeId: true,
+  createdAt: true,
+  employee: {
+    select: {
+      id: true,
+      name: true,
+      employeeCode: true,
+      designation: true,
+      phone: true,
+      isActive: true,
+    },
+  },
+} as const;
 
 export async function GET(req: Request) {
   const session = await getAuthenticatedSession(req);
@@ -8,12 +34,32 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
   }
 
+  const { searchParams } = new URL(req.url);
+  const includeMeta = searchParams.get('includeMeta') === '1';
+
   const users = await prisma.user.findMany({
     orderBy: { createdAt: 'desc' },
+    select: USER_SELECT_WITH_EMPLOYEE,
   });
-  // Strip passwords
-  const safeUsers = users.map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role }));
-  return NextResponse.json(safeUsers);
+
+  const safeUsers = users.map(sanitizeUserRecord);
+  if (!includeMeta) {
+    return NextResponse.json(safeUsers);
+  }
+
+  const unlinkedEmployees = await prisma.employee.findMany({
+    where: { isActive: true, user: null },
+    orderBy: { name: 'asc' },
+    select: {
+      id: true,
+      name: true,
+      employeeCode: true,
+      designation: true,
+      phone: true,
+    },
+  });
+
+  return NextResponse.json({ users: safeUsers, unlinkedEmployees });
 }
 
 export async function POST(req: Request) {
@@ -22,52 +68,90 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
   }
 
-  const body = await req.json();
-  if (!body.username || !body.password) {
-    return NextResponse.json({ error: 'Username and password are required' }, { status: 400 });
-  }
-
-  const role = String(body.role || 'SALES').toUpperCase();
-  const name = String(body.name || body.username).trim();
-  let employeeId: string | null = body.employeeId || null;
-
-  if (!employeeId && (role === 'SALES' || body.createEmployee === true)) {
-    const salesDept =
-      (await prisma.department.findFirst({ where: { code: 'DEP-OFFC' } })) ||
-      (await prisma.department.findFirst());
-    if (!salesDept) {
-      return NextResponse.json({ error: 'No Department found to link Employee' }, { status: 400 });
-    }
-    const empCode = `SLS-${Math.floor(1000 + Math.random() * 9000)}`;
-    const emp = await prisma.employee.create({
-      data: {
-        employeeCode: empCode,
-        name,
-        departmentId: salesDept.id,
-        designation: body.designation || 'Commercial Sales Executive',
-        phone: String(body.phone || '').trim() || 'Not provided',
-        isActive: true,
-        telephonyEnabled: true,
-        assignedCategories: Array.isArray(body.assignedCategories) ? body.assignedCategories : [],
-      },
+  try {
+    const body = await req.json().catch(() => ({}));
+    const validationError = validateUserCredentialsInput({
+      username: body.username,
+      password: body.password,
+      requirePassword: true,
     });
-    employeeId = emp.id;
-  }
+    if (validationError) {
+      return NextResponse.json({ error: validationError }, { status: 400 });
+    }
 
-  const newUser = await prisma.user.create({
-    data: {
-      name,
-      username: body.username.trim(),
-      password: hashPassword(body.password),
-      role,
-      employeeId,
-    },
-  });
-  return NextResponse.json({
-    id: newUser.id,
-    name: newUser.name,
-    username: newUser.username,
-    role: newUser.role,
-    employeeId: newUser.employeeId,
-  });
+    const username = normalizeUsername(body.username);
+    const role = normalizeRoleInput(body.role);
+    const name = String(body.name || username).trim();
+    const rawPassword = String(body.password);
+
+    const existingUser = await prisma.user.findFirst({
+      where: { username: { equals: username, mode: 'insensitive' } },
+      select: { id: true },
+    });
+    if (existingUser) {
+      return NextResponse.json(
+        { error: `Username "${username}" is already in use.` },
+        { status: 409 }
+      );
+    }
+
+    const requestedEmployeeId =
+      typeof body.employeeId === 'string' && body.employeeId.trim()
+        ? body.employeeId.trim()
+        : null;
+
+    if (requestedEmployeeId) {
+      const targetEmp = await prisma.employee.findUnique({
+        where: { id: requestedEmployeeId },
+        select: { id: true, user: { select: { id: true } } },
+      });
+      if (!targetEmp) {
+        return NextResponse.json({ error: 'Selected employee profile was not found.' }, { status: 404 });
+      }
+      if (targetEmp.user) {
+        return NextResponse.json(
+          { error: 'Selected employee already has a user login.' },
+          { status: 409 }
+        );
+      }
+    }
+
+    const shouldCreateEmployee =
+      !requestedEmployeeId &&
+      (body.createEmployee === true ||
+        (body.createEmployee !== false && (role === 'SALES' || role.startsWith('LEAD_ANALYST'))));
+
+    const created = await prisma.$transaction(async (tx) => {
+      let employeeId: string | null = requestedEmployeeId;
+      if (shouldCreateEmployee) {
+        employeeId = await createLinkedEmployeeTx(tx, {
+          name,
+          role,
+          designation: body.designation,
+          phone: body.phone,
+          assignedCategories: body.assignedCategories,
+        });
+      }
+
+      return tx.user.create({
+        data: {
+          name,
+          username,
+          password: hashPassword(rawPassword),
+          role,
+          employeeId,
+          telephonyEnabled: role === 'SALES' || role.startsWith('LEAD_ANALYST'),
+        },
+        select: USER_SELECT_WITH_EMPLOYEE,
+      });
+    });
+
+    return NextResponse.json(sanitizeUserRecord(created), { status: 201 });
+  } catch (error: any) {
+    console.error('Create user error:', error);
+    return NextResponse.json(
+      { error: error?.message || 'Failed to create user' },
+      { status: 500 }
+    );
+  }
 }
