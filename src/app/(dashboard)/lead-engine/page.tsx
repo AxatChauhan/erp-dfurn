@@ -31,6 +31,7 @@ async function LeadEngineDataLoader({
         tier: params.tier || null,
         corpItOnly: params.corpItOnly === 'true',
         bossPriorityOnly: params.bossPriorityOnly === 'true',
+        aiPendingOnly: params.aiPendingOnly === 'true',
         status: params.status || null,
         sortBy: params.sortBy || null,
         search: params.search || null,

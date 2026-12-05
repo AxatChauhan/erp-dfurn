@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, RefreshCw, Headphones, PhoneCall, MapPin } from 'lucide-react';
+import { X, RefreshCw, Headphones, PhoneCall, MapPin, Eye, CheckCircle, Building2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   formatDateTimeIST,
@@ -14,10 +14,13 @@ interface AnalystActivityModalProps {
   onClose: () => void;
 }
 
+type AnalystTab = 'calls' | 'visits' | 'analysts' | 'locations' | 'outcomes' | 'categories';
+
 export default function AnalystActivityModal({ onClose }: AnalystActivityModalProps) {
   const [metrics, setMetrics] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [tab, setTab] = useState<'analysts' | 'calls' | 'visits'>('analysts');
+  const [tab, setTab] = useState<AnalystTab>('calls');
+  const [expandedCallId, setExpandedCallId] = useState<string | null>(null);
 
   const fetchMetrics = async () => {
     setIsLoading(true);
@@ -41,6 +44,18 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
   const analysts: any[] = Array.isArray(metrics?.analysts) ? metrics.analysts : [];
   const recentCalls: any[] = Array.isArray(metrics?.recentCalls) ? metrics.recentCalls : [];
   const siteVisits: any[] = Array.isArray(metrics?.siteVisits) ? metrics.siteVisits : [];
+  const locationBreakdown: any[] = Array.isArray(metrics?.locationBreakdown) ? metrics.locationBreakdown : [];
+  const outcomeBreakdown: any[] = Array.isArray(metrics?.outcomeBreakdown) ? metrics.outcomeBreakdown : [];
+  const categoryBreakdown: any[] = Array.isArray(metrics?.categoryBreakdown) ? metrics.categoryBreakdown : [];
+
+  const tabs: Array<{ key: AnalystTab; label: string; count: number; icon: React.ReactNode }> = [
+    { key: 'calls', label: 'Calls & Recordings', count: recentCalls.length, icon: <PhoneCall size={12} /> },
+    { key: 'visits', label: 'Site Visits & Photos', count: siteVisits.length, icon: <Eye size={12} /> },
+    { key: 'analysts', label: 'Analyst Performance', count: analysts.length, icon: <Users size={12} /> },
+    { key: 'locations', label: 'Location & Zones', count: locationBreakdown.length, icon: <MapPin size={12} /> },
+    { key: 'outcomes', label: 'Outcomes', count: outcomeBreakdown.length, icon: <CheckCircle size={12} /> },
+    { key: 'categories', label: 'Categories', count: categoryBreakdown.length, icon: <Building2 size={12} /> },
+  ];
 
   return (
     <div
@@ -76,10 +91,10 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
             <Headphones size={18} className="text-[#FF7700]" />
             <div>
               <h3 className="text-[17px] font-extrabold text-[#000000]">
-                Caller & Field Activity Telemetry
+                Caller &amp; Field Activity Telemetry
               </h3>
               <p className="text-[12px] text-[#8B8778]">
-                Live calling volume, talk time duration, and field visit check-ins
+                Live calling volume, talk time duration, transcripts, and field visit check-ins
               </p>
             </div>
           </div>
@@ -138,17 +153,13 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                   {summary.siteVisitsCount || 0}
                 </div>
                 <div className="text-[11px] text-[#666258]">
-                  {summary.sitePhotosCount || 0} uploaded photos
+                  {summary.sitePhotosCount || 0} uploaded photos · {summary.totalAssignedLeads || 0} assigned
                 </div>
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 border-b border-[#F0ECE4] pb-3">
-              {[
-                { key: 'analysts' as const, label: `Analysts (${analysts.length})` },
-                { key: 'calls' as const, label: `Recent Calls (${recentCalls.length})` },
-                { key: 'visits' as const, label: `Site Visits (${siteVisits.length})` },
-              ].map((item) => {
+            <div className="mt-4 flex items-center gap-2 border-b border-[#F0ECE4] pb-3 flex-wrap">
+              {tabs.map((item) => {
                 const active = tab === item.key;
                 return (
                   <button
@@ -156,7 +167,10 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                     type="button"
                     onClick={() => setTab(item.key)}
                     style={{
-                      padding: '6px 14px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 12px',
                       borderRadius: 9999,
                       fontSize: 12,
                       fontWeight: 700,
@@ -166,7 +180,21 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                       border: active ? '1px solid #000000' : '1px solid #E5DFD3',
                     }}
                   >
-                    {item.label}
+                    <span style={{ color: active ? '#FF7700' : '#8B8778', display: 'inline-flex' }}>
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                    <span
+                      style={{
+                        fontSize: 10.5,
+                        padding: '0 6px',
+                        borderRadius: 8,
+                        background: active ? '#333333' : '#FFFFFF',
+                        color: active ? '#FFFFFF' : '#666258',
+                      }}
+                    >
+                      {item.count}
+                    </span>
                   </button>
                 );
               })}
@@ -180,27 +208,48 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                   ) : (
                     analysts.map((a: any, idx: number) => (
                       <div
-                        key={a.id || a.name || idx}
+                        key={a.userId || a.employeeId || a.name || idx}
                         className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
                       >
-                        <div className="flex items-center justify-between">
-                          <div className="text-[13px] font-bold text-[#000000]">{a.name}</div>
-                          <span className="text-[11px] font-semibold text-[#666258]">
-                            {a.assignedLeads || 0} leads
-                          </span>
-                        </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2 text-[11.5px]">
+                        <div className="flex items-center justify-between gap-2">
                           <div>
-                            <div className="text-[#8B8778]">Calls</div>
-                            <div className="font-bold text-[#111111]">{a.totalCalls || 0}</div>
+                            <div className="text-[13px] font-bold text-[#000000]">{a.name}</div>
+                            <div className="text-[10.5px] text-[#8B8778]">
+                              @{a.username} · {String(a.role || '').replace(/_/g, ' ')}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[11px] font-bold text-[#111111]">
+                              {a.assignedLeadsCount || 0} leads
+                            </span>
+                            <div className="text-[10px] font-semibold text-[#15803D]">
+                              {a.qualifiedCount || 0} qual · {a.convertedCount || 0} conv
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-2.5 grid grid-cols-4 gap-2 text-[11.5px]">
+                          <div>
+                            <div className="text-[#8B8778]">Calls (Today)</div>
+                            <div className="font-bold text-[#111111]">
+                              {a.totalCalls || 0}{' '}
+                              <span className="text-[#FF7700]">({a.callsToday || 0})</span>
+                            </div>
                           </div>
                           <div>
-                            <div className="text-[#8B8778]">Connected</div>
-                            <div className="font-bold text-[#15803D]">{a.connectedCalls || 0}</div>
+                            <div className="text-[#8B8778]">Connect Rate</div>
+                            <div className="font-bold text-[#15803D]">{a.connectRate || 0}%</div>
+                          </div>
+                          <div>
+                            <div className="text-[#8B8778]">Audio / Text</div>
+                            <div className="font-bold text-[#111111]">
+                              {a.recordingsCount || 0} / {a.transcribedCount || 0}
+                            </div>
                           </div>
                           <div>
                             <div className="text-[#8B8778]">Talk Time</div>
-                            <div className="font-bold text-[#111111]">{a.formattedDuration || '0s'}</div>
+                            <div className="font-bold text-[#111111]">
+                              {a.formattedTotalTime || '0s'}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -214,31 +263,80 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                   {recentCalls.length === 0 ? (
                     <div className="text-[12px] text-[#8B8778]">No calls logged yet.</div>
                   ) : (
-                    recentCalls.map((call: any) => (
-                      <div
-                        key={call.id}
-                        className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
-                      >
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2 text-[12px]">
-                            <PhoneCall size={13} className="text-[#FF7700]" />
-                            <span className="font-bold text-[#000000]">{call.companyName || 'Lead'}</span>
-                            <span className="text-[#666258]">· {call.callerName}</span>
-                            <span className="font-mono text-[#333333]">{formatPhoneForDisplay(call.phoneNumber)}</span>
+                    recentCalls.map((call: any) => {
+                      const hasDetails = Boolean(
+                        call.recordingUrl || call.transcription || call.aiSummary || call.quickNotes
+                      );
+                      const isExpanded = expandedCallId === call.id;
+                      return (
+                        <div
+                          key={call.id}
+                          className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
+                        >
+                          <div
+                            className={`flex items-center justify-between gap-2 flex-wrap ${
+                              hasDetails ? 'cursor-pointer' : ''
+                            }`}
+                            onClick={() =>
+                              hasDetails && setExpandedCallId(isExpanded ? null : call.id)
+                            }
+                          >
+                            <div className="flex items-center gap-2 text-[12px] flex-wrap">
+                              <PhoneCall size={13} className="text-[#FF7700]" />
+                              <span className="font-bold text-[#000000]">
+                                {call.companyName || 'Lead'}
+                              </span>
+                              <span className="text-[#666258]">· {call.callerName}</span>
+                              <span className="font-mono text-[#333333]">
+                                {formatPhoneForDisplay(call.phoneNumber)}
+                              </span>
+                              {(call.zone || call.city) && (
+                                <span className="text-[10.5px] text-[#8B8778]">
+                                  · {[call.zone, call.city].filter(Boolean).join(', ')}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-[#8B8778]">
+                              <span className="font-bold text-[#000000]">
+                                {String(call.outcome || call.status || '').replace(/_/g, ' ')}
+                              </span>
+                              <span>· {call.latestLeadDurationFormatted || call.durationFormatted || '0s'}</span>
+                              <span>· {formatDateTimeIST(call.connectedAt || call.createdAt)}</span>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-[#8B8778]">
-                            <span className="font-bold text-[#000000]">{call.outcome}</span>
-                            <span>· {call.durationFormatted}</span>
-                            <span>· {formatDateTimeIST(call.createdAt)}</span>
-                          </div>
+
+                          {(isExpanded || call.recordingUrl) && hasDetails && (
+                            <div className="mt-2.5 flex flex-col gap-2">
+                              {call.recordingUrl && (
+                                <audio controls preload="none" src={call.recordingUrl} style={{ width: '100%', height: 30 }} />
+                              )}
+                              {isExpanded && call.transcription && (
+                                <div className="p-2 rounded-lg bg-white border border-[#E5DFD3] text-[11.5px] text-[#333333]">
+                                  <div className="text-[10px] font-bold uppercase text-[#8B8778] mb-0.5">
+                                    Call Transcript
+                                  </div>
+                                  <div className="whitespace-pre-wrap">{call.transcription}</div>
+                                </div>
+                              )}
+                              {isExpanded && (call.aiSummary || call.quickNotes) && (
+                                <div className="p-2 rounded-lg bg-white border border-[#E5DFD3] text-[11.5px] text-[#333333]">
+                                  {call.aiSummary && (
+                                    <div>
+                                      <strong>AI Summary:</strong> {call.aiSummary}
+                                    </div>
+                                  )}
+                                  {call.quickNotes && call.quickNotes !== call.aiSummary && (
+                                    <div className="mt-0.5">
+                                      <strong>Notes:</strong> {call.quickNotes}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        {call.recordingUrl && (
-                          <div className="mt-2">
-                            <audio controls src={call.recordingUrl} style={{ width: '100%', height: 30 }} />
-                          </div>
-                        )}
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               )}
@@ -308,6 +406,104 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                         </div>
                       );
                     })
+                  )}
+                </div>
+              )}
+
+              {tab === 'locations' && (
+                <div className="border border-[#E5DFD3] rounded-xl overflow-x-auto max-h-[380px] overflow-y-auto">
+                  {locationBreakdown.length === 0 ? (
+                    <div className="p-8 text-center text-[12px] text-[#8B8778]">
+                      No location or zone records found.
+                    </div>
+                  ) : (
+                    <table className="w-full border-collapse text-[12px]">
+                      <thead>
+                        <tr className="bg-[#FAF8F5] border-b border-[#E5DFD3] text-left text-[10.5px] uppercase text-[#8B8778]">
+                          <th className="p-2.5">Zone / City</th>
+                          <th className="p-2.5 text-center">Leads</th>
+                          <th className="p-2.5 text-center">Calls</th>
+                          <th className="p-2.5 text-center">Connected</th>
+                          <th className="p-2.5 text-right">Talk Time</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {locationBreakdown.map((loc: any, idx: number) => (
+                          <tr key={idx} className="border-b border-[#F0ECE4]">
+                            <td className="p-2.5">
+                              <div className="font-bold text-[#000000]">{loc.zone}</div>
+                              <div className="text-[10.5px] text-[#8B8778]">{loc.city}</div>
+                            </td>
+                            <td className="p-2.5 text-center font-bold text-[#000000]">{loc.leadsCount}</td>
+                            <td className="p-2.5 text-center font-bold text-[#FF7700]">{loc.callsCount}</td>
+                            <td className="p-2.5 text-center font-bold text-[#15803D]">{loc.connectedCalls}</td>
+                            <td className="p-2.5 text-right font-mono font-semibold text-[#333333]">
+                              {loc.formattedTalkTime || '0s'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              )}
+
+              {tab === 'outcomes' && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {outcomeBreakdown.length === 0 ? (
+                    <div className="text-[12px] text-[#8B8778]">No disposition outcomes recorded yet.</div>
+                  ) : (
+                    outcomeBreakdown.map((item: any) => (
+                      <div
+                        key={item.outcome}
+                        className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
+                      >
+                        <div className="text-[11px] font-bold text-[#111111]">
+                          {String(item.outcome).replace(/_/g, ' ')}
+                        </div>
+                        <div className="mt-1 flex items-baseline justify-between">
+                          <span className="text-[20px] font-extrabold text-[#000000]">
+                            {item.count}
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#666258]">
+                            {item.percentage}%
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {tab === 'categories' && (
+                <div className="border border-[#E5DFD3] rounded-xl overflow-x-auto max-h-[380px] overflow-y-auto">
+                  {categoryBreakdown.length === 0 ? (
+                    <div className="p-8 text-center text-[12px] text-[#8B8778]">
+                      No category breakdown available.
+                    </div>
+                  ) : (
+                    <table className="w-full border-collapse text-[12px]">
+                      <thead>
+                        <tr className="bg-[#FAF8F5] border-b border-[#E5DFD3] text-left text-[10.5px] uppercase text-[#8B8778]">
+                          <th className="p-2.5">Category</th>
+                          <th className="p-2.5 text-center">Leads</th>
+                          <th className="p-2.5 text-center">Calls</th>
+                          <th className="p-2.5 text-center">Connected</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {categoryBreakdown.map((cat: any) => (
+                          <tr key={cat.category} className="border-b border-[#F0ECE4]">
+                            <td className="p-2.5 font-bold text-[#000000]">
+                              {String(cat.category).replace(/_/g, ' ')}
+                            </td>
+                            <td className="p-2.5 text-center font-bold text-[#000000]">{cat.leadsCount}</td>
+                            <td className="p-2.5 text-center font-bold text-[#FF7700]">{cat.callsCount}</td>
+                            <td className="p-2.5 text-center font-bold text-[#15803D]">{cat.connectedCalls}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   )}
                 </div>
               )}

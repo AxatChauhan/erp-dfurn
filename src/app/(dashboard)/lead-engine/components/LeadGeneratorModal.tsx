@@ -30,6 +30,22 @@ export default function LeadGeneratorModal({
   const [targetLimit, setTargetLimit] = useState(15);
   const [assignedToId, setAssignedToId] = useState('');
 
+  const catConfig = LEAD_CATEGORIES[category] || LEAD_CATEGORIES.CORPORATE_OFFICE;
+  const searchKeyword = catConfig?.searchKeyword || catConfig?.label.replace(/\(.*?\)/g, '').trim() || 'corporate offices';
+  const defaultCity = /gift\s*city|infocity|gandhinagar/i.test(zone) ? 'Gandhinagar' : 'Ahmedabad';
+  const cleanedCustom = customQuery.trim().replace(/\((?:priority|b2b)\)/gi, '').trim();
+  const isBareLocation =
+    cleanedCustom.length > 0 &&
+    cleanedCustom.split(/\s+/).length < 2 &&
+    !/companies|offices|factory|factories|hospital|hotel|hostel|coworking|architect|college|institute/i.test(cleanedCustom);
+  const effectiveQueryPreview = cleanedCustom
+    ? isBareLocation
+      ? `${searchKeyword} ${cleanedCustom}`
+      : cleanedCustom
+    : zone.toLowerCase().includes(defaultCity.toLowerCase())
+    ? `${searchKeyword} ${zone}`
+    : `${searchKeyword} ${zone} ${defaultCity}`;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await onStartJob({
@@ -132,6 +148,10 @@ export default function LeadGeneratorModal({
             placeholder="e.g. IT parks in GIFT City Gandhinagar"
             className="w-full h-9 px-3 rounded-lg border border-[#DCD5C4] text-[12.5px] text-[#111111]"
           />
+          <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4D8] text-[11px] text-[#666258]">
+            <span className="font-bold text-[#111111]">Maps query preview: </span>
+            <span>{effectiveQueryPreview}</span>
+          </div>
         </div>
 
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">

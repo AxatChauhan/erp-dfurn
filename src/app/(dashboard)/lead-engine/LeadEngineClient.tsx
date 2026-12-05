@@ -3,12 +3,18 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
+  AlertCircle,
   ArrowRight,
+  Building2,
+  Check,
+  CheckCircle,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Download,
   Eye,
+  Filter,
   Headphones,
   Loader2,
   MapPin,
@@ -27,7 +33,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { SEGMENT_DEFINITIONS, ZONES } from '@/lib/lead-engine/config';
+import { LEAD_CATEGORIES, SEGMENT_DEFINITIONS, ZONES } from '@/lib/lead-engine/config';
 import './lead-engine.css';
 import '../clients/clients.css';
 import '../enquiries/enquiries.css';
@@ -56,9 +62,9 @@ const CallerCardModal = dynamic(() => import('./components/CallerCardModal'), { 
 const LeadIntelDossierModal = dynamic(() => import('./components/LeadIntelDossierModal'), { ssr: false });
 const AnalystActivityModal = dynamic(() => import('./components/AnalystActivityModal'), { ssr: false });
 const LeadGeneratorModal = dynamic(() => import('./components/LeadGeneratorModal'), { ssr: false });
-const HandsetConfigModal = dynamic(() => import('./components/HandsetConfigModal'), { ssr: false });
 const AdminNoteModal = dynamic(() => import('./components/AdminNoteModal'), { ssr: false });
 const PostCallHudModal = dynamic(() => import('./components/PostCallHudModal'), { ssr: false });
+const AiQualifierModal = dynamic(() => import('./components/AiQualifierModal'), { ssr: false });
 
 interface LeadEngineClientProps {
   initialLeads: LeadItem[];
@@ -93,12 +99,14 @@ export default function LeadEngineClient({
 
   // Active Filter & Pagination State
   const [selectedSegment, setSelectedSegment] = useState<string>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedTier, setSelectedTier] = useState<string>('ALL');
   const [selectedZone, setSelectedZone] = useState<string>('ALL');
   const [selectedSalesperson, setSelectedSalesperson] = useState<string>('');
   const [selectedStatusTab, setSelectedStatusTab] = useState<string>('ALL');
   const [corpItOnly, setCorpItOnly] = useState<boolean>(false);
   const [bossPriorityOnly, setBossPriorityOnly] = useState<boolean>(false);
+  const [aiPendingOnly, setAiPendingOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'priority' | 'newest'>('priority');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const deferredSearch = useDeferredValue(searchQuery);
@@ -117,7 +125,7 @@ export default function LeadEngineClient({
   });
 
   // Popovers
-  const [openPopover, setOpenPopover] = useState<'zone' | 'sp' | 'sector' | 'tier' | 'status' | null>(null);
+  const [openPopover, setOpenPopover] = useState<'zone' | 'sp' | 'sector' | 'category' | 'tier' | 'status' | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Row selection & expansion
@@ -132,8 +140,8 @@ export default function LeadEngineClient({
   const [noteModalLead, setNoteModalLead] = useState<LeadItem | null>(null);
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
   const [isStartingJob, setIsStartingJob] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isAnalystModalOpen, setIsAnalystModalOpen] = useState(false);
-  const [isHandsetModalOpen, setIsHandsetModalOpen] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<LeadSiteVisitPhoto | null>(null);
 
   // Mutation blocking overlay state
@@ -199,12 +207,14 @@ export default function LeadEngineClient({
 
   const filterDirty =
     selectedSegment !== 'ALL' ||
+    selectedCategory !== 'ALL' ||
     selectedTier !== 'ALL' ||
     selectedZone !== 'ALL' ||
     selectedStatusTab !== 'ALL' ||
     Boolean(selectedSalesperson) ||
     corpItOnly ||
     bossPriorityOnly ||
+    aiPendingOnly ||
     Boolean(searchQuery.trim());
 
   // Close popovers on outside click
@@ -224,12 +234,14 @@ export default function LeadEngineClient({
       try {
         const params = new URLSearchParams();
         if (selectedSegment !== 'ALL') params.set('segment', selectedSegment);
+        if (selectedCategory !== 'ALL') params.set('category', selectedCategory);
         if (selectedTier !== 'ALL') params.set('tier', selectedTier);
         if (selectedZone !== 'ALL') params.set('zone', selectedZone);
         if (selectedSalesperson) params.set('assignedTo', selectedSalesperson);
         if (selectedStatusTab !== 'ALL') params.set('status', selectedStatusTab);
         if (corpItOnly) params.set('corpItOnly', 'true');
         if (bossPriorityOnly) params.set('bossPriorityOnly', 'true');
+        if (aiPendingOnly) params.set('aiPendingOnly', 'true');
         if (sortBy === 'newest') params.set('sortBy', 'newest');
         if (deferredSearch.trim()) params.set('search', deferredSearch.trim());
         params.set('page', String(pageOverride ?? currentPage));
@@ -264,12 +276,14 @@ export default function LeadEngineClient({
     },
     [
       selectedSegment,
+      selectedCategory,
       selectedTier,
       selectedZone,
       selectedSalesperson,
       selectedStatusTab,
       corpItOnly,
       bossPriorityOnly,
+      aiPendingOnly,
       sortBy,
       deferredSearch,
       currentPage,
@@ -318,20 +332,29 @@ export default function LeadEngineClient({
   }, [isManagerOrAdmin, initialSalespersons.length]);
 
   // Poll active discovery job if one is running
+  const activeJobId = activeJob?.id;
+  const activeJobStatus = activeJob?.status;
   useEffect(() => {
-    if (!activeJob || (activeJob.status !== 'PENDING' && activeJob.status !== 'PROCESSING')) {
+    if (!activeJobId || (activeJobStatus !== 'PENDING' && activeJobStatus !== 'PROCESSING')) {
       return;
     }
     if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     pollTimerRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`/api/lead-engine/jobs/${activeJob.id}`);
+        const res = await fetch(`/api/lead-engine/jobs/${activeJobId}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data.job) {
           setActiveJob(data.job);
           if (['COMPLETED', 'FAILED', 'ABORTED', 'INTERRUPTED'].includes(data.job.status)) {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+            if (data.job.status === 'COMPLETED') {
+              toast.success(
+                `Sweep finished: ${data.job.commercialCount || 0} qualified leads added (${data.job.discardedCount || 0} filtered out).`
+              );
+            } else if (data.job.status === 'FAILED') {
+              toast.error(data.job.errorMessage || 'Discovery sweep failed.');
+            }
             fetchLeads(1);
           }
         }
@@ -341,7 +364,7 @@ export default function LeadEngineClient({
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
-  }, [activeJob, fetchLeads]);
+  }, [activeJobId, activeJobStatus, fetchLeads]);
 
   // Call timer + hang-up polling while IN_CALL
   useEffect(() => {
@@ -406,12 +429,14 @@ export default function LeadEngineClient({
 
   const handleClearFilters = () => {
     setSelectedSegment('ALL');
+    setSelectedCategory('ALL');
     setSelectedTier('ALL');
     setSelectedZone('ALL');
     setSelectedSalesperson('');
     setSelectedStatusTab('ALL');
     setCorpItOnly(false);
     setBossPriorityOnly(false);
+    setAiPendingOnly(false);
     setSearchQuery('');
     setCurrentPage(1);
     setOpenPopover(null);
@@ -721,7 +746,7 @@ export default function LeadEngineClient({
   const handleDispatchCall = async (lead: LeadItem, phone: string) => {
     if (!telephonyConfig.telephonyEnabled) {
       navigator.clipboard.writeText(phone);
-      toast.info(`Copied ${formatPhoneForDisplay(phone)}. Configure Handset Setup for 1-click dial.`);
+      toast.info(`Copied ${formatPhoneForDisplay(phone)} to clipboard.`);
       return;
     }
 
@@ -882,7 +907,14 @@ export default function LeadEngineClient({
           assignedToId: payload.assignedToId || null,
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        toast.error(`Server returned non-JSON response (HTTP ${res.status}).`);
+        return;
+      }
       if (!res.ok) {
         toast.error(data.error || 'Unable to start discovery job');
         return;
@@ -995,7 +1027,11 @@ export default function LeadEngineClient({
 
       {/* 1. Top 4-Card KPI Insight Strip */}
       <div className="le-insights-grid">
-        <div className="insight-card clickable" onClick={handleClearFilters}>
+        <div
+          className="insight-card clickable"
+          style={!filterDirty ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
+          onClick={handleClearFilters}
+        >
           <div className="insight-label">Total Leads</div>
           <div className="insight-val">{kpiStats.totalLeads}</div>
           <div className="insight-sub">Active B2B pipeline accounts</div>
@@ -1003,6 +1039,7 @@ export default function LeadEngineClient({
 
         <div
           className="insight-card clickable"
+          style={selectedTier === 'A+' ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
           onClick={() => {
             setSelectedTier((prev) => (prev === 'A+' ? 'ALL' : 'A+'));
             setCurrentPage(1);
@@ -1015,6 +1052,7 @@ export default function LeadEngineClient({
 
         <div
           className="insight-card clickable"
+          style={corpItOnly ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
           onClick={() => {
             setCorpItOnly((prev) => !prev);
             setCurrentPage(1);
@@ -1027,6 +1065,7 @@ export default function LeadEngineClient({
 
         <div
           className="insight-card clickable"
+          style={bossPriorityOnly ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
           onClick={() => {
             setBossPriorityOnly((prev) => !prev);
             setCurrentPage(1);
@@ -1038,43 +1077,79 @@ export default function LeadEngineClient({
         </div>
       </div>
 
-      {/* 2. Active Discovery Progress Banner */}
-      {activeJob && (activeJob.status === 'PENDING' || activeJob.status === 'PROCESSING') && (
+      {/* 2. Active / Recent Discovery Progress Banner */}
+      {isManagerOrAdmin && activeJob && (
         <div
           style={{
             marginBottom: 16,
             padding: '12px 18px',
             borderRadius: 12,
-            background: '#000000',
-            color: '#FFFFFF',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 16,
-            flexWrap: 'wrap',
+            background: '#FFFFFF',
+            border: '1px solid #E5DFD3',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
           }}
         >
-          <div className="flex items-center gap-3">
-            <RefreshCw size={15} className="animate-spin text-[#FF7700]" />
-            <div>
-              <div className="text-[12.5px] font-bold">
-                Discovery Sweep: {activeJob.query} ({activeJob.progress}%)
-              </div>
-              <div className="text-[11px] text-[#E5DFD3]">
-                {activeJob.statusMessage || 'Collecting & qualifying B2B leads...'}
-              </div>
+          <div className="flex items-center justify-between gap-4 mb-2 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              {activeJob.status === 'PROCESSING' || activeJob.status === 'PENDING' ? (
+                <RefreshCw size={15} className="animate-spin text-[#FF7700] shrink-0" />
+              ) : activeJob.status === 'COMPLETED' ? (
+                <CheckCircle size={15} className="text-[#27AE60] shrink-0" />
+              ) : (
+                <AlertCircle size={15} className="text-[#E74C3C] shrink-0" />
+              )}
+              <span className="text-[12.5px] font-bold text-[#000000]">
+                {activeJob.status === 'PROCESSING' || activeJob.status === 'PENDING'
+                  ? 'Autonomous Discovery In Progress'
+                  : `Discovery ${activeJob.status}`}
+              </span>
+              <span className="text-[12px] text-[#666258] truncate">· {activeJob.query}</span>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-[12px] font-bold text-[#111111]">{activeJob.progress}%</span>
+              {(activeJob.status === 'PROCESSING' || activeJob.status === 'PENDING') ? (
+                <button
+                  type="button"
+                  onClick={handleAbortJob}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E74C3C] text-white text-[11.5px] font-bold cursor-pointer border-none"
+                >
+                  <Square size={11} />
+                  <span>Stop Sweep</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveJob(null)}
+                  className="p-1 text-[#8B8778] hover:text-[#000000] cursor-pointer bg-transparent border-none"
+                  title="Dismiss discovery summary"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
           </div>
-          {isManagerOrAdmin && (
-            <button
-              type="button"
-              onClick={handleAbortJob}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-[11.5px] font-bold cursor-pointer"
-            >
-              <Square size={11} />
-              <span>Stop Sweep</span>
-            </button>
-          )}
+
+          <div className="w-full bg-[#EFECE6] rounded-full h-1.5 overflow-hidden mb-2">
+            <div
+              className="bg-[#FF7700] h-1.5 transition-all duration-300 rounded-full"
+              style={{ width: `${Math.max(5, activeJob.progress)}%` }}
+            />
+          </div>
+
+          <div className="text-[11.5px] text-[#555555] truncate mb-1.5">
+            {activeJob.statusMessage || 'Collecting & qualifying B2B leads...'}
+          </div>
+
+          <div className="flex items-center gap-3 pt-2 border-t border-[#F0ECE4] text-[11px] flex-wrap">
+            <span className="font-bold text-[#27AE60]">
+              Qualified: {activeJob.commercialCount || 0} / {activeJob.targetLimit || 10}
+            </span>
+            <span className="text-[#DCD5C4]">·</span>
+            <span className="text-[#555555]">Total Scanned: {activeJob.totalDiscovered || 0}</span>
+            <span className="text-[#DCD5C4]">·</span>
+            <span className="text-[#8B8778]">Filtered Out: {activeJob.discardedCount || 0}</span>
+          </div>
         </div>
       )}
 
@@ -1094,57 +1169,253 @@ export default function LeadEngineClient({
                 setCurrentPage(1);
               }}
             />
+            {searchQuery && (
+              <button
+                type="button"
+                className="clt-search-clear"
+                onClick={() => {
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+                aria-label="Clear search"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
 
-          {/* Zone Popover */}
-          <div style={{ position: 'relative' }}>
+          {/* Sector / Segment Popover */}
+          <div className="clt-cp">
             <button
               type="button"
-              className={`clt-filter-pill ${selectedZone !== 'ALL' ? 'active' : ''}`}
-              onClick={() => setOpenPopover((p) => (p === 'zone' ? null : 'zone'))}
+              className={`segment-chip clt-cp-btn ${selectedSegment !== 'ALL' ? 'selected' : ''}`}
+              onClick={() => setOpenPopover((p) => (p === 'sector' ? null : 'sector'))}
             >
-              <span>Zone: {selectedZone === 'ALL' ? 'All' : selectedZone}</span>
+              <Building2 size={13} />
+              <span>
+                {selectedSegment === 'ALL'
+                  ? 'All Sectors'
+                  : SEGMENT_DEFINITIONS[selectedSegment]?.shortLabel || selectedSegment}
+              </span>
               <ChevronDown size={13} />
             </button>
-            {openPopover === 'zone' && (
-              <div className="clt-popover-menu" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                <button
-                  type="button"
-                  className={`clt-popover-item ${selectedZone === 'ALL' ? 'selected' : ''}`}
-                  onClick={() => {
-                    setSelectedZone('ALL');
-                    setCurrentPage(1);
-                    setOpenPopover(null);
-                  }}
-                >
-                  All Zones
-                </button>
-                {ZONES.map((z) => (
+            {openPopover === 'sector' && (
+              <div className="clt-cp-pop" style={{ zIndex: 100 }}>
+                <div className="clt-cp-list">
                   <button
-                    key={z}
                     type="button"
-                    className={`clt-popover-item ${selectedZone === z ? 'selected' : ''}`}
+                    className={`clt-cp-opt ${selectedSegment === 'ALL' ? 'on' : ''}`}
                     onClick={() => {
-                      setSelectedZone(z);
+                      setSelectedSegment('ALL');
+                      setSelectedCategory('ALL');
                       setCurrentPage(1);
                       setOpenPopover(null);
                     }}
                   >
-                    {z}
+                    <span>All Commercial Sectors</span>
+                    <span className="count">{kpiStats.totalLeads}</span>
+                    {selectedSegment === 'ALL' && <Check size={13} />}
                   </button>
-                ))}
+                  {Object.entries(SEGMENT_DEFINITIONS).map(([code, seg]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={`clt-cp-opt ${selectedSegment === code ? 'on' : ''}`}
+                      onClick={() => {
+                        setSelectedSegment(code);
+                        setSelectedCategory('ALL');
+                        setCurrentPage(1);
+                        setOpenPopover(null);
+                      }}
+                    >
+                      <span>{seg.name}</span>
+                      {selectedSegment === code && <Check size={13} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Category Popover */}
+          <div className="clt-cp">
+            <button
+              type="button"
+              className={`segment-chip clt-cp-btn ${selectedCategory !== 'ALL' ? 'selected' : ''}`}
+              onClick={() => setOpenPopover((p) => (p === 'category' ? null : 'category'))}
+            >
+              <Filter size={13} />
+              <span>
+                {selectedCategory === 'ALL'
+                  ? 'Category: All'
+                  : LEAD_CATEGORIES[selectedCategory]?.label || selectedCategory}
+              </span>
+              <ChevronDown size={13} />
+            </button>
+            {openPopover === 'category' && (
+              <div className="clt-cp-pop" style={{ zIndex: 100 }}>
+                <div className="clt-cp-list">
+                  <button
+                    type="button"
+                    className={`clt-cp-opt ${selectedCategory === 'ALL' ? 'on' : ''}`}
+                    onClick={() => {
+                      setSelectedCategory('ALL');
+                      setCurrentPage(1);
+                      setOpenPopover(null);
+                    }}
+                  >
+                    <span>All Categories</span>
+                    {selectedCategory === 'ALL' && <Check size={13} />}
+                  </button>
+                  {Object.entries(LEAD_CATEGORIES).map(([catKey, catCfg]) => (
+                    <button
+                      key={catKey}
+                      type="button"
+                      className={`clt-cp-opt ${selectedCategory === catKey ? 'on' : ''}`}
+                      onClick={() => {
+                        setSelectedCategory(catKey);
+                        setCurrentPage(1);
+                        setOpenPopover(null);
+                      }}
+                    >
+                      <span>{catCfg.label}</span>
+                      {selectedCategory === catKey && <Check size={13} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Status Popover with Server-Scoped Tallies */}
+          <div className="clt-cp">
+            <button
+              type="button"
+              className={`segment-chip clt-cp-btn ${selectedStatusTab !== 'ALL' ? 'selected' : ''}`}
+              onClick={() => setOpenPopover((p) => (p === 'status' ? null : 'status'))}
+            >
+              <Clock size={13} />
+              <span>
+                {selectedStatusTab === 'ALL'
+                  ? 'Status: All'
+                  : LEAD_STATUS_TABS.find((t) => t.key === selectedStatusTab)?.label ||
+                    selectedStatusTab}
+              </span>
+              <span className="count">{statusTallies[selectedStatusTab] ?? 0}</span>
+              <ChevronDown size={13} />
+            </button>
+            {openPopover === 'status' && (
+              <div className="clt-cp-pop" style={{ width: 240, zIndex: 100 }}>
+                <div className="clt-cp-list">
+                  {LEAD_STATUS_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      className={`clt-cp-opt ${selectedStatusTab === tab.key ? 'on' : ''}`}
+                      onClick={() => {
+                        setSelectedStatusTab(tab.key);
+                        setCurrentPage(1);
+                        setOpenPopover(null);
+                      }}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="count">{statusTallies[tab.key] ?? 0}</span>
+                      {selectedStatusTab === tab.key && <Check size={13} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Tier Popover */}
+          <div className="clt-cp">
+            <button
+              type="button"
+              className={`segment-chip clt-cp-btn ${selectedTier !== 'ALL' ? 'selected' : ''}`}
+              onClick={() => setOpenPopover((p) => (p === 'tier' ? null : 'tier'))}
+            >
+              <span>{selectedTier === 'ALL' ? 'Tier: All' : `Tier ${selectedTier}`}</span>
+              <ChevronDown size={13} />
+            </button>
+            {openPopover === 'tier' && (
+              <div className="clt-cp-pop" style={{ width: 210, zIndex: 100 }}>
+                <div className="clt-cp-list">
+                  {['ALL', 'A+', 'A', 'B', 'C'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`clt-cp-opt ${selectedTier === t ? 'on' : ''}`}
+                      onClick={() => {
+                        setSelectedTier(t);
+                        setCurrentPage(1);
+                        setOpenPopover(null);
+                      }}
+                    >
+                      <span>{t === 'ALL' ? 'All Quality Tiers' : `Tier ${t}`}</span>
+                      {selectedTier === t && <Check size={13} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Zone Popover */}
+          <div className="clt-cp">
+            <button
+              type="button"
+              className={`segment-chip clt-cp-btn ${selectedZone !== 'ALL' ? 'selected' : ''}`}
+              onClick={() => setOpenPopover((p) => (p === 'zone' ? null : 'zone'))}
+            >
+              <MapPin size={13} />
+              <span>{selectedZone === 'ALL' ? 'Zone: All' : selectedZone}</span>
+              <ChevronDown size={13} />
+            </button>
+            {openPopover === 'zone' && (
+              <div className="clt-cp-pop" style={{ width: 250, zIndex: 100 }}>
+                <div className="clt-cp-list">
+                  <button
+                    type="button"
+                    className={`clt-cp-opt ${selectedZone === 'ALL' ? 'on' : ''}`}
+                    onClick={() => {
+                      setSelectedZone('ALL');
+                      setCurrentPage(1);
+                      setOpenPopover(null);
+                    }}
+                  >
+                    <span>All Ahmedabad Zones</span>
+                    {selectedZone === 'ALL' && <Check size={13} />}
+                  </button>
+                  {ZONES.map((z) => (
+                    <button
+                      key={z}
+                      type="button"
+                      className={`clt-cp-opt ${selectedZone === z ? 'on' : ''}`}
+                      onClick={() => {
+                        setSelectedZone(z);
+                        setCurrentPage(1);
+                        setOpenPopover(null);
+                      }}
+                    >
+                      <span>{z}</span>
+                      {selectedZone === z && <Check size={13} />}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
           {/* Assignee Filter (Manager / Super Admin / Analyst) */}
           {(isManagerOrAdmin || isAnalyst) && (
-            <div style={{ position: 'relative' }}>
+            <div className="clt-cp">
               <button
                 type="button"
-                className={`clt-filter-pill ${selectedSalesperson ? 'active' : ''}`}
+                className={`segment-chip clt-cp-btn ${selectedSalesperson ? 'selected' : ''}`}
                 onClick={() => setOpenPopover((p) => (p === 'sp' ? null : 'sp'))}
               >
+                <UserCheck size={13} />
                 <span>
                   {selectedSalesperson === 'UNASSIGNED'
                     ? 'Assignee: Unassigned'
@@ -1157,172 +1428,111 @@ export default function LeadEngineClient({
                 <ChevronDown size={13} />
               </button>
               {openPopover === 'sp' && (
-                <div className="clt-popover-menu" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                  <button
-                    type="button"
-                    className={`clt-popover-item ${selectedSalesperson === '' ? 'selected' : ''}`}
-                    onClick={() => {
-                      setSelectedSalesperson('');
-                      setCurrentPage(1);
-                      setOpenPopover(null);
-                    }}
-                  >
-                    All Callers
-                  </button>
-                  <button
-                    type="button"
-                    className={`clt-popover-item ${
-                      selectedSalesperson === 'UNASSIGNED' ? 'selected' : ''
-                    }`}
-                    onClick={() => {
-                      setSelectedSalesperson('UNASSIGNED');
-                      setCurrentPage(1);
-                      setOpenPopover(null);
-                    }}
-                  >
-                    Unassigned Queue
-                  </button>
-                  {salespersons.map((sp) => (
+                <div className="clt-cp-pop" style={{ width: 260, zIndex: 100 }}>
+                  <div className="clt-cp-list">
                     <button
-                      key={sp.id}
                       type="button"
-                      className={`clt-popover-item ${
-                        selectedSalesperson === sp.id ? 'selected' : ''
-                      }`}
+                      className={`clt-cp-opt ${selectedSalesperson === '' ? 'on' : ''}`}
                       onClick={() => {
-                        setSelectedSalesperson(sp.id);
+                        setSelectedSalesperson('');
                         setCurrentPage(1);
                         setOpenPopover(null);
                       }}
                     >
-                      {sp.name} ({sp.employeeCode})
+                      <span>All Callers</span>
+                      {selectedSalesperson === '' && <Check size={13} />}
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      className={`clt-cp-opt ${
+                        selectedSalesperson === 'UNASSIGNED' ? 'on' : ''
+                      }`}
+                      onClick={() => {
+                        setSelectedSalesperson('UNASSIGNED');
+                        setCurrentPage(1);
+                        setOpenPopover(null);
+                      }}
+                    >
+                      <span>Unassigned Queue</span>
+                      {selectedSalesperson === 'UNASSIGNED' && <Check size={13} />}
+                    </button>
+                    {salespersons.map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        className={`clt-cp-opt ${
+                          selectedSalesperson === sp.id ? 'on' : ''
+                        }`}
+                        onClick={() => {
+                          setSelectedSalesperson(sp.id);
+                          setCurrentPage(1);
+                          setOpenPopover(null);
+                        }}
+                      >
+                        <span>
+                          {sp.name} ({sp.employeeCode})
+                        </span>
+                        {selectedSalesperson === sp.id && <Check size={13} />}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* Sector / Segment Popover */}
-          <div style={{ position: 'relative' }}>
+          {/* Priority Queue Toggle */}
+          {isManagerOrAdmin && (
             <button
               type="button"
-              className={`clt-filter-pill ${selectedSegment !== 'ALL' ? 'active' : ''}`}
-              onClick={() => setOpenPopover((p) => (p === 'sector' ? null : 'sector'))}
+              className={`segment-chip ${bossPriorityOnly ? 'selected' : ''}`}
+              onClick={() => {
+                setBossPriorityOnly((prev) => !prev);
+                setCurrentPage(1);
+              }}
             >
-              <span>
-                Segment:{' '}
-                {selectedSegment === 'ALL'
-                  ? 'All'
-                  : SEGMENT_DEFINITIONS[selectedSegment]?.name || selectedSegment}
-              </span>
-              <ChevronDown size={13} />
+              <Star
+                size={13}
+                className={bossPriorityOnly ? 'fill-[#FF7700] text-[#FF7700]' : 'text-[#F59E0B]'}
+              />
+              <span>Priority Queue</span>
             </button>
-            {openPopover === 'sector' && (
-              <div className="clt-popover-menu" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                <button
-                  type="button"
-                  className={`clt-popover-item ${selectedSegment === 'ALL' ? 'selected' : ''}`}
-                  onClick={() => {
-                    setSelectedSegment('ALL');
-                    setCurrentPage(1);
-                    setOpenPopover(null);
-                  }}
-                >
-                  All Segments
-                </button>
-                {Object.entries(SEGMENT_DEFINITIONS).map(([code, seg]) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={`clt-popover-item ${selectedSegment === code ? 'selected' : ''}`}
-                    onClick={() => {
-                      setSelectedSegment(code);
-                      setCurrentPage(1);
-                      setOpenPopover(null);
-                    }}
-                  >
-                    {seg.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
 
-          {/* Tier Popover */}
-          <div style={{ position: 'relative' }}>
+          {/* Corp & IT Priority Toggle */}
+          {isManagerOrAdmin && (
             <button
               type="button"
-              className={`clt-filter-pill ${selectedTier !== 'ALL' ? 'active' : ''}`}
-              onClick={() => setOpenPopover((p) => (p === 'tier' ? null : 'tier'))}
+              className={`segment-chip ${corpItOnly ? 'selected' : ''}`}
+              onClick={() => {
+                setCorpItOnly((prev) => !prev);
+                setCurrentPage(1);
+              }}
             >
-              <span>Tier: {selectedTier}</span>
-              <ChevronDown size={13} />
+              <span>Corp &amp; IT Priority</span>
             </button>
-            {openPopover === 'tier' && (
-              <div className="clt-popover-menu">
-                {['ALL', 'A+', 'A', 'B', 'C'].map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`clt-popover-item ${selectedTier === t ? 'selected' : ''}`}
-                    onClick={() => {
-                      setSelectedTier(t);
-                      setCurrentPage(1);
-                      setOpenPopover(null);
-                    }}
-                  >
-                    {t === 'ALL' ? 'All Tiers' : `Tier ${t}`}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
 
-          {/* Status Popover with Server-Scoped Tallies */}
-          <div style={{ position: 'relative' }}>
+          {/* AI Pending Toggle */}
+          {isManagerOrAdmin && (
             <button
               type="button"
-              className={`clt-filter-pill ${selectedStatusTab !== 'ALL' ? 'active' : ''}`}
-              onClick={() => setOpenPopover((p) => (p === 'status' ? null : 'status'))}
+              className={`segment-chip ${aiPendingOnly ? 'selected' : ''}`}
+              onClick={() => {
+                setAiPendingOnly((prev) => !prev);
+                setCurrentPage(1);
+              }}
             >
-              <span>
-                Status:{' '}
-                {LEAD_STATUS_TABS.find((t) => t.key === selectedStatusTab)?.label || 'All Leads'}
-              </span>
-              <ChevronDown size={13} />
+              <Sparkles size={13} />
+              <span>AI Pending</span>
+              <span className="count">{kpiStats.pendingAiAuditCount}</span>
             </button>
-            {openPopover === 'status' && (
-              <div className="clt-popover-menu" style={{ minWidth: 210 }}>
-                {LEAD_STATUS_TABS.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    className={`clt-popover-item ${
-                      selectedStatusTab === tab.key ? 'selected' : ''
-                    }`}
-                    onClick={() => {
-                      setSelectedStatusTab(tab.key);
-                      setCurrentPage(1);
-                      setOpenPopover(null);
-                    }}
-                  >
-                    <span className="flex items-center justify-between w-full">
-                      <span>{tab.label}</span>
-                      <span className="text-[11px] opacity-75">
-                        {statusTallies[tab.key] ?? 0}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Sort Switch */}
           <button
             type="button"
-            className="clt-filter-pill"
+            className={`segment-chip ${sortBy === 'newest' ? 'selected' : ''}`}
             onClick={() => {
               setSortBy((prev) => (prev === 'priority' ? 'newest' : 'priority'));
               setCurrentPage(1);
@@ -1368,22 +1578,61 @@ export default function LeadEngineClient({
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-[11.5px] font-bold text-[#DC2626] px-2 cursor-pointer"
+              className="text-[12px] font-bold text-[#DC2626] px-2 cursor-pointer bg-transparent border-none"
             >
-              Reset
+              Clear All
             </button>
           )}
         </div>
 
         <div className="clt-actions">
-          <button
-            type="button"
-            onClick={() => setIsHandsetModalOpen(true)}
-            className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
+          <a
+            href="/download-app"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-[#000000] border border-[#000000] text-[12px] font-bold text-white no-underline"
+            title="Download standalone D'furn Field CRM Android App (.apk)"
           >
-            <Smartphone size={14} className={telephonyConfig.telephonyEnabled ? 'text-[#15803D]' : 'text-[#8B8778]'} />
-            <span>{telephonyConfig.telephonyEnabled ? 'Handset Ready' : 'Setup Handset'}</span>
-          </button>
+            <Smartphone size={14} className="text-[#FF7700]" />
+            <span>Field App (.apk)</span>
+          </a>
+
+          {isManagerOrAdmin && (
+            <button
+              type="button"
+              onClick={() => setIsAiModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                height: 36,
+                padding: '0 12px',
+                borderRadius: 8,
+                background: '#F3E8FF',
+                border: '1px solid #E9D5FF',
+                color: '#6B21A8',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Sparkles size={13} />
+              <span>AI Qualifier</span>
+              {kpiStats.pendingAiAuditCount > 0 && (
+                <span
+                  style={{
+                    background: '#E9D5FF',
+                    color: '#6B21A8',
+                    padding: '1px 6px',
+                    borderRadius: 8,
+                    fontSize: 10.5,
+                  }}
+                >
+                  {kpiStats.pendingAiAuditCount}
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -1407,6 +1656,7 @@ export default function LeadEngineClient({
             <button
               type="button"
               onClick={() => setIsGeneratorOpen(true)}
+              disabled={Boolean(activeJob && (activeJob.status === 'PENDING' || activeJob.status === 'PROCESSING'))}
               className="le-btn-primary"
             >
               <Sparkles size={14} />
@@ -1529,10 +1779,19 @@ export default function LeadEngineClient({
 
                     {/* Account & Location */}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-[13px] text-[#000000] truncate">
                           {lead.companyName}
                         </span>
+                        {lead.aiStatus === 'OPTIMIZED' ? (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
+                            AI Verified
+                          </span>
+                        ) : (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#FAF5FF] text-[#7C3AED] border border-[#E9D5FF]">
+                            Pending AI
+                          </span>
+                        )}
                         {!isManagerOrAdmin && wasCalled && (
                           <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
                             Called
@@ -1953,14 +2212,6 @@ export default function LeadEngineClient({
         />
       )}
 
-      {isHandsetModalOpen && (
-        <HandsetConfigModal
-          initialConfig={telephonyConfig}
-          onClose={() => setIsHandsetModalOpen(false)}
-          onSaved={setTelephonyConfig}
-        />
-      )}
-
       {isGeneratorOpen && (
         <LeadGeneratorModal
           salespersons={salespersons}
@@ -1972,6 +2223,18 @@ export default function LeadEngineClient({
 
       {isAnalystModalOpen && (
         <AnalystActivityModal onClose={() => setIsAnalystModalOpen(false)} />
+      )}
+
+      {isAiModalOpen && (
+        <AiQualifierModal
+          pendingAiAuditCount={kpiStats.pendingAiAuditCount}
+          aiOptimizedCount={kpiStats.aiOptimizedCount}
+          onClose={() => setIsAiModalOpen(false)}
+          onFilterPendingAi={() => {
+            setAiPendingOnly(true);
+            setCurrentPage(1);
+          }}
+        />
       )}
 
       {callPhase === 'POST_CALL_HUD' && activeCallSession && (

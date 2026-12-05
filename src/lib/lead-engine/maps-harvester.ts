@@ -4,12 +4,49 @@
  * Strictly zero em dashes.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import type { DiscoveredCandidate } from './types';
 
 const CONSENT_COOKIES = [
   { name: 'CONSENT', value: 'YES+cb.20210720-07-p0.en+FX+410', domain: '.google.com', path: '/' },
   { name: 'SOCS', value: 'CAISHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmVuIAEaBgiAo_CmBg', domain: '.google.com', path: '/' },
 ];
+
+async function launchDiscoveryBrowser(): Promise<any> {
+  const { chromium } = await import('playwright-core');
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_VERSION);
+
+  if (isServerless) {
+    const sparticuzModule: any = await import('@sparticuz/chromium');
+    const sparticuz = sparticuzModule.default || sparticuzModule;
+    if (typeof sparticuz.setGraphicsMode === 'function') {
+      sparticuz.setGraphicsMode(false);
+    }
+
+    const binDir = path.join(process.cwd(), 'node_modules', '@sparticuz', 'chromium', 'bin');
+    const executablePath = fs.existsSync(binDir)
+      ? await sparticuz.executablePath(binDir)
+      : await sparticuz.executablePath();
+
+    return chromium.launch({
+      executablePath,
+      headless: true,
+      args: [
+        ...(Array.isArray(sparticuz.args) ? sparticuz.args : []),
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+      ],
+    });
+  }
+
+  return chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  });
+}
 
 export async function harvestMapsCandidates(options: {
   query: string;
@@ -22,20 +59,7 @@ export async function harvestMapsCandidates(options: {
   const candidates: Map<string, DiscoveredCandidate> = new Map();
 
   try {
-    const pwModule: any = await (
-      Function('return import("playwright")')().catch(() =>
-        Function('return import("@playwright/test")')()
-      )
-    );
-    const chromium = pwModule.chromium;
-    if (!chromium) {
-      throw new Error('Playwright chromium runtime is unavailable in this environment.');
-    }
-
-    browser = await chromium.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
-    });
+    browser = await launchDiscoveryBrowser();
 
     const context: any = await browser.newContext({
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -183,6 +207,9 @@ export async function harvestMapsCandidates(options: {
   } catch (err: any) {
     if (err?.message === 'ABORTED_BY_USER') throw err;
     console.warn('[MAPS_HARVESTER] Search completed with notice:', err?.message);
+    if (!browser && candidates.size === 0) {
+      throw err;
+    }
     return Array.from(candidates.values());
   } finally {
     if (browser) {

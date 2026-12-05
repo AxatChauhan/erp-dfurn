@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+
+export const maxDuration = 300;
 import { getAuthenticatedSession } from '@/lib/auth';
 import { isJobLocked, registerActiveRun } from '@/lib/lead-engine/mutex';
-import { executeScoutMission } from '@/lib/lead-engine/scout-runner';
+import { executeScoutMission, resolveCityForArea } from '@/lib/lead-engine/scout-runner';
 import { LEAD_CATEGORIES } from '@/lib/lead-engine/config';
 import { isLeadAnalystRole, isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
 import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
@@ -42,15 +44,6 @@ export async function POST(req: Request) {
   }
 
   const workerUrl = process.env.LEAD_DISCOVERY_WORKER_URL?.trim();
-  if (Boolean(process.env.VERCEL) && !workerUrl) {
-    return NextResponse.json(
-      {
-        error:
-          'Automated Playwright discovery is unavailable on Vercel serverless without LEAD_DISCOVERY_WORKER_URL configured.',
-      },
-      { status: 503 }
-    );
-  }
 
   const body = await req.json().catch(() => ({}));
   const category = body.category || 'CORPORATE_OFFICE';
@@ -62,9 +55,21 @@ export async function POST(req: Request) {
   const catConfig = LEAD_CATEGORIES[category] || LEAD_CATEGORIES.CORPORATE_OFFICE;
   const searchKeyword = catConfig.searchKeyword || catConfig.label.replace(/\(.*?\)/g, '').trim();
   const rawQuery = body.query?.trim() || body.customQuery?.trim();
-  const query = rawQuery
-    ? rawQuery.replace(/\((?:priority|b2b)\)/gi, '').trim()
-    : `${searchKeyword} ${zone} Ahmedabad`;
+  const cleanedRaw = rawQuery ? rawQuery.replace(/\((?:priority|b2b)\)/gi, '').trim() : '';
+  const defaultCity = resolveCityForArea(zone);
+  // If user enters a bare single-word location (e.g. "gandhinagar"), combine with category keyword
+  // so Google Maps opens a business list instead of a single city pin.
+  const isBareLocationQuery =
+    cleanedRaw.length > 0 &&
+    cleanedRaw.split(/\s+/).length < 2 &&
+    !/companies|offices|factory|factories|hospital|hotel|hostel|coworking|architect|college|institute/i.test(cleanedRaw);
+  const query = cleanedRaw
+    ? isBareLocationQuery
+      ? `${searchKeyword} ${cleanedRaw}`
+      : cleanedRaw
+    : zone.toLowerCase().includes(defaultCity.toLowerCase())
+    ? `${searchKeyword} ${zone}`
+    : `${searchKeyword} ${zone} ${defaultCity}`;
 
   // 1. Check Mutex Lock
   const lock = await isJobLocked();
@@ -140,20 +145,24 @@ export async function POST(req: Request) {
       );
     }
   } else {
-    // 3. Register Abort Controller and Execute locally in Background
+    // 3. Register Abort Controller and execute inside Next.js after() so serverless invocations keep running
     const abortController = new AbortController();
     registerActiveRun(job.id, query, abortController);
 
-    executeScoutMission({
-      jobId: job.id,
-      area: zone,
-      category,
-      query,
-      targetLimit,
-      assignedToId,
-      signal: abortController.signal,
-    }).catch((err) => {
-      console.error(`[LEAD_ENGINE_SCOUT_FATAL] Job ${job.id} failed:`, err);
+    after(async () => {
+      try {
+        await executeScoutMission({
+          jobId: job.id,
+          area: zone,
+          category,
+          query,
+          targetLimit,
+          assignedToId,
+          signal: abortController.signal,
+        });
+      } catch (err) {
+        console.error(`[LEAD_ENGINE_SCOUT_FATAL] Job ${job.id} failed:`, err);
+      }
     });
   }
 

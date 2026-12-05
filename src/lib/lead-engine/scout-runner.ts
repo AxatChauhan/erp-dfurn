@@ -11,6 +11,7 @@ import { crawlWebsiteRaw } from './website-crawler';
 import { queryMcaRegistry } from './mca-registry';
 import { analyzeLeadDossier } from './agentic-analyzer';
 import { generateNextLeadCode, invalidateLeadKpiCache } from './lead-service';
+import { unregisterActiveRun } from './mutex';
 
 export function resolveCityForArea(area?: string | null): string {
   if (area && /gift\s*city|infocity|gandhinagar/i.test(area)) {
@@ -255,5 +256,7 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
         statusMessage: isAborted ? 'Sweep aborted by user.' : `Sweep stopped: ${err?.message}`,
       },
     }).catch(() => {});
+  } finally {
+    unregisterActiveRun(jobId);
   }
 }

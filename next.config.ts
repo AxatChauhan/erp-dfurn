@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  serverExternalPackages: ['playwright-core', '@sparticuz/chromium'],
+  outputFileTracingIncludes: {
+    '/api/lead-engine/jobs': ['./node_modules/@sparticuz/chromium/**/*'],
+  },
   allowedDevOrigins: [
     '192.168.0.10',
     '192.168.0.*',
