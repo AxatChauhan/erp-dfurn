@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
 
 function formatDuration(seconds: number): string {
   if (!seconds || seconds <= 0) return '0s';
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const isAdmin = session.role === 'SUPER_ADMIN' || session.role === 'ADMIN';
+    const isAdmin = isManagerOrAdminRole(session.role);
 
     // 1. Fetch call sessions with lead, job zone, and user/rep context
     const sessionWhere: any = {};

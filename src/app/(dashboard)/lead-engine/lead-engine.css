@@ -570,3 +570,74 @@
   cursor: not-allowed;
   transform: none;
 }
+
+/* Global Blocking Save / Mutation Overlay (Owner Mandate) */
+.le-saving-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(251, 249, 245, 0.72);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.le-saving-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #DCD5C4;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  font-size: 13px;
+  font-weight: 700;
+  color: #000000;
+}
+
+/* Enquiry Conversion Button States */
+.le-enq-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  background: #FF7700;
+  color: #FFFFFF;
+  border: 1px solid #E56B00;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.le-enq-btn:hover {
+  background: #E56B00;
+}
+
+.le-enq-btn:disabled,
+.le-enq-btn-disabled {
+  background: #E5E7EB !important;
+  color: #6B7280 !important;
+  border: 1px solid #D1D5DB !important;
+  cursor: not-allowed !important;
+  opacity: 0.78;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Pagination Footer */
+.le-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid #EAE4D8;
+  background: #FAF8F5;
+  font-size: 12px;
+  color: #666258;
+}
