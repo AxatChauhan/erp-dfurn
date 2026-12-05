@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
 import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
 import { OUTCOME_LABELS, resolveDispositionLeadUpdate } from '@/lib/telephony/disposition-mapper';
+import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 
 export async function POST(req: Request) {
   try {
@@ -86,6 +87,7 @@ export async function POST(req: Request) {
         where: { id: callSession.lead.id },
         data: leadUpdate,
       });
+      invalidateLeadKpiCache();
     }
 
     // 3. Enquiry & CommunicationLog Updates

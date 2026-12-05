@@ -1,16 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
-
-const VALID_STATUSES = [
-  'NEW',
-  'CONTACTED',
-  'INTERESTED',
-  'FOLLOW_UP',
-  'QUALIFIED',
-  'CONVERTED',
-  'DISQUALIFIED',
-] as const;
+import { VALID_LEAD_STATUSES } from '@/lib/lead-engine/lead-rules';
+import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 
 export async function POST(req: Request) {
   try {
@@ -26,19 +18,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'leadId is required' }, { status: 400 });
     }
 
-    if (!status || !VALID_STATUSES.includes(status)) {
+    if (!status || !(VALID_LEAD_STATUSES as readonly string[]).includes(status)) {
       return NextResponse.json(
-        { error: `Invalid status. Must be one of: ${VALID_STATUSES.join(', ')}` },
+        { error: `Invalid status. Must be one of: ${VALID_LEAD_STATUSES.join(', ')}` },
         { status: 400 }
       );
     }
 
     const lead = await prisma.leadEngineItem.findUnique({
       where: { id: leadId },
+      include: {
+        _count: { select: { callSessions: true } },
+      },
     });
 
     if (!lead) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+    }
+
+    if ((session.role === 'SALES' || session.role === 'USER') && lead.assignedToId !== session.employeeId) {
+      return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
     }
 
     const nowIso = new Date().toISOString();
@@ -47,14 +46,16 @@ export async function POST(req: Request) {
       newAt: lead.createdAt ? new Date(lead.createdAt).toISOString() : nowIso,
     };
 
-    // Update timestamp for the newly set status
     const stageKey = `${status.toLowerCase()}At`;
-    const updatedStageDates = {
+    const updatedStageDates: Record<string, string> = {
       ...existingStageDates,
       [stageKey]: nowIso,
     };
 
-    // Build audit log entry
+    if ((lead._count.callSessions > 0 || lead.status === 'CONTACTED') && !updatedStageDates.contactedAt) {
+      updatedStageDates.contactedAt = nowIso;
+    }
+
     const existingAudit = Array.isArray(lead.auditLog) ? (lead.auditLog as any[]) : [];
     const auditEntry = {
       timestamp: nowIso,
@@ -67,15 +68,19 @@ export async function POST(req: Request) {
       disqualifiedReason: status === 'DISQUALIFIED' ? disqualifiedReason : undefined,
     };
 
+    const parsedFollowUp = nextFollowUpAt ? new Date(nextFollowUpAt) : null;
+    const validFollowUp = parsedFollowUp && !isNaN(parsedFollowUp.getTime()) ? parsedFollowUp : null;
+
     const updateData: any = {
       status,
       auditLog: [auditEntry, ...existingAudit].slice(0, 50),
+      ...(validFollowUp ? { nextFollowUpAt: validFollowUp } : {}),
       rawIntelligence: {
         ...existingRaw,
         leadStageDates: updatedStageDates,
         disqualifiedReason: status === 'DISQUALIFIED' ? (disqualifiedReason || null) : existingRaw.disqualifiedReason,
         disqualifiedNote: status === 'DISQUALIFIED' ? (disqualifiedNote || null) : existingRaw.disqualifiedNote,
-        nextFollowUpAt: nextFollowUpAt ? new Date(nextFollowUpAt).toISOString() : existingRaw.nextFollowUpAt,
+        nextFollowUpAt: validFollowUp ? validFollowUp.toISOString() : existingRaw.nextFollowUpAt,
       },
     };
 
@@ -96,6 +101,8 @@ export async function POST(req: Request) {
         },
       },
     });
+
+    invalidateLeadKpiCache();
 
     return NextResponse.json({
       success: true,
