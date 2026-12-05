@@ -2,6 +2,4 @@
     <string name="app_name">D\'furn Field CRM</string>
     <string name="service_running">D\'furn Field CRM Active</string>
     <string name="service_desc">Monitoring field activity, calls, and GPS location sync</string>
-    <string name="a11y_call_recorder_label">D\'furn Auto Call Recorder</string>
-    <string name="a11y_call_recorder_desc">Enables automatic call audio capture during CRM calls so field calls are safely logged.</string>
 </resources>

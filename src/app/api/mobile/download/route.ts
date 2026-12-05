@@ -13,6 +13,11 @@ export async function GET(req: Request) {
     ? `${supabaseUrl}/storage/v1/object/public/app-releases/dfurn-field-crm.apk`
     : null;
 
+  const cloudVersionUrl = supabaseUrl
+    ? `${supabaseUrl}/storage/v1/object/public/app-releases/version.json`
+    : null;
+  const localVersionPath = path.join(process.cwd(), 'public', 'downloads', 'version.json');
+
   if (fs.existsSync(LOCAL_APK_PATH)) {
     const stat = fs.statSync(LOCAL_APK_PATH);
     if (checkOnly) {
@@ -22,7 +27,7 @@ export async function GET(req: Request) {
         filename: 'dfurn-field-crm.apk',
         sizeBytes: stat.size,
         sizeMb: (stat.size / (1024 * 1024)).toFixed(2),
-        version: '2.2.5',
+        version: '2.2.6',
         cloudUrl: cloudApkUrl,
       });
     }
@@ -41,13 +46,43 @@ export async function GET(req: Request) {
 
   if (cloudApkUrl) {
     if (checkOnly) {
-      return NextResponse.json({
-        available: true,
-        source: 'supabase',
-        filename: 'dfurn-field-crm.apk',
-        version: '2.2.5',
-        cloudUrl: cloudApkUrl,
-      });
+      let version = '2.2.6';
+      let sizeBytes: number | undefined;
+      let sizeMb: string | undefined;
+
+      try {
+        const res = cloudVersionUrl ? await fetch(cloudVersionUrl, { cache: 'no-store' }) : null;
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data?.versionName) version = String(data.versionName);
+          if (typeof data?.sizeBytes === 'number' && data.sizeBytes > 0) {
+            sizeBytes = data.sizeBytes;
+            sizeMb = (data.sizeBytes / (1024 * 1024)).toFixed(2);
+          }
+        } else if (fs.existsSync(localVersionPath)) {
+          const data = JSON.parse(fs.readFileSync(localVersionPath, 'utf8'));
+          if (data?.versionName) version = String(data.versionName);
+          if (typeof data?.sizeBytes === 'number' && data.sizeBytes > 0) {
+            sizeBytes = data.sizeBytes;
+            sizeMb = (data.sizeBytes / (1024 * 1024)).toFixed(2);
+          }
+        }
+      } catch {
+        // Use defaults if version manifest fetch fails
+      }
+
+      return NextResponse.json(
+        {
+          available: true,
+          source: 'supabase',
+          filename: 'dfurn-field-crm.apk',
+          sizeBytes,
+          sizeMb,
+          version,
+          cloudUrl: cloudApkUrl,
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
     }
     return NextResponse.redirect(cloudApkUrl, 302);
   }

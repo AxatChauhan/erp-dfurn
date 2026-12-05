@@ -124,7 +124,7 @@ export default function DownloadAppPage() {
             }}
           >
             <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
-              Version {meta?.version || '2.2.5'}
+              Version {meta?.version || '2.2.6'}
             </span>
             <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
               {meta?.sizeMb ? `${meta.sizeMb} MB Signed APK` : 'Signed Release APK'}
@@ -242,14 +242,14 @@ export default function DownloadAppPage() {
           }}
         >
           <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 14px 0' }}>
-            What&apos;s Included in v{meta?.version || '2.2.5'}
+            What&apos;s Included in v{meta?.version || '2.2.6'}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
               <Users size={18} color="#FF7700" style={{ flexShrink: 0, marginTop: 2 }} />
               <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Role-Based Login &amp; Team Monitor</strong>
-                <div>Admins assign lead batches/categories &amp; create leads; reps see only their queue.</div>
+                <strong>Role-Based Login &amp; Admin Controls</strong>
+                <div>Admins add/remove manager accounts, assign batches &amp; can force-stop the app anytime.</div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>

@@ -113,9 +113,8 @@ class RecordingObserver(
     }
 
     /**
-     * Progressively scans OEM shared folders and non-pending MediaStore audio
+     * Progressively scans OEM/ODialer shared folders and non-pending MediaStore audio
      * for a verified recording matching [phoneNumber] and call timestamps.
-     * Falls back cleanly to [realtimeBackup] (built-in recorder) before triggering [onRecordingNotFound].
      */
     fun scanForRecentRecording(
         phoneNumber: String,
@@ -124,22 +123,16 @@ class RecordingObserver(
         callStartTime: Long = 0L,
         callEndTime: Long = 0L,
         leadId: String? = null,
-        companyName: String? = null,
-        realtimeBackup: RecordedCallAudio? = null
+        companyName: String? = null
     ) {
         setLastCallContext(phoneNumber, sessionId, durationSeconds, callStartTime, callEndTime, leadId, companyName)
         scope.launch(Dispatchers.IO) {
-            // Immediate zero-lag scan (0ms, 350ms, 700ms, 1500ms, 3000ms) for instant ODialer captures
-            val delays = if (realtimeBackup != null) {
-                listOf(0L, 350L, 700L, 1500L, 3000L, 5000L)
-            } else {
-                listOf(0L, 350L, 750L, 1500L, 3000L, 5000L, 7000L)
-            }
+            // Immediate zero-lag scan (0ms, 350ms, 750ms, 1500ms, 3000ms, 5000ms, 7000ms) for ODialer captures
+            val delays = listOf(0L, 350L, 750L, 1500L, 3000L, 5000L, 7000L)
 
             for (waitMs in delays) {
                 if (waitMs > 0L) delay(waitMs)
                 if (activeScanResolved) {
-                    realtimeBackup?.file?.delete()
                     return@launch
                 }
 
@@ -156,7 +149,6 @@ class RecordingObserver(
                         }
                     }
                     if (shouldProcess) {
-                        realtimeBackup?.file?.delete()
                         Log.i(TAG, "Auto-matched OEM/ODialer recording ${candidate.name} (${candidate.length()} bytes)")
                         onRecordingFound(
                             candidate,
@@ -174,41 +166,19 @@ class RecordingObserver(
             }
 
             if (activeScanResolved) {
-                realtimeBackup?.file?.delete()
                 return@launch
             }
 
-            if (realtimeBackup != null && realtimeBackup.file.exists() && realtimeBackup.file.length() >= 3072L) {
-                synchronized(resolutionLock) {
-                    if (activeScanResolved) {
-                        realtimeBackup.file.delete()
-                        return@launch
-                    }
-                    activeScanResolved = true
-                }
-                Log.i(TAG, "Using built-in real-time capture ${realtimeBackup.file.name} for $phoneNumber")
-                onRecordingFound(
-                    realtimeBackup.file,
-                    phoneNumber,
-                    sessionId,
-                    durationSeconds,
-                    callStartTime,
-                    callEndTime,
-                    leadId,
-                    companyName
-                )
-            } else {
-                Log.w(TAG, "No call recording detected automatically for $phoneNumber after scan window.")
-                onRecordingNotFound(
-                    phoneNumber,
-                    sessionId,
-                    durationSeconds,
-                    callStartTime,
-                    callEndTime,
-                    leadId,
-                    companyName
-                )
-            }
+            Log.w(TAG, "No call recording detected automatically for $phoneNumber after scan window.")
+            onRecordingNotFound(
+                phoneNumber,
+                sessionId,
+                durationSeconds,
+                callStartTime,
+                callEndTime,
+                leadId,
+                companyName
+            )
         }
     }
 

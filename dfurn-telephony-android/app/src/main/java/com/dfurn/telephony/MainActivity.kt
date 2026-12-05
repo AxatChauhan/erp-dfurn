@@ -1,6 +1,7 @@
 package com.dfurn.telephony
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -26,6 +28,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.work.WorkManager
+import kotlin.system.exitProcess
 import com.dfurn.telephony.databinding.ActivityMainBinding
 import com.dfurn.telephony.databinding.DialogAddManagerBinding
 import com.dfurn.telephony.databinding.DialogNewLeadBinding
@@ -117,10 +121,9 @@ class MainActivity : AppCompatActivity() {
     ) { results ->
         val allGranted = results.values.all { it }
         if (allGranted) {
-            appendLog("All permissions granted.")
             autoStartFieldMonitorIfReady()
         } else {
-            appendLog("WARNING: Some permissions were denied. Calls, GPS, or Audio may be limited.")
+            Toast.makeText(this, "Some permissions were denied. Calls, GPS, or Audio may be limited.", Toast.LENGTH_SHORT).show()
         }
         updatePermissionsUiInSheet()
     }
@@ -157,7 +160,6 @@ class MainActivity : AppCompatActivity() {
         binding.switchAutoSms.setOnCheckedChangeListener { _, isChecked ->
             getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
                 .edit().putBoolean("auto_sms_enabled", isChecked).apply()
-            appendLog("Smart Auto-SMS ${if (isChecked) "Enabled" else "Disabled"}")
         }
 
         setupTabNavigation()
@@ -186,12 +188,14 @@ class MainActivity : AppCompatActivity() {
                 selectedManagerActivityFilter = null
                 loadAdminMonitorData()
             }
+            binding.btnAdminForceStopApp.setOnClickListener {
+                confirmAndForceStopApp()
+            }
             loadAdminMonitorData()
         }
 
-        TelephonyService.onLogEvent = { message ->
+        TelephonyService.onLogEvent = { _ ->
             runOnUiThread {
-                appendLog(message)
                 updateDailyHudMetrics()
                 updateServiceStatusUi()
             }
@@ -228,14 +232,12 @@ class MainActivity : AppCompatActivity() {
             binding.btnAddNewLead.visibility = View.VISIBLE
             binding.llAdminMonitorSection.visibility = View.VISIBLE
             binding.llStatSyncedCol.visibility = View.VISIBLE
-            binding.llTelemetryConsoleSection.visibility = View.VISIBLE
             binding.tabLayout.getTabAt(1)?.text = "🛡 Admin & Team"
             binding.tvAssignedCategoriesLabel.text = "Full Database & Team Telemetry Access"
         } else {
             binding.btnAddNewLead.visibility = View.GONE
             binding.llAdminMonitorSection.visibility = View.GONE
             binding.llStatSyncedCol.visibility = View.GONE
-            binding.llTelemetryConsoleSection.visibility = View.GONE
             binding.tabLayout.getTabAt(1)?.text = "📊 My Telemetry"
             val catsText = if (session.assignedCategories.isNotEmpty()) {
                 "Categories: ${session.assignedCategories.joinToString(", ")}"
@@ -798,7 +800,7 @@ class MainActivity : AppCompatActivity() {
                     binding.rvLeads.visibility = View.VISIBLE
                 }
             }.onFailure { err ->
-                appendLog("Lead sync error: ${err.message}")
+                Toast.makeText(this@MainActivity, "Lead sync error: ${err.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -850,7 +852,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dialLead(lead: LeadItem) {
-        appendLog("Dialing ${lead.companyName} (${lead.phone})...")
         Toast.makeText(this, "Calling ${lead.companyName}...", Toast.LENGTH_SHORT).show()
 
         val dialIntent = Intent(this, TelephonyService::class.java).apply {
@@ -884,7 +885,6 @@ class MainActivity : AppCompatActivity() {
             val encodedMsg = Uri.encode(greeting)
             val uri = Uri.parse("https://api.whatsapp.com/send?phone=$waNumber&text=$encodedMsg")
             startActivity(Intent(Intent.ACTION_VIEW, uri))
-            appendLog("Opened WhatsApp for ${lead.companyName} ($waNumber)")
 
             val repName = activeSession?.name ?: "Field Sales Rep"
             lifecycleScope.launch {
@@ -980,19 +980,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val hasCallRec = CallRecorderAccessibilityService.isEnabledInSettings(this)
-        if (hasCallRec) {
-            sheetBinding.btnSheetCallRecorder.text = "✓ Auto Call Recording Active"
-            sheetBinding.btnSheetCallRecorder.setTextColor(ContextCompat.getColor(this, R.color.dfurn_green))
-        } else {
-            sheetBinding.btnSheetCallRecorder.text = "Enable Auto Call Recording"
-            sheetBinding.btnSheetCallRecorder.setTextColor(ContextCompat.getColor(this, R.color.dfurn_orange))
-            sheetBinding.btnSheetCallRecorder.setOnClickListener {
-                dialog.dismiss()
-                openAccessibilitySettings()
-            }
-        }
-
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         val hasBattery = powerManager.isIgnoringBatteryOptimizations(packageName)
         if (hasBattery) {
@@ -1004,18 +991,6 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
                 checkBatteryOptimization()
             }
-        }
-
-        sheetBinding.btnSheetTestSms.setOnClickListener {
-            dialog.dismiss()
-            val phone = "9875023821"
-            val success = AutoSmsManager.sendMissedCallSms(this, phone)
-            Toast.makeText(this, if (success) "Test SMS dispatched to $phone" else "SMS failed", Toast.LENGTH_LONG).show()
-        }
-
-        sheetBinding.btnSheetClearLogs.setOnClickListener {
-            binding.tvConsole.text = "Console log cleared.\n"
-            dialog.dismiss()
         }
 
         sheetBinding.btnSheetLogout.setOnClickListener {
@@ -1087,17 +1062,44 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openAccessibilitySettings() {
+    private fun confirmAndForceStopApp() {
+        if (activeSession?.isAdmin != true) return
+        AlertDialog.Builder(this)
+            .setTitle("Stop & Kill App?")
+            .setMessage("This will stop background GPS/call tracking, cancel pending background jobs, remove the active notification, and force-close D'furn Field CRM.")
+            .setPositiveButton("Stop & Kill App") { _, _ ->
+                executeForceStopApp()
+            }
+            .setNeutralButton("Android App Info") { _, _ ->
+                try {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Open Android Settings -> Apps -> D'furn Field CRM.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun executeForceStopApp() {
         try {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            Toast.makeText(
-                this,
-                "Find \"D'furn Auto Call Recorder\" in Installed Apps / Services and turn it ON.",
-                Toast.LENGTH_LONG
-            ).show()
+            TelephonyService.onLogEvent = null
+            TelephonyService.onPendingRecordingNeeded = null
+            stopService(Intent(this, TelephonyService::class.java))
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(TelephonyService.NOTIFICATION_ID)
+            WorkManager.getInstance(applicationContext).cancelAllWork()
         } catch (_: Exception) {
-            Toast.makeText(this, "Open Android Settings -> Accessibility to enable Auto Call Recorder.", Toast.LENGTH_LONG).show()
         }
+        try {
+            finishAndRemoveTask()
+        } catch (_: Exception) {
+            finishAffinity()
+        }
+        Process.killProcess(Process.myPid())
+        exitProcess(0)
     }
 
     private fun updateDailyHudMetrics() {
@@ -1120,11 +1122,6 @@ class MainActivity : AppCompatActivity() {
             binding.tvHeaderStatus.text = "● Cloud DB Active"
             binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
         }
-    }
-
-    private fun appendLog(msg: String) {
-        val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-        binding.tvConsole.text = "[$time] $msg\n${binding.tvConsole.text}"
     }
 
     private fun formatTimeShort(iso: String): String {

@@ -64,7 +64,6 @@ class TelephonyService : Service() {
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var callStateTracker: CallStateTracker? = null
     private var recordingObserver: RecordingObserver? = null
-    private var callAudioRecorder: CallAudioRecorder? = null
     private var locationTracker: LocationTracker? = null
     private var overlayManager: OverlayManager? = null
 
@@ -72,8 +71,6 @@ class TelephonyService : Service() {
     @Volatile private var activeCompanyName: String? = null
     @Volatile private var activeLeadId: String? = null
 
-    // Keyed by call endTimeMs so concurrent real-time stop & async CallLog snapshot stay matched
-    private val realtimeCaptures = ConcurrentHashMap<Long, RecordedCallAudio>()
     private val callMetadataByEndTime = ConcurrentHashMap<Long, CallMetadataSnapshot>()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -85,21 +82,11 @@ class TelephonyService : Service() {
         loadSessionRepName()
 
         overlayManager = OverlayManager(this, serviceScope)
-        callAudioRecorder = CallAudioRecorder(applicationContext, serviceScope)
 
         callStateTracker = CallStateTracker(
             context = this,
             onIncomingRinging = { incomingNumber -> handleIncomingRinging(incomingNumber) },
-            onCallStarted = { phoneNumber, sessionId, startTime ->
-                // Start real-time recording immediately when call goes offhook
-                callAudioRecorder?.startRecording(phoneNumber, sessionId, startTime)
-            },
             onCallEndedRealtime = { phoneNumber, _, _, _, callEndTime ->
-                // Stop real-time recording synchronously the instant the call hangs up (CALL_STATE_IDLE)
-                val captured = callAudioRecorder?.stopRecordingRealtime(callEndTime)
-                if (captured != null) {
-                    realtimeCaptures[callEndTime] = captured
-                }
                 callMetadataByEndTime[callEndTime] = CallMetadataSnapshot(
                     phoneNumber = phoneNumber,
                     leadId = activeLeadId,
@@ -265,7 +252,6 @@ class TelephonyService : Service() {
         callEndTime: Long = 0L
     ) {
         val snapshotMeta = callMetadataByEndTime.remove(callEndTime)
-        val capturedRealtime = realtimeCaptures.remove(callEndTime)
 
         activeCompanyName = null
         activeLeadId = null
@@ -296,13 +282,12 @@ class TelephonyService : Service() {
                 ActivityLogger.logEvent(
                     context = this@TelephonyService,
                     eventType = "CALL_ENDED",
-                    description = "Call ${if (isUnanswered) "unanswered" else "connected ${effectiveDuration}s"} with $resolvedPhone (capture=${capturedRealtime != null})",
+                    description = "Call ${if (isUnanswered) "unanswered" else "connected ${effectiveDuration}s"} with $resolvedPhone",
                     leadId = resolvedLeadId,
                     leadName = resolvedCompany
                 )
 
                 if (isUnanswered) {
-                    capturedRealtime?.file?.delete()
                     AutoSmsManager.sendMissedCallSms(this@TelephonyService, resolvedPhone)
                 }
 
@@ -319,8 +304,7 @@ class TelephonyService : Service() {
                 val cloudSessionId = postLogRes.getOrNull()
 
                 if (!isUnanswered && effectiveDuration > 0) {
-                    // Instantaneous silent check + durable WorkManager upload queue
-                    Log.i(TAG, "Starting instant audio match for $resolvedPhone (hasRealtime=${capturedRealtime != null})")
+                    Log.i(TAG, "Starting instant ODialer audio match for $resolvedPhone")
                     recordingObserver?.scanForRecentRecording(
                         phoneNumber = resolvedPhone,
                         sessionId = cloudSessionId ?: sessionId,
@@ -328,14 +312,9 @@ class TelephonyService : Service() {
                         callStartTime = callStartTime,
                         callEndTime = callEndTime,
                         leadId = resolvedLeadId,
-                        companyName = resolvedCompany,
-                        realtimeBackup = capturedRealtime
+                        companyName = resolvedCompany
                     )
-                } else {
-                    capturedRealtime?.file?.delete()
                 }
-            } else {
-                capturedRealtime?.file?.delete()
             }
         }
     }
@@ -512,10 +491,10 @@ class TelephonyService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isRunning = false
-        callAudioRecorder?.stopRecordingRealtime()
         callStateTracker?.stopListening()
         recordingObserver?.stopWatching()
         locationTracker?.stopTracking()
+        overlayManager?.dismissIncomingCallerId()
         serviceScope.cancel()
         log("D'furn Field Monitor Stopped.")
     }
