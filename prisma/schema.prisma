@@ -705,7 +705,7 @@ model LeadEngineItem {
   primaryDecisionMaker Json?            // Strongly verified PDM: { name, title, din, phone, isDirectVerified }
   
   // ERP Pipeline Status
-  status             String             @default("NEW") // NEW, CONTACTED, QUALIFIED, CONVERTED, DISQUALIFIED
+  status             String             @default("NEW") // NEW, CONTACTED, INTERESTED, FOLLOW_UP, QUALIFIED, CONVERTED, DISQUALIFIED
   
   // Assignment to Employee (Sales Rep)
   assignedToId       String?            // Links to Employee.id (Sales Rep)
@@ -726,13 +726,16 @@ model LeadEngineItem {
   @@index([qualityScore(sort: Desc), leadTier])
   @@index([status])
   @@index([assignedToId])
+  @@index([assignedToId, status])
   @@index([category])
   @@index([segment])
+  @@index([city])
   @@index([bossPriority])
   @@index([isStarredByBoss])
   @@index([aiStatus])
   @@index([doNotCall])
   @@index([nextFollowUpAt])
+  @@index([createdAt(sort: Desc)])
 }
 
 model LeadSiteVisit {

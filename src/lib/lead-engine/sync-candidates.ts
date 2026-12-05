@@ -30,10 +30,13 @@ export async function syncHybridCandidatesToPrisma(): Promise<{
   created: number;
   updated: number;
 }> {
+  const directUrl = process.env.DIRECT_URL;
+  if (!directUrl) {
+    throw new Error('DIRECT_URL environment variable is required to sync candidates.');
+  }
+
   const pgClient = new Client({
-    connectionString:
-      process.env.DIRECT_URL ||
-      'postgresql://postgres.mwvbjdifhphfpvrnqqhs:superSecretSupabasePassword@aws-0-ap-south-1.pooler.supabase.com:5432/postgres',
+    connectionString: directUrl,
   });
 
   await pgClient.connect();

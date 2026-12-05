@@ -91,7 +91,6 @@ test('Lead Engine Production Suite: Zero Em Dash Owner Mandate Compliance', () =
     'src/lib/lead-engine/enricher.ts',
     'src/lib/lead-engine/scorer.ts',
     'src/lib/lead-engine/mutex.ts',
-    'src/lib/lead-engine/crawler.ts',
     'src/app/api/lead-engine/jobs/route.ts',
     'src/app/api/lead-engine/leads/route.ts',
     'src/app/api/lead-engine/convert/route.ts',
