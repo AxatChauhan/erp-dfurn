@@ -193,6 +193,35 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="🔄 Follow-Up" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterInterested"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="✅ Interested" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterQualified"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🎯 Qualified" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterConverted"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📄 Converted" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterUnassigned"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:text="📥 Unassigned" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 

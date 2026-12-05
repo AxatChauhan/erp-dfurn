@@ -15,7 +15,13 @@ data class LoggedInUserSession(
     val assignedCategories: List<String>
 ) {
     val isAdmin: Boolean
-        get() = role.uppercase() in setOf("SUPER_ADMIN", "ADMIN", "MANAGER", "LEAD_ANALYST")
+        get() = LeadRules.isManagerOrAdminRole(role)
+
+    val isAnalyst: Boolean
+        get() = LeadRules.isLeadAnalystRole(role)
+
+    val canViewTelemetryAndRecordings: Boolean
+        get() = LeadRules.canViewTeamTelemetry(role)
 }
 
 object AuthSessionManager {

@@ -6,7 +6,7 @@ data class LeadLastCall(
     val outcome: String? = null,
     val calledAt: String? = null,
     val aiSummary: String? = null,
-    val transcription: String? = null // Complete verbatim dialogue without truncation
+    val transcription: String? = null
 )
 
 data class LeadLatestVisit(
@@ -37,10 +37,15 @@ data class LeadItem(
     val companyName: String,
     val contactPerson: String = "Decision Maker",
     val phone: String,
+    val whatsappPhone: String? = null,
+    val email: String? = null,
+    val website: String? = null,
     val address: String? = null,
     val mapsUrl: String? = null,
     val category: String = "Commercial Enterprise",
+    val segment: String? = null,
     val leadTier: String = "B",
+    val qualityScore: Int = 0,
     val city: String = "Ahmedabad",
     val status: String = "NEW",
     val bossPriority: String = "NORMAL",
@@ -48,7 +53,12 @@ data class LeadItem(
     val bossNotes: String? = null,
     val nextFollowUpAt: String? = null,
     val assignedToId: String? = null,
+    val assignedToName: String? = null,
     val jobId: String? = null,
+    val convertedEnquiryId: String? = null,
+    val convertedEnquiryNumber: String? = null,
+    val contactedAt: String? = null,
+    val auditLog: List<LeadAuditEntry> = emptyList(),
     val counts: LeadCounts = LeadCounts(),
     val latestVisit: LeadLatestVisit? = null,
     val lastCall: LeadLastCall? = null,

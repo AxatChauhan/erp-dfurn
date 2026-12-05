@@ -167,7 +167,7 @@ class MainActivity : AppCompatActivity() {
 
         // 0ms Offline Cache Pre-Render (filtered by role if non-admin)
         val cachedLeads = LocalLeadStore.getCachedLeads(this).let { all ->
-            if (session.isAdmin) all else all.filter { lead ->
+            if (session.canViewTelemetryAndRecordings) all else all.filter { lead ->
                 (session.employeeId != null && lead.assignedToId == session.employeeId) ||
                     session.assignedCategories.contains(lead.category)
             }
@@ -180,16 +180,18 @@ class MainActivity : AppCompatActivity() {
         }
         loadLeads()
 
-        if (session.isAdmin) {
-            binding.btnAddLeadManager.setOnClickListener {
-                showAddManagerDialog()
-            }
+        if (session.canViewTelemetryAndRecordings) {
             binding.btnRefreshAdminTeam.setOnClickListener {
                 selectedManagerActivityFilter = null
                 loadAdminMonitorData()
             }
-            binding.btnAdminForceStopApp.setOnClickListener {
-                confirmAndForceStopApp()
+            if (session.isAdmin) {
+                binding.btnAddLeadManager.setOnClickListener {
+                    showAddManagerDialog()
+                }
+                binding.btnAdminForceStopApp.setOnClickListener {
+                    confirmAndForceStopApp()
+                }
             }
             loadAdminMonitorData()
         }
@@ -225,17 +227,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyRoleAndUserUi(session: LoggedInUserSession) {
-        binding.tvActiveUserRoleBadge.text = if (session.isAdmin) "ADMIN (${session.role})" else "LEAD MANAGER (${session.role})"
+        binding.tvActiveUserRoleBadge.text = when {
+            session.isAdmin -> "MANAGER (${session.role})"
+            session.isAnalyst -> "ANALYST (${session.role})"
+            else -> "LEAD MANAGER (${session.role})"
+        }
         binding.tvActiveUserBanner.text = "${session.name} (@${session.username})"
 
-        if (session.isAdmin) {
-            binding.btnAddNewLead.visibility = View.VISIBLE
+        if (session.canViewTelemetryAndRecordings) {
+            binding.btnAddNewLead.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
+            binding.btnAddLeadManager.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
+            binding.btnAdminForceStopApp.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
+            binding.chipFilterUnassigned.visibility = View.VISIBLE
             binding.llAdminMonitorSection.visibility = View.VISIBLE
             binding.llStatSyncedCol.visibility = View.VISIBLE
-            binding.tabLayout.getTabAt(1)?.text = "🛡 Admin & Team"
-            binding.tvAssignedCategoriesLabel.text = "Full Database & Team Telemetry Access"
+            binding.tabLayout.getTabAt(1)?.text = if (session.isAdmin) "🛡 Admin & Team" else "🛡 Team Telemetry"
+            binding.tvAssignedCategoriesLabel.text = if (session.isAdmin) {
+                "Full Manager Access & Team Telemetry"
+            } else {
+                "Read-Only Team Telemetry & Call Recordings"
+            }
         } else {
             binding.btnAddNewLead.visibility = View.GONE
+            binding.chipFilterUnassigned.visibility = View.GONE
             binding.llAdminMonitorSection.visibility = View.GONE
             binding.llStatSyncedCol.visibility = View.GONE
             binding.tabLayout.getTabAt(1)?.text = "📊 My Telemetry"
@@ -440,6 +454,7 @@ class MainActivity : AppCompatActivity() {
             } else "No categories"
             row.tvManagerMeta.text = "${mgr.designation} · Categories: $catLabel"
 
+            row.btnManagerAssign.visibility = if (activeSession?.isAdmin == true) View.VISIBLE else View.GONE
             row.btnManagerAssign.setOnClickListener {
                 AssignManagerBottomSheet(
                     context = this,
@@ -506,7 +521,7 @@ class MainActivity : AppCompatActivity() {
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.behavior.skipCollapsed = true
 
-        val roles = listOf("SALES" to "Lead Manager (SALES)", "ADMIN" to "Admin (Full Access)")
+        val roles = listOf("SALES" to "Lead Manager (SALES)", "MANAGER" to "Manager (MANAGER)")
         sheet.spinnerNewMgrRole.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -745,6 +760,10 @@ class MainActivity : AppCompatActivity() {
         binding.chipFilterPriority.setOnClickListener { currentFilter = "PRIORITY"; loadLeads() }
         binding.chipFilterUncalled.setOnClickListener { currentFilter = "UNCALLED"; loadLeads() }
         binding.chipFilterFollowUp.setOnClickListener { currentFilter = "FOLLOW_UP"; loadLeads() }
+        binding.chipFilterInterested.setOnClickListener { currentFilter = "INTERESTED"; loadLeads() }
+        binding.chipFilterQualified.setOnClickListener { currentFilter = "QUALIFIED"; loadLeads() }
+        binding.chipFilterConverted.setOnClickListener { currentFilter = "CONVERTED"; loadLeads() }
+        binding.chipFilterUnassigned.setOnClickListener { currentFilter = "UNASSIGNED"; loadLeads() }
 
         binding.etLeadSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -806,14 +825,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openLeadDetail(lead: LeadItem) {
-        val repName = activeSession?.name ?: "Field Sales Rep"
-        val isAdmin = activeSession?.isAdmin == true
+        val session = activeSession
+        val repName = session?.name ?: "Field Sales Rep"
+        val isManagerOrAdmin = session?.isAdmin == true
+        val canViewCalls = session?.canViewTelemetryAndRecordings == true
         LeadDetailBottomSheet(
             context = this,
             scope = lifecycleScope,
             lead = lead,
             repName = repName,
-            isAdmin = isAdmin,
+            userRole = session?.role ?: "SALES",
+            isAdmin = isManagerOrAdmin,
+            canViewCallRecordings = canViewCalls,
+            managers = cachedManagers,
             onPickAudioFile = { callback ->
                 audioPickCallback = callback
                 pickAudioLauncher.launch(arrayOf("audio/*"))

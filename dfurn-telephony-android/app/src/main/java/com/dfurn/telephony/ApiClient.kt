@@ -271,8 +271,63 @@ object ApiClient {
         return SupabaseCloudClient.logOutreach(leadId, channel, recipientPhone, messageContent, templateType, repName)
     }
 
-    suspend fun convertToEnquiry(leadId: String, repName: String = "Mobile Sales Rep"): Result<String> {
-        return SupabaseCloudClient.convertToEnquiry(leadId, repName)
+    suspend fun updateLeadStatus(
+        leadId: String,
+        newStatus: String,
+        changedBy: String,
+        userRole: String,
+        note: String? = null,
+        nextFollowUpAt: String? = null
+    ): Result<String> {
+        return SupabaseCloudClient.updateLeadStatus(leadId, newStatus, changedBy, userRole, note, nextFollowUpAt)
+    }
+
+    suspend fun addPersistentNote(
+        leadId: String,
+        note: String,
+        changedBy: String,
+        userRole: String
+    ): Result<List<LeadAuditEntry>> {
+        return SupabaseCloudClient.addPersistentNote(leadId, note, changedBy, userRole)
+    }
+
+    suspend fun assignOrUnassignLead(
+        leadId: String,
+        assignedToId: String?,
+        changedBy: String,
+        userRole: String
+    ): Result<String> {
+        return SupabaseCloudClient.assignOrUnassignLead(leadId, assignedToId, changedBy, userRole)
+    }
+
+    suspend fun updateLeadPriorityAndDirective(
+        leadId: String,
+        isStarredByBoss: Boolean,
+        bossPriority: String,
+        bossNotes: String?,
+        userRole: String
+    ): Result<String> {
+        return SupabaseCloudClient.updateLeadPriorityAndDirective(leadId, isStarredByBoss, bossPriority, bossNotes, userRole)
+    }
+
+    suspend fun deleteLead(leadId: String, userRole: String): Result<String> {
+        return SupabaseCloudClient.deleteLead(leadId, userRole)
+    }
+
+    suspend fun convertToEnquiry(
+        leadId: String,
+        repName: String = "Mobile Sales Rep",
+        enteredByUserId: String? = null,
+        sessionEmployeeId: String? = null,
+        userRole: String = "SALES"
+    ): Result<String> {
+        return SupabaseCloudClient.convertToEnquiry(
+            leadId = leadId,
+            repName = repName,
+            enteredByUserId = enteredByUserId,
+            sessionEmployeeId = sessionEmployeeId,
+            userRole = userRole
+        )
     }
 }
 

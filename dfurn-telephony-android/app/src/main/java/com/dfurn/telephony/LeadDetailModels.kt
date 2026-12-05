@@ -10,7 +10,7 @@ data class CallSessionDetail(
     val recordingUrl: String? = null,
     val outcome: String? = null,
     val quickNotes: String? = null,
-    val transcription: String? = null, // Complete verbatim dialogue without truncation
+    val transcription: String? = null,
     val aiSummary: String? = null,
     val createdAt: String
 )
@@ -23,12 +23,23 @@ data class SiteVisitDetail(
     val checkedInAt: String? = null,
     val isGeofenceVerified: Boolean = false,
     val distanceToSiteMeters: Int? = null,
+    val propertyType: String? = null,
     val siteReadiness: String = "Bare Shell",
+    val liftAvailable: Boolean = true,
+    val loadingBayAccess: Boolean = true,
+    val powerReady: Boolean = false,
+    val floorPlanAvailable: Boolean = false,
+    val metContactName: String? = null,
+    val metContactRole: String? = null,
+    val metContactPhone: String? = null,
     val visitNotes: String? = null,
     val nextAction: String? = null,
+    val nextFollowUpAt: String? = null,
     val photos: List<SitePhotoDetail> = emptyList(),
     val measurements: List<RoomMeasurement> = emptyList(),
-    val productRequirements: List<SelectedSurveyProduct> = emptyList()
+    val productRequirements: List<SelectedSurveyProduct> = emptyList(),
+    val normalizedProducts: List<NormalizedSurveyProduct> = emptyList(),
+    val normalizedMeasurements: List<NormalizedSurveyMeasurement> = emptyList()
 )
 
 data class SitePhotoDetail(
@@ -51,7 +62,7 @@ data class RoomMeasurement(
 
 data class OutreachMessageDetail(
     val id: String,
-    val channel: String, // WHATSAPP, SMS, EMAIL
+    val channel: String,
     val recipientPhone: String,
     val messageContent: String,
     val templateType: String? = null,
@@ -64,20 +75,32 @@ data class FullLeadProfile(
     val companyName: String,
     val contactPerson: String?,
     val phone: String?,
+    val whatsappPhone: String? = null,
     val email: String?,
     val website: String?,
     val mapsUrl: String?,
     val address: String?,
     val city: String,
     val category: String,
+    val segment: String? = null,
     val leadTier: String,
+    val qualityScore: Int = 0,
     val status: String,
     val bossPriority: String,
     val isStarredByBoss: Boolean,
     val bossNotes: String?,
     val scaleSummary: String?,
     val businessOverview: String?,
+    val icpVerdictReason: String? = null,
     val doNotCall: Boolean,
+    val assignedToId: String? = null,
+    val assignedToName: String? = null,
+    val convertedEnquiryId: String? = null,
+    val convertedEnquiryNumber: String? = null,
+    val contactedAt: String? = null,
+    val enrichmentLog: String? = null,
+    val auditLog: List<LeadAuditEntry> = emptyList(),
+    val contactChannels: List<LeadContactChannel> = emptyList(),
     val calls: List<CallSessionDetail> = emptyList(),
     val siteVisits: List<SiteVisitDetail> = emptyList(),
     val outreachLogs: List<OutreachMessageDetail> = emptyList(),

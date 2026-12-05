@@ -65,6 +65,103 @@ object SupabaseCloudClient {
         return if (v.isBlank() || v.equals("null", ignoreCase = true)) null else v
     }
 
+    private fun JSONObject.toKotlinMap(): Map<String, Any?> {
+        val map = mutableMapOf<String, Any?>()
+        val keys = keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = opt(k)
+            map[k] = when (v) {
+                null, JSONObject.NULL -> null
+                is JSONObject -> v.toKotlinMap()
+                is JSONArray -> v.toKotlinList()
+                else -> v
+            }
+        }
+        return map
+    }
+
+    private fun JSONArray.toKotlinList(): List<Any?> {
+        val list = mutableListOf<Any?>()
+        for (i in 0 until length()) {
+            val v = opt(i)
+            list.add(
+                when (v) {
+                    null, JSONObject.NULL -> null
+                    is JSONObject -> v.toKotlinMap()
+                    is JSONArray -> v.toKotlinList()
+                    else -> v
+                }
+            )
+        }
+        return list
+    }
+
+    private fun JSONArray?.toListOfMaps(): List<Map<String, Any?>> {
+        if (this == null) return emptyList()
+        val list = mutableListOf<Map<String, Any?>>()
+        for (i in 0 until length()) {
+            optJSONObject(i)?.let { list.add(it.toKotlinMap()) }
+        }
+        return list
+    }
+
+    private fun parseAuditEntries(arr: JSONArray?): List<LeadAuditEntry> {
+        if (arr == null) return emptyList()
+        val list = mutableListOf<LeadAuditEntry>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            list.add(
+                LeadAuditEntry(
+                    timestamp = o.cleanStr("timestamp") ?: "",
+                    action = o.cleanStr("action") ?: o.cleanStr("step") ?: "UPDATE",
+                    note = o.cleanStr("note") ?: o.cleanStr("details"),
+                    previousStatus = o.cleanStr("previousStatus"),
+                    newStatus = o.cleanStr("newStatus"),
+                    changedBy = o.cleanStr("changedBy"),
+                    userRole = o.cleanStr("userRole")
+                )
+            )
+        }
+        return list
+    }
+
+    private fun prependAuditEntry(existingArr: JSONArray?, entry: LeadAuditEntry): JSONArray {
+        val out = JSONArray()
+        out.put(JSONObject().apply {
+            put("timestamp", entry.timestamp)
+            put("action", entry.action)
+            if (!entry.note.isNullOrBlank()) put("note", entry.note)
+            if (!entry.previousStatus.isNullOrBlank()) put("previousStatus", entry.previousStatus)
+            if (!entry.newStatus.isNullOrBlank()) put("newStatus", entry.newStatus)
+            if (!entry.changedBy.isNullOrBlank()) put("changedBy", entry.changedBy)
+            if (!entry.userRole.isNullOrBlank()) put("userRole", entry.userRole)
+        })
+        if (existingArr != null) {
+            for (i in 0 until minOf(existingArr.length(), 49)) {
+                existingArr.opt(i)?.let { out.put(it) }
+            }
+        }
+        return out
+    }
+
+    private fun withStageTimestamp(rawIntel: JSONObject?, key: String, iso: String): JSONObject {
+        val base = if (rawIntel != null) JSONObject(rawIntel.toString()) else JSONObject()
+        val existingDates = base.optJSONObject("leadStageDates")
+        val datesCopy = if (existingDates != null) JSONObject(existingDates.toString()) else JSONObject()
+        if (datesCopy.optString(key, "").isBlank()) {
+            datesCopy.put(key, iso)
+        }
+        base.put("leadStageDates", datesCopy)
+        return base
+    }
+
+    private fun todayDateCodeDdMmYyyy(): String {
+        val sdf = SimpleDateFormat("ddMMyyyy", Locale.US)
+        sdf.timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+        return sdf.format(Date())
+    }
+
     private fun newRequestBuilder(path: String): Request.Builder {
         return Request.Builder()
             .url("${baseUrl()}/rest/v1/$path")
@@ -89,7 +186,9 @@ object SupabaseCloudClient {
         if (!isConfigured) return@withContext Result.failure(Exception("Cloud credentials not configured"))
         try {
             val selectCols = URLEncoder.encode(
-                "id,leadCode,companyName,contactPerson,phone,address,mapsUrl,category,leadTier,city,status,bossPriority,isStarredByBoss,bossNotes,nextFollowUpAt,assignedToId,jobId," +
+                "id,leadCode,companyName,contactPerson,phone,whatsappPhone,email,website,address,mapsUrl,category,segment,leadTier,qualityScore,city,status,bossPriority,isStarredByBoss,bossNotes,nextFollowUpAt,assignedToId,jobId,convertedEnquiryId,rawIntelligence,auditLog," +
+                    "assignedTo:Employee(id,name)," +
+                    "convertedEnquiry:Enquiry(id,enquiryNumber,stage)," +
                     "siteVisits:LeadSiteVisit(id,visitCode,status,scheduledAt,isGeofenceVerified,distanceToSiteMeters)," +
                     "callSessions:TelephonyCallSession(durationSeconds,durationFormatted,outcome,createdAt,aiSummary,transcription)," +
                     "outreachLogs:LeadOutreachLog(channel,dispatchedAt,templateType,messageContent)",
@@ -104,8 +203,8 @@ object SupabaseCloudClient {
                 "limit=$limit"
             )
 
-            // Enforce role-based Lead Manager scoping
-            if (session != null && !session.isAdmin) {
+            // Enforce role-based scoping (Super Admin / Manager / Analyst can inspect team queue; Callers see own assigned + category scope)
+            if (session != null && !session.canViewTelemetryAndRecordings) {
                 val empId = session.employeeId
                 val cats = session.assignedCategories.filter { it.isNotBlank() }
                 if (empId != null && cats.isNotEmpty()) {
@@ -119,7 +218,11 @@ object SupabaseCloudClient {
                     return@withContext Result.success(emptyList())
                 }
             } else if (!adminFilterEmployeeId.isNullOrBlank()) {
-                queryParts.add("assignedToId=eq.$adminFilterEmployeeId")
+                if (adminFilterEmployeeId == "UNASSIGNED") {
+                    queryParts.add("assignedToId=is.null")
+                } else {
+                    queryParts.add("assignedToId=eq.$adminFilterEmployeeId")
+                }
             }
 
             if (!categoryFilter.isNullOrBlank() && categoryFilter != "ALL") {
@@ -133,7 +236,11 @@ object SupabaseCloudClient {
 
             when (filter) {
                 "PRIORITY" -> queryParts.add("or=(isStarredByBoss.eq.true,bossPriority.eq.HIGH,leadTier.in.(A+,A,TIER_1))")
-                "FOLLOW_UP" -> queryParts.add("status=in.(IN_DISCUSSION,CONTACTED,FOLLOW_UP)")
+                "FOLLOW_UP" -> queryParts.add("status=eq.FOLLOW_UP")
+                "INTERESTED" -> queryParts.add("status=eq.INTERESTED")
+                "QUALIFIED" -> queryParts.add("status=eq.QUALIFIED")
+                "CONVERTED" -> queryParts.add("status=eq.CONVERTED")
+                "UNASSIGNED" -> queryParts.add("assignedToId=is.null")
                 "UNCALLED" -> queryParts.add("status=eq.NEW")
                 "TODAY" -> {
                     val day = todayDateStr()
@@ -195,6 +302,12 @@ object SupabaseCloudClient {
                     )
                 } else null
 
+                val rawIntelObj = obj.optJSONObject("rawIntelligence")
+                val contactedAt = rawIntelObj?.optJSONObject("leadStageDates")?.cleanStr("contactedAt")
+                val auditList = parseAuditEntries(obj.optJSONArray("auditLog"))
+                val assignedEmpObj = obj.optJSONObject("assignedTo")
+                val convertedEnqObj = obj.optJSONObject("convertedEnquiry")
+
                 list.add(
                     LeadItem(
                         id = obj.optString("id"),
@@ -202,10 +315,15 @@ object SupabaseCloudClient {
                         companyName = obj.cleanStr("companyName") ?: "Commercial Prospect",
                         contactPerson = obj.cleanStr("contactPerson") ?: "Decision Maker",
                         phone = obj.cleanStr("phone") ?: "",
+                        whatsappPhone = obj.cleanStr("whatsappPhone"),
+                        email = obj.cleanStr("email"),
+                        website = obj.cleanStr("website"),
                         address = obj.cleanStr("address"),
                         mapsUrl = obj.cleanStr("mapsUrl"),
                         category = obj.cleanStr("category") ?: "Commercial Enterprise",
+                        segment = obj.cleanStr("segment"),
                         leadTier = obj.cleanStr("leadTier") ?: "B",
+                        qualityScore = obj.optInt("qualityScore", 0),
                         city = obj.cleanStr("city") ?: "Ahmedabad",
                         status = obj.cleanStr("status") ?: "NEW",
                         bossPriority = obj.cleanStr("bossPriority") ?: "NORMAL",
@@ -213,7 +331,12 @@ object SupabaseCloudClient {
                         bossNotes = obj.cleanStr("bossNotes"),
                         nextFollowUpAt = obj.cleanStr("nextFollowUpAt"),
                         assignedToId = obj.cleanStr("assignedToId"),
+                        assignedToName = assignedEmpObj?.cleanStr("name"),
                         jobId = obj.cleanStr("jobId"),
+                        convertedEnquiryId = obj.cleanStr("convertedEnquiryId"),
+                        convertedEnquiryNumber = convertedEnqObj?.cleanStr("enquiryNumber"),
+                        contactedAt = contactedAt,
+                        auditLog = auditList,
                         counts = LeadCounts(
                             visits = visitsArr.length(),
                             calls = callsArr.length(),
@@ -344,7 +467,7 @@ object SupabaseCloudClient {
     suspend fun fetchLeadProfile(context: Context, leadId: String): Result<FullLeadProfile> = withContext(Dispatchers.IO) {
         try {
             val selectCols = URLEncoder.encode(
-                "*,callSessions:TelephonyCallSession(*),siteVisits:LeadSiteVisit(*,photos:LeadAttachment(*)),outreachLogs:LeadOutreachLog(*)",
+                "*,assignedTo:Employee(id,name),convertedEnquiry:Enquiry(id,enquiryNumber,stage),callSessions:TelephonyCallSession(*),siteVisits:LeadSiteVisit(*,photos:LeadAttachment(*)),outreachLogs:LeadOutreachLog(*)",
                 "UTF-8"
             )
             val req = newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=$selectCols")
@@ -395,23 +518,58 @@ object SupabaseCloudClient {
             calls.sortByDescending { it.createdAt }
 
             val visitsArr = leadObj.optJSONArray("siteVisits") ?: JSONArray()
+            val rawVisitProdsAll = mutableListOf<NormalizedSurveyProduct>()
+            for (i in 0 until visitsArr.length()) {
+                val v = visitsArr.getJSONObject(i)
+                rawVisitProdsAll.addAll(
+                    LeadRules.normalizeSurveyProductsFromMaps(v.optJSONArray("productRequirements").toListOfMaps())
+                )
+            }
+
+            val masterById = mutableMapOf<String, MasterProductSnapshot>()
+            val masterByCode = mutableMapOf<String, MasterProductSnapshot>()
+            val lookupIds = rawVisitProdsAll.mapNotNull { it.productId }.distinct()
+            val lookupCodes = rawVisitProdsAll.mapNotNull { it.productCode }.distinct()
+            if (lookupIds.isNotEmpty() || lookupCodes.isNotEmpty()) {
+                val (mIdMap, mCodeMap) = fetchMasterProductSnapshots(lookupIds, lookupCodes)
+                masterById.putAll(mIdMap)
+                masterByCode.putAll(mCodeMap)
+            }
+
             val visits = mutableListOf<SiteVisitDetail>()
+            val allPhotos = mutableListOf<SitePhotoDetail>()
             for (i in 0 until visitsArr.length()) {
                 val v = visitsArr.getJSONObject(i)
                 val photosArr = v.optJSONArray("photos") ?: JSONArray()
                 val photos = mutableListOf<SitePhotoDetail>()
                 for (p in 0 until photosArr.length()) {
                     val po = photosArr.getJSONObject(p)
-                    photos.add(
-                        SitePhotoDetail(
-                            id = po.optString("id"),
-                            url = po.optString("url"),
-                            category = po.optString("category"),
-                            caption = po.cleanStr("caption"),
-                            createdAt = po.optString("createdAt")
-                        )
+                    val detail = SitePhotoDetail(
+                        id = po.optString("id"),
+                        url = po.optString("url"),
+                        category = po.optString("category"),
+                        caption = po.cleanStr("caption"),
+                        createdAt = po.optString("createdAt")
+                    )
+                    photos.add(detail)
+                    allPhotos.add(detail)
+                }
+
+                val normProds = LeadRules.normalizeSurveyProductsFromMaps(
+                    v.optJSONArray("productRequirements").toListOfMaps()
+                ).map { prod ->
+                    val master = (prod.productId?.let { masterById[it] }) ?: (prod.productCode?.let { masterByCode[it] })
+                    prod.copy(
+                        productCode = prod.productCode ?: master?.code,
+                        productName = prod.productName.ifBlank { master?.name ?: "Commercial Furniture Item" },
+                        unitPrice = prod.unitPrice ?: master?.baseSellingRate,
+                        thumbnail = prod.thumbnail ?: master?.thumbnail
                     )
                 }
+                val normMeasurements = LeadRules.normalizeMeasurementsFromMaps(
+                    v.optJSONArray("measurements").toListOfMaps()
+                )
+
                 visits.add(
                     SiteVisitDetail(
                         id = v.optString("id"),
@@ -421,13 +579,25 @@ object SupabaseCloudClient {
                         checkedInAt = v.cleanStr("checkedInAt"),
                         isGeofenceVerified = v.optBoolean("isGeofenceVerified", false),
                         distanceToSiteMeters = if (v.has("distanceToSiteMeters") && !v.isNull("distanceToSiteMeters")) v.optInt("distanceToSiteMeters") else null,
+                        propertyType = v.cleanStr("propertyType"),
                         siteReadiness = v.cleanStr("siteReadiness") ?: "Bare Shell",
+                        liftAvailable = v.optBoolean("liftAvailable", true),
+                        loadingBayAccess = v.optBoolean("loadingBayAccess", true),
+                        powerReady = v.optBoolean("powerReady", false),
+                        floorPlanAvailable = v.optBoolean("floorPlanAvailable", false),
+                        metContactName = v.cleanStr("metContactName"),
+                        metContactRole = v.cleanStr("metContactRole"),
+                        metContactPhone = v.cleanStr("metContactPhone"),
                         visitNotes = v.cleanStr("visitNotes"),
                         nextAction = v.cleanStr("nextAction"),
-                        photos = photos
+                        nextFollowUpAt = v.cleanStr("nextFollowUpAt"),
+                        photos = photos,
+                        normalizedProducts = normProds,
+                        normalizedMeasurements = normMeasurements
                     )
                 )
             }
+            visits.sortByDescending { it.scheduledAt }
 
             val outreachArr = leadObj.optJSONArray("outreachLogs") ?: JSONArray()
             val messages = mutableListOf<OutreachMessageDetail>()
@@ -446,6 +616,38 @@ object SupabaseCloudClient {
             }
             messages.sortByDescending { it.dispatchedAt }
 
+            val channels = mutableListOf<LeadContactChannel>()
+            val seenDigits = HashSet<String>()
+            fun pushChannel(raw: String?, label: String, type: String = "MOBILE") {
+                val clean = raw?.trim()?.takeIf { it.isNotBlank() && it != "null" } ?: return
+                val digits = clean.replace(Regex("\\D"), "").takeLast(10)
+                if (digits.length < 7 || !seenDigits.add(digits)) return
+                channels.add(LeadContactChannel(number = clean, label = label, type = type))
+            }
+
+            val pdmObj = leadObj.optJSONObject("primaryDecisionMaker")
+            val socialObj = leadObj.optJSONObject("socialLinks")
+            pushChannel(pdmObj?.cleanStr("phone"), "${pdmObj?.cleanStr("name") ?: "Decision Maker"} (Direct)", "MOBILE")
+            pushChannel(leadObj.cleanStr("phone"), "Primary Phone", "MOBILE")
+            pushChannel(leadObj.cleanStr("whatsappPhone"), "WhatsApp Business", "WHATSAPP")
+            for (arrKey in listOf("allLabeledPhones", "labeledPhones")) {
+                val lpArr = socialObj?.optJSONArray(arrKey) ?: continue
+                for (i in 0 until lpArr.length()) {
+                    val po = lpArr.optJSONObject(i) ?: continue
+                    pushChannel(
+                        po.cleanStr("number"),
+                        po.cleanStr("label") ?: "Office / Alternate",
+                        po.cleanStr("type") ?: "OFFICE"
+                    )
+                }
+            }
+
+            val rawIntel = leadObj.optJSONObject("rawIntelligence")
+            val contactedAt = rawIntel?.optJSONObject("leadStageDates")?.cleanStr("contactedAt")
+            val assignedEmp = leadObj.optJSONObject("assignedTo")
+            val convertedEnq = leadObj.optJSONObject("convertedEnquiry")
+            val auditList = parseAuditEntries(leadObj.optJSONArray("auditLog"))
+
             Result.success(
                 FullLeadProfile(
                     id = leadObj.optString("id"),
@@ -453,29 +655,94 @@ object SupabaseCloudClient {
                     companyName = leadObj.cleanStr("companyName") ?: "",
                     contactPerson = leadObj.cleanStr("contactPerson"),
                     phone = leadObj.cleanStr("phone"),
+                    whatsappPhone = leadObj.cleanStr("whatsappPhone"),
                     email = leadObj.cleanStr("email"),
                     website = leadObj.cleanStr("website"),
                     mapsUrl = leadObj.cleanStr("mapsUrl"),
                     address = leadObj.cleanStr("address"),
                     city = leadObj.cleanStr("city") ?: "Ahmedabad",
                     category = leadObj.cleanStr("category") ?: "Commercial Enterprise",
+                    segment = leadObj.cleanStr("segment"),
                     leadTier = leadObj.cleanStr("leadTier") ?: "B",
+                    qualityScore = leadObj.optInt("qualityScore", 0),
                     status = leadObj.cleanStr("status") ?: "NEW",
                     bossPriority = leadObj.cleanStr("bossPriority") ?: "NORMAL",
                     isStarredByBoss = leadObj.optBoolean("isStarredByBoss", false),
                     bossNotes = leadObj.cleanStr("bossNotes"),
                     scaleSummary = leadObj.cleanStr("scaleSummary"),
                     businessOverview = leadObj.cleanStr("businessOverview"),
+                    icpVerdictReason = leadObj.cleanStr("icpVerdictReason"),
                     doNotCall = leadObj.optBoolean("doNotCall", false),
+                    assignedToId = leadObj.cleanStr("assignedToId"),
+                    assignedToName = assignedEmp?.cleanStr("name"),
+                    convertedEnquiryId = leadObj.cleanStr("convertedEnquiryId"),
+                    convertedEnquiryNumber = convertedEnq?.cleanStr("enquiryNumber"),
+                    contactedAt = contactedAt,
+                    enrichmentLog = leadObj.cleanStr("enrichmentLog"),
+                    auditLog = auditList,
+                    contactChannels = channels,
                     calls = calls,
                     siteVisits = visits,
-                    outreachLogs = messages
+                    outreachLogs = messages,
+                    photos = allPhotos
                 )
             )
         } catch (e: Exception) {
             Log.e(TAG, "Cloud fetchLeadProfile failed", e)
             Result.failure(e)
         }
+    }
+
+    private fun fetchMasterProductSnapshots(
+        productIds: List<String>,
+        productCodes: List<String>
+    ): Pair<Map<String, MasterProductSnapshot>, Map<String, MasterProductSnapshot>> {
+        val byId = mutableMapOf<String, MasterProductSnapshot>()
+        val byCode = mutableMapOf<String, MasterProductSnapshot>()
+        try {
+            val orClauses = mutableListOf<String>()
+            if (productIds.isNotEmpty()) {
+                orClauses.add("id.in.(${productIds.joinToString(",")})")
+            }
+            if (productCodes.isNotEmpty()) {
+                orClauses.add("code.in.(${productCodes.joinToString(",")})")
+            }
+            if (orClauses.isEmpty()) return byId to byCode
+
+            val select = URLEncoder.encode("id,code,name,baseSellingRate,nakedDimensions,categoryId,thumbnail", "UTF-8")
+            val filter = if (orClauses.size == 1) {
+                if (productIds.isNotEmpty()) "id=in.(${productIds.joinToString(",")})"
+                else "code=in.(${productCodes.joinToString(",")})"
+            } else {
+                "or=(${orClauses.joinToString(",")})"
+            }
+            val req = newRequestBuilder("MasterProduct?select=$select&$filter").get().build()
+            val res = client.newCall(req).execute()
+            if (!res.isSuccessful) return byId to byCode
+            val arr = JSONArray(res.body?.string() ?: "[]")
+            for (i in 0 until arr.length()) {
+                val m = arr.getJSONObject(i)
+                val dimObj = m.optJSONObject("nakedDimensions")
+                val nakedStr = if (dimObj != null) {
+                    val l = dimObj.optInt("l", 0)
+                    val b = dimObj.optInt("b", dimObj.optInt("w", 0))
+                    val h = dimObj.optInt("h", 0)
+                    if (l > 0 || b > 0 || h > 0) "L $l × B $b × H $h mm" else null
+                } else null
+                val snap = MasterProductSnapshot(
+                    id = m.optString("id"),
+                    code = m.cleanStr("code"),
+                    name = m.cleanStr("name") ?: "Commercial Furniture Item",
+                    baseSellingRate = m.optDouble("baseSellingRate", 0.0),
+                    nakedDimensions = nakedStr,
+                    categoryId = m.cleanStr("categoryId"),
+                    thumbnail = ProductImageLoader.toFastThumbUrl(m.cleanStr("thumbnail"))
+                )
+                byId[snap.id] = snap
+                snap.code?.let { byCode[it] = snap }
+            }
+        } catch (_: Exception) {}
+        return byId to byCode
     }
 
     // ==========================================
@@ -632,14 +899,12 @@ object SupabaseCloudClient {
             }
 
             if (!targetLeadId.isNullOrBlank()) {
-                val leadPatch = JSONObject().apply {
-                    put("status", "CONTACTED")
-                    put("updatedAt", nowIso)
-                }
-                val pReq = newRequestBuilder("LeadEngineItem?id=eq.$targetLeadId")
-                    .patch(leadPatch.toString().toRequestBody("application/json".toMediaType()))
-                    .build()
-                client.newCall(pReq).execute().close()
+                markLeadContactedInCloud(
+                    leadId = targetLeadId,
+                    outcome = gemini.detectedOutcome,
+                    changedBy = repName,
+                    nowIso = nowIso
+                )
             }
 
             val detail = CallSessionDetail(
@@ -739,15 +1004,12 @@ object SupabaseCloudClient {
             val res = client.newCall(req).execute()
 
             if (targetLeadId != null) {
-                val leadPatch = JSONObject().apply {
-                    put("status", "CONTACTED")
-                    put("updatedAt", nowIso)
-                }
-                client.newCall(
-                    newRequestBuilder("LeadEngineItem?id=eq.$targetLeadId")
-                        .patch(leadPatch.toString().toRequestBody("application/json".toMediaType()))
-                        .build()
-                ).execute().close()
+                markLeadContactedInCloud(
+                    leadId = targetLeadId,
+                    outcome = null,
+                    changedBy = repName,
+                    nowIso = nowIso
+                )
             }
 
             if (res.isSuccessful) Result.success(sessionId)
@@ -1034,20 +1296,74 @@ object SupabaseCloudClient {
                 put("siteReadiness", siteReadiness)
                 put("productRequirements", productRequirements)
                 put("measurements", measurements)
+                if (checklist.has("liftAvailable")) put("liftAvailable", checklist.optBoolean("liftAvailable", true))
+                if (checklist.has("loadingBayAccess")) put("loadingBayAccess", checklist.optBoolean("loadingBayAccess", true))
+                if (checklist.has("powerReady")) put("powerReady", checklist.optBoolean("powerReady", false))
+                if (checklist.has("floorPlanAvailable")) put("floorPlanAvailable", checklist.optBoolean("floorPlanAvailable", false))
                 if (!metContactName.isNullOrBlank()) put("metContactName", metContactName)
                 if (!metContactRole.isNullOrBlank()) put("metContactRole", metContactRole)
                 if (!metContactPhone.isNullOrBlank()) put("metContactPhone", metContactPhone)
                 if (!visitNotes.isNullOrBlank()) put("visitNotes", visitNotes)
                 put("nextAction", nextAction)
+                if (!nextFollowUpAt.isNullOrBlank()) put("nextFollowUpAt", nextFollowUpAt)
                 put("updatedAt", nowIso)
             }
 
             val req = newRequestBuilder("LeadSiteVisit?id=eq.$visitId")
                 .patch(patch.toString().toRequestBody("application/json".toMediaType()))
+                .addHeader("Prefer", "return=representation")
                 .build()
             val res = client.newCall(req).execute()
-            if (res.isSuccessful) Result.success("COMPLETED")
-            else Result.failure(Exception("Cloud complete visit HTTP ${res.code}"))
+            if (!res.isSuccessful) {
+                return@withContext Result.failure(Exception("Cloud complete visit HTTP ${res.code}"))
+            }
+
+            // Stamp contactedAt / qualifiedAt on parent LeadEngineItem cleanly (matches web site-visits route)
+            try {
+                val visitArr = JSONArray(res.body?.string() ?: "[]")
+                val leadId = visitArr.optJSONObject(0)?.cleanStr("leadId")
+                if (!leadId.isNullOrBlank()) {
+                    val lRes = client.newCall(
+                        newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,status,rawIntelligence,enrichmentLog,auditLog&limit=1").get().build()
+                    ).execute()
+                    val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
+                    if (lObj != null) {
+                        val prevStatus = lObj.cleanStr("status") ?: "NEW"
+                        val nextStatus = if (prevStatus == "NEW") "QUALIFIED" else prevStatus
+                        var updatedRaw = withStageTimestamp(lObj.optJSONObject("rawIntelligence"), "contactedAt", nowIso)
+                        if (nextStatus == "QUALIFIED") {
+                            updatedRaw = withStageTimestamp(updatedRaw, "qualifiedAt", nowIso)
+                        }
+                        val summaryTag = "Site Visit Completed ($siteReadiness) · Products: ${productRequirements.length()} items · Measurements: ${measurements.length()} rooms"
+                        val prevLog = lObj.cleanStr("enrichmentLog") ?: ""
+                        val updatedAudit = prependAuditEntry(
+                            lObj.optJSONArray("auditLog"),
+                            LeadAuditEntry(
+                                timestamp = nowIso,
+                                action = "SITE_VISIT_COMPLETED",
+                                previousStatus = prevStatus,
+                                newStatus = nextStatus,
+                                note = summaryTag
+                            )
+                        )
+                        val leadPatch = JSONObject().apply {
+                            put("status", nextStatus)
+                            if (!nextFollowUpAt.isNullOrBlank()) put("nextFollowUpAt", nextFollowUpAt)
+                            put("enrichmentLog", "$prevLog · [$summaryTag]".trim())
+                            put("rawIntelligence", updatedRaw)
+                            put("auditLog", updatedAudit)
+                            put("updatedAt", nowIso)
+                        }
+                        client.newCall(
+                            newRequestBuilder("LeadEngineItem?id=eq.$leadId")
+                                .patch(leadPatch.toString().toRequestBody("application/json".toMediaType()))
+                                .build()
+                        ).execute().close()
+                    }
+                }
+            } catch (_: Exception) {}
+
+            Result.success("COMPLETED")
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -1137,67 +1453,590 @@ object SupabaseCloudClient {
     // 7. STANDALONE LEAD -> ENQUIRY CONVERSION
     // ==========================================
 
-    suspend fun convertToEnquiry(leadId: String, repName: String = "Mobile Sales Rep"): Result<String> = withContext(Dispatchers.IO) {
+    private fun markLeadContactedInCloud(
+        leadId: String,
+        outcome: String?,
+        changedBy: String,
+        nowIso: String
+    ) {
         try {
-            val lReq = newRequestBuilder("LeadEngineItem?id=eq.$leadId&limit=1").get().build()
+            val lRes = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,status,rawIntelligence,auditLog&limit=1").get().build()
+            ).execute()
+            val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0) ?: return
+            val prevStatus = lObj.cleanStr("status") ?: "NEW"
+            val mapped = if (!outcome.isNullOrBlank()) {
+                DispositionMapper.resolveDispositionLeadUpdate(outcome, prevStatus)
+            } else {
+                DispositionLeadUpdate(
+                    nextStatus = if (prevStatus == "NEW") "CONTACTED" else prevStatus,
+                    outcomeLabel = "Call Logged",
+                    stampContactedAt = true,
+                    stampInterestedAt = false,
+                    stampFollowUpAt = false
+                )
+            }
+
+            var updatedRaw = withStageTimestamp(lObj.optJSONObject("rawIntelligence"), "contactedAt", nowIso)
+            if (mapped.stampInterestedAt) {
+                updatedRaw = withStageTimestamp(updatedRaw, "interestedAt", nowIso)
+            }
+            if (mapped.stampFollowUpAt) {
+                updatedRaw = withStageTimestamp(updatedRaw, "followUpAt", nowIso)
+            }
+
+            val updatedAudit = prependAuditEntry(
+                lObj.optJSONArray("auditLog"),
+                LeadAuditEntry(
+                    timestamp = nowIso,
+                    action = if (!outcome.isNullOrBlank()) "CALL_DISPOSITION" else "CALL_LOG",
+                    previousStatus = prevStatus,
+                    newStatus = mapped.nextStatus,
+                    changedBy = changedBy,
+                    note = mapped.outcomeLabel
+                )
+            )
+
+            val leadPatch = JSONObject().apply {
+                put("status", mapped.nextStatus)
+                put("rawIntelligence", updatedRaw)
+                put("auditLog", updatedAudit)
+                put("updatedAt", nowIso)
+            }
+            client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId")
+                    .patch(leadPatch.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            ).execute().close()
+        } catch (_: Exception) {}
+    }
+
+    suspend fun updateLeadStatus(
+        leadId: String,
+        newStatus: String,
+        changedBy: String,
+        userRole: String,
+        note: String? = null,
+        nextFollowUpAt: String? = null
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            if (!LeadRules.VALID_STATUSES.contains(newStatus)) {
+                return@withContext Result.failure(Exception("Invalid status: $newStatus"))
+            }
+            val nowIso = isoNow()
+            val lRes = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,status,rawIntelligence,auditLog&limit=1").get().build()
+            ).execute()
+            val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
+                ?: return@withContext Result.failure(Exception("Lead not found"))
+            val prevStatus = lObj.cleanStr("status") ?: "NEW"
+
+            var updatedRaw = lObj.optJSONObject("rawIntelligence") ?: JSONObject()
+            val stageKey = when (newStatus) {
+                "CONTACTED" -> "contactedAt"
+                "INTERESTED" -> "interestedAt"
+                "FOLLOW_UP" -> "followUpAt"
+                "QUALIFIED" -> "qualifiedAt"
+                "DISQUALIFIED" -> "disqualifiedAt"
+                else -> "${newStatus.lowercase()}At"
+            }
+            updatedRaw = withStageTimestamp(updatedRaw, stageKey, nowIso)
+            if (newStatus in listOf("CONTACTED", "FOLLOW_UP")) {
+                updatedRaw = withStageTimestamp(updatedRaw, "contactedAt", nowIso)
+            }
+            if (!nextFollowUpAt.isNullOrBlank()) {
+                updatedRaw.put("nextFollowUpAt", nextFollowUpAt)
+            }
+
+            val updatedAudit = prependAuditEntry(
+                lObj.optJSONArray("auditLog"),
+                LeadAuditEntry(
+                    timestamp = nowIso,
+                    action = "STATUS_TRANSITION",
+                    previousStatus = prevStatus,
+                    newStatus = newStatus,
+                    changedBy = changedBy,
+                    userRole = userRole,
+                    note = note?.trim()?.takeIf { it.isNotBlank() } ?: "Moved to $newStatus"
+                )
+            )
+
+            val patch = JSONObject().apply {
+                put("status", newStatus)
+                if (!nextFollowUpAt.isNullOrBlank()) put("nextFollowUpAt", nextFollowUpAt)
+                put("rawIntelligence", updatedRaw)
+                put("auditLog", updatedAudit)
+                put("updatedAt", nowIso)
+            }
+            val res = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId")
+                    .patch(patch.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            ).execute()
+            if (res.isSuccessful) Result.success(newStatus)
+            else Result.failure(Exception("Update status HTTP ${res.code}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun addPersistentNote(
+        leadId: String,
+        note: String,
+        changedBy: String,
+        userRole: String
+    ): Result<List<LeadAuditEntry>> = withContext(Dispatchers.IO) {
+        try {
+            val trimmed = note.trim()
+            if (trimmed.isBlank()) {
+                return@withContext Result.failure(Exception("Note cannot be empty"))
+            }
+            val nowIso = isoNow()
+            val lRes = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,auditLog,enrichmentLog&limit=1").get().build()
+            ).execute()
+            val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
+                ?: return@withContext Result.failure(Exception("Lead not found"))
+
+            val entry = LeadAuditEntry(
+                timestamp = nowIso,
+                action = "CALLER_NOTE",
+                note = trimmed,
+                changedBy = changedBy,
+                userRole = userRole
+            )
+            val updatedAudit = prependAuditEntry(lObj.optJSONArray("auditLog"), entry)
+            val prevLog = lObj.cleanStr("enrichmentLog") ?: ""
+            val updatedEnrich = if (prevLog.isNotBlank()) "$prevLog · Note ($changedBy): $trimmed" else "Note ($changedBy): $trimmed"
+
+            val patch = JSONObject().apply {
+                put("auditLog", updatedAudit)
+                put("enrichmentLog", updatedEnrich.takeLast(1800))
+                put("updatedAt", nowIso)
+            }
+            val res = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId")
+                    .patch(patch.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            ).execute()
+            if (res.isSuccessful) Result.success(parseAuditEntries(updatedAudit))
+            else Result.failure(Exception("Save note HTTP ${res.code}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun assignOrUnassignLead(
+        leadId: String,
+        assignedToId: String?,
+        changedBy: String,
+        userRole: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (!LeadRules.isManagerOrAdminRole(userRole)) {
+            return@withContext Result.failure(Exception("Forbidden: Super Admin or Manager access required"))
+        }
+        try {
+            val nowIso = isoNow()
+            val lRes = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,rawIntelligence,auditLog&limit=1").get().build()
+            ).execute()
+            val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
+                ?: return@withContext Result.failure(Exception("Lead not found"))
+
+            var updatedRaw = lObj.optJSONObject("rawIntelligence") ?: JSONObject()
+            if (!assignedToId.isNullOrBlank()) {
+                updatedRaw = withStageTimestamp(updatedRaw, "assignedAt", nowIso)
+            }
+            val updatedAudit = prependAuditEntry(
+                lObj.optJSONArray("auditLog"),
+                LeadAuditEntry(
+                    timestamp = nowIso,
+                    action = if (assignedToId.isNullOrBlank()) "UNASSIGNED" else "ASSIGNED",
+                    changedBy = changedBy,
+                    userRole = userRole,
+                    note = if (assignedToId.isNullOrBlank()) "Moved back to General Queue" else "Assigned to caller $assignedToId"
+                )
+            )
+            val patch = JSONObject().apply {
+                put("assignedToId", assignedToId ?: JSONObject.NULL)
+                put("rawIntelligence", updatedRaw)
+                put("auditLog", updatedAudit)
+                put("updatedAt", nowIso)
+            }
+            val res = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId")
+                    .patch(patch.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            ).execute()
+            if (res.isSuccessful) Result.success("UPDATED")
+            else Result.failure(Exception("Assignment HTTP ${res.code}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateLeadPriorityAndDirective(
+        leadId: String,
+        isStarredByBoss: Boolean,
+        bossPriority: String,
+        bossNotes: String?,
+        userRole: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (!LeadRules.isManagerOrAdminRole(userRole)) {
+            return@withContext Result.failure(Exception("Forbidden: Super Admin or Manager access required"))
+        }
+        try {
+            val patch = JSONObject().apply {
+                put("isStarredByBoss", isStarredByBoss)
+                put("bossPriority", bossPriority)
+                put("bossNotes", bossNotes?.trim()?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                put("updatedAt", isoNow())
+            }
+            val res = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId")
+                    .patch(patch.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            ).execute()
+            if (res.isSuccessful) Result.success("SAVED")
+            else Result.failure(Exception("Save directive HTTP ${res.code}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteLead(leadId: String, userRole: String): Result<String> = withContext(Dispatchers.IO) {
+        if (!LeadRules.isManagerOrAdminRole(userRole)) {
+            return@withContext Result.failure(Exception("Forbidden: Super Admin or Manager access required"))
+        }
+        try {
+            val lRes = client.newCall(
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,leadCode,convertedEnquiryId&limit=1").get().build()
+            ).execute()
+            val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
+                ?: return@withContext Result.failure(Exception("Lead not found"))
+            val convertedEnqId = lObj.cleanStr("convertedEnquiryId")
+            if (convertedEnqId != null) {
+                return@withContext Result.failure(Exception("Cannot delete lead ${lObj.cleanStr("leadCode") ?: leadId} because it is already converted to an Enquiry."))
+            }
+
+            val res = client.newCall(newRequestBuilder("LeadEngineItem?id=eq.$leadId").delete().build()).execute()
+            if (res.isSuccessful) Result.success("DELETED")
+            else Result.failure(Exception("Delete lead HTTP ${res.code}: ${res.body?.string()}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun convertToEnquiry(
+        leadId: String,
+        repName: String = "Mobile Sales Rep",
+        enteredByUserId: String? = null,
+        sessionEmployeeId: String? = null,
+        userRole: String = "SALES"
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val selectCols = URLEncoder.encode(
+                "*,assignedTo:Employee(id,name),callSessions:TelephonyCallSession(*),siteVisits:LeadSiteVisit(*,photos:LeadAttachment(*)),attachments:LeadAttachment(*)",
+                "UTF-8"
+            )
+            val lReq = newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=$selectCols&limit=1").get().build()
             val lRes = client.newCall(lReq).execute()
-            val lBody = lRes.body?.string() ?: "[]"
-            val lArr = JSONArray(lBody)
+            val lArr = JSONArray(lRes.body?.string() ?: "[]")
             if (lArr.length() == 0) return@withContext Result.failure(Exception("Lead not found"))
             val lead = lArr.getJSONObject(0)
 
-            val existingEnq = lead.cleanStr("convertedEnquiryId")
-            if (existingEnq != null) {
-                return@withContext Result.failure(Exception("Lead is already converted to an enquiry"))
+            val callsArr = lead.optJSONArray("callSessions") ?: JSONArray()
+            val visitsArr = lead.optJSONArray("siteVisits") ?: JSONArray()
+            val auditEntries = parseAuditEntries(lead.optJSONArray("auditLog"))
+            val contactedAt = lead.optJSONObject("rawIntelligence")?.optJSONObject("leadStageDates")?.cleanStr("contactedAt")
+
+            var hasCompletedVisit = false
+            for (i in 0 until visitsArr.length()) {
+                if (visitsArr.optJSONObject(i)?.cleanStr("status") == "COMPLETED") {
+                    hasCompletedVisit = true
+                    break
+                }
+            }
+
+            val eligibility = LeadRules.canConvertToEnquiry(
+                status = lead.cleanStr("status"),
+                convertedEnquiryId = lead.cleanStr("convertedEnquiryId"),
+                contactedAt = contactedAt,
+                callsCount = callsArr.length(),
+                hasCompletedVisit = hasCompletedVisit,
+                auditEntries = auditEntries
+            )
+            if (!eligibility.allowed) {
+                return@withContext Result.failure(Exception(eligibility.reason ?: "Contact the lead and mark Interested first."))
+            }
+
+            // Prepare visit, attachment, call session & master product snapshots
+            val visitInputs = mutableListOf<SiteVisitTransferInput>()
+            val allNormProds = mutableListOf<NormalizedSurveyProduct>()
+            for (i in 0 until visitsArr.length()) {
+                val v = visitsArr.optJSONObject(i) ?: continue
+                val prods = LeadRules.normalizeSurveyProductsFromMaps(v.optJSONArray("productRequirements").toListOfMaps())
+                val meas = LeadRules.normalizeMeasurementsFromMaps(v.optJSONArray("measurements").toListOfMaps())
+                allNormProds.addAll(prods)
+                visitInputs.add(
+                    SiteVisitTransferInput(
+                        visitCode = v.cleanStr("visitCode"),
+                        status = v.cleanStr("status"),
+                        propertyType = v.cleanStr("propertyType"),
+                        siteReadiness = v.cleanStr("siteReadiness"),
+                        liftAvailable = v.optBoolean("liftAvailable", true),
+                        loadingBayAccess = v.optBoolean("loadingBayAccess", true),
+                        powerReady = v.optBoolean("powerReady", false),
+                        floorPlanAvailable = v.optBoolean("floorPlanAvailable", false),
+                        metContactName = v.cleanStr("metContactName"),
+                        metContactPhone = v.cleanStr("metContactPhone"),
+                        visitNotes = v.cleanStr("visitNotes"),
+                        nextFollowUpAt = v.cleanStr("nextFollowUpAt"),
+                        products = prods,
+                        measurements = meas
+                    )
+                )
+            }
+
+            val callInputs = mutableListOf<CallSessionTransferInput>()
+            for (i in 0 until callsArr.length()) {
+                val c = callsArr.optJSONObject(i) ?: continue
+                callInputs.add(
+                    CallSessionTransferInput(
+                        sessionCode = c.cleanStr("sessionCode"),
+                        status = c.cleanStr("status"),
+                        outcome = c.cleanStr("outcome") ?: c.cleanStr("detectedOutcome"),
+                        durationSeconds = c.optInt("durationSeconds", 0),
+                        durationFormatted = c.cleanStr("durationFormatted"),
+                        quickNotes = c.cleanStr("quickNotes"),
+                        aiSummary = c.cleanStr("aiSummary"),
+                        transcription = c.cleanStr("transcription"),
+                        recordingUrl = c.cleanStr("recordingUrl"),
+                        repName = repName,
+                        createdAt = c.cleanStr("createdAt")
+                    )
+                )
+            }
+
+            val (masterById, masterByCode) = fetchMasterProductSnapshots(
+                allNormProds.mapNotNull { it.productId }.distinct(),
+                allNormProds.mapNotNull { it.productCode }.distinct()
+            )
+
+            // Fallback category resolution
+            val category = lead.cleanStr("category") ?: "CORPORATE_OFFICE"
+            val segment = lead.cleanStr("segment")
+            var fallbackCatId: String? = null
+            try {
+                val catRes = client.newCall(newRequestBuilder("Category?select=id,name").get().build()).execute()
+                val catArr = JSONArray(catRes.body?.string() ?: "[]")
+                for (i in 0 until catArr.length()) {
+                    val co = catArr.optJSONObject(i) ?: continue
+                    val cname = (co.cleanStr("name") ?: "").lowercase()
+                    if (category in listOf("IT_TECH", "CORPORATE_OFFICE") || segment == "COMM-WKSP") {
+                        if (cname.contains("workstation") || cname.contains("office")) {
+                            fallbackCatId = co.optString("id")
+                            break
+                        }
+                    } else if (segment in listOf("HOSP-FURN", "COMM-HOST")) {
+                        if (cname.contains("wardrobe") || cname.contains("living")) {
+                            fallbackCatId = co.optString("id")
+                            break
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+
+            val socialObj = lead.optJSONObject("socialLinks")
+            val pdmObj = lead.optJSONObject("primaryDecisionMaker")
+            val extraPhones = mutableListOf<LeadContactChannel>()
+            for (arrKey in listOf("allLabeledPhones", "labeledPhones")) {
+                val lpArr = socialObj?.optJSONArray(arrKey) ?: continue
+                for (i in 0 until lpArr.length()) {
+                    val po = lpArr.optJSONObject(i) ?: continue
+                    val num = po.cleanStr("number") ?: continue
+                    extraPhones.add(LeadContactChannel(num, po.cleanStr("label") ?: "Office", po.cleanStr("type") ?: "OFFICE"))
+                }
+            }
+            val extraEmails = mutableListOf<String>()
+            for (arrKey in listOf("allEmails", "labeledEmails")) {
+                val leArr = socialObj?.optJSONArray(arrKey) ?: continue
+                for (i in 0 until leArr.length()) {
+                    leArr.optJSONObject(i)?.cleanStr("email")?.let { extraEmails.add(it) }
+                }
             }
 
             val companyName = lead.cleanStr("companyName") ?: "Commercial Client"
-            val phone = lead.cleanStr("phone") ?: lead.cleanStr("whatsappPhone")
-            val email = lead.cleanStr("email")
+            val leadCode = lead.cleanStr("leadCode") ?: "DF-LEAD"
             val nowIso = isoNow()
+            val todayIso = todayDateStr()
 
-            // 1. Create Client
-            val clientId = UUID.randomUUID().toString()
-            val clientCode = "DF/C/B2B/${(10000..99999).random()}"
-            val clientJson = JSONObject().apply {
-                put("id", clientId)
-                put("clientCode", clientCode)
-                put("clientType", "Business")
-                put("businessMode", "B2B")
-                put("name", companyName)
-                put("companyName", companyName)
-                if (lead.cleanStr("contactPerson") != null) put("contactPerson", lead.cleanStr("contactPerson"))
-                put("phones", JSONArray().apply { if (phone != null) put(phone) })
-                put("emails", JSONArray().apply { if (email != null) put(email) })
-                put("sourceCategory", "LEAD_ENGINE")
-                put("sourceName", lead.cleanStr("category") ?: "MOBILE_FIELD")
-                put("country", "India")
-                put("state", "Gujarat")
-                put("createdAt", nowIso)
-                put("updatedAt", nowIso)
-            }
-            val cRes = client.newCall(
-                newRequestBuilder("Client").post(clientJson.toString().toRequestBody("application/json".toMediaType())).build()
+            val transfer = LeadConversionMapper.buildTransferPayload(
+                leadCode = leadCode,
+                companyName = companyName,
+                contactPerson = lead.cleanStr("contactPerson"),
+                phone = lead.cleanStr("phone"),
+                whatsappPhone = lead.cleanStr("whatsappPhone"),
+                email = lead.cleanStr("email"),
+                address = lead.cleanStr("address"),
+                city = lead.cleanStr("city"),
+                category = category,
+                segment = segment,
+                qualityScore = lead.optInt("qualityScore", 0),
+                leadTier = lead.cleanStr("leadTier") ?: "B",
+                businessOverview = lead.cleanStr("businessOverview"),
+                icpVerdictReason = lead.cleanStr("icpVerdictReason"),
+                scaleSummary = lead.cleanStr("scaleSummary"),
+                bossNotes = lead.cleanStr("bossNotes"),
+                nextFollowUpAt = lead.cleanStr("nextFollowUpAt"),
+                pdmName = pdmObj?.cleanStr("name"),
+                pdmTitle = pdmObj?.cleanStr("title"),
+                pdmDin = pdmObj?.cleanStr("din"),
+                pdmPhone = pdmObj?.cleanStr("phone"),
+                extraPhones = extraPhones,
+                extraEmails = extraEmails,
+                gstin = socialObj?.optJSONObject("gstinIntel")?.cleanStr("gstin") ?: socialObj?.cleanStr("gstin"),
+                legalEntityName = socialObj?.optJSONObject("mcaIntel")?.cleanStr("legalEntityName") ?: socialObj?.cleanStr("legalEntityName"),
+                auditLog = auditEntries,
+                siteVisits = visitInputs,
+                callSessions = callInputs,
+                masterById = masterById,
+                masterByCode = masterByCode,
+                fallbackCategoryId = fallbackCatId,
+                convertedByName = repName,
+                todayDateIso = todayIso
+            )
+
+            // 1. Find existing Client or Create sequentially coded B2B Client
+            val encCompany = URLEncoder.encode(companyName, "UTF-8")
+            val existingClientRes = client.newCall(
+                newRequestBuilder("Client?name=ilike.$encCompany&limit=1").get().build()
             ).execute()
-            if (!cRes.isSuccessful) {
-                return@withContext Result.failure(Exception("Client create HTTP ${cRes.code}: ${cRes.body?.string()}"))
+            val existingClientArr = JSONArray(existingClientRes.body?.string() ?: "[]")
+            val existingClientObj = existingClientArr.optJSONObject(0)
+
+            val clientId: String
+            if (existingClientObj != null) {
+                clientId = existingClientObj.optString("id")
+                val patchClient = JSONObject().apply {
+                    if (existingClientObj.cleanStr("contactPerson") == null) {
+                        val cp = lead.cleanStr("contactPerson") ?: pdmObj?.cleanStr("name")
+                        if (!cp.isNullOrBlank()) put("contactPerson", cp)
+                    }
+                    if (existingClientObj.optJSONArray("addresses") == null && transfer.clientAddresses.isNotEmpty()) {
+                        put("addresses", buildAddressesJson(transfer.clientAddresses))
+                    }
+                    if (existingClientObj.cleanStr("taxId") == null && transfer.clientTaxId != null) {
+                        put("taxId", transfer.clientTaxId)
+                    }
+                    put("updatedAt", nowIso)
+                }
+                client.newCall(
+                    newRequestBuilder("Client?id=eq.$clientId")
+                        .patch(patchClient.toString().toRequestBody("application/json".toMediaType()))
+                        .build()
+                ).execute().close()
+            } else {
+                clientId = UUID.randomUUID().toString()
+                val latestClientRes = client.newCall(
+                    newRequestBuilder("Client?clientCode=like.${URLEncoder.encode("DF/C/B2B/%", "UTF-8")}&select=clientCode&order=clientCode.desc&limit=1")
+                        .get().build()
+                ).execute()
+                val latestCode = JSONArray(latestClientRes.body?.string() ?: "[]").optJSONObject(0)?.cleanStr("clientCode")
+                val clientCode = LeadConversionMapper.nextClientCode("B2B", latestCode)
+
+                val clientJson = JSONObject().apply {
+                    put("id", clientId)
+                    put("clientCode", clientCode)
+                    put("clientType", "Business")
+                    put("businessMode", "B2B")
+                    put("name", companyName)
+                    put("companyName", transfer.clientCompanyName)
+                    val cp = lead.cleanStr("contactPerson") ?: pdmObj?.cleanStr("name")
+                    if (!cp.isNullOrBlank()) put("contactPerson", cp)
+                    put("phones", JSONArray(transfer.clientPhones))
+                    put("phoneDetails", JSONArray().apply {
+                        transfer.clientPhoneDetails.forEach { d ->
+                            put(JSONObject().apply {
+                                put("label", d.label)
+                                put("number", d.number)
+                                put("type", d.type)
+                            })
+                        }
+                    })
+                    put("emails", JSONArray(transfer.clientEmails))
+                    if (transfer.clientAddresses.isNotEmpty()) put("addresses", buildAddressesJson(transfer.clientAddresses))
+                    if (transfer.clientTaxId != null) put("taxId", transfer.clientTaxId)
+                    put("sourceCategory", "LEAD_ENGINE")
+                    put("sourceName", category)
+                    put("country", "India")
+                    put("state", "Gujarat")
+                    put("createdAt", nowIso)
+                    put("updatedAt", nowIso)
+                }
+                val cRes = client.newCall(
+                    newRequestBuilder("Client").post(clientJson.toString().toRequestBody("application/json".toMediaType())).build()
+                ).execute()
+                if (!cRes.isSuccessful) {
+                    return@withContext Result.failure(Exception("Client create HTTP ${cRes.code}: ${cRes.body?.string()}"))
+                }
             }
 
-            // 2. Create Enquiry
+            // 2. Generate sequential Enquiry Number DF_ENQ_DDMMYYYY_NN
+            val codeDate = todayDateCodeDdMmYyyy()
+            val enqPrefix = "DF_ENQ_${codeDate}_"
+            val latestEnqRes = client.newCall(
+                newRequestBuilder("Enquiry?enquiryNumber=like.${URLEncoder.encode("$enqPrefix%", "UTF-8")}&select=enquiryNumber&order=enquiryNumber.desc&limit=1")
+                    .get().build()
+            ).execute()
+            val latestEnqNum = JSONArray(latestEnqRes.body?.string() ?: "[]").optJSONObject(0)?.cleanStr("enquiryNumber")
+            val enqNum = LeadConversionMapper.nextEnquiryNumber(latestEnqNum, codeDate)
+
+            val assignedSalesId = lead.cleanStr("assignedToId") ?: sessionEmployeeId
+            val assignedSalesName = lead.optJSONObject("assignedTo")?.cleanStr("name") ?: repName
             val enqId = UUID.randomUUID().toString()
-            val enqNum = "DF_ENQ_${System.currentTimeMillis().toString().takeLast(6)}"
-            val leadCode = lead.cleanStr("leadCode") ?: "LEAD"
+
             val enqJson = JSONObject().apply {
                 put("id", enqId)
                 put("enquiryNumber", enqNum)
                 put("clientId", clientId)
                 put("stage", "Qualified")
                 put("outcome", "Open")
-                put("brief", "Converted standalone from Mobile App ($leadCode) · Category: ${lead.cleanStr("category") ?: "Commercial"}")
+                put("brief", transfer.brief)
+                if (transfer.notes.isNotBlank()) put("notes", transfer.notes)
+                put("propertyType", transfer.propertyType)
+                if (transfer.opportunityValue != null) {
+                    put("opportunityValue", transfer.opportunityValue)
+                    put("estimatedBudget", transfer.opportunityValue)
+                }
+                if (transfer.nextFollowUpAt != null) put("nextFollowUp", transfer.nextFollowUpAt)
+                if (transfer.inferredCategoryId != null) put("categoryId", transfer.inferredCategoryId)
+                put("sourceCategory", "LEAD_ENGINE")
+                put("sourceName", category)
+                if (!enteredByUserId.isNullOrBlank()) {
+                    put("enteredById", enteredByUserId)
+                    put("qualifiedById", enteredByUserId)
+                }
                 put("enteredByName", repName)
+                put("qualifiedByName", repName)
+                if (!assignedSalesId.isNullOrBlank()) put("salespersonId", assignedSalesId)
+                put("salespersonName", assignedSalesName)
+                put("stageDates", JSONObject().apply { put("Qualified", nowIso) })
+                put("hasCommunication", true)
+                put("history", JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("type", "QUALIFIED")
+                        put("at", nowIso)
+                        put("byName", repName)
+                        put("atStage", "Qualified")
+                        put("source", "MOBILE_FIELD")
+                    })
+                })
                 put("origin", JSONObject().apply {
-                    put("channel", "MOBILE_STANDALONE")
+                    put("channel", "LEAD_ENGINE")
+                    put("leadId", leadId)
                     put("leadCode", leadCode)
+                    put("city", lead.cleanStr("city") ?: "Ahmedabad")
                     put("convertedAt", nowIso)
                 })
                 put("originKey", "lead_engine:${leadCode.lowercase()}")
@@ -1211,10 +2050,128 @@ object SupabaseCloudClient {
                 return@withContext Result.failure(Exception("Enquiry create HTTP ${eRes.code}: ${eRes.body?.string()}"))
             }
 
-            // 3. Link back to LeadEngineItem
+            // 3. Insert EnquiryItems
+            if (transfer.enquiryItems.isNotEmpty()) {
+                val itemsJson = JSONArray()
+                for (it in transfer.enquiryItems) {
+                    itemsJson.put(JSONObject().apply {
+                        put("id", UUID.randomUUID().toString())
+                        put("enquiryId", enqId)
+                        put("description", it.description)
+                        put("quantity", it.quantity)
+                        put("unitPrice", it.unitPrice)
+                        put("total", it.total)
+                        if (!it.expectedDimensions.isNullOrBlank()) put("expectedDimensions", it.expectedDimensions)
+                        if (!it.clientComment.isNullOrBlank()) put("clientComment", it.clientComment)
+                        if (!it.comment.isNullOrBlank()) put("comment", it.comment)
+                        if (!it.refType.isNullOrBlank()) put("refType", it.refType)
+                        if (!it.refId.isNullOrBlank()) put("refId", it.refId)
+                    })
+                }
+                client.newCall(
+                    newRequestBuilder("EnquiryItem").post(itemsJson.toString().toRequestBody("application/json".toMediaType())).build()
+                ).execute().close()
+            }
+
+            // 4. Link SiteVisits & CallSessions to new Enquiry
+            if (visitsArr.length() > 0) {
+                client.newCall(
+                    newRequestBuilder("LeadSiteVisit?leadId=eq.$leadId")
+                        .patch(JSONObject().apply { put("enquiryId", enqId) }.toString().toRequestBody("application/json".toMediaType()))
+                        .build()
+                ).execute().close()
+            }
+            if (callsArr.length() > 0) {
+                client.newCall(
+                    newRequestBuilder("TelephonyCallSession?leadId=eq.$leadId")
+                        .patch(JSONObject().apply {
+                            put("enquiryId", enqId)
+                            put("clientId", clientId)
+                        }.toString().toRequestBody("application/json".toMediaType()))
+                        .build()
+                ).execute().close()
+            }
+
+            // 5. Transfer Attachments & Call Recordings -> EnquiryFile
+            val filesJson = JSONArray()
+            val attachArr = lead.optJSONArray("attachments") ?: JSONArray()
+            for (i in 0 until attachArr.length()) {
+                val att = attachArr.optJSONObject(i) ?: continue
+                filesJson.put(JSONObject().apply {
+                    put("id", UUID.randomUUID().toString())
+                    put("enquiryId", enqId)
+                    put("slot", att.cleanStr("category") ?: "SITE_PHOTO")
+                    put("originalName", att.cleanStr("originalName") ?: "site-photo.jpg")
+                    put("mimeType", att.cleanStr("mimeType") ?: "image/jpeg")
+                    put("sizeBytes", att.optInt("sizeBytes", 0))
+                    put("url", att.optString("url"))
+                    put("stage", "Enquiry")
+                    put("uploadedByName", att.cleanStr("uploadedByName") ?: repName)
+                    put("createdAt", nowIso)
+                })
+            }
+            for (cs in callInputs) {
+                if (!cs.recordingUrl.isNullOrBlank()) {
+                    filesJson.put(JSONObject().apply {
+                        put("id", UUID.randomUUID().toString())
+                        put("enquiryId", enqId)
+                        put("slot", "CALL_RECORDING")
+                        put("originalName", "${cs.sessionCode ?: "call"}.m4a")
+                        put("mimeType", "audio/mp4")
+                        put("sizeBytes", 0)
+                        put("url", cs.recordingUrl)
+                        put("stage", "Enquiry")
+                        put("uploadedByName", cs.repName ?: repName)
+                        put("createdAt", nowIso)
+                    })
+                }
+            }
+            if (filesJson.length() > 0) {
+                client.newCall(
+                    newRequestBuilder("EnquiryFile").post(filesJson.toString().toRequestBody("application/json".toMediaType())).build()
+                ).execute().close()
+            }
+
+            // 6. Transfer Communication Logs
+            if (transfer.communicationLogs.isNotEmpty()) {
+                val logsJson = JSONArray()
+                for (log in transfer.communicationLogs) {
+                    logsJson.put(JSONObject().apply {
+                        put("id", UUID.randomUUID().toString())
+                        put("enquiryId", enqId)
+                        put("stage", log.stage)
+                        put("date", log.date)
+                        put("mode", log.mode)
+                        put("description", log.description)
+                        if (!log.comment.isNullOrBlank()) put("comment", log.comment)
+                        put("loggedByName", log.loggedByName)
+                        put("createdAt", nowIso)
+                    })
+                }
+                client.newCall(
+                    newRequestBuilder("CommunicationLog").post(logsJson.toString().toRequestBody("application/json".toMediaType())).build()
+                ).execute().close()
+            }
+
+            // 7. Update LeadEngineItem status, stageDates & auditLog
+            val updatedRaw = withStageTimestamp(lead.optJSONObject("rawIntelligence"), "convertedAt", nowIso)
+            val updatedAudit = prependAuditEntry(
+                lead.optJSONArray("auditLog"),
+                LeadAuditEntry(
+                    timestamp = nowIso,
+                    action = "STATUS_TRANSITION",
+                    previousStatus = lead.cleanStr("status"),
+                    newStatus = "CONVERTED",
+                    changedBy = repName,
+                    userRole = userRole,
+                    note = "Converted to Enquiry #$enqNum"
+                )
+            )
             val leadPatch = JSONObject().apply {
                 put("status", "CONVERTED")
                 put("convertedEnquiryId", enqId)
+                put("rawIntelligence", updatedRaw)
+                put("auditLog", updatedAudit)
                 put("updatedAt", nowIso)
             }
             client.newCall(
@@ -1227,6 +2184,20 @@ object SupabaseCloudClient {
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private fun buildAddressesJson(list: List<ClientAddressEntry>): JSONArray {
+        val arr = JSONArray()
+        for (a in list) {
+            arr.put(JSONObject().apply {
+                put("label", a.label)
+                put("address", a.address)
+                put("city", a.city)
+                put("state", a.state)
+                put("country", a.country)
+            })
+        }
+        return arr
     }
 
     // ==========================================
@@ -1388,26 +2359,44 @@ object SupabaseCloudClient {
                 put("updatedAt", nowIso)
             }
 
+            var resolvedLeadId: String? = null
             if (!sessionId.isNullOrBlank() && !sessionId.startsWith("MOBILE-") && !sessionId.startsWith("DIRECT-")) {
                 val req = newRequestBuilder("TelephonyCallSession?id=eq.$sessionId")
                     .patch(patch.toString().toRequestBody("application/json".toMediaType()))
+                    .addHeader("Prefer", "return=representation")
                     .build()
                 val res = client.newCall(req).execute()
-                if (res.isSuccessful) return@withContext Result.success("SAVED")
+                if (res.isSuccessful) {
+                    resolvedLeadId = JSONArray(res.body?.string() ?: "[]").optJSONObject(0)?.cleanStr("leadId")
+                    if (!resolvedLeadId.isNullOrBlank()) {
+                        markLeadContactedInCloud(resolvedLeadId, outcome, "Mobile Caller", nowIso)
+                    }
+                    return@withContext Result.success("SAVED")
+                }
             }
 
             val last10 = (phoneNumber ?: "").replace("[^0-9]".toRegex(), "").takeLast(10)
             if (last10.isNotBlank()) {
                 val enc = URLEncoder.encode("*$last10*", "UTF-8")
-                val findReq = newRequestBuilder("TelephonyCallSession?phoneNumber=ilike.$enc&order=createdAt.desc&limit=1").get().build()
+                val findReq = newRequestBuilder("TelephonyCallSession?phoneNumber=ilike.$enc&select=id,leadId&order=createdAt.desc&limit=1").get().build()
                 val findRes = client.newCall(findReq).execute()
                 val arr = JSONArray(findRes.body?.string() ?: "[]")
                 if (arr.length() > 0) {
-                    val foundId = arr.getJSONObject(0).optString("id")
+                    val found = arr.getJSONObject(0)
+                    val foundId = found.optString("id")
+                    resolvedLeadId = found.cleanStr("leadId")
                     val pReq = newRequestBuilder("TelephonyCallSession?id=eq.$foundId")
                         .patch(patch.toString().toRequestBody("application/json".toMediaType()))
                         .build()
                     client.newCall(pReq).execute().close()
+                } else {
+                    val lRes = client.newCall(
+                        newRequestBuilder("LeadEngineItem?or=(phone.ilike.$enc,whatsappPhone.ilike.$enc)&select=id&limit=1").get().build()
+                    ).execute()
+                    resolvedLeadId = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)?.cleanStr("id")
+                }
+                if (!resolvedLeadId.isNullOrBlank()) {
+                    markLeadContactedInCloud(resolvedLeadId, outcome, "Mobile Caller", nowIso)
                 }
             }
             Result.success("SAVED")

@@ -89,15 +89,9 @@ class LeadAdapter(
                 onMapClicked(item)
             }
 
-            val statusLabel = when (item.status) {
-                "NEW" -> "Dial Queue"
-                "CONTACTED" -> "Contacted"
-                "INTERESTED" -> "Interested"
-                "FOLLOW_UP" -> "Follow-Up"
-                "QUALIFIED" -> "Qualified"
-                "CONVERTED" -> "Converted"
-                "DISQUALIFIED" -> "Not ICP"
-                else -> item.status
+            val statusLabel = when {
+                !item.convertedEnquiryNumber.isNullOrBlank() -> "Enquiry ${item.convertedEnquiryNumber}"
+                else -> LeadRules.statusDisplayLabel(item.status)
             }
             binding.tvStatusPill.text = statusLabel
 
@@ -105,6 +99,9 @@ class LeadAdapter(
                 binding.tvAgendaNote.visibility = View.VISIBLE
                 val verifiedTag = if (item.latestVisit.isGeofenceVerified) "✓ Verified" else "Visit"
                 binding.tvAgendaNote.text = "📍 $verifiedTag: ${item.latestVisit.status}"
+            } else if (!item.assignedToName.isNullOrBlank()) {
+                binding.tvAgendaNote.visibility = View.VISIBLE
+                binding.tvAgendaNote.text = "👤 ${item.assignedToName}"
             } else if (!item.nextFollowUpAt.isNullOrBlank()) {
                 binding.tvAgendaNote.visibility = View.VISIBLE
                 binding.tvAgendaNote.text = "🕒 Follow-Up Scheduled"

@@ -23,10 +23,15 @@ object LocalLeadStore {
                 put("companyName", l.companyName)
                 put("contactPerson", l.contactPerson)
                 put("phone", l.phone)
+                if (l.whatsappPhone != null) put("whatsappPhone", l.whatsappPhone)
+                if (l.email != null) put("email", l.email)
+                if (l.website != null) put("website", l.website)
                 if (l.address != null) put("address", l.address)
                 if (l.mapsUrl != null) put("mapsUrl", l.mapsUrl)
                 put("category", l.category)
+                if (l.segment != null) put("segment", l.segment)
                 put("leadTier", l.leadTier)
+                put("qualityScore", l.qualityScore)
                 put("city", l.city)
                 put("status", l.status)
                 put("bossPriority", l.bossPriority)
@@ -34,7 +39,11 @@ object LocalLeadStore {
                 if (l.bossNotes != null) put("bossNotes", l.bossNotes)
                 if (l.nextFollowUpAt != null) put("nextFollowUpAt", l.nextFollowUpAt)
                 if (l.assignedToId != null) put("assignedToId", l.assignedToId)
+                if (l.assignedToName != null) put("assignedToName", l.assignedToName)
                 if (l.jobId != null) put("jobId", l.jobId)
+                if (l.convertedEnquiryId != null) put("convertedEnquiryId", l.convertedEnquiryId)
+                if (l.convertedEnquiryNumber != null) put("convertedEnquiryNumber", l.convertedEnquiryNumber)
+                if (l.contactedAt != null) put("contactedAt", l.contactedAt)
                 if (l.latestVisit != null) {
                     put("latestVisit", JSONObject().apply {
                         put("id", l.latestVisit.id)
@@ -82,10 +91,15 @@ object LocalLeadStore {
                         companyName = o.optString("companyName", ""),
                         contactPerson = o.optString("contactPerson", "Decision Maker"),
                         phone = o.optString("phone", ""),
+                        whatsappPhone = o.optString("whatsappPhone", "").takeIf { it.isNotBlank() && it != "null" },
+                        email = o.optString("email", "").takeIf { it.isNotBlank() && it != "null" },
+                        website = o.optString("website", "").takeIf { it.isNotBlank() && it != "null" },
                         address = o.optString("address", "").takeIf { it.isNotBlank() && it != "null" },
                         mapsUrl = o.optString("mapsUrl", "").takeIf { it.isNotBlank() && it != "null" },
                         category = o.optString("category", "Commercial Enterprise"),
+                        segment = o.optString("segment", "").takeIf { it.isNotBlank() && it != "null" },
                         leadTier = o.optString("leadTier", "B"),
+                        qualityScore = o.optInt("qualityScore", 0),
                         city = o.optString("city", "Ahmedabad"),
                         status = o.optString("status", "NEW"),
                         bossPriority = o.optString("bossPriority", "NORMAL"),
@@ -93,7 +107,11 @@ object LocalLeadStore {
                         bossNotes = o.optString("bossNotes", "").takeIf { it.isNotBlank() && it != "null" },
                         nextFollowUpAt = o.optString("nextFollowUpAt", "").takeIf { it.isNotBlank() && it != "null" },
                         assignedToId = o.optString("assignedToId", "").takeIf { it.isNotBlank() && it != "null" },
+                        assignedToName = o.optString("assignedToName", "").takeIf { it.isNotBlank() && it != "null" },
                         jobId = o.optString("jobId", "").takeIf { it.isNotBlank() && it != "null" },
+                        convertedEnquiryId = o.optString("convertedEnquiryId", "").takeIf { it.isNotBlank() && it != "null" },
+                        convertedEnquiryNumber = o.optString("convertedEnquiryNumber", "").takeIf { it.isNotBlank() && it != "null" },
+                        contactedAt = o.optString("contactedAt", "").takeIf { it.isNotBlank() && it != "null" },
                         latestVisit = latestVisit
                     )
                 )

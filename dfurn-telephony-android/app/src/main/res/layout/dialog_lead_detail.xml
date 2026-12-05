@@ -131,6 +131,22 @@
                         android:textColor="@color/dfurn_text_secondary"
                         android:layout_marginBottom="12dp" />
 
+                    <TextView
+                        android:id="@+id/tvSheetEmailWebsite"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginBottom="8dp"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/llContactChannelsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginBottom="8dp" />
+
                     <!-- Quick Navigate in Google Maps Button -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSheetOpenMaps"
@@ -183,6 +199,252 @@
                         android:textColor="@color/dfurn_black" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 2b: Pipeline Stage Transitions & Quick Actions -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/dfurn_border"
+                app:cardBackgroundColor="@color/dfurn_card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/tvSheetStageHeader"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="PIPELINE STAGE"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginBottom="8dp" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/llStageButtonsRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <TextView
+                        android:id="@+id/tvConvertGateHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="11sp"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 2c: Manager Controls (Super Admin & Manager ONLY) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardManagerControls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/dfurn_border"
+                app:cardBackgroundColor="@color/dfurn_card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="MANAGER CONTROLS (ASSIGN / UNASSIGN / DELETE)"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_black"
+                        android:layout_marginBottom="8dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="8dp">
+
+                        <Spinner
+                            android:id="@+id/spinnerDetailAssignee"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDetailApplyAssign"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:text="Assign"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/dfurn_card"
+                            android:backgroundTint="@color/dfurn_black"
+                            app:cornerRadius="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDetailPriorityStar"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:text="⭐ Priority"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/dfurn_black"
+                            app:strokeColor="@color/dfurn_border"
+                            app:cornerRadius="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:layout_marginEnd="6dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDetailEditDirective"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:text="✏ Directive"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/dfurn_black"
+                            app:strokeColor="@color/dfurn_border"
+                            app:cornerRadius="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:layout_marginEnd="6dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDetailDeleteLead"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:text="🗑 Delete"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/dfurn_red"
+                            app:strokeColor="#FECACA"
+                            app:cornerRadius="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card 2d: Site Visits & Scoped Products -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SITE VISITS &amp; SCOPED PRODUCTS"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_text_secondary"
+                android:layout_marginBottom="6dp" />
+
+            <LinearLayout
+                android:id="@+id/llSiteVisitsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tvNoVisitsNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="No field site visits logged yet."
+                    android:textSize="12sp"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:padding="8dp" />
+            </LinearLayout>
+
+            <!-- Card 2e: Persistent Account Notes & Activity Trail -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ACCOUNT NOTES &amp; ACTIVITY TRAIL"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_text_secondary"
+                android:layout_marginBottom="6dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
+
+                <EditText
+                    android:id="@+id/etAccountNote"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="42dp"
+                    android:hint="Add call or account note (saved permanently)..."
+                    android:textSize="12.5sp"
+                    android:padding="10dp"
+                    android:background="@color/dfurn_card"
+                    android:layout_marginEnd="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSaveAccountNote"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:text="Save"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_card"
+                    android:backgroundTint="@color/dfurn_black"
+                    app:cornerRadius="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llAuditNotesContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tvNoAuditNotesNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="No notes logged yet."
+                    android:textSize="12sp"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:padding="8dp" />
+            </LinearLayout>
 
             <!-- Card 3: Complete Call History & Verbatim Transcripts (ADMIN ONLY) -->
             <LinearLayout

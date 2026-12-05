@@ -6,13 +6,22 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -21,6 +30,7 @@ import com.dfurn.telephony.databinding.ItemCallTranscriptBlockBinding
 import com.dfurn.telephony.databinding.ItemOutreachMessageBlockBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,7 +42,10 @@ class LeadDetailBottomSheet(
     private val scope: CoroutineScope,
     private val lead: LeadItem,
     private val repName: String = "Field Agent",
+    private val userRole: String = "SALES",
     private val isAdmin: Boolean = false,
+    private val canViewCallRecordings: Boolean = isAdmin,
+    private val managers: List<LeadManagerSummary> = emptyList(),
     private val onPickAudioFile: (onAudioReady: (File) -> Unit) -> Unit,
     private val onRequestRecordAudioPermission: () -> Unit,
     private val onOpenSiteVisit: (LeadItem) -> Unit,
@@ -44,6 +57,18 @@ class LeadDetailBottomSheet(
     private var isRecording: Boolean = false
     private var recordFile: File? = null
     private var recordStartMs: Long = 0L
+
+    private var currentStatus: String = lead.status
+    private var currentConvertedEnquiryId: String? = lead.convertedEnquiryId
+    private var currentConvertedEnquiryNumber: String? = lead.convertedEnquiryNumber
+    private var currentContactedAt: String? = lead.contactedAt
+    private var currentCallsCount: Int = lead.counts.calls
+    private var currentHasCompletedVisit: Boolean = lead.latestVisit?.status == "COMPLETED"
+    private var currentAuditLog: List<LeadAuditEntry> = lead.auditLog
+    private var currentBossNotes: String? = lead.bossNotes
+    private var currentBossPriority: String = lead.bossPriority
+    private var currentStarred: Boolean = lead.isStarredByBoss
+    private var currentAssignedToId: String? = lead.assignedToId
 
     fun show() {
         val dialog = BottomSheetDialog(context)
@@ -62,11 +87,9 @@ class LeadDetailBottomSheet(
             stopActiveRecorderQuietly()
         }
 
-        binding.btnSheetClose.setOnClickListener {
-            dialog.dismiss()
-        }
+        binding.btnSheetClose.setOnClickListener { dialog.dismiss() }
 
-        // 1. Instant Rendering from LeadItem (0ms latency)
+        // 1. Instant Header Rendering
         binding.tvSheetLeadCode.text = lead.leadCode.ifBlank { "DF-LEAD-${lead.id.takeLast(6)}" }
         binding.tvSheetCompanyName.text = lead.companyName
         val rawContact = lead.contactPerson.trim()
@@ -79,74 +102,122 @@ class LeadDetailBottomSheet(
         binding.tvSheetPhone.text = "📞 ${lead.phone}"
         binding.tvSheetAddress.text = "📍 ${MapsHelper.formatLeadLocation(lead)}"
 
-        if (lead.isStarredByBoss || lead.bossPriority == "HIGH") {
-            binding.cardBossNotes.visibility = View.VISIBLE
-            val bossNote = lead.bossNotes?.takeIf { it.isNotBlank() } ?: "⭐ High Priority Tier 1 Commercial Account"
-            binding.tvSheetBossNotes.text = bossNote
-        } else if (!lead.bossNotes.isNullOrBlank()) {
-            binding.cardBossNotes.visibility = View.VISIBLE
-            binding.tvSheetBossNotes.text = lead.bossNotes
-        } else {
-            binding.cardBossNotes.visibility = View.GONE
-        }
+        renderEmailWebsite(binding, lead.email, lead.website)
+        renderBossCard(binding)
+        renderStageButtons(binding)
+        updateConvertButtonState(binding)
+        renderAuditLog(binding, currentAuditLog)
 
-        // Admin-only Calls & Gemini AI Transcripts visibility
-        if (!isAdmin) {
+        // 2. Call History & Gemini Recordings (Super Admin / Manager / Lead Analyst)
+        if (!canViewCallRecordings) {
             binding.llCallsTranscriptSection.visibility = View.GONE
             binding.btnRecordAudioMemo.visibility = View.GONE
             binding.btnPickAudioFile.visibility = View.GONE
             binding.tvAudioTranscribeStatus.visibility = View.GONE
         } else {
             binding.llCallsTranscriptSection.visibility = View.VISIBLE
-            // Standalone On-Phone Audio Memo Recorder
             binding.btnRecordAudioMemo.setOnClickListener {
-                if (!isRecording) {
-                    startAudioRecording(binding)
-                } else {
-                    stopAndTranscribeRecording(binding)
-                }
+                if (!isRecording) startAudioRecording(binding)
+                else stopAndTranscribeRecording(binding)
             }
-
-            // Pick Any Existing Audio Recording File on Phone
             binding.btnPickAudioFile.setOnClickListener {
-                onPickAudioFile { audioFile ->
-                    transcribeAndRenderAudio(binding, audioFile, 0)
+                onPickAudioFile { audioFile -> transcribeAndRenderAudio(binding, audioFile, 0) }
+            }
+        }
+
+        // 3. Persistent Account Notes (Callers + Managers)
+        binding.btnSaveAccountNote.setOnClickListener {
+            val text = binding.etAccountNote.text.toString().trim()
+            if (text.isBlank()) {
+                Toast.makeText(context, "Enter a note before saving.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            binding.btnSaveAccountNote.isEnabled = false
+            binding.btnSaveAccountNote.text = "..."
+            scope.launch {
+                val res = ApiClient.addPersistentNote(
+                    leadId = lead.id,
+                    note = text,
+                    changedBy = repName,
+                    userRole = userRole
+                )
+                withContext(Dispatchers.Main) {
+                    binding.btnSaveAccountNote.isEnabled = true
+                    binding.btnSaveAccountNote.text = "Save"
+                    res.onSuccess { updatedAudit ->
+                        binding.etAccountNote.setText("")
+                        currentAuditLog = updatedAudit
+                        renderAuditLog(binding, updatedAudit)
+                        Toast.makeText(context, "Note saved permanently.", Toast.LENGTH_SHORT).show()
+                        onLeadUpdated()
+                    }.onFailure { err ->
+                        Toast.makeText(context, "Save note error: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }
 
-        // Google Maps Navigation
+        // 4. Manager-Only Controls (Assign / Unassign / Directive / Star / Delete)
+        setupManagerControls(binding, dialog)
+
         binding.btnSheetOpenMaps.setOnClickListener {
             MapsHelper.openLeadInGoogleMaps(context, lead)
         }
 
-        // Log Site Visit Button
         binding.btnSheetLogVisit.setOnClickListener {
             dialog.dismiss()
             onOpenSiteVisit(lead)
         }
 
-        // Convert to Enquiry Button
+        // 5. Gated Enquiry Conversion Button
         binding.btnSheetConvertEnquiry.setOnClickListener {
+            val gate = LeadRules.canConvertToEnquiry(
+                status = currentStatus,
+                convertedEnquiryId = currentConvertedEnquiryId,
+                contactedAt = currentContactedAt,
+                callsCount = currentCallsCount,
+                hasCompletedVisit = currentHasCompletedVisit,
+                auditEntries = currentAuditLog
+            )
+            if (!gate.allowed) {
+                Toast.makeText(context, gate.reason ?: "Contact and mark Interested first.", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
             AlertDialog.Builder(context)
                 .setTitle("Convert to ERP Enquiry")
-                .setMessage("Convert ${lead.companyName} into an official D'furn Commercial Enquiry? Runs standalone in cloud.")
+                .setMessage("Convert ${lead.companyName} and transfer all site visit products, photos, and call logs to a new ERP Enquiry?")
                 .setPositiveButton("Convert Now") { _, _ ->
+                    binding.btnSheetConvertEnquiry.isEnabled = false
+                    binding.btnSheetConvertEnquiry.text = "Converting..."
+                    val session = AuthSessionManager.getSession(context)
                     scope.launch {
-                        val result = ApiClient.convertToEnquiry(lead.id, repName)
-                        result.onSuccess { enqCode ->
-                            ActivityLogger.logEvent(
-                                context = context,
-                                eventType = "LEAD_CONVERTED",
-                                description = "Converted ${lead.companyName} to Enquiry $enqCode",
-                                leadId = lead.id,
-                                leadName = lead.companyName
-                            )
-                            Toast.makeText(context, "Converted to Enquiry ($enqCode)!", Toast.LENGTH_LONG).show()
-                            dialog.dismiss()
-                            onLeadUpdated()
-                        }.onFailure { err ->
-                            Toast.makeText(context, "Conversion note: ${err.message}", Toast.LENGTH_LONG).show()
+                        val result = ApiClient.convertToEnquiry(
+                            leadId = lead.id,
+                            repName = repName,
+                            enteredByUserId = session?.userId,
+                            sessionEmployeeId = session?.employeeId,
+                            userRole = userRole
+                        )
+                        withContext(Dispatchers.Main) {
+                            result.onSuccess { enqCode ->
+                                currentStatus = "CONVERTED"
+                                currentConvertedEnquiryNumber = enqCode
+                                currentConvertedEnquiryId = enqCode
+                                ActivityLogger.logEvent(
+                                    context = context,
+                                    eventType = "LEAD_CONVERTED",
+                                    description = "Converted ${lead.companyName} to Enquiry $enqCode",
+                                    leadId = lead.id,
+                                    leadName = lead.companyName
+                                )
+                                Toast.makeText(context, "Converted to Enquiry ($enqCode)!", Toast.LENGTH_LONG).show()
+                                dialog.dismiss()
+                                onLeadUpdated()
+                            }.onFailure { err ->
+                                updateConvertButtonState(binding)
+                                Toast.makeText(context, "Conversion error: ${err.message}", Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
                 }
@@ -154,10 +225,284 @@ class LeadDetailBottomSheet(
                 .show()
         }
 
-        // 2. Fetch Full Profile Asynchronously
+        // 6. Hydrate Full Profile from Cloud
         refreshLeadProfile(binding)
 
         dialog.show()
+    }
+
+    private fun renderEmailWebsite(binding: DialogLeadDetailBinding, email: String?, website: String?) {
+        val parts = listOfNotNull(
+            email?.takeIf { it.isNotBlank() },
+            website?.takeIf { it.isNotBlank() }
+        )
+        if (parts.isNotEmpty()) {
+            binding.tvSheetEmailWebsite.visibility = View.VISIBLE
+            binding.tvSheetEmailWebsite.text = parts.joinToString(" · ")
+        } else {
+            binding.tvSheetEmailWebsite.visibility = View.GONE
+        }
+    }
+
+    private fun renderBossCard(binding: DialogLeadDetailBinding) {
+        if (currentStarred || currentBossPriority == "HIGH") {
+            binding.cardBossNotes.visibility = View.VISIBLE
+            val bossNote = currentBossNotes?.takeIf { it.isNotBlank() } ?: "⭐ High Priority Tier 1 Commercial Account"
+            binding.tvSheetBossNotes.text = bossNote
+        } else if (!currentBossNotes.isNullOrBlank()) {
+            binding.cardBossNotes.visibility = View.VISIBLE
+            binding.tvSheetBossNotes.text = currentBossNotes
+        } else {
+            binding.cardBossNotes.visibility = View.GONE
+        }
+    }
+
+    private fun renderStageButtons(binding: DialogLeadDetailBinding) {
+        binding.llStageButtonsRow.removeAllViews()
+        binding.tvSheetStageHeader.text = "PIPELINE STAGE: ${LeadRules.statusDisplayLabel(currentStatus).uppercase()}"
+        val isConverted = !currentConvertedEnquiryId.isNullOrBlank() || currentStatus == "CONVERTED"
+
+        val stages = listOf(
+            "CONTACTED" to "Contacted",
+            "INTERESTED" to "Interested",
+            "FOLLOW_UP" to "Follow-Up",
+            "DISQUALIFIED" to "Disqualified"
+        )
+
+        for ((stageKey, label) in stages) {
+            val active = currentStatus == stageKey
+            val btn = MaterialButton(context).apply {
+                text = label
+                textSize = 11.5f
+                setTypeface(typeface, Typeface.BOLD)
+                cornerRadius = 18
+                insetTop = 0
+                insetBottom = 0
+                isAllCaps = false
+                isEnabled = !isConverted
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#333333"))
+                backgroundTintList = ColorStateList.valueOf(
+                    if (active) Color.BLACK else Color.parseColor("#FAF8F5")
+                )
+                strokeColor = ColorStateList.valueOf(
+                    if (active) Color.BLACK else Color.parseColor("#DCD5C4")
+                )
+                strokeWidth = 2
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    102
+                ).apply {
+                    marginEnd = 14
+                }
+                setOnClickListener {
+                    isEnabled = false
+                    scope.launch {
+                        val res = ApiClient.updateLeadStatus(
+                            leadId = lead.id,
+                            newStatus = stageKey,
+                            changedBy = repName,
+                            userRole = userRole
+                        )
+                        withContext(Dispatchers.Main) {
+                            res.onSuccess {
+                                currentStatus = stageKey
+                                if (stageKey in listOf("CONTACTED", "FOLLOW_UP")) {
+                                    currentContactedAt = currentContactedAt ?: "now"
+                                }
+                                renderStageButtons(binding)
+                                updateConvertButtonState(binding)
+                                Toast.makeText(context, "Stage moved to $label", Toast.LENGTH_SHORT).show()
+                                refreshLeadProfile(binding)
+                                onLeadUpdated()
+                            }.onFailure { err ->
+                                isEnabled = !isConverted
+                                Toast.makeText(context, "Stage error: ${err.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+            }
+            binding.llStageButtonsRow.addView(btn)
+        }
+    }
+
+    private fun updateConvertButtonState(binding: DialogLeadDetailBinding) {
+        if (!currentConvertedEnquiryNumber.isNullOrBlank()) {
+            binding.btnSheetConvertEnquiry.isEnabled = false
+            binding.btnSheetConvertEnquiry.text = "✓ ${currentConvertedEnquiryNumber}"
+            binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FFF7ED"))
+            binding.btnSheetConvertEnquiry.setTextColor(Color.parseColor("#C2410C"))
+            binding.tvConvertGateHint.text = "Lead converted to ERP Enquiry ${currentConvertedEnquiryNumber}."
+            return
+        }
+
+        val gate = LeadRules.canConvertToEnquiry(
+            status = currentStatus,
+            convertedEnquiryId = currentConvertedEnquiryId,
+            contactedAt = currentContactedAt,
+            callsCount = currentCallsCount,
+            hasCompletedVisit = currentHasCompletedVisit,
+            auditEntries = currentAuditLog
+        )
+
+        if (gate.allowed) {
+            binding.btnSheetConvertEnquiry.isEnabled = true
+            binding.btnSheetConvertEnquiry.text = "🚀 Convert Enquiry"
+            binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FF7700"))
+            binding.btnSheetConvertEnquiry.setTextColor(Color.WHITE)
+            binding.tvConvertGateHint.text = "Ready to convert to Enquiry."
+        } else {
+            binding.btnSheetConvertEnquiry.isEnabled = false
+            binding.btnSheetConvertEnquiry.text = "🔒 Convert Enquiry"
+            binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#E5E7EB"))
+            binding.btnSheetConvertEnquiry.setTextColor(Color.parseColor("#6B7280"))
+            binding.tvConvertGateHint.text = gate.reason ?: "Contact the lead and mark Interested before converting."
+        }
+    }
+
+    private fun setupManagerControls(binding: DialogLeadDetailBinding, dialog: BottomSheetDialog) {
+        if (!LeadRules.isManagerOrAdminRole(userRole)) {
+            binding.cardManagerControls.visibility = View.GONE
+            return
+        }
+        binding.cardManagerControls.visibility = View.VISIBLE
+
+        val ids = mutableListOf<String?>(null)
+        val labels = mutableListOf("Unassign (General Queue)")
+        managers.forEach { m ->
+            ids.add(m.employeeId)
+            labels.add("${m.name} (${m.employeeCode})")
+        }
+        binding.spinnerDetailAssignee.adapter = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_dropdown_item,
+            labels
+        )
+        val initialIdx = ids.indexOfFirst { it == currentAssignedToId }.takeIf { it >= 0 } ?: 0
+        binding.spinnerDetailAssignee.setSelection(initialIdx)
+
+        binding.btnDetailApplyAssign.setOnClickListener {
+            val targetId = ids.getOrNull(binding.spinnerDetailAssignee.selectedItemPosition)
+            binding.btnDetailApplyAssign.isEnabled = false
+            scope.launch {
+                val res = ApiClient.assignOrUnassignLead(
+                    leadId = lead.id,
+                    assignedToId = targetId,
+                    changedBy = repName,
+                    userRole = userRole
+                )
+                withContext(Dispatchers.Main) {
+                    binding.btnDetailApplyAssign.isEnabled = true
+                    res.onSuccess {
+                        currentAssignedToId = targetId
+                        Toast.makeText(
+                            context,
+                            if (targetId == null) "Lead unassigned to General Queue." else "Lead assigned.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshLeadProfile(binding)
+                        onLeadUpdated()
+                    }.onFailure { err ->
+                        Toast.makeText(context, "Assign error: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        binding.btnDetailPriorityStar.text = if (currentStarred) "★ Starred" else "☆ Star"
+        binding.btnDetailPriorityStar.setOnClickListener {
+            val nextStar = !currentStarred
+            val nextPriority = if (nextStar) "HIGH" else "NORMAL"
+            binding.btnDetailPriorityStar.isEnabled = false
+            scope.launch {
+                val res = ApiClient.updateLeadPriorityAndDirective(
+                    leadId = lead.id,
+                    isStarredByBoss = nextStar,
+                    bossPriority = nextPriority,
+                    bossNotes = currentBossNotes,
+                    userRole = userRole
+                )
+                withContext(Dispatchers.Main) {
+                    binding.btnDetailPriorityStar.isEnabled = true
+                    res.onSuccess {
+                        currentStarred = nextStar
+                        currentBossPriority = nextPriority
+                        binding.btnDetailPriorityStar.text = if (nextStar) "★ Starred" else "☆ Star"
+                        renderBossCard(binding)
+                        onLeadUpdated()
+                    }.onFailure { err ->
+                        Toast.makeText(context, "Priority error: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        binding.btnDetailEditDirective.setOnClickListener {
+            val input = EditText(context).apply {
+                setText(currentBossNotes ?: "")
+                hint = "Enter manager directive for caller..."
+            }
+            AlertDialog.Builder(context)
+                .setTitle("Manager Directive")
+                .setView(input)
+                .setPositiveButton("Save") { _, _ ->
+                    val newNotes = input.text.toString().trim()
+                    scope.launch {
+                        val res = ApiClient.updateLeadPriorityAndDirective(
+                            leadId = lead.id,
+                            isStarredByBoss = currentStarred,
+                            bossPriority = currentBossPriority,
+                            bossNotes = newNotes,
+                            userRole = userRole
+                        )
+                        withContext(Dispatchers.Main) {
+                            res.onSuccess {
+                                currentBossNotes = newNotes
+                                renderBossCard(binding)
+                                Toast.makeText(context, "Directive saved.", Toast.LENGTH_SHORT).show()
+                                onLeadUpdated()
+                            }.onFailure { err ->
+                                Toast.makeText(context, "Save error: ${err.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
+        val isConverted = !currentConvertedEnquiryId.isNullOrBlank()
+        binding.btnDetailDeleteLead.isEnabled = !isConverted
+        if (isConverted) {
+            binding.btnDetailDeleteLead.alpha = 0.45f
+        }
+        binding.btnDetailDeleteLead.setOnClickListener {
+            if (!currentConvertedEnquiryId.isNullOrBlank()) {
+                Toast.makeText(context, "Converted leads cannot be deleted.", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            AlertDialog.Builder(context)
+                .setTitle("Delete Lead")
+                .setMessage("Permanently delete ${lead.companyName} and all linked logs/visits?")
+                .setPositiveButton("Delete") { _, _ ->
+                    binding.btnDetailDeleteLead.isEnabled = false
+                    scope.launch {
+                        val res = ApiClient.deleteLead(lead.id, userRole)
+                        withContext(Dispatchers.Main) {
+                            res.onSuccess {
+                                Toast.makeText(context, "Lead deleted.", Toast.LENGTH_SHORT).show()
+                                dialog.dismiss()
+                                onLeadUpdated()
+                            }.onFailure { err ->
+                                binding.btnDetailDeleteLead.isEnabled = true
+                                Toast.makeText(context, "Delete error: ${err.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
     }
 
     private fun refreshLeadProfile(binding: DialogLeadDetailBinding) {
@@ -165,14 +510,33 @@ class LeadDetailBottomSheet(
             val result = ApiClient.fetchLeadProfile(lead.id)
             result.onSuccess { profile ->
                 withContext(Dispatchers.Main) {
-                    if (isAdmin) {
+                    currentStatus = profile.status
+                    currentConvertedEnquiryId = profile.convertedEnquiryId
+                    currentConvertedEnquiryNumber = profile.convertedEnquiryNumber
+                    currentContactedAt = profile.contactedAt
+                    currentCallsCount = profile.calls.size
+                    currentHasCompletedVisit = profile.siteVisits.any { it.status == "COMPLETED" }
+                    currentAuditLog = profile.auditLog
+                    currentBossNotes = profile.bossNotes
+                    currentBossPriority = profile.bossPriority
+                    currentStarred = profile.isStarredByBoss
+                    currentAssignedToId = profile.assignedToId
+
+                    renderEmailWebsite(binding, profile.email, profile.website)
+                    renderBossCard(binding)
+                    renderContactChannels(binding, profile.contactChannels)
+                    renderStageButtons(binding)
+                    updateConvertButtonState(binding)
+                    renderSiteVisits(binding, profile.siteVisits)
+                    renderAuditLog(binding, profile.auditLog)
+                    if (canViewCallRecordings) {
                         renderCallHistory(binding, profile.calls)
                     }
                     renderOutreachMessages(binding, profile.outreachLogs)
                 }
             }.onFailure { err ->
                 withContext(Dispatchers.Main) {
-                    if (isAdmin) {
+                    if (canViewCallRecordings) {
                         val localCalls = LocalLeadStore.getLocalCallTranscripts(context, lead.id)
                         if (localCalls.isNotEmpty()) {
                             renderCallHistory(binding, localCalls)
@@ -182,6 +546,271 @@ class LeadDetailBottomSheet(
                     }
                 }
             }
+        }
+    }
+
+    private fun renderContactChannels(binding: DialogLeadDetailBinding, channels: List<LeadContactChannel>) {
+        binding.llContactChannelsContainer.removeAllViews()
+        if (channels.size <= 1) return
+
+        for (ch in channels) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(16, 10, 16, 10)
+                setBackgroundColor(Color.parseColor("#FAF8F5"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 8 }
+            }
+
+            val textCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textCol.addView(TextView(context).apply {
+                text = ch.number
+                textSize = 12.5f
+                setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+                setTextColor(Color.BLACK)
+            })
+            textCol.addView(TextView(context).apply {
+                text = ch.label
+                textSize = 10.5f
+                setTextColor(Color.parseColor("#8B8778"))
+            })
+            row.addView(textCol)
+
+            val dialBtn = MaterialButton(context).apply {
+                text = "Dial"
+                textSize = 11f
+                isAllCaps = false
+                insetTop = 0
+                insetBottom = 0
+                cornerRadius = 12
+                setTextColor(Color.WHITE)
+                backgroundTintList = ColorStateList.valueOf(Color.BLACK)
+                setOnClickListener {
+                    val dialIntent = Intent(context, TelephonyService::class.java).apply {
+                        action = TelephonyService.ACTION_DIAL
+                        putExtra("number", ch.number)
+                        putExtra("company", lead.companyName)
+                        putExtra("leadId", lead.id)
+                        putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
+                    }
+                    context.startService(dialIntent)
+                }
+            }
+            row.addView(dialBtn)
+            binding.llContactChannelsContainer.addView(row)
+        }
+    }
+
+    private fun renderSiteVisits(binding: DialogLeadDetailBinding, visits: List<SiteVisitDetail>) {
+        binding.llSiteVisitsContainer.removeAllViews()
+        if (visits.isEmpty()) {
+            binding.llSiteVisitsContainer.addView(binding.tvNoVisitsNotice.apply {
+                visibility = View.VISIBLE
+            })
+            return
+        }
+
+        for (visit in visits) {
+            val card = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(24, 20, 24, 20)
+                setBackgroundColor(Color.parseColor("#FAF8F5"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 16 }
+            }
+
+            card.addView(TextView(context).apply {
+                val verified = if (visit.isGeofenceVerified) " · ✓ Geofence" else ""
+                text = "📍 ${visit.visitCode} · ${visit.status}$verified"
+                textSize = 12.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.BLACK)
+            })
+
+            card.addView(TextView(context).apply {
+                text = "Readiness: ${visit.siteReadiness} · Property: ${visit.propertyType ?: "–"}"
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#444444"))
+                setPadding(0, 6, 0, 6)
+            })
+
+            card.addView(TextView(context).apply {
+                text = "Lift: ${if (visit.liftAvailable) "Yes" else "No"} · Loading Bay: ${if (visit.loadingBayAccess) "Yes" else "No"} · Power: ${if (visit.powerReady) "Ready" else "Pending"} · Floor Plan: ${if (visit.floorPlanAvailable) "Yes" else "Pending"}"
+                textSize = 10.5f
+                setTextColor(Color.parseColor("#666258"))
+                setPadding(0, 0, 0, 10)
+            })
+
+            if (visit.normalizedProducts.isNotEmpty()) {
+                card.addView(TextView(context).apply {
+                    text = "SCOPED PRODUCTS (${visit.normalizedProducts.size})"
+                    textSize = 10.5f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#FF7700"))
+                    setPadding(0, 6, 0, 6)
+                })
+
+                for (prod in visit.normalizedProducts) {
+                    val prodRow = LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(16, 12, 16, 12)
+                        setBackgroundColor(Color.WHITE)
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = 8 }
+                    }
+
+                    val thumbView = ImageView(context).apply {
+                        layoutParams = LinearLayout.LayoutParams(84, 84).apply { marginEnd = 16 }
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundColor(Color.parseColor("#F4F1EC"))
+                    }
+                    if (!prod.thumbnail.isNullOrBlank()) {
+                        ProductImageLoader.loadThumb(thumbView, prod.thumbnail, 8f)
+                    }
+                    prodRow.addView(thumbView)
+
+                    val infoCol = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                    infoCol.addView(TextView(context).apply {
+                        val sku = prod.productCode?.let { " ($it)" } ?: ""
+                        text = "${prod.productName}$sku"
+                        textSize = 12.5f
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(Color.BLACK)
+                    })
+                    infoCol.addView(TextView(context).apply {
+                        val priceText = if (prod.unitPrice != null && prod.unitPrice > 0) {
+                            " · ₹${(prod.unitPrice * prod.quantity).toInt()}"
+                        } else ""
+                        text = "${prod.dimensionsLabel ?: "Dimensions pending"}$priceText"
+                        textSize = 11f
+                        setTypeface(Typeface.MONOSPACE, Typeface.NORMAL)
+                        setTextColor(Color.parseColor("#555555"))
+                    })
+                    if (!prod.notes.isNullOrBlank()) {
+                        infoCol.addView(TextView(context).apply {
+                            text = prod.notes
+                            textSize = 10.5f
+                            setTextColor(Color.parseColor("#666258"))
+                        })
+                    }
+                    prodRow.addView(infoCol)
+
+                    prodRow.addView(TextView(context).apply {
+                        text = "Qty: ${prod.quantity}"
+                        textSize = 11f
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        setBackgroundColor(Color.BLACK)
+                        setPadding(16, 8, 16, 8)
+                    })
+
+                    card.addView(prodRow)
+                }
+            }
+
+            if (visit.normalizedMeasurements.isNotEmpty()) {
+                card.addView(TextView(context).apply {
+                    text = "ROOM MEASUREMENTS (${visit.normalizedMeasurements.size})"
+                    textSize = 10.5f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#8B8778"))
+                    setPadding(0, 6, 0, 4)
+                })
+                for (m in visit.normalizedMeasurements) {
+                    card.addView(TextView(context).apply {
+                        text = "• ${m.areaName}: ${m.dimensionsLabel ?: "–"}${if (m.quantity > 1) " (Qty ${m.quantity})" else ""}"
+                        textSize = 11.5f
+                        setTextColor(Color.parseColor("#333333"))
+                    })
+                }
+            }
+
+            if (!visit.visitNotes.isNullOrBlank()) {
+                card.addView(TextView(context).apply {
+                    text = visit.visitNotes
+                    textSize = 11.5f
+                    setTextColor(Color.parseColor("#333333"))
+                    setBackgroundColor(Color.WHITE)
+                    setPadding(14, 10, 14, 10)
+                })
+            }
+
+            if (visit.photos.isNotEmpty()) {
+                val photoStrip = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, 10, 0, 0)
+                }
+                for (photo in visit.photos.take(6)) {
+                    val img = ImageView(context).apply {
+                        layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginEnd = 10 }
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundColor(Color.parseColor("#E5DFD3"))
+                        setOnClickListener {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(photo.url)))
+                            } catch (_: Exception) {}
+                        }
+                    }
+                    ProductImageLoader.loadThumb(img, photo.url, 8f)
+                    photoStrip.addView(img)
+                }
+                card.addView(photoStrip)
+            }
+
+            binding.llSiteVisitsContainer.addView(card)
+        }
+    }
+
+    private fun renderAuditLog(binding: DialogLeadDetailBinding, entries: List<LeadAuditEntry>) {
+        binding.llAuditNotesContainer.removeAllViews()
+        if (entries.isEmpty()) {
+            binding.llAuditNotesContainer.addView(binding.tvNoAuditNotesNotice.apply {
+                visibility = View.VISIBLE
+            })
+            return
+        }
+
+        for (entry in entries.take(15)) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(18, 12, 18, 12)
+                setBackgroundColor(Color.parseColor("#FAF8F5"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 8 }
+            }
+            row.addView(TextView(context).apply {
+                val byTag = entry.changedBy?.let { " · $it" } ?: ""
+                val ts = if (entry.timestamp.isNotBlank()) TimeFormatHelper.formatDateTimeIst(entry.timestamp) else ""
+                text = "${entry.action}$byTag${if (ts.isNotBlank()) " · $ts" else ""}"
+                textSize = 10.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.BLACK)
+            })
+            if (!entry.note.isNullOrBlank()) {
+                row.addView(TextView(context).apply {
+                    text = entry.note
+                    textSize = 12f
+                    setTextColor(Color.parseColor("#333333"))
+                    setPadding(0, 4, 0, 0)
+                })
+            }
+            binding.llAuditNotesContainer.addView(row)
         }
     }
 
@@ -317,7 +946,6 @@ class LeadDetailBottomSheet(
                 itemBinding.btnToggleTranscript.visibility = View.VISIBLE
                 itemBinding.tvVerbatimTranscript.text = fullTranscript
 
-                // Automatically expand the newest transcript so user sees it immediately!
                 if (index == 0) {
                     itemBinding.llTranscriptSection.visibility = View.VISIBLE
                     itemBinding.btnToggleTranscript.text = "▲ Hide Transcript"
