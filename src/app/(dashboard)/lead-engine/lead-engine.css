@@ -651,19 +651,19 @@
   padding: 12px 16px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .le-grid-row-admin {
     display: grid;
-    grid-template-columns: 28px 28px minmax(210px, 2fr) minmax(160px, 1.3fr) 96px 135px 115px 185px;
+    grid-template-columns: 24px 24px minmax(185px, 1.7fr) minmax(145px, 1.1fr) 86px minmax(105px, 0.85fr) minmax(136px, 0.95fr) minmax(248px, auto);
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   .le-grid-row-caller {
     display: grid;
-    grid-template-columns: minmax(220px, 2fr) minmax(160px, 1.3fr) 96px 115px 195px;
+    grid-template-columns: minmax(195px, 1.8fr) minmax(150px, 1.2fr) 86px minmax(136px, 0.95fr) minmax(210px, auto);
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 }
 

@@ -2032,9 +2032,9 @@ export default function LeadEngineClient({
                     )}
 
                     {/* Stage & Contact Channel */}
-                    <div className="flex flex-col items-start gap-1">
+                    <div className="min-w-0 flex flex-col items-start gap-1">
                       <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap"
                         style={{
                           background: badge.bg,
                           color: badge.color,
@@ -2044,7 +2044,7 @@ export default function LeadEngineClient({
                         {badge.label}
                       </span>
                       {contactChannels.mode !== 'NONE' && (
-                        <div className="flex items-center gap-1 flex-wrap">
+                        <div className="flex items-center gap-1 flex-wrap max-w-full">
                           {contactChannels.viaCall && (
                             <span
                               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[9.5px] font-bold"
@@ -2077,7 +2077,7 @@ export default function LeadEngineClient({
 
                     {/* Row Actions */}
                     <div
-                      className="flex items-center justify-end gap-1.5"
+                      className="min-w-0 flex items-center justify-end gap-1.5 whitespace-nowrap shrink-0"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {!isManagerOrAdmin && primaryNum && (
@@ -2126,8 +2126,8 @@ export default function LeadEngineClient({
                       )}
 
                       {lead.convertedEnquiry ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[10.5px] font-bold">
-                          <ShieldCheck size={11} />
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[10px] font-bold whitespace-nowrap">
+                          <ShieldCheck size={11} className="shrink-0" />
                           {lead.convertedEnquiry.enquiryNumber}
                         </span>
                       ) : (
