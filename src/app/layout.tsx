@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Google_Sans, Google_Sans_Code } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
-const inter = Inter({
-  variable: "--font-inter",
+const googleSans = Google_Sans({
+  variable: "--font-google-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const googleSansCode = Google_Sans_Code({
+  variable: "--font-google-sans-code",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {
@@ -39,8 +48,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased bg-[#f5f6f8] text-slate-800" style={{ colorScheme: 'light' }}>
-      <body className="h-full bg-[#f5f6f8] text-slate-800 font-sans overflow-x-hidden antialiased">
+    <html
+      lang="en"
+      className={`${googleSans.variable} ${googleSansCode.variable} h-full antialiased bg-[#f5f6f8] text-slate-800`}
+      style={{ colorScheme: 'light' }}
+    >
+      <body className={`${googleSans.className} h-full bg-[#f5f6f8] text-slate-800 font-sans overflow-x-hidden antialiased`}>
         <ServiceWorkerRegister />
         {children}
         <Toaster position="top-right" richColors />

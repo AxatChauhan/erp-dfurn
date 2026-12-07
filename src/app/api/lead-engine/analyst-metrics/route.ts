@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
 import { isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 function formatDuration(seconds: number): string {
   if (!seconds || seconds <= 0) return '0s';
@@ -13,10 +13,9 @@ function formatDuration(seconds: number): string {
 
 export async function GET(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.teamActivity');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
 
     const isAdmin = isManagerOrAdminRole(session.role);
 

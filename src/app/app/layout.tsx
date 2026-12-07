@@ -1,6 +1,5 @@
 import React, { Suspense } from 'react';
-import { cookies } from 'next/headers';
-import { verifySessionToken } from '@/lib/session';
+import { requirePagePermission } from '@/lib/rbac/server-access';
 import { MobileAppProvider } from './MobileAppContext';
 import MobileTopBar from './components/MobileTopBar';
 import MobileBottomNav from './components/MobileBottomNav';
@@ -13,11 +12,9 @@ export default async function MobileLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
-  const session = token ? await verifySessionToken(token) : null;
-  const userName = session?.name || cookieStore.get('user_name')?.value || 'User';
-  const role = session?.role || 'USER';
+  const { session } = await requirePagePermission('mobileApp.view');
+  const userName = session.name || 'User';
+  const role = session.role || 'USER';
 
   return (
     <MobileAppProvider userRole={role} userName={userName}>

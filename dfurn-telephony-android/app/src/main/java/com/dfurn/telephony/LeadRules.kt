@@ -342,4 +342,116 @@ object LeadRules {
             else -> status ?: "NEW"
         }
     }
+
+    /**
+     * Exact Triple(bgHex, textHex, borderHex) matching website leadHelpers.ts getStatusBadge().
+     */
+    fun statusBadgeColors(status: String?): Triple<String, String, String> {
+        return when (status?.trim()?.uppercase()) {
+            "NEW" -> Triple("#F4F1EC", "#666258", "#DCD5C4")
+            "CONTACTED" -> Triple("#EFF6FF", "#1D4ED8", "#BFDBFE")
+            "FOLLOW_UP" -> Triple("#FFF7ED", "#C2410C", "#FDBA74")
+            "INTERESTED" -> Triple("#EFF6FF", "#1D4ED8", "#BFDBFE")
+            "QUALIFIED" -> Triple("#EAF7EF", "#15803D", "#BBF7D0")
+            "CONVERTED" -> Triple("#DCFCE7", "#166534", "#86EFAC")
+            "DISQUALIFIED" -> Triple("#FEF2F2", "#B91C1C", "#FECACA")
+            else -> Triple("#F4F1EC", "#666258", "#DCD5C4")
+        }
+    }
+
+    val ALL_PERMISSION_KEYS = listOf(
+        "dashboard.view",
+        "leads.view",
+        "leads.todayActivity",
+        "leads.teamActivity",
+        "leads.addManual",
+        "leads.discover",
+        "leads.aiQualifier",
+        "leads.managePriority",
+        "leads.convert",
+        "leads.delete",
+        "enquiries.view",
+        "enquiries.edit",
+        "enquiries.delete",
+        "quotations.view",
+        "quotations.edit",
+        "quotations.approve",
+        "clients.view",
+        "clients.edit",
+        "clients.import",
+        "hrm.employees",
+        "hrm.attendance",
+        "hrm.register",
+        "products.catalogue",
+        "products.hierarchy",
+        "products.edit",
+        "mobileApp.view",
+        "users.manage"
+    )
+
+    fun normalizePermissionRole(role: String?): String {
+        val upper = role?.trim()?.uppercase() ?: "SALES"
+        if (upper.startsWith("LEAD_ANALYST")) return "LEAD_ANALYST"
+        return when (upper) {
+            "SUPER_ADMIN", "MANAGER", "SALES", "USER", "INVENTORY", "FINANCE" -> upper
+            else -> "SALES"
+        }
+    }
+
+    fun defaultRolePermissions(role: String?): Map<String, Boolean> {
+        val canonical = normalizePermissionRole(role)
+        val map = ALL_PERMISSION_KEYS.associateWith { false }.toMutableMap()
+        when (canonical) {
+            "SUPER_ADMIN" -> ALL_PERMISSION_KEYS.forEach { map[it] = true }
+            "MANAGER" -> {
+                ALL_PERMISSION_KEYS.forEach { map[it] = it != "users.manage" }
+            }
+            "LEAD_ANALYST" -> {
+                listOf("leads.view", "leads.teamActivity", "leads.discover", "leads.aiQualifier")
+                    .forEach { map[it] = true }
+            }
+            "SALES", "USER" -> {
+                listOf("leads.view", "leads.todayActivity", "leads.convert")
+                    .forEach { map[it] = true }
+            }
+            "INVENTORY" -> {
+                listOf("products.catalogue", "products.hierarchy", "products.edit")
+                    .forEach { map[it] = true }
+            }
+            "FINANCE" -> {
+                listOf("dashboard.view", "quotations.view", "clients.view")
+                    .forEach { map[it] = true }
+            }
+        }
+        return map
+    }
+
+    fun buildEffectivePermissionMap(
+        role: String?,
+        roleBaselineJson: org.json.JSONObject?,
+        customPermissionsJson: org.json.JSONObject?
+    ): Map<String, Boolean> {
+        val canonical = normalizePermissionRole(role)
+        if (canonical == "SUPER_ADMIN") {
+            return ALL_PERMISSION_KEYS.associateWith { true }
+        }
+        val base = defaultRolePermissions(canonical).toMutableMap()
+        if (roleBaselineJson != null) {
+            for (k in ALL_PERMISSION_KEYS) {
+                if (roleBaselineJson.has(k) && !roleBaselineJson.isNull(k)) {
+                    base[k] = roleBaselineJson.optBoolean(k, base[k] == true)
+                }
+            }
+        }
+        val overridesObj = customPermissionsJson?.optJSONObject("overrides") ?: customPermissionsJson
+        if (overridesObj != null) {
+            for (k in ALL_PERMISSION_KEYS) {
+                if (k != "users.manage" && overridesObj.has(k) && !overridesObj.isNull(k)) {
+                    base[k] = overridesObj.optBoolean(k, base[k] == true)
+                }
+            }
+        }
+        base["users.manage"] = false
+        return base
+    }
 }

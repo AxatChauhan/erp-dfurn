@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardLeadRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="14dp"
+    app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
     app:strokeWidth="1dp"
     app:strokeColor="@color/dfurn_border"
@@ -18,7 +19,7 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <!-- Line 1: Company Name + Star/Priority + Tier Badge -->
+        <!-- Row 1: Priority Star + Company + AI Badge + Black Tier Score Pill -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,97 +27,149 @@
             android:gravity="center_vertical"
             android:layout_marginBottom="4dp">
 
+            <ImageView
+                android:id="@+id/ivStarBadge"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/ic_star"
+                android:contentDescription="Priority Lead"
+                android:visibility="gone"
+                android:layout_marginEnd="6dp" />
+
             <TextView
                 android:id="@+id/tvCompanyName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="CodeTrade Technologies"
-                android:textSize="16sp"
+                android:textSize="14.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_black"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
             <TextView
-                android:id="@+id/tvStarBadge"
+                android:id="@+id/tvAiStatusBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⭐"
-                android:textSize="14sp"
-                android:visibility="gone"
-                android:layout_marginEnd="6dp" />
+                android:text="Pending AI"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_purple_text"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:layout_marginStart="6dp" />
 
             <TextView
                 android:id="@+id/tvTierBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TIER A"
-                android:textSize="10sp"
+                android:text="A+ · 99"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
-                android:textColor="@color/dfurn_purple_text"
-                android:background="@color/dfurn_purple_bg"
-                android:paddingStart="7dp"
-                android:paddingEnd="7dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp" />
-        </LinearLayout>
-
-        <!-- Line 2: Contact / Category & Full Location with 1-tap Google Maps -->
-        <TextView
-            android:id="@+id/tvContactPersonAndArea"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Hardik Soni · Corporate Office"
-            android:textSize="12.5sp"
-            android:textColor="@color/dfurn_text_primary"
-            android:layout_marginBottom="4dp"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
-        <LinearLayout
-            android:id="@+id/llLeadLocation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#F9F8F5"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
-            android:layout_marginBottom="6dp"
-            android:clickable="true"
-            android:focusable="true">
-
-            <TextView
-                android:id="@+id/tvLeadAddress"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="📍 302 Shapath V, SG Highway, Ahmedabad"
-                android:textSize="11.5sp"
-                android:textColor="@color/dfurn_text_secondary"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🗺 Map"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:textColor="@color/dfurn_orange"
+                android:textColor="@color/dfurn_card"
+                android:background="@drawable/bg_score_pill"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
                 android:layout_marginStart="6dp" />
         </LinearLayout>
 
-        <!-- Line 3: Status / Next Agenda Tag -->
+        <!-- Row 2: Code · City · Segment (matches site sub-line) -->
+        <TextView
+            android:id="@+id/tvLeadMetaLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="DF-LEAD-2026-0001 · Ahmedabad · Workspaces"
+            android:textSize="11sp"
+            android:textColor="@color/dfurn_text_muted"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:layout_marginBottom="6dp" />
+
+        <!-- Row 3: Decision Maker / Phone + Assignee + Map Pill -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="12dp">
+            android:layout_marginBottom="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginEnd="8dp">
+
+                <TextView
+                    android:id="@+id/tvContactPersonAndArea"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hardik Soni"
+                    android:textSize="12sp"
+                    android:textColor="@color/dfurn_text_primary"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/tvLeadPhone"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+91 9428613980"
+                    android:textSize="12sp"
+                    android:textColor="@color/dfurn_text_ink"
+                    android:fontFamily="monospace"
+                    android:maxLines="1"
+                    android:layout_marginTop="1dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llLeadLocation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_pill_outline"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_map_pin"
+                    app:tint="@color/dfurn_orange"
+                    android:contentDescription="Map"
+                    android:layout_marginEnd="4dp" />
+
+                <TextView
+                    android:id="@+id/tvLeadAddress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SG Highway"
+                    android:maxWidth="130dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_text_ink" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 4: Stage Badge + How Contacted (Call / Text / Manual) + Assignee/Agenda -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="10dp">
 
             <TextView
                 android:id="@+id/tvStatusPill"
@@ -126,26 +179,89 @@
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_text_secondary"
-                android:background="@drawable/chip_bg_state"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp" />
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp" />
 
-            <TextView
-                android:id="@+id/tvContactChannelPill"
+            <!-- Call channel pill -->
+            <LinearLayout
+                android:id="@+id/pillCallChannel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="Call &amp; Text"
-                android:textSize="10.5sp"
-                android:textStyle="bold"
-                android:textColor="#065F46"
-                android:background="#ECFDF5"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:paddingStart="7dp"
                 android:paddingEnd="7dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
+                android:layout_marginStart="6dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@drawable/ic_phone"
+                    app:tint="@color/dfurn_blue_text"
+                    android:contentDescription="Call"
+                    android:layout_marginEnd="3dp" />
+
+                <TextView
+                    android:id="@+id/tvCallChannelText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Call (2)"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_blue_text" />
+            </LinearLayout>
+
+            <!-- Text channel pill -->
+            <LinearLayout
+                android:id="@+id/pillTextChannel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:layout_marginStart="5dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@drawable/ic_message"
+                    app:tint="@color/dfurn_green"
+                    android:contentDescription="Text"
+                    android:layout_marginEnd="3dp" />
+
+                <TextView
+                    android:id="@+id/tvTextChannelText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Text"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_green" />
+            </LinearLayout>
+
+            <!-- Manual contact pill -->
+            <TextView
+                android:id="@+id/tvManualChannelBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Manual"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_text_secondary"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:layout_marginStart="5dp"
                 android:visibility="gone" />
 
             <TextView
@@ -153,70 +269,113 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="🕒 Visit Today at 3:30 PM"
-                android:textSize="11sp"
-                android:textColor="@color/dfurn_orange"
+                android:text="Visit Done"
+                android:textSize="10.5sp"
+                android:textColor="@color/dfurn_text_muted"
                 android:textStyle="bold"
                 android:gravity="end"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_marginStart="6dp"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Line 4: 3 Big Tactile Thumb Action Buttons -->
+        <!-- Hairline Divider matching site table rows -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/dfurn_divider"
+            android:layout_marginBottom="10dp" />
+
+        <!-- Row 5: Web-Aligned Action Strip (Call #000000 | WhatsApp Mint | Visit Warm | Enquiry Badge) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- 1. Call Button (Green) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCallLead"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
-                android:text="📞 Call"
+                android:text="Call"
                 android:textColor="@color/dfurn_card"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                android:backgroundTint="@color/dfurn_green"
-                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_phone"
+                app:iconSize="13dp"
+                app:iconTint="@color/dfurn_card"
+                app:iconPadding="5dp"
+                app:iconGravity="textStart"
+                android:backgroundTint="@color/dfurn_black"
+                app:cornerRadius="8dp"
                 android:padding="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:layout_marginEnd="6dp" />
 
-            <!-- 2. WhatsApp Button (Black) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnWhatsAppLead"
+                style="@style/Widget.Dfurn.Button.Outlined"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_weight="1"
-                android:text="💬 WhatsApp"
-                android:textColor="@color/dfurn_card"
+                android:layout_height="38dp"
+                android:layout_weight="1.15"
+                android:text="WhatsApp"
+                android:textColor="@color/dfurn_green"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                android:backgroundTint="@color/dfurn_black"
-                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_message"
+                app:iconSize="13dp"
+                app:iconTint="@color/dfurn_green"
+                app:iconPadding="5dp"
+                app:iconGravity="textStart"
+                android:backgroundTint="@color/dfurn_green_light"
+                app:strokeColor="@color/dfurn_green_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="8dp"
                 android:padding="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:layout_marginEnd="6dp" />
 
-            <!-- 3. Visit Button (Orange) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnVisitLead"
+                style="@style/Widget.Dfurn.Button.Outlined"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_weight="1"
-                android:text="📍 Visit"
-                android:textColor="@color/dfurn_card"
+                android:layout_height="38dp"
+                android:layout_weight="0.95"
+                android:text="Visit"
+                android:textColor="@color/dfurn_text_ink"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                android:backgroundTint="@color/dfurn_orange"
-                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_map_pin"
+                app:iconSize="13dp"
+                app:iconTint="@color/dfurn_orange"
+                app:iconPadding="4dp"
+                app:iconGravity="textStart"
+                android:backgroundTint="@color/dfurn_bg"
+                app:strokeColor="@color/dfurn_stroke_subtle"
+                app:strokeWidth="1dp"
+                app:cornerRadius="8dp"
                 android:padding="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp" />
+
+            <TextView
+                android:id="@+id/tvConvertedEnquiryBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DF_ENQ_001"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_orange_text"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:layout_marginStart="6dp"
+                android:visibility="gone" />
         </LinearLayout>
 
     </LinearLayout>

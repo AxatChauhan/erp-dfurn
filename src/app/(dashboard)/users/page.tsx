@@ -13,10 +13,13 @@ import {
   Plus,
   RefreshCw,
   Shield,
+  SlidersHorizontal,
   Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
+import { RolePermissionsPanel, UserAccessModal } from './PermissionsManager';
+import type { PermissionMap } from '@/lib/rbac/permissions';
 
 type EmployeeSummary = {
   id: string;
@@ -33,6 +36,7 @@ type ERPUser = {
   username: string;
   role: string;
   employeeId: string | null;
+  customPermissions?: { overrides?: Record<string, boolean> } | null;
   employee?: EmployeeSummary | null;
   createdAt?: string;
 };
@@ -80,6 +84,9 @@ export default function UsersPage() {
   const router = useRouter();
   const [users, setUsers] = useState<ERPUser[]>([]);
   const [unlinkedEmployees, setUnlinkedEmployees] = useState<EmployeeSummary[]>([]);
+  const [rolePermissions, setRolePermissions] = useState<Record<string, PermissionMap>>({});
+  const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
+  const [accessModalUser, setAccessModalUser] = useState<ERPUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<ERPUser | null>(null);
@@ -96,10 +103,13 @@ export default function UsersPage() {
     setIsLoading(true);
     setPageError('');
     try {
-      const res = await fetch('/api/users?includeMeta=1');
+      const [res, permRes] = await Promise.all([
+        fetch('/api/users?includeMeta=1'),
+        fetch('/api/users/permissions'),
+      ]);
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
-          router.replace('/clients');
+          router.replace('/lead-engine');
           return;
         }
         throw new Error('Failed to load user accounts');
@@ -107,6 +117,12 @@ export default function UsersPage() {
       const data = await res.json();
       setUsers(Array.isArray(data?.users) ? data.users : Array.isArray(data) ? data : []);
       setUnlinkedEmployees(Array.isArray(data?.unlinkedEmployees) ? data.unlinkedEmployees : []);
+      if (permRes.ok) {
+        const permData = await permRes.json();
+        if (permData?.rolePermissions) {
+          setRolePermissions(permData.rolePermissions);
+        }
+      }
     } catch (err: any) {
       setPageError(err?.message || 'Unable to load users.');
     } finally {
@@ -241,10 +257,30 @@ export default function UsersPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-4 animate-slide-up stagger-2">
-        <div className="flex items-center gap-2 text-xs text-gray-500">
-          <Shield size={14} className="text-[#ff7f11]" />
-          <span>Super Admin User Provisioning &amp; Credential Management</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 animate-slide-up stagger-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('users')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
+              activeTab === 'users'
+                ? 'bg-[#000000] text-white border-[#000000]'
+                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            Users &amp; Individuals
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('roles')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
+              activeTab === 'roles'
+                ? 'bg-[#000000] text-white border-[#000000]'
+                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            Role Permissions Matrix
+          </button>
         </div>
         <button
           type="button"
@@ -259,6 +295,17 @@ export default function UsersPage() {
         </button>
       </div>
 
+      {activeTab === 'roles' ? (
+        <RolePermissionsPanel
+          rolePermissions={rolePermissions}
+          onSaved={(savedRole, savedPerms) => {
+            setRolePermissions((prev) => ({
+              ...prev,
+              [savedRole]: savedPerms,
+            }));
+          }}
+        />
+      ) : (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto p-2 animate-slide-up stagger-2">
         <table className="min-w-full">
           <thead>
@@ -340,6 +387,26 @@ export default function UsersPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-xs">
                     <div className="inline-flex items-center gap-2">
+                      {u.role !== 'SUPER_ADMIN' && (
+                        <button
+                          type="button"
+                          onClick={() => setAccessModalUser(u)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                            u.customPermissions?.overrides &&
+                            Object.keys(u.customPermissions.overrides).length > 0
+                              ? 'border-[#000000] bg-[#FAF8F5] text-[#000000]'
+                              : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                          }`}
+                        >
+                          <SlidersHorizontal size={12} />
+                          <span>
+                            {u.customPermissions?.overrides &&
+                            Object.keys(u.customPermissions.overrides).length > 0
+                              ? `Access (${Object.keys(u.customPermissions.overrides).length})`
+                              : 'Access'}
+                          </span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -370,6 +437,19 @@ export default function UsersPage() {
           </tbody>
         </table>
       </div>
+      )}
+
+      {accessModalUser && (
+        <UserAccessModal
+          user={accessModalUser}
+          rolePermissions={rolePermissions}
+          onClose={() => setAccessModalUser(null)}
+          onSaved={() => {
+            setAccessModalUser(null);
+            fetchUsers();
+          }}
+        />
+      )}
 
       {isModalOpen && (
         <UserModal

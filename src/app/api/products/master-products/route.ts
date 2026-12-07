@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
 import { formatMasterProductCode } from '@/lib/products/codeGen';
 import { computeCbm, dimensionsInInches, isPositiveDimensions, DELIVERY_MODES, UNITS, CREATION_MODES } from '@/lib/products/measures';
 import { processStatusOf, bomStatusOf, packingStatusOf, toSlimListRow } from '@/lib/products/status';
+import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 
 /**
  * GET /api/products/master-products
@@ -12,6 +12,13 @@ import { processStatusOf, bomStatusOf, packingStatusOf, toSlimListRow } from '@/
  */
 export async function GET(req: NextRequest) {
   await connection();
+  const { errorResponse } = await requireAnyPermissionApi(req, [
+    'products.catalogue',
+    'products.hierarchy',
+    'quotations.edit',
+    'enquiries.edit',
+  ]);
+  if (errorResponse) return errorResponse;
   try {
     const { searchParams } = new URL(req.url);
     const search = searchParams.get('search');
@@ -138,13 +145,8 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER')) {
-      return NextResponse.json(
-        { ok: false, error: 'Forbidden: Admin or Manager privileges required to create master products' },
-        { status: 403 }
-      );
-    }
+    const { errorResponse } = await requirePermissionApi(req, 'products.edit');
+    if (errorResponse) return errorResponse;
 
     const body = await req.json();
     const {

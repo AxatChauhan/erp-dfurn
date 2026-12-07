@@ -110,7 +110,7 @@ export default function DownloadAppPage() {
           </div>
 
           <p style={{ fontSize: 14, color: '#D1D5DB', lineHeight: 1.5, margin: '0 0 20px 0' }}>
-            Standalone Android Field App for Lead Managers &amp; Admins. Works anywhere on 4G/5G/Wi-Fi directly against the cloud database with zero desktop bridge setup.
+            Standalone Android Field App for Sales Reps &amp; Managers. Works anywhere on 4G/5G/Wi-Fi syncing leads, calls, recordings, WhatsApp outreach, and site visits directly with the cloud database.
           </p>
 
           <div
@@ -124,7 +124,7 @@ export default function DownloadAppPage() {
             }}
           >
             <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
-              Version {meta?.version || '2.4.0'}
+              Version {meta?.version || '2.5.0'}
             </span>
             <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
               {meta?.sizeMb ? `${meta.sizeMb} MB Signed APK` : 'Signed Release APK'}
@@ -242,7 +242,7 @@ export default function DownloadAppPage() {
           }}
         >
           <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 14px 0' }}>
-            What&apos;s Included in v{meta?.version || '2.4.0'}
+            What&apos;s Included in v{meta?.version || '2.4.1'}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>

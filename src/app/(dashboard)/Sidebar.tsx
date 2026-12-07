@@ -12,13 +12,111 @@ import {
   QrCode,
   ExternalLink,
   X,
+  Target,
+  ClipboardList,
+  FileText,
+  Building2,
+  UserCheck,
+  CalendarCheck,
+  CalendarDays,
+  Package,
+  GitBranch,
+  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  buildEffectivePermissionMap,
+  hasPermission,
+  type PermissionMap,
+} from '@/lib/rbac/permissions';
 
-export default function Sidebar({ userRole }: { userRole: string }) {
+function SidebarDivider({ expanded }: { expanded: boolean }) {
+  return (
+    <div className="my-1.5 px-4 shrink-0" aria-hidden="true">
+      <div
+        className={`h-px bg-[#EAE5DC] transition-all duration-200 ${
+          expanded ? 'w-full' : 'w-7 mx-auto'
+        }`}
+      />
+    </div>
+  );
+}
+
+function SubNavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  expanded,
+  onPrefetch,
+  onSelect,
+}: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  expanded: boolean;
+  onPrefetch: () => void;
+  onSelect: () => void;
+}) {
+  if (!expanded) {
+    return (
+      <Link
+        href={href}
+        prefetch={true}
+        title={label}
+        aria-label={label}
+        onMouseEnter={onPrefetch}
+        onClick={onSelect}
+        className="w-full h-9 flex items-center justify-center shrink-0"
+      >
+        <div
+          className={`relative w-9 h-8 rounded-lg flex items-center justify-center transition-colors ${
+            active
+              ? 'bg-[#000000] text-white'
+              : 'text-[#6B7280] hover:bg-[#FAF8F5] hover:text-[#000000]'
+          }`}
+        >
+          <Icon size={16} />
+          {active && (
+            <span className="absolute -right-0.5 -top-0.5 w-2 h-2 rounded-full bg-[#FF7700] ring-2 ring-white" />
+          )}
+        </div>
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      prefetch={true}
+      onMouseEnter={onPrefetch}
+      onClick={onSelect}
+      className={`h-9 pl-3 pr-3 ml-[38px] mr-3 rounded-lg transition-colors flex items-center justify-between gap-2 whitespace-nowrap shrink-0 relative ${
+        active
+          ? 'bg-[#000000] text-white font-semibold'
+          : 'text-[#4B5563] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
+      }`}
+    >
+      <span className="flex items-center gap-2.5 min-w-0">
+        <Icon size={15} className="shrink-0" />
+        <span className="text-[13.5px] leading-none truncate">{label}</span>
+      </span>
+      {active && <span className="w-2 h-2 rounded-full bg-[#FF7700] shrink-0" />}
+    </Link>
+  );
+}
+
+export default function Sidebar({
+  userRole,
+  permissions,
+}: {
+  userRole: string;
+  permissions?: PermissionMap;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
@@ -26,11 +124,22 @@ export default function Sidebar({ userRole }: { userRole: string }) {
   const [showQrModal, setShowQrModal] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const isLeadAnalyst =
-    userRole === 'LEAD_ANALYST' ||
-    userRole === 'LEAD_ANALYST_TEST_1' ||
-    userRole === 'LEAD_ANALYST_TEST_2' ||
-    Boolean(userRole && userRole.startsWith('LEAD_ANALYST'));
+  const permMap = permissions || buildEffectivePermissionMap(userRole);
+  const canDashboard = hasPermission(permMap, 'dashboard.view');
+  const canLeads = hasPermission(permMap, 'leads.view');
+  const canEnquiries = hasPermission(permMap, 'enquiries.view');
+  const canQuotations = hasPermission(permMap, 'quotations.view');
+  const canClients = hasPermission(permMap, 'clients.view');
+  const canSalesAny = canLeads || canEnquiries || canQuotations || canClients;
+  const canHrmEmployees = hasPermission(permMap, 'hrm.employees');
+  const canHrmAttendance = hasPermission(permMap, 'hrm.attendance');
+  const canHrmRegister = hasPermission(permMap, 'hrm.register');
+  const canHrmAny = canHrmEmployees || canHrmAttendance || canHrmRegister;
+  const canProductsCat = hasPermission(permMap, 'products.catalogue');
+  const canProductsHier = hasPermission(permMap, 'products.hierarchy');
+  const canProductsAny = canProductsCat || canProductsHier;
+  const canUsers = hasPermission(permMap, 'users.manage');
+  const canMobileApp = hasPermission(permMap, 'mobileApp.view');
 
   useEffect(() => {
     setMounted(true);
@@ -42,32 +151,42 @@ export default function Sidebar({ userRole }: { userRole: string }) {
   }, [pathname]);
 
   const activePath = pendingPath || pathname;
-  const isSalesActive = isLeadAnalyst
-    ? (activePath.includes('/leads') || activePath.includes('lead-engine'))
-    : (activePath.includes('enquiries') || activePath.includes('quotations') || activePath.includes('clients') || activePath.includes('/leads') || activePath.includes('lead-engine'));
+  const isSalesActive =
+    activePath.includes('enquiries') ||
+    activePath.includes('quotations') ||
+    activePath.includes('clients') ||
+    activePath.includes('/leads') ||
+    activePath.includes('lead-engine');
   const isHrmActive = activePath.includes('/hrm');
   const isProductsActive = activePath.includes('/products');
 
   // Accordion state: keep active section open by default
   const [openSection, setOpenSection] = useState<'sales' | 'hrm' | 'products' | null>(() => {
-    if (isLeadAnalyst) return 'sales';
-    if (pathname.includes('/hrm')) return 'hrm';
-    if (pathname.includes('/products')) return 'products';
-    return 'sales';
+    if (pathname.includes('/hrm') && canHrmAny) return 'hrm';
+    if (pathname.includes('/products') && canProductsAny) return 'products';
+    if (canSalesAny) return 'sales';
+    if (canHrmAny) return 'hrm';
+    if (canProductsAny) return 'products';
+    return null;
   });
 
   // Sync accordion with active page route
   useEffect(() => {
-    if (isLeadAnalyst) {
-      setOpenSection('sales');
-    } else if (activePath.includes('/hrm')) {
+    if (activePath.includes('/hrm') && canHrmAny) {
       setOpenSection('hrm');
-    } else if (activePath.includes('/products')) {
+    } else if (activePath.includes('/products') && canProductsAny) {
       setOpenSection('products');
-    } else if (activePath.includes('enquiries') || activePath.includes('quotations') || activePath.includes('clients') || activePath.includes('/leads') || activePath.includes('lead-engine')) {
+    } else if (
+      canSalesAny &&
+      (activePath.includes('enquiries') ||
+        activePath.includes('quotations') ||
+        activePath.includes('clients') ||
+        activePath.includes('/leads') ||
+        activePath.includes('lead-engine'))
+    ) {
       setOpenSection('sales');
     }
-  }, [activePath, isLeadAnalyst]);
+  }, [activePath, canHrmAny, canProductsAny, canSalesAny]);
 
   const handleNavClick = (href: string) => {
     setPendingPath(href);
@@ -83,365 +202,349 @@ export default function Sidebar({ userRole }: { userRole: string }) {
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`${
-          isHovered ? 'w-[256px] shadow-2xl' : 'w-[72px] shadow-xs'
+          isHovered ? 'w-[280px] shadow-2xl' : 'w-[72px] shadow-xs'
         } bg-white border-r border-[#E5E7EB] flex flex-col h-full absolute top-0 left-0 bottom-0 z-30 transition-[width,box-shadow] duration-200 ease-in-out select-none overflow-hidden`}
       >
-        {/* 1. COMPACT BRANDING */}
-        <div className="h-14 border-b border-[#F0ECE4] flex items-center px-4 overflow-hidden shrink-0">
-          <div className="w-10 h-10 bg-[#FF7700] text-white font-black text-sm rounded-xl flex items-center justify-center shrink-0">
+        {/* 1. BRANDING HEADER (72px height aligns flush with TopHeader) */}
+        <div className="h-[72px] border-b border-gray-200/70 flex items-center px-4 overflow-hidden shrink-0">
+          <div className="w-10 h-10 bg-[#FF7700] text-white font-black text-[15px] rounded-xl flex items-center justify-center shrink-0">
             DF
           </div>
           {isHovered && (
-            <div className="flex flex-col items-start pl-3 whitespace-nowrap overflow-hidden">
-              <span className="font-extrabold text-[#000000] text-[15px] leading-tight tracking-tight">
+            <div className="flex flex-col items-start pl-3.5 whitespace-nowrap overflow-hidden">
+              <span className="font-extrabold text-[#000000] text-[16px] leading-tight tracking-tight">
                 d&apos;furn
               </span>
-              <span className="text-[11px] font-medium text-[#6B7280] leading-tight">
+              <span className="text-[11.5px] font-medium text-[#6B7280] leading-tight">
                 Modular Systems
               </span>
             </div>
           )}
         </div>
 
-        {/* 2. MINIMAL NAVIGATION (Scrollbar hidden cleanly; compact spacing fits standard viewports) */}
-        <nav className="flex-1 py-2.5 flex flex-col gap-0.5 overflow-y-auto no-scrollbar select-none">
-          {/* Dashboard (Hidden for Lead Analysts) */}
-          {!isLeadAnalyst && (
-            <Link
-              href="/dashboard"
-              prefetch={true}
-              title="Dashboard"
-              onMouseEnter={() => router.prefetch('/dashboard')}
-              onClick={() => handleNavClick('/dashboard')}
-              className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
-            >
-              <div
-                className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                  activePath === '/dashboard'
-                    ? 'bg-[#000000] text-white'
-                    : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
-                }`}
+        {/* 2. NAVIGATION (Locked Y-positions & hairline separators between modules) */}
+        <nav className="flex-1 py-3 flex flex-col gap-1 overflow-y-auto no-scrollbar select-none">
+          {/* Dashboard */}
+          {canDashboard && (
+            <>
+              <Link
+                href="/dashboard"
+                prefetch={true}
+                title="Dashboard"
+                onMouseEnter={() => router.prefetch('/dashboard')}
+                onClick={() => handleNavClick('/dashboard')}
+                className="w-full h-11 flex items-center px-4 transition-colors group cursor-pointer shrink-0"
               >
-                <LayoutDashboard size={18} />
-              </div>
-              {isHovered && (
-                <span
-                  className={`text-[13px] whitespace-nowrap pl-3 truncate ${
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                     activePath === '/dashboard'
-                      ? 'font-bold text-[#000000]'
-                      : 'font-medium text-[#333333] group-hover:text-[#000000]'
+                      ? 'bg-[#000000] text-white'
+                      : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
                   }`}
                 >
-                  Dashboard
-                </span>
-              )}
-            </Link>
-          )}
-
-          {/* SALES SECTION */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setOpenSection(openSection === 'sales' ? null : 'sales')}
-              title="Sales"
-              className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
-            >
-              <div
-                className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                  isSalesActive
-                    ? 'bg-[#FF7700] text-white'
-                    : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
-                }`}
-              >
-                <TrendingUp size={18} />
-              </div>
-              {isHovered && (
-                <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
+                  <LayoutDashboard size={19} />
+                </div>
+                {isHovered && (
                   <span
-                    className={`text-[13px] truncate ${
-                      isSalesActive
+                    className={`text-[14.5px] whitespace-nowrap pl-3.5 truncate ${
+                      activePath === '/dashboard'
                         ? 'font-bold text-[#000000]'
                         : 'font-semibold text-[#333333] group-hover:text-[#000000]'
                     }`}
                   >
-                    Sales
+                    Dashboard
                   </span>
-                  {openSection === 'sales' ? (
-                    <ChevronDown size={14} className="text-[#6B7280] shrink-0" />
-                  ) : (
-                    <ChevronRight size={14} className="text-[#9CA3AF] shrink-0" />
-                  )}
-                </div>
+                )}
+              </Link>
+              {(canSalesAny || canHrmAny || canProductsAny || canUsers) && (
+                <SidebarDivider expanded={isHovered} />
               )}
-            </button>
+            </>
+          )}
 
-            {isHovered && openSection === 'sales' && (
-              <div className="flex flex-col mt-0.5 mb-1 pl-[56px] pr-3 gap-0.5 whitespace-nowrap">
-                <Link
-                  href="/lead-engine"
-                  prefetch={true}
-                  onMouseEnter={() => router.prefetch('/lead-engine')}
-                  onClick={() => handleNavClick('/lead-engine')}
-                  className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                    activePath.includes('lead-engine') || activePath.includes('/leads')
-                      ? 'bg-[#000000] text-white font-semibold'
-                      : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                  }`}
+          {/* SALES SECTION */}
+          {canSalesAny && (
+            <>
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(openSection === 'sales' ? null : 'sales')}
+                  title="Sales"
+                  className="w-full h-11 flex items-center px-4 transition-colors group cursor-pointer"
                 >
-                  <span>Leads</span>
-                  {(activePath.includes('lead-engine') || activePath.includes('/leads')) && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                  <div
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      isSalesActive
+                        ? 'bg-[#FF7700] text-white'
+                        : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                    }`}
+                  >
+                    <TrendingUp size={19} />
+                  </div>
+                  {isHovered && (
+                    <div className="flex items-center justify-between flex-1 min-w-0 pl-3.5 pr-1">
+                      <span
+                        className={`text-[14.5px] truncate ${
+                          isSalesActive
+                            ? 'font-bold text-[#000000]'
+                            : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                        }`}
+                      >
+                        Sales
+                      </span>
+                      {openSection === 'sales' ? (
+                        <ChevronDown size={15} className="text-[#6B7280] shrink-0" />
+                      ) : (
+                        <ChevronRight size={15} className="text-[#9CA3AF] shrink-0" />
+                      )}
+                    </div>
                   )}
-                </Link>
+                </button>
 
-                {!isLeadAnalyst && (
-                  <>
-                    <Link
-                      href="/enquiries"
-                      prefetch={true}
-                      onMouseEnter={() => router.prefetch('/enquiries')}
-                      onClick={() => handleNavClick('/enquiries')}
-                      className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                        activePath.includes('enquiries')
-                          ? 'bg-[#000000] text-white font-semibold'
-                          : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                      }`}
-                    >
-                      <span>Enquiries</span>
-                      {activePath.includes('enquiries') && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                      )}
-                    </Link>
-                    <Link
-                      href="/quotations"
-                      prefetch={true}
-                      onMouseEnter={() => router.prefetch('/quotations')}
-                      onClick={() => handleNavClick('/quotations')}
-                      className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                        activePath.includes('quotations')
-                          ? 'bg-[#000000] text-white font-semibold'
-                          : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                      }`}
-                    >
-                      <span>Quotations</span>
-                      {activePath.includes('quotations') && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                      )}
-                    </Link>
-                    <Link
-                      href="/clients"
-                      prefetch={true}
-                      onMouseEnter={() => router.prefetch('/clients')}
-                      onClick={() => handleNavClick('/clients')}
-                      className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                        activePath.includes('clients')
-                          ? 'bg-[#000000] text-white font-semibold'
-                          : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                      }`}
-                    >
-                      <span>Clients</span>
-                      {activePath.includes('clients') && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                      )}
-                    </Link>
-                  </>
+                {openSection === 'sales' && (
+                  <div
+                    className={`flex flex-col mt-1 mb-1 gap-1 relative ${
+                      isHovered
+                        ? "before:content-[''] before:absolute before:left-[34px] before:top-1.5 before:bottom-1.5 before:w-px before:bg-[#E5DFD3]"
+                        : ''
+                    }`}
+                  >
+                    {canLeads && (
+                      <SubNavLink
+                        href="/lead-engine"
+                        label="Leads"
+                        icon={Target}
+                        active={activePath.includes('lead-engine') || activePath.includes('/leads')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/lead-engine')}
+                        onSelect={() => handleNavClick('/lead-engine')}
+                      />
+                    )}
+                    {canEnquiries && (
+                      <SubNavLink
+                        href="/enquiries"
+                        label="Enquiries"
+                        icon={ClipboardList}
+                        active={activePath.includes('enquiries')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/enquiries')}
+                        onSelect={() => handleNavClick('/enquiries')}
+                      />
+                    )}
+                    {canQuotations && (
+                      <SubNavLink
+                        href="/quotations"
+                        label="Quotations"
+                        icon={FileText}
+                        active={activePath.includes('quotations')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/quotations')}
+                        onSelect={() => handleNavClick('/quotations')}
+                      />
+                    )}
+                    {canClients && (
+                      <SubNavLink
+                        href="/clients"
+                        label="Clients"
+                        icon={Building2}
+                        active={activePath.includes('clients')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/clients')}
+                        onSelect={() => handleNavClick('/clients')}
+                      />
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
+              {(canHrmAny || canProductsAny || canUsers) && <SidebarDivider expanded={isHovered} />}
+            </>
+          )}
 
-          {/* TEAM & HR SECTION (Hidden for Lead Analysts) */}
-          {!isLeadAnalyst && (userRole === 'SUPER_ADMIN' || userRole === 'MANAGER') && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setOpenSection(openSection === 'hrm' ? null : 'hrm')}
-                title="Team & HR"
-                className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
-              >
-                <div
-                  className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    isHrmActive
-                      ? 'bg-[#000000] text-white'
-                      : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
-                  }`}
+          {/* TEAM & HR SECTION */}
+          {canHrmAny && (
+            <>
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(openSection === 'hrm' ? null : 'hrm')}
+                  title="Team & HR"
+                  className="w-full h-11 flex items-center px-4 transition-colors group cursor-pointer"
                 >
-                  <Users size={18} />
-                </div>
-                {isHovered && (
-                  <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                    <span
-                      className={`text-[13px] truncate ${
-                        isHrmActive
-                          ? 'font-bold text-[#000000]'
-                          : 'font-semibold text-[#333333] group-hover:text-[#000000]'
-                      }`}
-                    >
-                      Team &amp; HR
-                    </span>
-                    {openSection === 'hrm' ? (
-                      <ChevronDown size={14} className="text-[#6B7280] shrink-0" />
-                    ) : (
-                      <ChevronRight size={14} className="text-[#9CA3AF] shrink-0" />
+                  <div
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      isHrmActive
+                        ? 'bg-[#000000] text-white'
+                        : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                    }`}
+                  >
+                    <Users size={19} />
+                  </div>
+                  {isHovered && (
+                    <div className="flex items-center justify-between flex-1 min-w-0 pl-3.5 pr-1">
+                      <span
+                        className={`text-[14.5px] truncate ${
+                          isHrmActive
+                            ? 'font-bold text-[#000000]'
+                            : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                        }`}
+                      >
+                        Team &amp; HR
+                      </span>
+                      {openSection === 'hrm' ? (
+                        <ChevronDown size={15} className="text-[#6B7280] shrink-0" />
+                      ) : (
+                        <ChevronRight size={15} className="text-[#9CA3AF] shrink-0" />
+                      )}
+                    </div>
+                  )}
+                </button>
+
+                {openSection === 'hrm' && (
+                  <div
+                    className={`flex flex-col mt-1 mb-1 gap-1 relative ${
+                      isHovered
+                        ? "before:content-[''] before:absolute before:left-[34px] before:top-1.5 before:bottom-1.5 before:w-px before:bg-[#E5DFD3]"
+                        : ''
+                    }`}
+                  >
+                    {canHrmEmployees && (
+                      <SubNavLink
+                        href="/hrm/employees"
+                        label="Employees"
+                        icon={UserCheck}
+                        active={activePath.includes('/hrm/employees')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/hrm/employees')}
+                        onSelect={() => handleNavClick('/hrm/employees')}
+                      />
+                    )}
+                    {canHrmAttendance && (
+                      <SubNavLink
+                        href="/hrm/attendance"
+                        label="Daily Attendance"
+                        icon={CalendarCheck}
+                        active={activePath === '/hrm/attendance'}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/hrm/attendance')}
+                        onSelect={() => handleNavClick('/hrm/attendance')}
+                      />
+                    )}
+                    {canHrmRegister && (
+                      <SubNavLink
+                        href="/hrm/attendance-register"
+                        label="Monthly Register"
+                        icon={CalendarDays}
+                        active={activePath.includes('/hrm/attendance-register')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/hrm/attendance-register')}
+                        onSelect={() => handleNavClick('/hrm/attendance-register')}
+                      />
                     )}
                   </div>
                 )}
-              </button>
-
-              {isHovered && openSection === 'hrm' && (
-                <div className="flex flex-col mt-0.5 mb-1 pl-[56px] pr-3 gap-0.5 whitespace-nowrap">
-                  <Link
-                    href="/hrm/employees"
-                    prefetch={true}
-                    onMouseEnter={() => router.prefetch('/hrm/employees')}
-                    onClick={() => handleNavClick('/hrm/employees')}
-                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                      activePath.includes('/hrm/employees')
-                        ? 'bg-[#000000] text-white font-semibold'
-                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                    }`}
-                  >
-                    <span>Employees</span>
-                    {activePath.includes('/hrm/employees') && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                    )}
-                  </Link>
-                  <Link
-                    href="/hrm/attendance"
-                    prefetch={true}
-                    onMouseEnter={() => router.prefetch('/hrm/attendance')}
-                    onClick={() => handleNavClick('/hrm/attendance')}
-                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                      activePath === '/hrm/attendance'
-                        ? 'bg-[#000000] text-white font-semibold'
-                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                    }`}
-                  >
-                    <span>Daily Attendance</span>
-                    {activePath === '/hrm/attendance' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                    )}
-                  </Link>
-                  <Link
-                    href="/hrm/attendance-register"
-                    prefetch={true}
-                    onMouseEnter={() => router.prefetch('/hrm/attendance-register')}
-                    onClick={() => handleNavClick('/hrm/attendance-register')}
-                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                      activePath.includes('/hrm/attendance-register')
-                        ? 'bg-[#000000] text-white font-semibold'
-                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                    }`}
-                  >
-                    <span>Monthly Register</span>
-                    {activePath.includes('/hrm/attendance-register') && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                    )}
-                  </Link>
-                </div>
-              )}
-            </div>
+              </div>
+              {(canProductsAny || canUsers) && <SidebarDivider expanded={isHovered} />}
+            </>
           )}
 
-          {/* PRODUCTS SECTION (Hidden for Lead Analysts) */}
-          {!isLeadAnalyst && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setOpenSection(openSection === 'products' ? null : 'products')}
-                title="Products"
-                className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
-              >
-                <div
-                  className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    isProductsActive
-                      ? 'bg-[#000000] text-white'
-                      : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
-                  }`}
+          {/* PRODUCTS SECTION */}
+          {canProductsAny && (
+            <>
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(openSection === 'products' ? null : 'products')}
+                  title="Products"
+                  className="w-full h-11 flex items-center px-4 transition-colors group cursor-pointer"
                 >
-                  <Layers size={18} />
-                </div>
-                {isHovered && (
-                  <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                    <span
-                      className={`text-[13px] truncate ${
-                        isProductsActive
-                          ? 'font-bold text-[#000000]'
-                          : 'font-semibold text-[#333333] group-hover:text-[#000000]'
-                      }`}
-                    >
-                      Products
-                    </span>
-                    {openSection === 'products' ? (
-                      <ChevronDown size={14} className="text-[#6B7280] shrink-0" />
-                    ) : (
-                      <ChevronRight size={14} className="text-[#9CA3AF] shrink-0" />
+                  <div
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      isProductsActive
+                        ? 'bg-[#000000] text-white'
+                        : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                    }`}
+                  >
+                    <Layers size={19} />
+                  </div>
+                  {isHovered && (
+                    <div className="flex items-center justify-between flex-1 min-w-0 pl-3.5 pr-1">
+                      <span
+                        className={`text-[14.5px] truncate ${
+                          isProductsActive
+                            ? 'font-bold text-[#000000]'
+                            : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                        }`}
+                      >
+                        Products
+                      </span>
+                      {openSection === 'products' ? (
+                        <ChevronDown size={15} className="text-[#6B7280] shrink-0" />
+                      ) : (
+                        <ChevronRight size={15} className="text-[#9CA3AF] shrink-0" />
+                      )}
+                    </div>
+                  )}
+                </button>
+
+                {openSection === 'products' && (
+                  <div
+                    className={`flex flex-col mt-1 mb-1 gap-1 relative ${
+                      isHovered
+                        ? "before:content-[''] before:absolute before:left-[34px] before:top-1.5 before:bottom-1.5 before:w-px before:bg-[#E5DFD3]"
+                        : ''
+                    }`}
+                  >
+                    {canProductsCat && (
+                      <SubNavLink
+                        href="/products"
+                        label="Catalogue"
+                        icon={Package}
+                        active={activePath === '/products'}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/products')}
+                        onSelect={() => handleNavClick('/products')}
+                      />
+                    )}
+                    {canProductsHier && (
+                      <SubNavLink
+                        href="/products/hierarchy"
+                        label="Categories"
+                        icon={GitBranch}
+                        active={activePath.includes('/products/hierarchy')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/products/hierarchy')}
+                        onSelect={() => handleNavClick('/products/hierarchy')}
+                      />
                     )}
                   </div>
                 )}
-              </button>
-
-              {isHovered && openSection === 'products' && (
-                <div className="flex flex-col mt-0.5 mb-1 pl-[56px] pr-3 gap-0.5 whitespace-nowrap">
-                  <Link
-                    href="/products"
-                    prefetch={true}
-                    onMouseEnter={() => router.prefetch('/products')}
-                    onClick={() => handleNavClick('/products')}
-                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                      activePath === '/products'
-                        ? 'bg-[#000000] text-white font-semibold'
-                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                    }`}
-                  >
-                    <span>Catalogue</span>
-                    {activePath === '/products' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                    )}
-                  </Link>
-                  <Link
-                    href="/products/hierarchy"
-                    prefetch={true}
-                    onMouseEnter={() => router.prefetch('/products/hierarchy')}
-                    onClick={() => handleNavClick('/products/hierarchy')}
-                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
-                      activePath.includes('/products/hierarchy')
-                        ? 'bg-[#000000] text-white font-semibold'
-                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
-                    }`}
-                  >
-                    <span>Categories</span>
-                    {activePath.includes('/products/hierarchy') && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-                    )}
-                  </Link>
-                </div>
-              )}
-            </div>
+              </div>
+              {canUsers && <SidebarDivider expanded={isHovered} />}
+            </>
           )}
 
-          {/* USERS & ACCESS (Super Admin only) */}
-          {!isLeadAnalyst && userRole === 'SUPER_ADMIN' && (
+          {/* USERS & ACCESS */}
+          {canUsers && (
             <Link
               href="/users"
               prefetch={true}
               onMouseEnter={() => router.prefetch('/users')}
               onClick={() => handleNavClick('/users')}
               title="Users & Access"
-              className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
+              className="w-full h-11 flex items-center px-4 transition-colors group cursor-pointer shrink-0"
             >
               <div
-                className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                   activePath.includes('/users')
                     ? 'bg-[#000000] text-white'
                     : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
                 }`}
               >
-                <ShieldCheck size={18} />
+                <ShieldCheck size={19} />
               </div>
               {isHovered && (
                 <span
-                  className={`text-[13px] whitespace-nowrap pl-3 truncate ${
+                  className={`text-[14.5px] whitespace-nowrap pl-3.5 truncate ${
                     activePath.includes('/users')
                       ? 'font-bold text-[#000000]'
                       : 'font-semibold text-[#333333] group-hover:text-[#000000]'
@@ -454,124 +557,136 @@ export default function Sidebar({ userRole }: { userRole: string }) {
           )}
         </nav>
 
-        {/* 3. COMPACT FIELD APP FOOTER (Hidden for Lead Analysts) */}
-        {!isLeadAnalyst && (
-          <div className="px-3 py-2.5 border-t border-[#F0ECE4] shrink-0">
+        {/* 3. COMPACT FIELD APP FOOTER */}
+        {canMobileApp && (
+          <div className="h-[60px] px-3 border-t border-[#F0ECE4] shrink-0 flex items-center">
             {isHovered ? (
-              <div className="bg-[#FAF8F5] border border-[#E5E7EB] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="w-full bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+                <Link
+                  href="/download-app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 min-w-0 group"
+                  title="Download D'furn Field App (.apk)"
+                >
                   <div className="w-7 h-7 rounded-lg bg-[#FF7700] text-white flex items-center justify-center shrink-0">
                     <Smartphone size={14} />
                   </div>
-                  <span className="text-[12px] font-bold text-[#000000] truncate">
+                  <span className="text-[13px] font-bold text-[#000000] group-hover:text-[#FF7700] transition-colors whitespace-nowrap">
                     Field App
                   </span>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
+                </Link>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowQrModal(true)}
-                    className="h-7 px-2 flex items-center justify-center gap-1 text-[11px] font-semibold bg-white hover:bg-[#F4F3ED] text-[#333333] border border-[#E5E7EB] rounded-md transition-colors cursor-pointer"
-                    title="Show mobile QR code"
+                    className="h-7 px-2.5 flex items-center justify-center gap-1 text-[11.5px] font-semibold bg-white hover:bg-[#F4F3ED] text-[#333333] border border-[#E5E7EB] rounded-md transition-colors cursor-pointer"
+                    title="Show Field App (.apk) QR code"
                   >
                     <QrCode size={12} className="text-[#FF7700]" />
                     <span>QR</span>
                   </button>
                   <Link
-                    href="/app/enquiries"
+                    href="/download-app"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="h-7 px-2 flex items-center justify-center gap-1 text-[11px] font-semibold bg-[#000000] hover:bg-[#333333] text-white rounded-md transition-colors cursor-pointer"
-                    title="Open Mobile View in new tab"
+                    className="h-7 px-2.5 flex items-center justify-center gap-1 text-[11.5px] font-semibold bg-[#000000] hover:bg-[#333333] text-white rounded-md transition-colors cursor-pointer"
+                    title="Download Android Field App (.apk)"
                   >
-                    <span>Open</span>
-                    <ExternalLink size={10} />
+                    <span>.apk</span>
+                    <ExternalLink size={11} />
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(true)}
-                  title="D'furn Field App (Scan QR)"
-                  aria-label="D'furn Mobile App (/app/enquiries)"
-                  data-href="/app/enquiries"
-                  className="w-10 h-9 rounded-lg flex items-center justify-center text-[#6B7280] hover:bg-[#FAF8F5] hover:text-[#FF7700] transition-colors cursor-pointer"
+              <div className="w-full flex justify-center">
+                <Link
+                  href="/download-app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="D'furn Field App (.apk)"
+                  aria-label="D'furn Field App (/download-app)"
+                  className="w-10 h-10 rounded-lg flex items-center justify-center text-[#6B7280] hover:bg-[#FAF8F5] hover:text-[#FF7700] transition-colors"
                 >
-                  <Smartphone size={18} />
-                </button>
+                  <Smartphone size={19} />
+                </Link>
               </div>
             )}
           </div>
         )}
 
         {/* QR Code Modal (Rendered via Portal) */}
-        {!isLeadAnalyst && mounted && showQrModal && createPortal(
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-            onClick={() => setShowQrModal(false)}
-          >
-            <div 
-              className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-gray-200 text-center relative animate-in fade-in zoom-in-95 duration-150"
-              onClick={(e) => e.stopPropagation()}
+        {canMobileApp && mounted && showQrModal && (() => {
+          const downloadAppUrl =
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/download-app`
+              : '/download-app';
+          return createPortal(
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+              onClick={() => setShowQrModal(false)}
             >
-              <button
-                type="button"
-                onClick={() => setShowQrModal(false)}
-                className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
-                aria-label="Close modal"
+              <div
+                className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-gray-200 text-center relative animate-in fade-in zoom-in-95 duration-150"
+                onClick={(e) => e.stopPropagation()}
               >
-                <X size={18} />
-              </button>
-
-              <div className="w-12 h-12 bg-orange-50 text-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <Smartphone className="w-6 h-6 text-orange-500" />
-              </div>
-
-              <h3 className="text-base font-bold text-gray-900 mb-1">
-                Open D'furn on Mobile
-              </h3>
-              <p className="text-xs text-gray-600 mb-4">
-                Scan this QR code with your smartphone camera to access Enquiries and Quotations on the go.
-              </p>
-
-              <div className="bg-[#FAF9F5] p-4 rounded-xl border border-gray-200 inline-block mb-4 shadow-inner">
-                <img
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Foptimistic-carson-one.vercel.app%2Fapp%2Fenquiries"
-                  alt="QR Code to open D'furn Mobile App"
-                  width={180}
-                  height={180}
-                  className="w-[180px] h-[180px] mx-auto rounded"
-                />
-              </div>
-
-              <div className="text-[11px] text-gray-500 mb-4 bg-gray-50 py-1.5 px-2 rounded font-mono truncate">
-                https://optimistic-carson-one.vercel.app/app/enquiries
-              </div>
-
-              <div className="flex gap-2">
-                <Link
-                  href="/app/enquiries"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 py-2 text-xs font-semibold bg-black hover:bg-gray-800 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <span>Open in Tab</span>
-                  <ExternalLink size={13} />
-                </Link>
                 <button
                   type="button"
                   onClick={() => setShowQrModal(false)}
-                  className="px-4 py-2 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors cursor-pointer"
+                  className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+                  aria-label="Close modal"
                 >
-                  Close
+                  <X size={18} />
                 </button>
+
+                <div className="w-12 h-12 bg-orange-50 text-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                  <Smartphone className="w-6 h-6 text-orange-500" />
+                </div>
+
+                <h3 className="text-base font-bold text-gray-900 mb-1">
+                  Download D'furn Field App
+                </h3>
+                <p className="text-xs text-gray-600 mb-4">
+                  Scan this QR code with your Android phone to download and install the D'furn Field CRM app (.apk).
+                </p>
+
+                <div className="bg-[#FAF9F5] p-4 rounded-xl border border-gray-200 inline-block mb-4 shadow-inner">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(downloadAppUrl)}`}
+                    alt="QR Code to download D'furn Field App"
+                    width={180}
+                    height={180}
+                    className="w-[180px] h-[180px] mx-auto rounded"
+                  />
+                </div>
+
+                <div className="text-[11px] text-gray-500 mb-4 bg-gray-50 py-1.5 px-2 rounded font-mono truncate">
+                  {downloadAppUrl}
+                </div>
+
+                <div className="flex gap-2">
+                  <Link
+                    href="/download-app"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 py-2 text-xs font-semibold bg-black hover:bg-gray-800 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Open Download Page</span>
+                    <ExternalLink size={13} />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrModal(false)}
+                    className="px-4 py-2 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>,
-          document.body
-        )}
+            </div>,
+            document.body
+          );
+        })()}
       </aside>
     </div>
   );

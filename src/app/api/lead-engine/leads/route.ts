@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
 import { getCategoryConfig, getSegmentForCategory } from '@/lib/lead-engine/config';
 import { computeLeadScore } from '@/lib/lead-engine/scorer';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 import {
   fetchLeadsData,
   generateNextLeadCode,
   invalidateLeadKpiCache,
-  isManagerOrAdminRole,
 } from '@/lib/lead-engine/lead-service';
 
 function normalizeIndianPhone(raw: unknown): string {
@@ -28,17 +27,9 @@ function normalizeWhatsAppPhone(raw: unknown): string | null {
 }
 
 export async function POST(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  if (!isManagerOrAdminRole(session.role)) {
-    return NextResponse.json(
-      { error: 'Forbidden: Super Admin or Manager access required to add manual leads.' },
-      { status: 403 }
-    );
-  }
+  const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.addManual');
+  if (errorResponse) return errorResponse;
+  const session = ctx.session;
 
   const body = await req.json().catch(() => ({}));
   const companyName = String(body.companyName || '').trim();
@@ -209,10 +200,9 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.view');
+  if (errorResponse) return errorResponse;
+  const session = ctx.session;
 
   const { searchParams } = new URL(req.url);
   const result = await fetchLeadsData(
@@ -240,17 +230,8 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  if (!isManagerOrAdminRole(session.role)) {
-    return NextResponse.json(
-      { error: 'Forbidden: Super Admin or Manager access required to assign or prioritize leads.' },
-      { status: 403 }
-    );
-  }
+  const { errorResponse } = await requirePermissionApi(req, 'leads.managePriority');
+  if (errorResponse) return errorResponse;
 
   const body = await req.json().catch(() => ({}));
   const { id, ids, isStarredByBoss, bossPriority, bossNotes, segment, assignedToId } = body;
@@ -295,17 +276,8 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  if (!isManagerOrAdminRole(session.role)) {
-    return NextResponse.json(
-      { error: 'Forbidden: Super Admin or Manager access required to delete leads.' },
-      { status: 403 }
-    );
-  }
+  const { errorResponse } = await requirePermissionApi(req, 'leads.delete');
+  if (errorResponse) return errorResponse;
 
   const body = await req.json().catch(() => ({}));
   const targetIds: string[] = Array.isArray(body.ids) && body.ids.length > 0

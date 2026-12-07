@@ -45,6 +45,7 @@ data class LeadItem(
     val mapsUrl: String? = null,
     val category: String = "Commercial Enterprise",
     val segment: String? = null,
+    val aiStatus: String = "PENDING",
     val leadTier: String = "B",
     val qualityScore: Int = 0,
     val city: String = "Ahmedabad",
@@ -65,4 +66,22 @@ data class LeadItem(
     val latestVisit: LeadLatestVisit? = null,
     val lastCall: LeadLastCall? = null,
     val lastOutreach: LeadLastOutreach? = null
+)
+
+data class TodayActivityEventItem(
+    val kind: String, // CALL, TEXT, VISIT
+    val title: String,
+    val subtitle: String,
+    val timestampIso: String
+)
+
+data class TodayActivitySummary(
+    val callsCount: Int = 0,
+    val textsCount: Int = 0,
+    val visitsCount: Int = 0,
+    val touchedLeadsCount: Int = 0,
+    val followUpsDueCount: Int = 0,
+    val assignedCount: Int = 0,
+    val totalTalkSeconds: Int = 0,
+    val timeline: List<TodayActivityEventItem> = emptyList()
 )

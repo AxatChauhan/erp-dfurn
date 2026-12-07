@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import QuotationsClient from './QuotationsClient';
 import { fetchQuotationsData } from '@/app/api/quotations/route';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePagePermission } from '@/lib/rbac/server-access';
 
 export const instant = false;
 
@@ -12,8 +12,8 @@ async function QuotationsDataLoader({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   await connection();
+  const { session } = await requirePagePermission('quotations.view');
   const params = await searchParams;
-  const session = await getAuthenticatedSession();
 
   const data = await fetchQuotationsData({
     search: params.search || null,

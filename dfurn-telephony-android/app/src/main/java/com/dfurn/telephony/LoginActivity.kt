@@ -62,7 +62,7 @@ class LoginActivity : AppCompatActivity() {
                 goToMain()
             }.onFailure { err ->
                 binding.btnLoginSubmit.isEnabled = true
-                binding.btnLoginSubmit.text = "SIGN IN TO FIELD CRM"
+                binding.btnLoginSubmit.text = "Sign In"
                 showError(err.message ?: "Invalid username or password")
             }
         }

@@ -8,6 +8,8 @@ import {
   sanitizeUserRecord,
   validateUserCredentialsInput,
 } from '@/lib/users/user-admin';
+import { normalizeCustomPermissions } from '@/lib/rbac/permissions';
+import { invalidateRolePermissionCache } from '@/lib/rbac/server-access';
 
 const USER_SELECT_WITH_EMPLOYEE = {
   id: true,
@@ -15,6 +17,7 @@ const USER_SELECT_WITH_EMPLOYEE = {
   username: true,
   role: true,
   employeeId: true,
+  customPermissions: true,
   createdAt: true,
   employee: {
     select: {
@@ -133,6 +136,9 @@ export async function POST(req: Request) {
         });
       }
 
+      const customPerms =
+        role === 'SUPER_ADMIN' ? null : normalizeCustomPermissions(body.customPermissions);
+
       return tx.user.create({
         data: {
           name,
@@ -141,11 +147,13 @@ export async function POST(req: Request) {
           role,
           employeeId,
           telephonyEnabled: role === 'SALES' || role.startsWith('LEAD_ANALYST'),
+          ...(customPerms ? { customPermissions: customPerms as any } : {}),
         },
         select: USER_SELECT_WITH_EMPLOYEE,
       });
     });
 
+    invalidateRolePermissionCache();
     return NextResponse.json(sanitizeUserRecord(created), { status: 201 });
   } catch (error: any) {
     console.error('Create user error:', error);

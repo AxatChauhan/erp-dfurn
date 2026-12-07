@@ -225,34 +225,6 @@ export interface LeadPaginationState {
   totalPages: number;
 }
 
-export interface TelephonyConfig {
-  telephonyEnabled: boolean;
-  telephonyWebhookUrl: string | null;
-  telephonyDeviceName: string | null;
-}
-
-export interface ActiveCallSession {
-  id?: string;
-  sessionId?: string;
-  sessionCode?: string;
-  leadId?: string;
-  companyName?: string | null;
-  contactPerson?: string | null;
-  phoneNumber: string;
-  status?: string;
-  durationSeconds?: number;
-  durationFormatted?: string | null;
-  connectedAt?: string | null;
-  endedAt?: string | null;
-  recordingUrl?: string | null;
-  transcription?: string | null;
-  aiSummary?: string | null;
-  detectedOutcome?: string | null;
-  aiDispositionReady?: boolean;
-  suggestedFollowUp?: string | null;
-  lead?: LeadItem;
-}
-
 export interface PhoneNumberOption {
   number: string;
   label: string;

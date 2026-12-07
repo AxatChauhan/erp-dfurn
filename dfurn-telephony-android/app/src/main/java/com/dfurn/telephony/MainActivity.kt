@@ -38,7 +38,6 @@ import com.dfurn.telephony.databinding.ItemActivityEventRowBinding
 import com.dfurn.telephony.databinding.ItemManagerRowBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -174,11 +173,13 @@ class MainActivity : AppCompatActivity() {
         }
         if (cachedLeads.isNotEmpty()) {
             leadAdapter.setLeads(cachedLeads)
-            binding.tabLayout.getTabAt(0)?.text = "👥 Lead Queue (${cachedLeads.size})"
+            updateKpiStrip(cachedLeads)
+            binding.tvTabLeadsLabel.text = "Leads (${cachedLeads.size})"
             binding.llEmptyLeads.visibility = View.GONE
             binding.rvLeads.visibility = View.VISIBLE
         }
         loadLeads()
+        refreshPermissionsFromCloud()
 
         if (session.canViewTelemetryAndRecordings) {
             binding.btnRefreshAdminTeam.setOnClickListener {
@@ -223,42 +224,68 @@ class MainActivity : AppCompatActivity() {
         updateDailyHudMetrics()
         updateServiceStatusUi()
         updatePermissionsUiInSheet()
+        refreshPermissionsFromCloud()
         PendingRecordingStore.peekLatest(this)?.let { maybePromptForPendingRecording(it) }
+    }
+
+    private fun refreshPermissionsFromCloud() {
+        val current = activeSession ?: return
+        lifecycleScope.launch {
+            val res = ApiClient.refreshUserSessionPermissions(current)
+            res.onSuccess { updated ->
+                if (updated != activeSession) {
+                    activeSession = updated
+                    AuthSessionManager.saveSession(this@MainActivity, updated)
+                    applyRoleAndUserUi(updated)
+                }
+            }
+        }
     }
 
     private fun applyRoleAndUserUi(session: LoggedInUserSession) {
         binding.tvActiveUserRoleBadge.text = when {
             session.isAdmin -> "MANAGER (${session.role})"
             session.isAnalyst -> "ANALYST (${session.role})"
-            else -> "LEAD MANAGER (${session.role})"
+            else -> "SALES REP (${session.role})"
         }
         binding.tvActiveUserBanner.text = "${session.name} (@${session.username})"
 
+        binding.btnAddNewLead.visibility = if (session.canAddManualLead) View.VISIBLE else View.GONE
+
         if (session.canViewTelemetryAndRecordings) {
-            binding.btnAddNewLead.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
             binding.btnAddLeadManager.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
             binding.btnAdminForceStopApp.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
-            binding.chipFilterUnassigned.visibility = View.VISIBLE
+            binding.pillFilterUnassigned.visibility = View.VISIBLE
             binding.llAdminMonitorSection.visibility = View.VISIBLE
+            binding.llRepTodaySection.visibility = View.GONE
+            binding.tvActivityCardTitle.text = "Team Calling Metrics"
+            binding.tvStatConnectedLabel.text = "Connected"
+            binding.tvStatTalkLabel.text = "Talk Time"
+            binding.tvStatSyncedLabel.text = "Transcripts"
             binding.llStatSyncedCol.visibility = View.VISIBLE
-            binding.tabLayout.getTabAt(1)?.text = if (session.isAdmin) "🛡 Admin & Team" else "🛡 Team Telemetry"
+            binding.tvTabActivityLabel.text = if (session.isAdmin) "Team & Monitor" else "Team Telemetry"
             binding.tvAssignedCategoriesLabel.text = if (session.isAdmin) {
                 "Full Manager Access & Team Telemetry"
             } else {
-                "Read-Only Team Telemetry & Call Recordings"
+                "Team Calling Telemetry & Recordings"
             }
         } else {
-            binding.btnAddNewLead.visibility = View.GONE
-            binding.chipFilterUnassigned.visibility = View.GONE
+            binding.pillFilterUnassigned.visibility = View.GONE
             binding.llAdminMonitorSection.visibility = View.GONE
-            binding.llStatSyncedCol.visibility = View.GONE
-            binding.tabLayout.getTabAt(1)?.text = "📊 My Telemetry"
+            binding.llRepTodaySection.visibility = View.VISIBLE
+            binding.tvActivityCardTitle.text = "My Today's Activity"
+            binding.tvStatConnectedLabel.text = "Texts Sent"
+            binding.tvStatTalkLabel.text = "Site Visits"
+            binding.tvStatSyncedLabel.text = "Due Today"
+            binding.llStatSyncedCol.visibility = View.VISIBLE
+            binding.tvTabActivityLabel.text = "Today's Activity"
             val catsText = if (session.assignedCategories.isNotEmpty()) {
                 "Categories: ${session.assignedCategories.joinToString(", ")}"
             } else {
-                "Showing leads & batches assigned directly to you"
+                "Showing leads assigned directly to you"
             }
             binding.tvAssignedCategoriesLabel.text = catsText
+            loadTodayActivityTab()
         }
     }
 
@@ -595,8 +622,8 @@ class MainActivity : AppCompatActivity() {
     // ==========================================
 
     private fun showNewLeadDialog() {
-        if (activeSession?.isAdmin != true) {
-            Toast.makeText(this, "Only Admins can manually add leads.", Toast.LENGTH_SHORT).show()
+        if (activeSession?.canAddManualLead != true) {
+            Toast.makeText(this, "You do not have permission to add leads.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -609,6 +636,23 @@ class MainActivity : AppCompatActivity() {
             val behavior = BottomSheetBehavior.from(bottomSheet)
             behavior.state = BottomSheetBehavior.STATE_EXPANDED
             behavior.skipCollapsed = true
+            behavior.isHideable = true
+            behavior.isDraggable = true
+            sheetBinding.nsvSheetScroll.setOnScrollChangeListener(
+                androidx.core.widget.NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
+                    behavior.isDraggable = (scrollY <= 0 && !v.canScrollVertically(-1))
+                }
+            )
+            sheetBinding.nsvSheetScroll.setOnTouchListener { v, event ->
+                val atTop = v.scrollY <= 0 && !v.canScrollVertically(-1)
+                behavior.isDraggable = atTop
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP || event.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                } else {
+                    v.parent?.requestDisallowInterceptTouchEvent(!atTop)
+                }
+                false
+            }
         }
 
         // Category Dropdown
@@ -754,16 +798,57 @@ class MainActivity : AppCompatActivity() {
 
         binding.swipeRefreshLeads.setOnRefreshListener { loadLeads() }
         binding.btnAddNewLead.setOnClickListener { showNewLeadDialog() }
+        binding.btnRefreshTodayActivity.setOnClickListener {
+            if (activeSession?.canViewTelemetryAndRecordings == true) loadAdminMonitorData()
+            else loadTodayActivityTab()
+        }
 
-        binding.chipFilterAll.setOnClickListener { currentFilter = "ALL"; loadLeads() }
-        binding.chipFilterToday.setOnClickListener { currentFilter = "TODAY"; loadLeads() }
-        binding.chipFilterPriority.setOnClickListener { currentFilter = "PRIORITY"; loadLeads() }
-        binding.chipFilterUncalled.setOnClickListener { currentFilter = "UNCALLED"; loadLeads() }
-        binding.chipFilterFollowUp.setOnClickListener { currentFilter = "FOLLOW_UP"; loadLeads() }
-        binding.chipFilterInterested.setOnClickListener { currentFilter = "INTERESTED"; loadLeads() }
-        binding.chipFilterQualified.setOnClickListener { currentFilter = "QUALIFIED"; loadLeads() }
-        binding.chipFilterConverted.setOnClickListener { currentFilter = "CONVERTED"; loadLeads() }
-        binding.chipFilterUnassigned.setOnClickListener { currentFilter = "UNASSIGNED"; loadLeads() }
+        // KPI insight card quick filters matching website le-insights-grid
+        binding.kpiTotalCard.setOnClickListener {
+            currentFilter = "ALL"
+            syncFilterPillsAndKpiStyles()
+            loadLeads()
+        }
+        binding.kpiTierCard.setOnClickListener {
+            currentFilter = if (currentFilter == "PRIORITY") "ALL" else "PRIORITY"
+            syncFilterPillsAndKpiStyles()
+            loadLeads()
+        }
+        binding.kpiTodayCard.setOnClickListener {
+            currentFilter = if (currentFilter == "TODAY") "ALL" else "TODAY"
+            syncFilterPillsAndKpiStyles()
+            loadLeads()
+        }
+        binding.kpiPriorityCard.setOnClickListener {
+            currentFilter = if (currentFilter == "PRIORITY") "ALL" else "PRIORITY"
+            syncFilterPillsAndKpiStyles()
+            loadLeads()
+        }
+
+        val pillPairs = listOf(
+            "ALL" to binding.pillFilterAll,
+            "TODAY" to binding.pillFilterToday,
+            "PRIORITY" to binding.pillFilterPriority,
+            "UNCALLED" to binding.pillFilterUncalled,
+            "FOLLOW_UP" to binding.pillFilterFollowUp,
+            "INTERESTED" to binding.pillFilterInterested,
+            "QUALIFIED" to binding.pillFilterQualified,
+            "CONVERTED" to binding.pillFilterConverted,
+            "UNASSIGNED" to binding.pillFilterUnassigned
+        )
+        pillPairs.forEach { (key, tv) ->
+            tv.setOnClickListener {
+                currentFilter = key
+                syncFilterPillsAndKpiStyles()
+                loadLeads()
+            }
+        }
+        syncFilterPillsAndKpiStyles()
+
+        binding.btnClearSearch.setOnClickListener {
+            binding.etLeadSearch.setText("")
+            loadLeads()
+        }
 
         binding.etLeadSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -774,7 +859,9 @@ class MainActivity : AppCompatActivity() {
 
         binding.etLeadSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                binding.btnClearSearch.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+            }
             override fun afterTextChanged(s: Editable?) {
                 searchJob?.cancel()
                 searchJob = lifecycleScope.launch {
@@ -783,6 +870,49 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun syncFilterPillsAndKpiStyles() {
+        val pillMap = listOf(
+            "ALL" to binding.pillFilterAll,
+            "TODAY" to binding.pillFilterToday,
+            "PRIORITY" to binding.pillFilterPriority,
+            "UNCALLED" to binding.pillFilterUncalled,
+            "FOLLOW_UP" to binding.pillFilterFollowUp,
+            "INTERESTED" to binding.pillFilterInterested,
+            "QUALIFIED" to binding.pillFilterQualified,
+            "CONVERTED" to binding.pillFilterConverted,
+            "UNASSIGNED" to binding.pillFilterUnassigned
+        )
+        pillMap.forEach { (key, tv) ->
+            val selected = currentFilter == key
+            tv.setBackgroundResource(if (selected) R.drawable.bg_chip_selected else R.drawable.bg_chip_unselected)
+            tv.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    if (selected) R.color.dfurn_card else R.color.dfurn_text_secondary
+                )
+            )
+        }
+        binding.kpiTotalCard.setBackgroundResource(if (currentFilter == "ALL") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
+        binding.kpiTierCard.setBackgroundResource(if (currentFilter == "PRIORITY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
+        binding.kpiTodayCard.setBackgroundResource(if (currentFilter == "TODAY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
+        binding.kpiPriorityCard.setBackgroundResource(if (currentFilter == "PRIORITY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
+    }
+
+    private fun updateKpiStrip(leads: List<LeadItem>) {
+        binding.tvKpiTotalVal.text = leads.size.toString()
+        val tierHighCount = leads.count {
+            val t = it.leadTier.uppercase()
+            t.contains("A+") || t == "A" || t.contains("1")
+        }
+        binding.tvKpiTierVal.text = tierHighCount.toString()
+        val dueTodayCount = leads.count {
+            !it.nextFollowUpAt.isNullOrBlank() && it.status != "CONVERTED" && it.status != "DISQUALIFIED"
+        }
+        binding.tvKpiTodayVal.text = dueTodayCount.toString()
+        val priorityCount = leads.count { it.isStarredByBoss || it.bossPriority == "HIGH" }
+        binding.tvKpiPriorityVal.text = priorityCount.toString()
     }
 
     private fun loadLeads(search: String? = null, filter: String? = null) {
@@ -804,15 +934,16 @@ class MainActivity : AppCompatActivity() {
 
             result.onSuccess { leads ->
                 leadAdapter.setLeads(leads)
-                binding.tabLayout.getTabAt(0)?.text = "👥 Lead Queue (${leads.size})"
+                updateKpiStrip(leads)
+                binding.tvTabLeadsLabel.text = "Leads (${leads.size})"
                 if (leads.isEmpty()) {
                     binding.llEmptyLeads.visibility = View.VISIBLE
                     binding.rvLeads.visibility = View.GONE
-                    binding.tvEmptyTitle.text = "No Leads Assigned / Matching"
-                    binding.tvEmptySub.text = if (session?.isAdmin == true) {
-                        "Tap '+ Lead' above to create a lead."
+                    binding.tvEmptyTitle.text = "No Leads Matching Filters"
+                    binding.tvEmptySub.text = if (session?.canAddManualLead == true) {
+                        "Tap '+ Add Lead' above to create a lead or clear active filters."
                     } else {
-                        "Ask your Admin to assign a batch or category to you."
+                        "Pull down to refresh or ask your Manager to assign leads."
                     }
                 } else {
                     binding.llEmptyLeads.visibility = View.GONE
@@ -827,8 +958,10 @@ class MainActivity : AppCompatActivity() {
     private fun openLeadDetail(lead: LeadItem) {
         val session = activeSession
         val repName = session?.name ?: "Field Sales Rep"
-        val isManagerOrAdmin = session?.isAdmin == true
+        val isManagerOrAdmin = session?.canManagePriority == true || session?.isAdmin == true
         val canViewCalls = session?.canViewTelemetryAndRecordings == true
+        val canConvert = session?.canConvertLeads ?: true
+        val canDelete = session?.canDeleteLeads ?: false
         LeadDetailBottomSheet(
             context = this,
             scope = lifecycleScope,
@@ -837,6 +970,8 @@ class MainActivity : AppCompatActivity() {
             userRole = session?.role ?: "SALES",
             isAdmin = isManagerOrAdmin,
             canViewCallRecordings = canViewCalls,
+            canConvertLead = canConvert,
+            canDeleteLead = canDelete,
             managers = cachedManagers,
             onPickAudioFile = { callback ->
                 audioPickCallback = callback
@@ -844,7 +979,12 @@ class MainActivity : AppCompatActivity() {
             },
             onRequestRecordAudioPermission = { requestPermissions() },
             onOpenSiteVisit = { targetLead -> openSiteVisit(targetLead) },
-            onLeadUpdated = { loadLeads() }
+            onLeadUpdated = {
+                loadLeads()
+                if (activeSession?.canViewTelemetryAndRecordings != true) {
+                    loadTodayActivityTab()
+                }
+            }
         ).show()
     }
 
@@ -939,26 +1079,86 @@ class MainActivity : AppCompatActivity() {
     // ==========================================
 
     private fun setupTabNavigation() {
-        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab?) {
-                when (tab?.position) {
-                    0 -> {
-                        binding.llLeadsTab.visibility = View.VISIBLE
-                        binding.scrollMonitorTab.visibility = View.GONE
-                        if (leadAdapter.itemCount == 0) loadLeads()
+        fun selectTab(tabIndex: Int) {
+            if (tabIndex == 0) {
+                binding.btnTabLeads.setBackgroundResource(R.drawable.bg_segmented_active)
+                binding.tvTabLeadsLabel.setTextColor(ContextCompat.getColor(this, R.color.dfurn_card))
+                binding.dotTabLeads.visibility = View.VISIBLE
+
+                binding.btnTabActivity.background = null
+                binding.tvTabActivityLabel.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
+                binding.dotTabActivity.visibility = View.GONE
+
+                binding.llLeadsTab.visibility = View.VISIBLE
+                binding.scrollMonitorTab.visibility = View.GONE
+                if (leadAdapter.itemCount == 0) loadLeads()
+            } else {
+                binding.btnTabLeads.background = null
+                binding.tvTabLeadsLabel.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
+                binding.dotTabLeads.visibility = View.GONE
+
+                binding.btnTabActivity.setBackgroundResource(R.drawable.bg_segmented_active)
+                binding.tvTabActivityLabel.setTextColor(ContextCompat.getColor(this, R.color.dfurn_card))
+                binding.dotTabActivity.visibility = View.VISIBLE
+
+                binding.llLeadsTab.visibility = View.GONE
+                binding.scrollMonitorTab.visibility = View.VISIBLE
+                if (activeSession?.canViewTelemetryAndRecordings == true) {
+                    loadAdminMonitorData()
+                } else {
+                    loadTodayActivityTab()
+                }
+            }
+        }
+
+        binding.btnTabLeads.setOnClickListener { selectTab(0) }
+        binding.btnTabActivity.setOnClickListener { selectTab(1) }
+        selectTab(0)
+    }
+
+    private fun loadTodayActivityTab() {
+        val session = activeSession ?: return
+        lifecycleScope.launch {
+            val res = ApiClient.fetchTodayActivitySummary(session.userId, session.employeeId)
+            res.onSuccess { summary ->
+                binding.tvStatCalls.text = summary.callsCount.toString()
+                binding.tvStatConnected.text = summary.textsCount.toString()
+                binding.tvStatTalkTime.text = summary.visitsCount.toString()
+                binding.tvStatSynced.text = summary.followUpsDueCount.toString()
+                val mins = summary.totalTalkSeconds / 60
+                val talkLabel = if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m"
+                binding.tvRepTodayMetricsLine.text =
+                    "Touched Leads: ${summary.touchedLeadsCount} · Assigned: ${summary.assignedCount} · Talk Time: $talkLabel"
+
+                binding.llRepTodayTimeline.removeAllViews()
+                if (summary.timeline.isEmpty()) {
+                    val emptyTv = android.widget.TextView(this@MainActivity).apply {
+                        text = "No calls, texts, or visits logged today yet."
+                        textSize = 12f
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.dfurn_text_muted))
+                        setPadding(8, 12, 8, 12)
                     }
-                    1 -> {
-                        binding.llLeadsTab.visibility = View.GONE
-                        binding.scrollMonitorTab.visibility = View.VISIBLE
-                        if (activeSession?.isAdmin == true) {
-                            loadAdminMonitorData()
-                        }
+                    binding.llRepTodayTimeline.addView(emptyTv)
+                } else {
+                    summary.timeline.forEach { ev ->
+                        val row = ItemActivityEventRowBinding.inflate(layoutInflater, binding.llRepTodayTimeline, false)
+                        row.tvEventTypeBadge.text = ev.kind
+                        row.tvEventTypeBadge.setTextColor(
+                            when (ev.kind) {
+                                "CALL" -> Color.parseColor("#1D4ED8")
+                                "TEXT" -> Color.parseColor("#15803D")
+                                else -> Color.parseColor("#FF7700")
+                            }
+                        )
+                        row.tvEventAgent.text = ev.title
+                        row.tvEventTime.text = formatTimeShort(ev.timestampIso)
+                        row.tvEventDescription.text = ev.subtitle
+                        row.tvEventMapPin.visibility = View.GONE
+                        binding.llRepTodayTimeline.addView(row.root)
                     }
                 }
             }
-            override fun onTabUnselected(tab: TabLayout.Tab?) {}
-            override fun onTabReselected(tab: TabLayout.Tab?) {}
-        })
+        }
     }
 
     private fun showPermissionsBottomSheet() {
@@ -1128,6 +1328,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateDailyHudMetrics() {
+        if (activeSession?.canViewTelemetryAndRecordings != true) return
         val prefs = getSharedPreferences("dfurn_daily_stats", Context.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
         if (prefs.getString("day", "") == today) {
@@ -1141,11 +1342,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateServiceStatusUi() {
         if (TelephonyService.isRunning) {
-            binding.tvHeaderStatus.text = "● Pure DB Sync · Calls & GPS Active"
+            binding.tvHeaderStatus.text = "Live DB Sync · Calls & GPS Active"
             binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_green))
         } else {
-            binding.tvHeaderStatus.text = "● Cloud DB Active"
-            binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
+            binding.tvHeaderStatus.text = "Cloud DB Sync"
+            binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_muted))
         }
     }
 

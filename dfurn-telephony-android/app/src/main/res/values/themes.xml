@@ -1,15 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.DfurnTelephony" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/dfurn_black</item>
         <item name="colorPrimaryVariant">@color/dfurn_black</item>
         <item name="colorOnPrimary">@color/dfurn_card</item>
         <item name="colorSecondary">@color/dfurn_orange</item>
-        <item name="colorSecondaryVariant">@color/dfurn_orange</item>
+        <item name="colorSecondaryVariant">@color/dfurn_orange_dark</item>
         <item name="colorOnSecondary">@color/dfurn_card</item>
+        <item name="android:windowBackground">@color/dfurn_bg</item>
         <item name="android:statusBarColor">@color/dfurn_black</item>
-        <item name="editTextColor">@color/dfurn_black</item>
-        <item name="android:editTextColor">@color/dfurn_black</item>
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="editTextColor">@color/dfurn_text_ink</item>
+        <item name="android:editTextColor">@color/dfurn_text_ink</item>
         <item name="android:textColorPrimary">@color/dfurn_text_primary</item>
         <item name="android:textColorSecondary">@color/dfurn_text_secondary</item>
+        <item name="materialButtonStyle">@style/Widget.Dfurn.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Dfurn.Button.Outlined</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Dfurn.BottomSheetDialog</item>
+    </style>
+
+    <style name="Widget.Dfurn.Button" parent="Widget.MaterialComponents.Button">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.Dfurn.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="strokeColor">@color/dfurn_border</item>
+    </style>
+
+    <style name="ThemeOverlay.Dfurn.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="bottomSheetStyle">@style/Widget.Dfurn.BottomSheet.Modal</item>
+    </style>
+
+    <style name="Widget.Dfurn.BottomSheet.Modal" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">@color/dfurn_bg</item>
     </style>
 </resources>

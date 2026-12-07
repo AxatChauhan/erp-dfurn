@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import ClientsClient from './ClientsClient';
 import ClientsLoading from './loading';
 import { fetchClientsData } from '@/app/api/clients/route';
+import { requirePagePermission } from '@/lib/rbac/server-access';
 
 async function ClientsDataLoader({
   searchParams,
@@ -10,6 +11,7 @@ async function ClientsDataLoader({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   await connection();
+  await requirePagePermission('clients.view');
   const params = await searchParams;
 
   const data = await fetchClientsData({

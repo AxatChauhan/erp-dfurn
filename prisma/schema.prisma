@@ -22,11 +22,19 @@ model User {
   telephonyEnabled    Boolean   @default(false)
   telephonyWebhookUrl String?   // Legacy field preserved for migration compatibility
   telephonyDeviceName String?   // e.g. OnePlus Nord (Mobile App)
+  customPermissions   Json?     // Optional per-user overrides { overrides: Record<string, boolean> }
   callSessions        TelephonyCallSession[]
   activityLogs        AgentActivityLog[]
   
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+}
+
+model RolePermission {
+  id          String   @id @default(uuid())
+  role        String   @unique
+  permissions Json     // Record<string, boolean> baseline permissions for this role
+  updatedAt   DateTime @updatedAt
 }
 
 model Client {

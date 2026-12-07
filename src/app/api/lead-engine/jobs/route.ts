@@ -2,21 +2,19 @@ import { after, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export const maxDuration = 300;
-import { getAuthenticatedSession } from '@/lib/auth';
 import { isJobLocked, registerActiveRun } from '@/lib/lead-engine/mutex';
 import { executeScoutMission, resolveCityForArea } from '@/lib/lead-engine/scout-runner';
 import { LEAD_CATEGORIES } from '@/lib/lead-engine/config';
-import { isLeadAnalystRole, isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
 import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
+import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 
 export async function GET(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!isManagerOrAdminRole(session.role) && !isLeadAnalystRole(session.role)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+  const { errorResponse } = await requireAnyPermissionApi(req, [
+    'leads.discover',
+    'leads.teamActivity',
+    'leads.managePriority',
+  ]);
+  if (errorResponse) return errorResponse;
 
   const jobs = await prisma.leadGenerationJob.findMany({
     take: 20,
@@ -32,16 +30,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (!isManagerOrAdminRole(session.role)) {
-    return NextResponse.json(
-      { error: 'Forbidden: Only Super Admin or Manager can launch lead discovery jobs.' },
-      { status: 403 }
-    );
-  }
+  const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.discover');
+  if (errorResponse) return errorResponse;
+  const session = ctx.session;
 
   const workerUrl = process.env.LEAD_DISCOVERY_WORKER_URL?.trim();
 

@@ -66,11 +66,14 @@
             android:insetRight="0dp" />
     </LinearLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/nsvSheetScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:nestedScrollingEnabled="true"
+        android:overScrollMode="ifContentScrolls">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -107,7 +110,7 @@
                         android:id="@+id/tvSheetContact"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="👤 Hardik Soni · Decision Maker"
+                        android:text="Hardik Soni"
                         android:textSize="13.5sp"
                         android:textStyle="bold"
                         android:textColor="@color/dfurn_black"
@@ -117,16 +120,17 @@
                         android:id="@+id/tvSheetPhone"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📞 +91 9428613980"
+                        android:text="+91 9428613980"
+                        android:fontFamily="monospace"
                         android:textSize="13sp"
-                        android:textColor="@color/dfurn_text_primary"
+                        android:textColor="@color/dfurn_text_ink"
                         android:layout_marginBottom="4dp" />
 
                     <TextView
                         android:id="@+id/tvSheetAddress"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📍 302, Shapath V, SG Highway, Ahmedabad"
+                        android:text="302, Shapath V, SG Highway, Ahmedabad"
                         android:textSize="12.5sp"
                         android:textColor="@color/dfurn_text_secondary"
                         android:layout_marginBottom="12dp" />
@@ -150,13 +154,17 @@
                     <!-- Quick Navigate in Google Maps Button -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSheetOpenMaps"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.Dfurn.Button.Outlined"
                         android:layout_width="match_parent"
                         android:layout_height="40dp"
-                        android:text="🗺 Navigate in Google Maps"
+                        android:text="Open in Google Maps"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/dfurn_black"
+                        app:icon="@drawable/ic_map_pin"
+                        app:iconSize="14dp"
+                        app:iconTint="@color/dfurn_orange"
+                        app:iconGravity="textStart"
                         app:strokeColor="@color/dfurn_black"
                         app:strokeWidth="1dp"
                         app:cornerRadius="8dp" />
@@ -184,10 +192,10 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="⭐ MANAGER NOTE"
+                        android:text="MANAGER NOTE"
                         android:textSize="11sp"
                         android:textStyle="bold"
-                        android:textColor="@color/dfurn_orange"
+                        android:textColor="@color/dfurn_orange_text"
                         android:layout_marginBottom="4dp" />
 
                     <TextView
@@ -323,11 +331,11 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDetailPriorityStar"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.Dfurn.Button.Outlined"
                             android:layout_width="0dp"
                             android:layout_height="38dp"
                             android:layout_weight="1"
-                            android:text="⭐ Priority"
+                            android:text="Priority"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_black"
@@ -339,11 +347,11 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDetailEditDirective"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.Dfurn.Button.Outlined"
                             android:layout_width="0dp"
                             android:layout_height="38dp"
                             android:layout_weight="1"
-                            android:text="✏ Manager Note"
+                            android:text="Note"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_black"
@@ -355,14 +363,14 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDetailDeleteLead"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.Dfurn.Button.Outlined"
                             android:layout_width="wrap_content"
                             android:layout_height="38dp"
-                            android:text="🗑 Delete"
+                            android:text="Delete"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_red"
-                            app:strokeColor="#FECACA"
+                            app:strokeColor="@color/dfurn_red_border"
                             app:cornerRadius="8dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp" />
@@ -573,7 +581,7 @@
             </LinearLayout>
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Bottom Action Bar -->
     <LinearLayout
@@ -585,27 +593,34 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSheetLogVisit"
+            style="@style/Widget.Dfurn.Button.Outlined"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:text="📍 Log Site Visit"
+            android:text="Site Visit"
             android:textSize="12.5sp"
             android:textStyle="bold"
-            android:textColor="@color/dfurn_card"
-            android:backgroundTint="@color/dfurn_orange"
+            android:textColor="@color/dfurn_black"
+            app:icon="@drawable/ic_map_pin"
+            app:iconSize="14dp"
+            app:iconTint="@color/dfurn_orange"
+            app:iconGravity="textStart"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_black"
+            app:strokeWidth="1dp"
             app:cornerRadius="10dp"
             android:layout_marginEnd="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSheetConvertEnquiry"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:text="🚀 Convert Enquiry"
+            android:text="Convert to Enquiry"
             android:textSize="12.5sp"
             android:textStyle="bold"
             android:textColor="@color/dfurn_card"
-            android:backgroundTint="@color/dfurn_black"
+            android:backgroundTint="@color/dfurn_orange"
             app:cornerRadius="10dp" />
     </LinearLayout>
 </LinearLayout>

@@ -45,6 +45,8 @@ class LeadDetailBottomSheet(
     private val userRole: String = "SALES",
     private val isAdmin: Boolean = false,
     private val canViewCallRecordings: Boolean = isAdmin,
+    private val canConvertLead: Boolean = true,
+    private val canDeleteLead: Boolean = isAdmin,
     private val managers: List<LeadManagerSummary> = emptyList(),
     private val onPickAudioFile: (onAudioReady: (File) -> Unit) -> Unit,
     private val onRequestRecordAudioPermission: () -> Unit,
@@ -82,6 +84,23 @@ class LeadDetailBottomSheet(
             val behavior = BottomSheetBehavior.from(bottomSheet)
             behavior.state = BottomSheetBehavior.STATE_EXPANDED
             behavior.skipCollapsed = true
+            behavior.isHideable = true
+            behavior.isDraggable = true
+            binding.nsvSheetScroll.setOnScrollChangeListener(
+                androidx.core.widget.NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
+                    behavior.isDraggable = (scrollY <= 0 && !v.canScrollVertically(-1))
+                }
+            )
+            binding.nsvSheetScroll.setOnTouchListener { v, event ->
+                val atTop = v.scrollY <= 0 && !v.canScrollVertically(-1)
+                behavior.isDraggable = atTop
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP || event.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                } else {
+                    v.parent?.requestDisallowInterceptTouchEvent(!atTop)
+                }
+                false
+            }
         }
 
         dialog.setOnDismissListener {
@@ -100,9 +119,9 @@ class LeadDetailBottomSheet(
         } else {
             rawContact
         }
-        binding.tvSheetContact.text = "👤 $displayContact"
-        binding.tvSheetPhone.text = "📞 ${lead.phone}"
-        binding.tvSheetAddress.text = "📍 ${MapsHelper.formatLeadLocation(lead)}"
+        binding.tvSheetContact.text = displayContact
+        binding.tvSheetPhone.text = lead.phone
+        binding.tvSheetAddress.text = MapsHelper.formatLeadLocation(lead)
 
         renderEmailWebsite(binding, lead.email, lead.website)
         renderBossCard(binding)
@@ -250,7 +269,7 @@ class LeadDetailBottomSheet(
     private fun renderBossCard(binding: DialogLeadDetailBinding) {
         if (currentStarred || currentBossPriority == "HIGH") {
             binding.cardBossNotes.visibility = View.VISIBLE
-            val bossNote = currentBossNotes?.takeIf { it.isNotBlank() } ?: "⭐ High Priority Tier 1 Commercial Account"
+            val bossNote = currentBossNotes?.takeIf { it.isNotBlank() } ?: "Priority Tier 1 Commercial Account"
             binding.tvSheetBossNotes.text = bossNote
         } else if (!currentBossNotes.isNullOrBlank()) {
             binding.cardBossNotes.visibility = View.VISIBLE
@@ -385,11 +404,11 @@ class LeadDetailBottomSheet(
                         AlertDialog.Builder(context)
                             .setTitle("How was the client contacted?")
                             .setMessage("Choose whether you reached out by phone call or by WhatsApp / text.")
-                            .setPositiveButton("📞 By Call") { _, _ ->
+                            .setPositiveButton("By Call") { _, _ ->
                                 isEnabled = false
                                 executeStageUpdate(stageKey, label, "CALL")
                             }
-                            .setNegativeButton("💬 By Text / WhatsApp") { _, _ ->
+                            .setNegativeButton("By Text / WhatsApp") { _, _ ->
                                 isEnabled = false
                                 executeStageUpdate(stageKey, label, "TEXT")
                             }
@@ -407,13 +426,21 @@ class LeadDetailBottomSheet(
 
     private fun updateConvertButtonState(binding: DialogLeadDetailBinding) {
         if (!currentConvertedEnquiryNumber.isNullOrBlank()) {
+            binding.btnSheetConvertEnquiry.visibility = View.VISIBLE
             binding.btnSheetConvertEnquiry.isEnabled = false
-            binding.btnSheetConvertEnquiry.text = "✓ ${currentConvertedEnquiryNumber}"
+            binding.btnSheetConvertEnquiry.text = currentConvertedEnquiryNumber
             binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FFF7ED"))
             binding.btnSheetConvertEnquiry.setTextColor(Color.parseColor("#C2410C"))
             binding.tvConvertGateHint.text = "Lead converted to ERP Enquiry ${currentConvertedEnquiryNumber}."
             return
         }
+
+        if (!canConvertLead) {
+            binding.btnSheetConvertEnquiry.visibility = View.GONE
+            binding.tvConvertGateHint.text = "Enquiry conversion is restricted by role permissions."
+            return
+        }
+        binding.btnSheetConvertEnquiry.visibility = View.VISIBLE
 
         val gate = LeadRules.canConvertToEnquiry(
             status = currentStatus,
@@ -427,25 +454,26 @@ class LeadDetailBottomSheet(
 
         if (gate.allowed) {
             binding.btnSheetConvertEnquiry.isEnabled = true
-            binding.btnSheetConvertEnquiry.text = "🚀 Convert Enquiry"
+            binding.btnSheetConvertEnquiry.text = "Convert to Enquiry"
             binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FF7700"))
             binding.btnSheetConvertEnquiry.setTextColor(Color.WHITE)
             binding.tvConvertGateHint.text = "Ready to convert to Enquiry."
         } else {
             binding.btnSheetConvertEnquiry.isEnabled = false
-            binding.btnSheetConvertEnquiry.text = "🔒 Convert Enquiry"
-            binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#E5E7EB"))
-            binding.btnSheetConvertEnquiry.setTextColor(Color.parseColor("#6B7280"))
+            binding.btnSheetConvertEnquiry.text = "Convert to Enquiry"
+            binding.btnSheetConvertEnquiry.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F4F1EC"))
+            binding.btnSheetConvertEnquiry.setTextColor(Color.parseColor("#8B8778"))
             binding.tvConvertGateHint.text = gate.reason ?: "Contact the lead and mark Interested before converting."
         }
     }
 
     private fun setupManagerControls(binding: DialogLeadDetailBinding, dialog: BottomSheetDialog) {
-        if (!LeadRules.isManagerOrAdminRole(userRole)) {
+        if (!isAdmin && !LeadRules.isManagerOrAdminRole(userRole)) {
             binding.cardManagerControls.visibility = View.GONE
             return
         }
         binding.cardManagerControls.visibility = View.VISIBLE
+        binding.btnDetailDeleteLead.visibility = if (canDeleteLead) View.VISIBLE else View.GONE
 
         val ids = mutableListOf<String?>(null)
         val labels = mutableListOf("Unassign (General Queue)")
@@ -489,7 +517,7 @@ class LeadDetailBottomSheet(
             }
         }
 
-        binding.btnDetailPriorityStar.text = if (currentStarred) "★ Starred" else "☆ Star"
+        binding.btnDetailPriorityStar.text = if (currentStarred) "Starred" else "Star Priority"
         binding.btnDetailPriorityStar.setOnClickListener {
             val nextStar = !currentStarred
             val nextPriority = if (nextStar) "HIGH" else "NORMAL"
@@ -507,7 +535,7 @@ class LeadDetailBottomSheet(
                     res.onSuccess {
                         currentStarred = nextStar
                         currentBossPriority = nextPriority
-                        binding.btnDetailPriorityStar.text = if (nextStar) "★ Starred" else "☆ Star"
+                        binding.btnDetailPriorityStar.text = if (nextStar) "Starred" else "Star Priority"
                         renderBossCard(binding)
                         onLeadUpdated()
                     }.onFailure { err ->

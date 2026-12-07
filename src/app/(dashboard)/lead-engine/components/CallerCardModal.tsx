@@ -36,7 +36,7 @@ import {
 interface CallerCardModalProps {
   lead: LeadItem;
   onClose: () => void;
-  onDispatchCall: (lead: LeadItem, phone: string) => void;
+  onCopyPhone: (phone: string) => void;
   onLogOutreach?: (lead: LeadItem, phone: string, channel?: string) => void;
   onUpdateStatus: (leadId: string, newStatus: string, options?: { note?: string; contactChannel?: 'CALL' | 'TEXT' }) => Promise<void>;
   onAddNote: (leadId: string, note: string) => Promise<void>;
@@ -60,7 +60,7 @@ const CALLER_STAGE_BUTTONS = [
 export default function CallerCardModal({
   lead,
   onClose,
-  onDispatchCall,
+  onCopyPhone,
   onLogOutreach,
   onUpdateStatus,
   onAddNote,
@@ -270,8 +270,9 @@ export default function CallerCardModal({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() => onDispatchCall(lead, item.number)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] text-[11px] font-bold cursor-pointer hover:bg-[#222222]"
+                        onClick={() => onCopyPhone(item.number)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] text-[11px] font-bold cursor-pointer hover:bg-[#222222] border-none"
+                        title={`Copy ${formatPhoneForDisplay(item.number, item.type)}`}
                       >
                         <PhoneCall size={12} />
                         <span>Call</span>

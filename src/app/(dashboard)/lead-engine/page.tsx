@@ -1,10 +1,9 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
 import { fetchLeadsData } from '@/lib/lead-engine/lead-service';
 import { isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
+import { hasPermission, requirePagePermission } from '@/lib/rbac/server-access';
 import LeadEngineClient from './LeadEngineClient';
 import LeadEngineLoading from './loading';
 
@@ -14,13 +13,14 @@ async function LeadEngineDataLoader({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   await connection();
-  const session = await getAuthenticatedSession();
-  if (!session) {
-    redirect('/login');
-  }
+  const { session, permissions } = await requirePagePermission('leads.view');
 
   const params = await searchParams;
-  const canManage = isManagerOrAdminRole(session.role);
+  const canManage =
+    isManagerOrAdminRole(session.role) ||
+    hasPermission(permissions, 'leads.managePriority') ||
+    hasPermission(permissions, 'leads.addManual') ||
+    hasPermission(permissions, 'leads.discover');
 
   const [leadsData, salespersons] = await Promise.all([
     fetchLeadsData(
@@ -64,6 +64,7 @@ async function LeadEngineDataLoader({
       initialActiveJob={leadsData.activeJob}
       initialSalespersons={salespersons}
       initialUserRole={session.role}
+      initialPermissions={permissions}
     />
   );
 }

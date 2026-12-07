@@ -2,6 +2,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LOGO_DATA_URI } from '@/lib/logo';
+import {
+  buildEffectivePermissionMap,
+  getFirstAllowedRoute,
+  getRequiredPermissionsForPagePath,
+  hasAnyPermission,
+} from '@/lib/rbac/permissions';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -41,22 +47,19 @@ export default function LoginPage() {
 
         const urlParams = new URLSearchParams(window.location.search);
         const redirectParam = urlParams.get('redirect') || urlParams.get('next');
-        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+        const permMap = buildEffectivePermissionMap(
+          data.role,
+          null,
+          data.permissions ? { overrides: data.permissions } : null
+        );
+        const defaultTarget = getFirstAllowedRoute(permMap);
 
-        const isLeadAnalyst =
-          data.role === 'LEAD_ANALYST' ||
-          data.role === 'LEAD_ANALYST_TEST_1' ||
-          data.role === 'LEAD_ANALYST_TEST_2' ||
-          (data.role && data.role.startsWith('LEAD_ANALYST'));
-
-        // Route Lead Analysts strictly to /lead-engine
-        let target = '/clients';
-        if (isLeadAnalyst) {
-          target = '/lead-engine';
-        } else if (isMobile) {
-          target = redirectParam && redirectParam.startsWith('/app') ? redirectParam : '/app/enquiries';
-        } else {
-          target = redirectParam || '/clients';
+        let target = defaultTarget;
+        if (redirectParam && redirectParam.startsWith('/')) {
+          const reqPerms = getRequiredPermissionsForPagePath(redirectParam);
+          if (!reqPerms || hasAnyPermission(permMap, reqPerms)) {
+            target = redirectParam;
+          }
         }
 
         window.location.href = target;

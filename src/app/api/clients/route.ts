@@ -3,6 +3,7 @@ import { unstable_cache, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { formatPhone, normalizePhone, isIndia, GSTIN_REGEX, EMAIL_REGEX, Address } from '@/lib/phone';
 import { findCountry, DEFAULT_COUNTRY_ISO2 } from '@/lib/countries';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 const BUSINESS_MODES = ['B2B', 'B2B2C', 'B2C'] as const;
 type BusinessMode = (typeof BUSINESS_MODES)[number];
@@ -313,6 +314,9 @@ export async function fetchClientsData(params: FetchClientsParams = {}) {
 // GET: HIGH-THROUGHPUT PAGINATED CLIENT LISTING WITH SQL SEARCH
 // -------------------------------------------------------------
 export async function GET(req: NextRequest) {
+  const { errorResponse } = await requirePermissionApi(req, 'clients.view');
+  if (errorResponse) return errorResponse;
+
   try {
     const { searchParams } = new URL(req.url);
     const data = await fetchClientsData({
@@ -338,6 +342,9 @@ export async function GET(req: NextRequest) {
 // POST: HIGH-SCALE CLIENT CREATION WITH TARGETED DUPLICATE CHECKS
 // -------------------------------------------------------------
 export async function POST(req: NextRequest) {
+  const { errorResponse } = await requirePermissionApi(req, 'clients.edit');
+  if (errorResponse) return errorResponse;
+
   try {
     const body = await req.json();
 

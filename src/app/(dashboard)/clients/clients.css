@@ -7,7 +7,7 @@
   --color-white: #FFFFFF;
   --color-error: #C0392B;
   --color-success: #27AE60;
-  --font-base: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-base: var(--font-sans);
 }
 
 /* Base resets & typography */

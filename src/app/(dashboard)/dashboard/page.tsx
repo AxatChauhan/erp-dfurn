@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requirePagePermission } from '@/lib/rbac/server-access';
 import { 
   TrendingUp, 
   FileText, 
@@ -39,6 +40,7 @@ function DashboardKpiSkeleton() {
 
 async function DashboardKpiCards() {
   await connection();
+  await requirePagePermission('dashboard.view');
 
   // Parallel fetch counts for live dashboard overview
   const [

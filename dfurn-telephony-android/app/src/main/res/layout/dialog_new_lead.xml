@@ -33,15 +33,15 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ADMIN LEAD ENTRY"
+                android:text="MANUAL LEAD ENTRY"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
-                android:textColor="@color/dfurn_orange" />
+                android:textColor="@color/dfurn_orange_text" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Add Complete Commercial Lead"
+                android:text="Add Commercial Lead"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_black" />
@@ -58,11 +58,14 @@
             android:padding="0dp" />
     </LinearLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/nsvSheetScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:nestedScrollingEnabled="true"
+        android:overScrollMode="ifContentScrolls">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -445,7 +448,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSaveNewLead"

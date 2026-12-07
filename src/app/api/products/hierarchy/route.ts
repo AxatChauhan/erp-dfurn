@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
 import { autoCode } from '@/lib/products/codeGen';
+import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 
 /**
  * GET /api/products/hierarchy
  * Returns full 3-tier hierarchy: Segments -> Categories -> Sub-Categories
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   await connection();
+  const { errorResponse } = await requireAnyPermissionApi(req, [
+    'products.hierarchy',
+    'products.catalogue',
+    'quotations.edit',
+  ]);
+  if (errorResponse) return errorResponse;
   try {
     const segments = await prisma.segment.findMany({
       orderBy: { name: 'asc' },
@@ -63,13 +69,8 @@ export async function GET() {
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER')) {
-      return NextResponse.json(
-        { ok: false, error: 'Forbidden: Admin or Manager privileges required to create product hierarchy' },
-        { status: 403 }
-      );
-    }
+    const { errorResponse } = await requirePermissionApi(req, 'products.edit');
+    if (errorResponse) return errorResponse;
 
     const body = await req.json();
     const { type, name, code, parentId } = body;

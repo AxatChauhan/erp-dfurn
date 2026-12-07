@@ -4,6 +4,7 @@ export interface SessionPayload {
   name: string;
   role: 'SUPER_ADMIN' | 'SALES' | 'MANAGER' | 'USER' | 'LEAD_ANALYST' | 'LEAD_ANALYST_TEST_1' | 'LEAD_ANALYST_TEST_2' | string;
   employeeId?: string | null;
+  permissions?: Record<string, boolean>;
   exp: number; // Unix timestamp in seconds
 }
 

@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { getAuthenticatedSession } from '@/lib/auth';
 import crypto from 'crypto';
 import { fiscalYearOf } from '@/lib/dates';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 import {
   versionLabelOf,
   followupInfo,
@@ -248,7 +249,9 @@ export async function fetchQuotationsData(params: {
 
 export async function GET(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'quotations.view');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const { searchParams } = new URL(req.url);
     const search = searchParams.get('search');
     const status = searchParams.get('status');
@@ -278,10 +281,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized: Authentication required' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'quotations.edit');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const userId = session.userId;
     const userName = session.name;
 

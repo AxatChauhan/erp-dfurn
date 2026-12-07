@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { invalidateClientKpiCache } from '@/app/api/clients/route';
 import { normalizePhone, formatPhone, GSTIN_REGEX, EMAIL_REGEX } from '@/lib/phone';
 import { findCountry, DEFAULT_COUNTRY_ISO2 } from '@/lib/countries';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 const RECOGNISED_HEADERS: Record<string, string[]> = {
   name: ['client name', 'customer name', 'name', 'client', 'company name', 'customer'],
@@ -62,6 +63,9 @@ function parseCsv(text: string): string[][] {
 
 export async function POST(req: NextRequest) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'clients.import');
+    if (errorResponse) return errorResponse;
+
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
 

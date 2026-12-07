@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { cookies } from 'next/headers';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 import crypto from 'crypto';
 import {
   versionLabelOf,
@@ -14,10 +13,9 @@ import { diffVersions } from '@/lib/quotations/quoteChanges';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized: Authentication required' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'quotations.view');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
 
     const { id } = await params;
     const quotation = await prisma.quotation.findUnique({
@@ -150,10 +148,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized: Authentication required' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'quotations.edit');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const { id } = await params;
     const userId = session.userId;
     const userName = session.name;

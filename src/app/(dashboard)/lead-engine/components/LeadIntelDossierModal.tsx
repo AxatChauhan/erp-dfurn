@@ -42,7 +42,7 @@ interface LeadIntelDossierModalProps {
   salespersons: SalespersonOption[];
   onClose: () => void;
   onHydrateLead: (fullLead: LeadItem) => void;
-  onDispatchCall: (lead: LeadItem, phone: string) => void;
+  onCopyPhone: (phone: string) => void;
   onLogOutreach?: (lead: LeadItem, phone: string, channel?: string) => void;
   onUpdateStatus: (leadId: string, newStatus: string, options?: { note?: string; contactChannel?: 'CALL' | 'TEXT' }) => Promise<void>;
   onAssignLead: (leadId: string, assignedToId: string | null) => Promise<void>;
@@ -63,7 +63,7 @@ export default function LeadIntelDossierModal({
   salespersons,
   onClose,
   onHydrateLead,
-  onDispatchCall,
+  onCopyPhone,
   onLogOutreach,
   onUpdateStatus,
   onAssignLead,
@@ -605,8 +605,9 @@ export default function LeadIntelDossierModal({
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => onDispatchCall(lead, item.number)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] text-white text-[11px] font-bold cursor-pointer"
+                                onClick={() => onCopyPhone(item.number)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] text-white text-[11px] font-bold cursor-pointer border-none"
+                                title={`Copy ${formatPhoneForDisplay(item.number, item.type)}`}
                               >
                                 <PhoneCall size={11} />
                                 Call

@@ -1,22 +1,23 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { cookies } from 'next/headers';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 import { readinessOf, nextQuoteNumber, followupInfo, versionLabelOf, normalizeQuoteStatus } from '@/lib/quotations/quoteService';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized: Authentication required' }, { status: 401 });
-    }
+    const body = await req.json();
+    const { action } = body;
+
+    const needsApprove = action === 'APPROVE' || action === 'REJECT' || action === 'REJECT_APPROVAL' || action === 'MARK_SENT' || action === 'VERIFY';
+    const { ctx, errorResponse } = needsApprove
+      ? await requirePermissionApi(req, 'quotations.approve')
+      : await requireAnyPermissionApi(req, ['quotations.edit', 'quotations.approve']);
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const userId = session.userId;
     const userName = session.name;
     const userRole = session.role;
-
-    const body = await req.json();
-    const { action } = body;
 
     const quotation = await prisma.quotation.findUnique({
       where: { id },

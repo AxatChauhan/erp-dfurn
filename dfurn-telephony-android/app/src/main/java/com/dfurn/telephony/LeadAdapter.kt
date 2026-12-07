@@ -2,10 +2,10 @@ package com.dfurn.telephony
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -27,6 +27,16 @@ class LeadAdapter(
 
             override fun areContentsTheSame(oldItem: LeadItem, newItem: LeadItem): Boolean =
                 oldItem == newItem
+        }
+
+        private fun makePill(bgHex: String, borderHex: String, radiusDp: Float, context: Context): GradientDrawable {
+            val density = context.resources.displayMetrics.density
+            return GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusDp * density
+                setColor(Color.parseColor(bgHex))
+                setStroke((1f * density).toInt().coerceAtLeast(1), Color.parseColor(borderHex))
+            }
         }
     }
 
@@ -54,47 +64,58 @@ class LeadAdapter(
             binding.tvCompanyName.text = item.companyName
 
             if (item.isStarredByBoss || item.bossPriority == "HIGH") {
-                binding.tvStarBadge.visibility = View.VISIBLE
+                binding.ivStarBadge.visibility = View.VISIBLE
             } else {
-                binding.tvStarBadge.visibility = View.GONE
+                binding.ivStarBadge.visibility = View.GONE
             }
 
-            val tier = item.leadTier.uppercase()
-            if (tier.contains("A") || tier.contains("1") || tier.contains("ENTERPRISE")) {
-                binding.tvTierBadge.text = "TIER $tier"
-                binding.tvTierBadge.setTextColor(ContextCompat.getColor(context, R.color.dfurn_purple_text))
-                binding.tvTierBadge.setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_purple_bg))
+            // AI Verified vs Pending AI pill matching web row
+            if (item.aiStatus.equals("OPTIMIZED", ignoreCase = true)) {
+                binding.tvAiStatusBadge.text = "AI Verified"
+                binding.tvAiStatusBadge.setTextColor(Color.parseColor("#166534"))
+                binding.tvAiStatusBadge.background = makePill("#DCFCE7", "#BBF7D0", 4f, context)
             } else {
-                binding.tvTierBadge.text = "TIER $tier"
-                binding.tvTierBadge.setTextColor(Color.parseColor("#4B5563"))
-                binding.tvTierBadge.setBackgroundColor(Color.parseColor("#F3F4F6"))
+                binding.tvAiStatusBadge.text = "Pending AI"
+                binding.tvAiStatusBadge.setTextColor(Color.parseColor("#7C3AED"))
+                binding.tvAiStatusBadge.background = makePill("#FAF5FF", "#E9D5FF", 4f, context)
             }
 
-            // Avoid displaying placeholder 'Decision Maker' as a contact name
+            // Tier & Score Pill (Black #000000 badge matching site: A+ · 99)
+            val tierClean = item.leadTier.ifBlank { "B" }.uppercase()
+            binding.tvTierBadge.text = "$tierClean · ${item.qualityScore}"
+
+            // Code · City · Sector sub-line
+            val code = item.leadCode.ifBlank { "DF-LEAD" }
+            val segClean = (item.segment ?: item.category).replace("_", " ").lowercase()
+                .replaceFirstChar { it.uppercase() }
+            binding.tvLeadMetaLine.text = "$code · ${item.city} · $segClean"
+
+            // Contact Person (non-bold #333333) + Monospace Phone
             val rawPerson = item.contactPerson.trim()
             val hasNamedContact = rawPerson.isNotBlank() &&
                 !rawPerson.equals("Decision Maker", ignoreCase = true) &&
                 !rawPerson.equals("Unknown", ignoreCase = true)
-            val catClean = item.category.replace("_", " ").lowercase()
-                .replaceFirstChar { it.uppercase() }
             binding.tvContactPersonAndArea.text = if (hasNamedContact) {
-                "$rawPerson · $catClean"
+                rawPerson
             } else {
-                catClean
+                item.category.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
             }
+            binding.tvLeadPhone.text = item.phone.ifBlank { "No phone" }
 
-            // Visible Address + 1-Tap Google Maps Launcher
-            binding.tvLeadAddress.text = "📍 ${MapsHelper.formatLeadLocation(item)}"
+            // Compact Map Pill
+            binding.tvLeadAddress.text = MapsHelper.formatLeadLocation(item)
             binding.llLeadLocation.setOnClickListener {
                 onMapClicked(item)
             }
 
-            val statusLabel = when {
-                !item.convertedEnquiryNumber.isNullOrBlank() -> "Enquiry ${item.convertedEnquiryNumber}"
-                else -> LeadRules.statusDisplayLabel(item.status)
-            }
-            binding.tvStatusPill.text = statusLabel
+            // Pipeline Stage Pill colored to match website leadHelpers.ts
+            val effectiveStatus = if (!item.convertedEnquiryNumber.isNullOrBlank()) "CONVERTED" else item.status
+            binding.tvStatusPill.text = LeadRules.statusDisplayLabel(effectiveStatus)
+            val (bgHex, fgHex, borderHex) = LeadRules.statusBadgeColors(effectiveStatus)
+            binding.tvStatusPill.setTextColor(Color.parseColor(fgHex))
+            binding.tvStatusPill.background = makePill(bgHex, borderHex, 99f, context)
 
+            // Contact Channel Pills matching web row (Call (N) / Text / Manual)
             val channelSummary = LeadRules.getLeadContactChannels(
                 status = item.status,
                 contactedAt = item.contactedAt,
@@ -103,54 +124,61 @@ class LeadAdapter(
                 rawContactChannels = item.rawContactChannels,
                 auditEntries = item.auditLog
             )
-            if (channelSummary.hasContact && !channelSummary.label.isNullOrBlank()) {
-                binding.tvContactChannelPill.visibility = View.VISIBLE
-                binding.tvContactChannelPill.text = when {
-                    channelSummary.byCall && channelSummary.byText -> "📞💬 Call & Text"
-                    channelSummary.byCall -> "📞 By Call"
-                    channelSummary.byText -> "💬 By Text"
-                    else -> "Manual"
-                }
-                if (channelSummary.isManual) {
-                    binding.tvContactChannelPill.setTextColor(Color.parseColor("#4B5563"))
-                    binding.tvContactChannelPill.setBackgroundColor(Color.parseColor("#F3F4F6"))
-                } else {
-                    binding.tvContactChannelPill.setTextColor(Color.parseColor("#065F46"))
-                    binding.tvContactChannelPill.setBackgroundColor(Color.parseColor("#ECFDF5"))
-                }
+
+            if (channelSummary.byCall) {
+                binding.pillCallChannel.visibility = View.VISIBLE
+                binding.pillCallChannel.background = makePill("#EFF6FF", "#BFDBFE", 5f, context)
+                binding.tvCallChannelText.text = if (item.counts.calls > 1) "Call (${item.counts.calls})" else "Call"
             } else {
-                binding.tvContactChannelPill.visibility = View.GONE
+                binding.pillCallChannel.visibility = View.GONE
             }
 
+            if (channelSummary.byText) {
+                binding.pillTextChannel.visibility = View.VISIBLE
+                binding.pillTextChannel.background = makePill("#EAF7EF", "#BBF7D0", 5f, context)
+                binding.tvTextChannelText.text = if (item.counts.outreach > 1) "Text (${item.counts.outreach})" else "Text"
+            } else {
+                binding.pillTextChannel.visibility = View.GONE
+            }
+
+            if (channelSummary.isManual) {
+                binding.tvManualChannelBadge.visibility = View.VISIBLE
+                binding.tvManualChannelBadge.background = makePill("#F4F1EC", "#DCD5C4", 5f, context)
+            } else {
+                binding.tvManualChannelBadge.visibility = View.GONE
+            }
+
+            // Right-side Agenda / Assignee note
             if (item.latestVisit != null) {
                 binding.tvAgendaNote.visibility = View.VISIBLE
-                val verifiedTag = if (item.latestVisit.isGeofenceVerified) "✓ Verified" else "Visit"
-                binding.tvAgendaNote.text = "📍 $verifiedTag: ${item.latestVisit.status}"
+                val verifiedTag = if (item.latestVisit.isGeofenceVerified) "Verified" else "Visit"
+                binding.tvAgendaNote.text = "$verifiedTag · ${item.latestVisit.status}"
+                binding.tvAgendaNote.setTextColor(Color.parseColor("#15803D"))
             } else if (!item.assignedToName.isNullOrBlank()) {
                 binding.tvAgendaNote.visibility = View.VISIBLE
-                binding.tvAgendaNote.text = "👤 ${item.assignedToName}"
+                binding.tvAgendaNote.text = item.assignedToName
+                binding.tvAgendaNote.setTextColor(Color.parseColor("#666258"))
             } else if (!item.nextFollowUpAt.isNullOrBlank()) {
                 binding.tvAgendaNote.visibility = View.VISIBLE
-                binding.tvAgendaNote.text = "🕒 Follow-Up Scheduled"
+                binding.tvAgendaNote.text = "Follow-Up Due"
+                binding.tvAgendaNote.setTextColor(Color.parseColor("#C2410C"))
             } else {
                 binding.tvAgendaNote.visibility = View.GONE
             }
 
-            binding.root.setOnClickListener {
-                onItemClicked(item)
+            // Converted Enquiry pill on action strip
+            if (!item.convertedEnquiryNumber.isNullOrBlank()) {
+                binding.tvConvertedEnquiryBadge.visibility = View.VISIBLE
+                binding.tvConvertedEnquiryBadge.text = item.convertedEnquiryNumber
+                binding.tvConvertedEnquiryBadge.background = makePill("#FFF7ED", "#FDBA74", 7f, context)
+            } else {
+                binding.tvConvertedEnquiryBadge.visibility = View.GONE
             }
 
-            binding.btnCallLead.setOnClickListener {
-                onCallClicked(item)
-            }
-
-            binding.btnWhatsAppLead.setOnClickListener {
-                onWhatsAppClicked(item)
-            }
-
-            binding.btnVisitLead.setOnClickListener {
-                onVisitClicked(item)
-            }
+            binding.root.setOnClickListener { onItemClicked(item) }
+            binding.btnCallLead.setOnClickListener { onCallClicked(item) }
+            binding.btnWhatsAppLead.setOnClickListener { onWhatsAppClicked(item) }
+            binding.btnVisitLead.setOnClickListener { onVisitClicked(item) }
         }
     }
 }

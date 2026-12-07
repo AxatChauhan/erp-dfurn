@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 import { invalidateClientKpiCache } from '@/app/api/clients/route';
 import { formatPhone, normalizePhone, GSTIN_REGEX, EMAIL_REGEX, Address } from '@/lib/phone';
 import { findCountry, DEFAULT_COUNTRY_ISO2 } from '@/lib/countries';
@@ -13,6 +14,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'clients.view');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const client = await prisma.client.findUnique({
       where: { id },
@@ -72,6 +76,9 @@ async function handleUpdate(
   paramsPromise: Promise<{ id: string }>
 ) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'clients.edit');
+    if (errorResponse) return errorResponse;
+
     const { id } = await paramsPromise;
     const body = await req.json();
 

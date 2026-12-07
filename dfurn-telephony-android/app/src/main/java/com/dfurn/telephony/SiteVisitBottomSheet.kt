@@ -65,6 +65,23 @@ class SiteVisitBottomSheet(
             val behavior = BottomSheetBehavior.from(bottomSheet)
             behavior.state = BottomSheetBehavior.STATE_EXPANDED
             behavior.skipCollapsed = true
+            behavior.isHideable = true
+            behavior.isDraggable = true
+            binding.nsvSheetScroll.setOnScrollChangeListener(
+                androidx.core.widget.NestedScrollView.OnScrollChangeListener { v, _, scrollY, _, _ ->
+                    behavior.isDraggable = (scrollY <= 0 && !v.canScrollVertically(-1))
+                }
+            )
+            binding.nsvSheetScroll.setOnTouchListener { v, event ->
+                val atTop = v.scrollY <= 0 && !v.canScrollVertically(-1)
+                behavior.isDraggable = atTop
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP || event.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                } else {
+                    v.parent?.requestDisallowInterceptTouchEvent(!atTop)
+                }
+                false
+            }
         }
 
         binding.tvVisitCompanyName.text = lead.companyName

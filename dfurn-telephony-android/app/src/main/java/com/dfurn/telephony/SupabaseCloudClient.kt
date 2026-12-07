@@ -15,6 +15,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -207,7 +208,7 @@ object SupabaseCloudClient {
         if (!isConfigured) return@withContext Result.failure(Exception("Cloud credentials not configured"))
         try {
             val selectCols = URLEncoder.encode(
-                "id,leadCode,companyName,contactPerson,phone,whatsappPhone,email,website,address,mapsUrl,category,segment,leadTier,qualityScore,city,status,bossPriority,isStarredByBoss,bossNotes,nextFollowUpAt,assignedToId,jobId,convertedEnquiryId,rawIntelligence,auditLog," +
+                "id,leadCode,companyName,contactPerson,phone,whatsappPhone,email,website,address,mapsUrl,category,segment,aiStatus,leadTier,qualityScore,city,status,bossPriority,isStarredByBoss,bossNotes,nextFollowUpAt,assignedToId,jobId,convertedEnquiryId,rawIntelligence,auditLog," +
                     "assignedTo:Employee(id,name)," +
                     "convertedEnquiry:Enquiry(id,enquiryNumber,stage)," +
                     "siteVisits:LeadSiteVisit(id,visitCode,status,scheduledAt,isGeofenceVerified,distanceToSiteMeters)," +
@@ -344,6 +345,7 @@ object SupabaseCloudClient {
                         mapsUrl = obj.cleanStr("mapsUrl"),
                         category = obj.cleanStr("category") ?: "Commercial Enterprise",
                         segment = obj.cleanStr("segment"),
+                        aiStatus = obj.cleanStr("aiStatus") ?: "PENDING",
                         leadTier = obj.cleanStr("leadTier") ?: "B",
                         qualityScore = obj.optInt("qualityScore", 0),
                         city = obj.cleanStr("city") ?: "Ahmedabad",
@@ -2281,11 +2283,25 @@ object SupabaseCloudClient {
     // 8. AUTHENTICATION, TELEMETRY & ADMIN MONITOR
     // ==========================================
 
+    private fun fetchRoleBaselineJson(canonicalRole: String): JSONObject? {
+        return try {
+            val encRole = URLEncoder.encode(canonicalRole, "UTF-8")
+            val req = newRequestBuilder("RolePermission?role=eq.$encRole&select=permissions&limit=1").get().build()
+            val res = client.newCall(req).execute()
+            val body = res.body?.string() ?: "[]"
+            if (!res.isSuccessful) return null
+            val arr = JSONArray(body)
+            if (arr.length() == 0) null else arr.getJSONObject(0).optJSONObject("permissions")
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun authenticateUser(username: String, password: String): Result<LoggedInUserSession> = withContext(Dispatchers.IO) {
         try {
             val encUser = URLEncoder.encode(username, "UTF-8")
             val selectCols = URLEncoder.encode(
-                "id,name,username,password,role,employeeId,employee:Employee(id,name,assignedCategories)",
+                "id,name,username,password,role,customPermissions,employeeId,employee:Employee(id,name,assignedCategories)",
                 "UTF-8"
             )
             val req = newRequestBuilder("User?username=eq.$encUser&select=$selectCols&limit=1").get().build()
@@ -2316,14 +2332,201 @@ object SupabaseCloudClient {
                 }
             }
 
+            val roleStr = u.cleanStr("role") ?: "SALES"
+            val canonicalRole = LeadRules.normalizePermissionRole(roleStr)
+            val roleBaselineJson = fetchRoleBaselineJson(canonicalRole)
+            val customJson = u.optJSONObject("customPermissions")
+            val effectivePerms = LeadRules.buildEffectivePermissionMap(roleStr, roleBaselineJson, customJson)
+
             Result.success(
                 LoggedInUserSession(
                     userId = u.optString("id"),
                     name = u.cleanStr("name") ?: username,
                     username = u.optString("username"),
-                    role = u.cleanStr("role") ?: "SALES",
+                    role = roleStr,
                     employeeId = u.cleanStr("employeeId"),
-                    assignedCategories = catList
+                    assignedCategories = catList,
+                    permissions = effectivePerms
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun refreshUserSessionPermissions(session: LoggedInUserSession): Result<LoggedInUserSession> = withContext(Dispatchers.IO) {
+        try {
+            val selectCols = URLEncoder.encode(
+                "id,name,role,customPermissions,employeeId,employee:Employee(id,assignedCategories)",
+                "UTF-8"
+            )
+            val req = newRequestBuilder("User?id=eq.${URLEncoder.encode(session.userId, "UTF-8")}&select=$selectCols&limit=1")
+                .get()
+                .build()
+            val res = client.newCall(req).execute()
+            val body = res.body?.string() ?: "[]"
+            if (!res.isSuccessful) {
+                return@withContext Result.failure(Exception("Permissions refresh HTTP ${res.code}"))
+            }
+            val arr = JSONArray(body)
+            if (arr.length() == 0) {
+                return@withContext Result.failure(Exception("User account no longer active"))
+            }
+            val u = arr.getJSONObject(0)
+            val empObj = u.optJSONObject("employee")
+            val catList = mutableListOf<String>()
+            val catArr = empObj?.optJSONArray("assignedCategories")
+            if (catArr != null) {
+                for (i in 0 until catArr.length()) {
+                    val c = catArr.optString(i, "").trim()
+                    if (c.isNotBlank()) catList.add(c)
+                }
+            }
+            val roleStr = u.cleanStr("role") ?: session.role
+            val roleBaselineJson = fetchRoleBaselineJson(LeadRules.normalizePermissionRole(roleStr))
+            val customJson = u.optJSONObject("customPermissions")
+            val effectivePerms = LeadRules.buildEffectivePermissionMap(roleStr, roleBaselineJson, customJson)
+
+            Result.success(
+                session.copy(
+                    name = u.cleanStr("name") ?: session.name,
+                    role = roleStr,
+                    employeeId = u.cleanStr("employeeId"),
+                    assignedCategories = catList,
+                    permissions = effectivePerms
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchTodayActivitySummary(userId: String, employeeId: String?): Result<TodayActivitySummary> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(Exception("Cloud credentials not configured"))
+        try {
+            val istTz = TimeZone.getTimeZone("Asia/Kolkata")
+            val cal = Calendar.getInstance(istTz).apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startUtcFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            val startIso = startUtcFmt.format(cal.time)
+            cal.add(Calendar.DAY_OF_MONTH, 1)
+            val endIso = startUtcFmt.format(cal.time)
+
+            val encStart = URLEncoder.encode(startIso, "UTF-8")
+            val encEnd = URLEncoder.encode(endIso, "UTF-8")
+
+            val timeline = mutableListOf<TodayActivityEventItem>()
+            val touchedLeads = mutableSetOf<String>()
+            var totalTalkSeconds = 0
+
+            // 1. Calls Today
+            val callOr = if (!employeeId.isNullOrBlank()) {
+                "or=(userId.eq.$userId,repId.eq.$employeeId)"
+            } else {
+                "userId=eq.$userId"
+            }
+            val callSel = URLEncoder.encode("id,companyName,phoneNumber,outcome,detectedOutcome,status,durationSeconds,durationFormatted,createdAt,leadId", "UTF-8")
+            val callUrl = "TelephonyCallSession?select=$callSel&$callOr&createdAt=gte.$encStart&createdAt=lt.$encEnd&order=createdAt.desc&limit=100"
+            val callRes = client.newCall(newRequestBuilder(callUrl).get().build()).execute()
+            val callArr = if (callRes.isSuccessful) JSONArray(callRes.body?.string() ?: "[]") else JSONArray()
+            for (i in 0 until callArr.length()) {
+                val c = callArr.getJSONObject(i)
+                val lid = c.cleanStr("leadId")
+                if (lid != null) touchedLeads.add(lid)
+                val dur = c.optInt("durationSeconds", 0)
+                totalTalkSeconds += dur
+                val outLabel = LeadRules.formatCallOutcomeLabel(c.cleanStr("outcome") ?: c.cleanStr("detectedOutcome") ?: c.cleanStr("status"))
+                timeline.add(
+                    TodayActivityEventItem(
+                        kind = "CALL",
+                        title = c.cleanStr("companyName") ?: c.optString("phoneNumber"),
+                        subtitle = "$outLabel · ${c.cleanStr("durationFormatted") ?: "${dur}s"}",
+                        timestampIso = c.optString("createdAt")
+                    )
+                )
+            }
+
+            // 2. Texts / WhatsApp Today + 3. Site Visits + 4. Assigned & Follow-Ups Due
+            var textsCount = 0
+            var visitsCount = 0
+            var assignedCount = 0
+            var followUpsDueCount = 0
+
+            if (!employeeId.isNullOrBlank()) {
+                val outSel = URLEncoder.encode("id,channel,recipientPhone,dispatchedAt,leadId,lead:LeadEngineItem(companyName)", "UTF-8")
+                val outUrl = "LeadOutreachLog?select=$outSel&repId=eq.$employeeId&dispatchedAt=gte.$encStart&dispatchedAt=lt.$encEnd&order=dispatchedAt.desc&limit=100"
+                val outRes = client.newCall(newRequestBuilder(outUrl).get().build()).execute()
+                val outArr = if (outRes.isSuccessful) JSONArray(outRes.body?.string() ?: "[]") else JSONArray()
+                textsCount = outArr.length()
+                for (i in 0 until outArr.length()) {
+                    val o = outArr.getJSONObject(i)
+                    val lid = o.cleanStr("leadId")
+                    if (lid != null) touchedLeads.add(lid)
+                    val comp = o.optJSONObject("lead")?.cleanStr("companyName") ?: o.optString("recipientPhone")
+                    timeline.add(
+                        TodayActivityEventItem(
+                            kind = "TEXT",
+                            title = comp,
+                            subtitle = "${o.optString("channel", "WHATSAPP")} · ${o.optString("recipientPhone")}",
+                            timestampIso = o.optString("dispatchedAt")
+                        )
+                    )
+                }
+
+                val visSel = URLEncoder.encode("id,visitCode,status,scheduledAt,checkedInAt,leadId,lead:LeadEngineItem(companyName)", "UTF-8")
+                val visUrl = "LeadSiteVisit?select=$visSel&repId=eq.$employeeId&or=(scheduledAt.gte.$encStart,checkedInAt.gte.$encStart)&limit=50"
+                val visRes = client.newCall(newRequestBuilder(visUrl).get().build()).execute()
+                val visArr = if (visRes.isSuccessful) JSONArray(visRes.body?.string() ?: "[]") else JSONArray()
+                visitsCount = visArr.length()
+                for (i in 0 until visArr.length()) {
+                    val v = visArr.getJSONObject(i)
+                    val lid = v.cleanStr("leadId")
+                    if (lid != null) touchedLeads.add(lid)
+                    val comp = v.optJSONObject("lead")?.cleanStr("companyName") ?: v.optString("visitCode")
+                    timeline.add(
+                        TodayActivityEventItem(
+                            kind = "VISIT",
+                            title = comp,
+                            subtitle = "${v.optString("visitCode")} · ${v.optString("status")}",
+                            timestampIso = v.cleanStr("checkedInAt") ?: v.optString("scheduledAt")
+                        )
+                    )
+                }
+
+                val cntRes = client.newCall(
+                    newRequestBuilder("LeadEngineItem?select=id,status,nextFollowUpAt&assignedToId=eq.$employeeId&doNotCall=eq.false&limit=500")
+                        .get()
+                        .build()
+                ).execute()
+                val cntArr = if (cntRes.isSuccessful) JSONArray(cntRes.body?.string() ?: "[]") else JSONArray()
+                assignedCount = cntArr.length()
+                for (i in 0 until cntArr.length()) {
+                    val item = cntArr.getJSONObject(i)
+                    val st = item.optString("status", "")
+                    val fu = item.cleanStr("nextFollowUpAt") ?: ""
+                    if (st != "CONVERTED" && st != "DISQUALIFIED" && fu >= startIso && fu < endIso) {
+                        followUpsDueCount++
+                    }
+                }
+            }
+
+            val sortedTimeline = timeline.sortedByDescending { it.timestampIso }
+            Result.success(
+                TodayActivitySummary(
+                    callsCount = callArr.length(),
+                    textsCount = textsCount,
+                    visitsCount = visitsCount,
+                    touchedLeadsCount = touchedLeads.size,
+                    followUpsDueCount = followUpsDueCount,
+                    assignedCount = assignedCount,
+                    totalTalkSeconds = totalTalkSeconds,
+                    timeline = sortedTimeline
                 )
             )
         } catch (e: Exception) {

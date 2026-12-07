@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 // Helper to get today's date formatted as YYYY-MM-DD in local time
 function getLocalDateString(d: Date = new Date()): string {
@@ -21,10 +21,8 @@ function formatTimeString(d: Date = new Date()): string {
 
 export async function GET(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER')) {
-      return NextResponse.json({ error: 'Forbidden: Manager or Admin access required' }, { status: 403 });
-    }
+    const { errorResponse } = await requirePermissionApi(req, 'hrm.attendance');
+    if (errorResponse) return errorResponse;
 
     const url = new URL(req.url);
     const date = url.searchParams.get('date') || getLocalDateString();
@@ -101,10 +99,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER')) {
-      return NextResponse.json({ error: 'Forbidden: Manager or Admin access required' }, { status: 403 });
-    }
+    const { errorResponse } = await requirePermissionApi(req, 'hrm.attendance');
+    if (errorResponse) return errorResponse;
 
     const body = await req.json();
     const { employeeId, type, source } = body;

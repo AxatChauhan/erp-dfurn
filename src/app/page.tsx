@@ -1,16 +1,17 @@
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
+import { connection } from 'next/server';
+import { getAuthenticatedSession } from '@/lib/auth';
+import { resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
+import { getFirstAllowedRoute } from '@/lib/rbac/permissions';
 
 export const instant = false;
 
 export default async function Home() {
-  const reqHeaders = await headers();
-  const ua = reqHeaders.get('user-agent') || '';
-  const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(ua);
-
-  if (isMobile) {
-    redirect('/app/enquiries');
+  await connection();
+  const session = await getAuthenticatedSession();
+  if (!session) {
+    redirect('/login');
   }
-
-  redirect('/clients');
+  const access = await resolveUserPermissionsFromDb(session.userId, session.role);
+  redirect(getFirstAllowedRoute(access.permissions));
 }

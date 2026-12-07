@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#F9F8F5"
+    android:background="@drawable/bg_pill_outline"
     android:padding="10dp"
     android:layout_marginBottom="6dp">
 
@@ -17,10 +17,10 @@
             android:id="@+id/tvEventTypeBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="CALL_ENDED"
+            android:text="CALL"
             android:textSize="10sp"
             android:textStyle="bold"
-            android:textColor="@color/dfurn_orange"
+            android:textColor="@color/dfurn_orange_text"
             android:layout_marginEnd="6dp" />
 
         <TextView
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Pooja Verma"
-            android:textSize="11.5sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/dfurn_black" />
 
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:text="12:15"
             android:textSize="10.5sp"
-            android:textColor="@color/dfurn_text_secondary" />
+            android:textColor="@color/dfurn_text_muted" />
     </LinearLayout>
 
     <TextView
@@ -55,7 +55,7 @@
         android:id="@+id/tvEventMapPin"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="📍 Open GPS Ping in Maps"
+        android:text="Open GPS Ping in Maps"
         android:textSize="10.5sp"
         android:textStyle="bold"
         android:textColor="@color/dfurn_orange"

@@ -128,6 +128,7 @@ export function sanitizeUserRecord(u: {
   username: string;
   role: string;
   employeeId: string | null;
+  customPermissions?: unknown;
   createdAt?: Date;
   employee?: {
     id: string;
@@ -144,6 +145,10 @@ export function sanitizeUserRecord(u: {
     username: u.username,
     role: u.role,
     employeeId: u.employeeId,
+    customPermissions:
+      u.customPermissions && typeof u.customPermissions === 'object'
+        ? u.customPermissions
+        : null,
     employee: u.employee
       ? {
           id: u.employee.id,

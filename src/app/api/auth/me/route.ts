@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
 
 export async function GET(req: Request) {
   const cookieStore = await cookies();
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   const session = await getAuthenticatedSession(req);
 
   if (session) {
+    const resolved = await resolveUserPermissionsFromDb(session.userId, session.role);
     return NextResponse.json({
       authenticated: true,
       user: {
@@ -21,6 +23,7 @@ export async function GET(req: Request) {
         name: session.name,
         role: session.role,
         employeeId: session.employeeId || null,
+        permissions: resolved.permissions,
       },
     });
   }

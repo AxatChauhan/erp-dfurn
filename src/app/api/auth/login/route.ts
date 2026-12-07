@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { signSessionToken, verifyPassword, hashPassword } from '@/lib/auth';
+import { resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
 
 export async function POST(req: Request) {
   try {
@@ -116,6 +117,12 @@ export async function POST(req: Request) {
       );
     }
 
+    // Resolve effective permissions for this role + individual user overrides
+    const resolvedAccess = await resolveUserPermissionsFromDb(
+      authenticatedUser.id,
+      authenticatedUser.role
+    );
+
     // Cryptographically sign the session token
     const signedToken = await signSessionToken({
       userId: authenticatedUser.id,
@@ -123,6 +130,7 @@ export async function POST(req: Request) {
       name: authenticatedUser.name,
       role: authenticatedUser.role as any,
       employeeId: authenticatedUser.employeeId || null,
+      permissions: resolvedAccess.permissions,
     });
 
     // Prepare response with token in payload for client-side fallback
@@ -133,6 +141,7 @@ export async function POST(req: Request) {
       name: authenticatedUser.name,
       id: authenticatedUser.id,
       employeeId: authenticatedUser.employeeId || null,
+      permissions: resolvedAccess.permissions,
     });
 
     const cookieOptions = {

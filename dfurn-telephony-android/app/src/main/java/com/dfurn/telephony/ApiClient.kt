@@ -338,6 +338,14 @@ object ApiClient {
             userRole = userRole
         )
     }
+
+    suspend fun refreshUserSessionPermissions(session: LoggedInUserSession): Result<LoggedInUserSession> {
+        return SupabaseCloudClient.refreshUserSessionPermissions(session)
+    }
+
+    suspend fun fetchTodayActivitySummary(userId: String, employeeId: String?): Result<TodayActivitySummary> {
+        return SupabaseCloudClient.fetchTodayActivitySummary(userId, employeeId)
+    }
 }
 
 data class LeadLookupResult(

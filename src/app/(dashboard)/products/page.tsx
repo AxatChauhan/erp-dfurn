@@ -6,6 +6,7 @@ import ProductsClient from './ProductsClient';
 import ProductsLoading from './loading';
 import { computeCbm, dimensionsInInches } from '@/lib/products/measures';
 import { processStatusOf, bomStatusOf, packingStatusOf, toSlimListRow } from '@/lib/products/status';
+import { requirePagePermission } from '@/lib/rbac/server-access';
 
 export const getCachedProductsData = unstable_cache(
   async () => {
@@ -152,6 +153,7 @@ export const getCachedProductsData = unstable_cache(
 
 async function ProductsDataLoader() {
   await connection();
+  await requirePagePermission('products.catalogue');
   const { initialProducts, segments, departments, catalogues } = await getCachedProductsData();
 
   return (

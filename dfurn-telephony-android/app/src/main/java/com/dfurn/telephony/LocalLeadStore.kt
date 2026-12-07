@@ -30,6 +30,7 @@ object LocalLeadStore {
                 if (l.mapsUrl != null) put("mapsUrl", l.mapsUrl)
                 put("category", l.category)
                 if (l.segment != null) put("segment", l.segment)
+                put("aiStatus", l.aiStatus)
                 put("leadTier", l.leadTier)
                 put("qualityScore", l.qualityScore)
                 put("city", l.city)
@@ -98,6 +99,7 @@ object LocalLeadStore {
                         mapsUrl = o.optString("mapsUrl", "").takeIf { it.isNotBlank() && it != "null" },
                         category = o.optString("category", "Commercial Enterprise"),
                         segment = o.optString("segment", "").takeIf { it.isNotBlank() && it != "null" },
+                        aiStatus = o.optString("aiStatus", "PENDING"),
                         leadTier = o.optString("leadTier", "B"),
                         qualityScore = o.optInt("qualityScore", 0),
                         city = o.optString("city", "Ahmedabad"),

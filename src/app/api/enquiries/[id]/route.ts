@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'enquiries.view');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const enquiry = await prisma.enquiry.findUnique({
       where: { id },
@@ -173,6 +177,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await req.json();
 
@@ -260,6 +267,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'enquiries.delete');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const enquiry = await prisma.enquiry.findUnique({
       where: { id },

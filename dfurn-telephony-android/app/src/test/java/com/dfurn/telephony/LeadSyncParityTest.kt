@@ -252,4 +252,19 @@ class LeadSyncParityTest {
         assertTrue(both.byText)
         assertEquals("Call & Text", both.label)
     }
+
+    @Test
+    fun rbacDefaultsAndStatusColors_matchWebsiteLeadsModule() {
+        val salesPerms = LeadRules.defaultRolePermissions("SALES")
+        assertEquals(true, salesPerms["leads.view"])
+        assertEquals(true, salesPerms["leads.todayActivity"])
+        assertEquals(true, salesPerms["leads.convert"])
+        assertEquals(false, salesPerms["leads.teamActivity"])
+        assertEquals(false, salesPerms["clients.view"])
+        assertEquals(false, salesPerms["users.manage"])
+
+        val convertedColors = LeadRules.statusBadgeColors("CONVERTED")
+        assertEquals("#DCFCE7", convertedColors.first)
+        assertEquals("#166534", convertedColors.second)
+    }
 }

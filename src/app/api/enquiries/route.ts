@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
 import { normalizePhone } from '@/lib/phone';
 import { findCountry, DEFAULT_COUNTRY_ISO2 } from '@/lib/countries';
 import { fiscalYearOf, currentFiscalYearKey, todayCodeDate } from '@/lib/dates';
 import { generateNextClientCode } from '@/app/api/clients/route';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 /**
  * Generate sequential daily enquiry code: DF_ENQ_DDMMYYYY_NN
@@ -35,7 +35,9 @@ async function generateNextEnquiryCode(): Promise<string> {
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getAuthenticatedSession(req);
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.view');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const { searchParams } = new URL(req.url);
     const search = searchParams.get('search')?.trim().toLowerCase();
     const statusFilter = searchParams.get('status') || searchParams.get('stage');
@@ -346,6 +348,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const body = await req.json();
     const {
       clientId,
@@ -469,7 +474,7 @@ export async function POST(req: NextRequest) {
     // Generate daily sequential DF_ENQ_DDMMYYYY_NN
     const enquiryNumber = await generateNextEnquiryCode();
 
-    const session = await getAuthenticatedSession(req);
+    const session = ctx.session;
     const finalEnteredById = session?.userId || enteredById || null;
     const finalEnteredByName = session?.name || enteredByName || null;
 

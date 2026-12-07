@@ -621,7 +621,7 @@ export default function AgentMonitorPage() {
 
         {/* Minimal Footer */}
         <footer className="pt-2 text-center text-[10px] text-[#737373]">
-          D&apos;furn Modular Systems ERP • Mobile Telemetry Bridge
+          D&apos;furn Modular Systems ERP · Live Telemetry Monitor
         </footer>
       </main>
     </div>

@@ -8,6 +8,9 @@ import {
   sanitizeUserRecord,
   validateUserCredentialsInput,
 } from '@/lib/users/user-admin';
+import { Prisma } from '@prisma/client';
+import { normalizeCustomPermissions } from '@/lib/rbac/permissions';
+import { invalidateRolePermissionCache } from '@/lib/rbac/server-access';
 
 const USER_SELECT_WITH_EMPLOYEE = {
   id: true,
@@ -15,6 +18,7 @@ const USER_SELECT_WITH_EMPLOYEE = {
   username: true,
   role: true,
   employeeId: true,
+  customPermissions: true,
   createdAt: true,
   employee: {
     select: {
@@ -41,7 +45,7 @@ export async function PATCH(
     const { id } = await context.params;
     const existing = await prisma.user.findUnique({
       where: { id },
-      select: { id: true, name: true, username: true, role: true, employeeId: true },
+      select: { id: true, name: true, username: true, role: true, employeeId: true, customPermissions: true },
     });
     if (!existing) {
       return NextResponse.json({ error: 'User not found.' }, { status: 404 });
@@ -124,6 +128,18 @@ export async function PATCH(
         });
       }
 
+      let customPermissionsPatch: Record<string, any> = {};
+      if (body.customPermissions !== undefined) {
+        if (nextRole === 'SUPER_ADMIN' || body.customPermissions === null) {
+          customPermissionsPatch = { customPermissions: Prisma.DbNull };
+        } else {
+          const normalizedCustom = normalizeCustomPermissions(body.customPermissions);
+          customPermissionsPatch = {
+            customPermissions: normalizedCustom ? (normalizedCustom as any) : Prisma.DbNull,
+          };
+        }
+      }
+
       return tx.user.update({
         where: { id },
         data: {
@@ -132,11 +148,13 @@ export async function PATCH(
           role: nextRole,
           ...(nextPassword ? { password: hashPassword(nextPassword) } : {}),
           ...(resolvedEmployeeId !== undefined ? { employeeId: resolvedEmployeeId } : {}),
+          ...customPermissionsPatch,
         },
         select: USER_SELECT_WITH_EMPLOYEE,
       });
     });
 
+    invalidateRolePermissionCache();
     return NextResponse.json(sanitizeUserRecord(updated));
   } catch (error: any) {
     console.error('Update user error:', error);

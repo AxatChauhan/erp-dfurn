@@ -2,6 +2,7 @@ package com.dfurn.telephony
 
 import android.content.Context
 import org.json.JSONArray
+import org.json.JSONObject
 import java.security.MessageDigest
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -12,8 +13,14 @@ data class LoggedInUserSession(
     val username: String,
     val role: String,
     val employeeId: String?,
-    val assignedCategories: List<String>
+    val assignedCategories: List<String>,
+    val permissions: Map<String, Boolean> = emptyMap()
 ) {
+    private val effectivePermissions: Map<String, Boolean>
+        get() = if (permissions.isNotEmpty()) permissions else LeadRules.defaultRolePermissions(role)
+
+    fun hasPermission(key: String): Boolean = effectivePermissions[key] == true
+
     val isAdmin: Boolean
         get() = LeadRules.isManagerOrAdminRole(role)
 
@@ -21,7 +28,22 @@ data class LoggedInUserSession(
         get() = LeadRules.isLeadAnalystRole(role)
 
     val canViewTelemetryAndRecordings: Boolean
-        get() = LeadRules.canViewTeamTelemetry(role)
+        get() = hasPermission("leads.teamActivity") || LeadRules.canViewTeamTelemetry(role)
+
+    val canViewTodayActivity: Boolean
+        get() = hasPermission("leads.todayActivity") || hasPermission("leads.view")
+
+    val canAddManualLead: Boolean
+        get() = hasPermission("leads.addManual") || isAdmin
+
+    val canConvertLeads: Boolean
+        get() = hasPermission("leads.convert")
+
+    val canDeleteLeads: Boolean
+        get() = hasPermission("leads.delete")
+
+    val canManagePriority: Boolean
+        get() = hasPermission("leads.managePriority")
 }
 
 object AuthSessionManager {
@@ -32,10 +54,13 @@ object AuthSessionManager {
     private const val KEY_ROLE = "user_role"
     private const val KEY_EMP_ID = "employee_id"
     private const val KEY_CATEGORIES = "assigned_categories"
+    private const val KEY_PERMISSIONS = "permissions_json"
 
     fun saveSession(context: Context, session: LoggedInUserSession) {
         val catJson = JSONArray()
         session.assignedCategories.forEach { catJson.put(it) }
+        val permJson = JSONObject()
+        session.permissions.forEach { (k, v) -> permJson.put(k, v) }
 
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -45,6 +70,7 @@ object AuthSessionManager {
             .putString(KEY_ROLE, session.role)
             .putString(KEY_EMP_ID, session.employeeId ?: "")
             .putString(KEY_CATEGORIES, catJson.toString())
+            .putString(KEY_PERMISSIONS, permJson.toString())
             .apply()
     }
 
@@ -63,15 +89,28 @@ object AuthSessionManager {
             }
         } catch (_: Exception) {}
 
+        val permMap = mutableMapOf<String, Boolean>()
+        try {
+            val permRaw = prefs.getString(KEY_PERMISSIONS, "{}") ?: "{}"
+            val obj = JSONObject(permRaw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                permMap[k] = obj.optBoolean(k, false)
+            }
+        } catch (_: Exception) {}
+
+        val role = prefs.getString(KEY_ROLE, "SALES") ?: "SALES"
         val empId = prefs.getString(KEY_EMP_ID, "")?.takeIf { it.isNotBlank() }
 
         return LoggedInUserSession(
             userId = userId,
             name = prefs.getString(KEY_NAME, "Field Rep") ?: "Field Rep",
             username = prefs.getString(KEY_USERNAME, "") ?: "",
-            role = prefs.getString(KEY_ROLE, "SALES") ?: "SALES",
+            role = role,
             employeeId = empId,
-            assignedCategories = cats
+            assignedCategories = cats,
+            permissions = if (permMap.isNotEmpty()) permMap else LeadRules.defaultRolePermissions(role)
         )
     }
 

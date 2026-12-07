@@ -1,9 +1,11 @@
 import React, { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import Sidebar from './Sidebar';
 import TopHeader from './TopHeader';
 import NavigationProgressBar from './NavigationProgressBar';
 import { cookies } from 'next/headers';
 import { verifySessionToken } from '@/lib/session';
+import { resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
 
 export const instant = false;
 
@@ -12,15 +14,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const cookieStore = await cookies();
   const token = cookieStore.get('auth_token')?.value;
   const session = token ? await verifySessionToken(token) : null;
-  const userName = session?.name || cookieStore.get('user_name')?.value || 'Unknown';
-  const role = session?.role || 'USER';
+  if (!session) {
+    redirect('/login');
+  }
+  const userName = session.name || cookieStore.get('user_name')?.value || 'Unknown';
+  const resolvedAccess = await resolveUserPermissionsFromDb(session.userId, session.role);
 
   return (
     <div className="h-full flex w-full bg-[#f4f3ed]">
       <Suspense fallback={null}>
         <NavigationProgressBar />
       </Suspense>
-      <Sidebar userRole={role} />
+      <Sidebar userRole={resolvedAccess.role} permissions={resolvedAccess.permissions} />
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col overflow-hidden">

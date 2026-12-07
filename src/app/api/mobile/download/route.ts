@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 const LOCAL_APK_PATH = path.join(process.cwd(), 'public', 'downloads', 'dfurn-field-crm.apk');
-const DEFAULT_APP_VERSION = '2.4.0';
+const DEFAULT_APP_VERSION = '2.5.0';
 
 function extractManifestMeta(data: any): { version?: string; sizeBytes?: number; sizeMb?: string } {
   if (!data || typeof data !== 'object') return {};

@@ -1,17 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- D'furn Locked Palette & Website Leads Design Tokens -->
     <color name="dfurn_black">#000000</color>
     <color name="dfurn_orange">#FF7700</color>
-    <color name="dfurn_green">#16A34A</color>
-    <color name="dfurn_green_light">#DCFCE7</color>
-    <color name="dfurn_green_dark">#166534</color>
-    <color name="dfurn_red">#EB5757</color>
-    <color name="dfurn_bg">#F8F9FA</color>
+    <color name="dfurn_orange_dark">#E56B00</color>
+    <color name="dfurn_orange_bg">#FFF7ED</color>
+    <color name="dfurn_orange_border">#FDBA74</color>
+    <color name="dfurn_orange_text">#C2410C</color>
+
+    <color name="dfurn_bg">#FAF8F5</color>
+    <color name="dfurn_moonshell">#F4F1EC</color>
     <color name="dfurn_card">#FFFFFF</color>
-    <color name="dfurn_text_primary">#18181B</color>
-    <color name="dfurn_text_secondary">#71717A</color>
-    <color name="dfurn_border">#E4E4E7</color>
-    <color name="dfurn_purple_bg">#F3E8FF</color>
-    <color name="dfurn_purple_text">#7E22CE</color>
+    <color name="dfurn_border">#E5DFD3</color>
+    <color name="dfurn_divider">#F0ECE4</color>
+    <color name="dfurn_stroke_subtle">#DCD5C4</color>
+
+    <color name="dfurn_text_primary">#333333</color>
+    <color name="dfurn_text_ink">#111111</color>
+    <color name="dfurn_text_secondary">#666258</color>
+    <color name="dfurn_text_muted">#8B8778</color>
+
+    <!-- Status Tri-State & Channels -->
+    <color name="dfurn_green">#15803D</color>
+    <color name="dfurn_green_solid">#27AE60</color>
+    <color name="dfurn_green_light">#EAF7EF</color>
+    <color name="dfurn_green_border">#BBF7D0</color>
+    <color name="dfurn_green_dark">#166534</color>
+
     <color name="dfurn_blue_bg">#EFF6FF</color>
+    <color name="dfurn_blue_border">#BFDBFE</color>
     <color name="dfurn_blue_text">#1D4ED8</color>
+
+    <color name="dfurn_purple_bg">#FAF5FF</color>
+    <color name="dfurn_purple_border">#E9D5FF</color>
+    <color name="dfurn_purple_text">#7C3AED</color>
+
+    <color name="dfurn_red">#B91C1C</color>
+    <color name="dfurn_red_bg">#FEF2F2</color>
+    <color name="dfurn_red_border">#FECACA</color>
 </resources>

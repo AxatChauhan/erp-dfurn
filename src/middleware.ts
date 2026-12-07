@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verifySessionToken } from './lib/session';
+import {
+  buildEffectivePermissionMap,
+  getFirstAllowedRoute,
+} from './lib/rbac/permissions';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -29,12 +33,13 @@ export async function middleware(request: NextRequest) {
   const session = token ? await verifySessionToken(token) : null;
   const isLoginPage = pathname.startsWith('/login');
 
-  const role = session?.role || '';
-  const isLeadAnalyst =
-    role === 'LEAD_ANALYST' ||
-    role === 'LEAD_ANALYST_TEST_1' ||
-    role === 'LEAD_ANALYST_TEST_2' ||
-    role.startsWith('LEAD_ANALYST');
+  const permMap = session
+    ? buildEffectivePermissionMap(
+        session.role,
+        null,
+        session.permissions ? { overrides: session.permissions } : null
+      )
+    : null;
 
   // For API endpoints, return 401 JSON instead of redirecting to HTML login page
   if (pathname.startsWith('/api/')) {
@@ -45,93 +50,36 @@ export async function middleware(request: NextRequest) {
       );
     }
 
-    // Lead Analyst strict API isolation
-    if (isLeadAnalyst) {
-      if (
-        !pathname.startsWith('/api/leads') &&
-        !pathname.startsWith('/api/lead-engine') &&
-        !pathname.startsWith('/api/auth') &&
-        !pathname.startsWith('/api/telephony')
-      ) {
-        return NextResponse.json(
-          { error: 'Forbidden: Lead Analyst role is restricted to Leads API only' },
-          { status: 403 }
-        );
-      }
-    }
-
-    // Role-based API route guards
-    if (pathname.startsWith('/api/users')) {
-      if (session.role !== 'SUPER_ADMIN') {
-        return NextResponse.json(
-          { error: 'Forbidden: Super Admin access required' },
-          { status: 403 }
-        );
-      }
-    }
-
-    if (pathname.startsWith('/api/hrm')) {
-      if (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER') {
-        return NextResponse.json(
-          { error: 'Forbidden: Manager or Admin access required' },
-          { status: 403 }
-        );
-      }
-    }
-
-    if (pathname.startsWith('/api/lead-engine/jobs') && request.method === 'POST') {
-      if (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER') {
-        return NextResponse.json(
-          { error: 'Forbidden: Super Admin or Manager access required to launch lead discovery' },
-          { status: 403 }
-        );
-      }
+    // Hard Super Admin guard for Users & Access governance APIs
+    if (pathname.startsWith('/api/users') && session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json(
+        { error: 'Forbidden: Super Admin access required' },
+        { status: 403 }
+      );
     }
 
     return NextResponse.next();
   }
 
-  const ua = request.headers.get('user-agent') || '';
-  const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(ua);
-
   // Page routes: Redirect unauthenticated requests to /login
   if (!session && !isLoginPage) {
     const loginUrl = new URL('/login', request.url);
-    // Only persist explicit deep-link redirects, avoid forcing desktop /clients on mobile
     if (pathname !== '/' && pathname !== '/clients') {
       loginUrl.searchParams.set('redirect', pathname);
     }
     return NextResponse.redirect(loginUrl);
   }
 
-  // Page routes: Redirect authenticated users away from /login to role/device portal
-  if (session && isLoginPage) {
-    if (isLeadAnalyst) {
-      return NextResponse.redirect(new URL('/lead-engine', request.url));
-    }
-    const target = isMobile ? '/app/enquiries' : '/clients';
-    return NextResponse.redirect(new URL(target, request.url));
+  // Page routes: Redirect authenticated users away from /login to their first permitted module
+  if (session && isLoginPage && permMap) {
+    return NextResponse.redirect(new URL(getFirstAllowedRoute(permMap), request.url));
   }
 
-  // Role-based Page route guards
-  if (session) {
-    // Lead Analyst strict Page isolation: can ONLY view /lead-engine or /leads
-    if (isLeadAnalyst) {
-      if (!pathname.startsWith('/lead-engine') && !pathname.startsWith('/leads')) {
-        return NextResponse.redirect(new URL('/lead-engine', request.url));
-      }
-    }
-
-    if (pathname === '/users' || pathname.startsWith('/users/')) {
-      if (session.role !== 'SUPER_ADMIN') {
-        return NextResponse.redirect(new URL('/clients', request.url));
-      }
-    }
-
-    if (pathname.startsWith('/hrm')) {
-      if (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER') {
-        return NextResponse.redirect(new URL('/clients', request.url));
-      }
+  // Hard Super Admin guard for /users
+  if (session && (pathname === '/users' || pathname.startsWith('/users/'))) {
+    if (session.role !== 'SUPER_ADMIN') {
+      const target = permMap ? getFirstAllowedRoute(permMap) : '/lead-engine';
+      return NextResponse.redirect(new URL(target, request.url));
     }
   }
 

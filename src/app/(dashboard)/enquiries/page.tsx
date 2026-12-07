@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import EnquiriesClient from './EnquiriesClient';
 import { fiscalYearOf, currentFiscalYearKey } from '@/lib/dates';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePagePermission } from '@/lib/rbac/server-access';
 
 export const instant = false;
 
@@ -13,8 +13,8 @@ async function EnquiriesDataLoader({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   await connection();
+  const { session } = await requirePagePermission('enquiries.view');
   const params = await searchParams;
-  const session = await getAuthenticatedSession();
 
   const defaultFY = currentFiscalYearKey();
   const fyFilter = params.fy || defaultFY;

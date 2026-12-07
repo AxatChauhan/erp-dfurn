@@ -6,6 +6,7 @@ import {
   AlertCircle,
   ArrowRight,
   Building2,
+  CalendarCheck,
   Check,
   CheckCircle,
   ChevronDown,
@@ -23,13 +24,11 @@ import {
   MapPin,
   MessageSquare,
   PhoneCall,
-  PhoneOff,
   Plus,
   RefreshCw,
   Search,
   Send,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Square,
   Star,
@@ -45,7 +44,6 @@ import '../enquiries/enquiries.css';
 import LeadCallHistory from './components/LeadCallHistory';
 import LeadSiteVisitsSection from './components/LeadSiteVisitsSection';
 import {
-  ActiveCallSession,
   ActiveJob,
   LEAD_STATUS_TABS,
   LeadItem,
@@ -53,7 +51,6 @@ import {
   LeadPaginationState,
   LeadSiteVisitPhoto,
   SalespersonOption,
-  TelephonyConfig,
   canConvertToEnquiry,
   formatPhoneForDisplay,
   getAllNumbersForLead,
@@ -63,13 +60,18 @@ import {
   isLeadAnalystRole,
   isManagerOrAdminRole,
 } from './components/leadHelpers';
+import {
+  buildEffectivePermissionMap,
+  hasPermission,
+  type PermissionMap,
+} from '@/lib/rbac/permissions';
 
 const CallerCardModal = dynamic(() => import('./components/CallerCardModal'), { ssr: false });
 const LeadIntelDossierModal = dynamic(() => import('./components/LeadIntelDossierModal'), { ssr: false });
 const AnalystActivityModal = dynamic(() => import('./components/AnalystActivityModal'), { ssr: false });
+const SalesTodayActivityModal = dynamic(() => import('./components/SalesTodayActivityModal'), { ssr: false });
 const LeadGeneratorModal = dynamic(() => import('./components/LeadGeneratorModal'), { ssr: false });
 const AdminNoteModal = dynamic(() => import('./components/AdminNoteModal'), { ssr: false });
-const PostCallHudModal = dynamic(() => import('./components/PostCallHudModal'), { ssr: false });
 const AiQualifierModal = dynamic(() => import('./components/AiQualifierModal'), { ssr: false });
 const AddManualLeadModal = dynamic(() => import('./components/AddManualLeadModal'), { ssr: false });
 
@@ -81,6 +83,7 @@ interface LeadEngineClientProps {
   initialActiveJob: ActiveJob | null;
   initialSalespersons: SalespersonOption[];
   initialUserRole: string;
+  initialPermissions?: PermissionMap;
 }
 
 export default function LeadEngineClient({
@@ -91,6 +94,7 @@ export default function LeadEngineClient({
   initialActiveJob,
   initialSalespersons,
   initialUserRole,
+  initialPermissions,
 }: LeadEngineClientProps) {
   const [leads, setLeads] = useState<LeadItem[]>(initialLeads);
   const [pagination, setPagination] = useState<LeadPaginationState>(initialPagination);
@@ -101,7 +105,20 @@ export default function LeadEngineClient({
   const [userRole] = useState<string>(initialUserRole || 'SALES');
   const [isLoading, setIsLoading] = useState(false);
 
-  const isManagerOrAdmin = isManagerOrAdminRole(userRole);
+  const permMap = useMemo(
+    () => initialPermissions || buildEffectivePermissionMap(userRole),
+    [initialPermissions, userRole]
+  );
+  const canViewTeamActivity = hasPermission(permMap, 'leads.teamActivity');
+  const canViewTodayActivity = hasPermission(permMap, 'leads.todayActivity');
+  const canAddManual = hasPermission(permMap, 'leads.addManual');
+  const canDiscover = hasPermission(permMap, 'leads.discover');
+  const canAiQualifier = hasPermission(permMap, 'leads.aiQualifier');
+  const canManagePriority = hasPermission(permMap, 'leads.managePriority');
+  const canConvert = hasPermission(permMap, 'leads.convert');
+  const canDeleteLead = hasPermission(permMap, 'leads.delete');
+
+  const isManagerOrAdmin = isManagerOrAdminRole(userRole) || canManagePriority;
   const isAnalyst = isLeadAnalystRole(userRole);
 
   // Active Filter & Pagination State
@@ -121,15 +138,6 @@ export default function LeadEngineClient({
 
   // Caller workspace sub-filter
   const [dialerFilterQueue, setDialerFilterQueue] = useState<'ALL' | 'TO_CALL' | 'WON'>('ALL');
-  const [calledLeadsInSession, setCalledLeadsInSession] = useState<Set<string>>(() => {
-    const initialCalled = new Set<string>();
-    initialLeads.forEach((l) => {
-      if ((l._count?.callSessions ?? 0) > 0 || (l.callSessions?.length ?? 0) > 0) {
-        initialCalled.add(l.id);
-      }
-    });
-    return initialCalled;
-  });
 
   // Popovers
   const [openPopover, setOpenPopover] = useState<'zone' | 'sp' | 'sector' | 'category' | 'tier' | 'status' | null>(null);
@@ -152,6 +160,7 @@ export default function LeadEngineClient({
   const [isStartingJob, setIsStartingJob] = useState(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isAnalystModalOpen, setIsAnalystModalOpen] = useState(false);
+  const [isTodayActivityOpen, setIsTodayActivityOpen] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<LeadSiteVisitPhoto | null>(null);
 
   // Mutation blocking overlay state
@@ -159,22 +168,6 @@ export default function LeadEngineClient({
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
-
-  // Telephony & HUD state
-  const [telephonyConfig, setTelephonyConfig] = useState<TelephonyConfig>({
-    telephonyEnabled: false,
-    telephonyWebhookUrl: null,
-    telephonyDeviceName: null,
-  });
-  const [callPhase, setCallPhase] = useState<'IDLE' | 'IN_CALL' | 'POST_CALL_HUD'>('IDLE');
-  const [activeCallSession, setActiveCallSession] = useState<ActiveCallSession | null>(null);
-  const [callTimerSeconds, setCallTimerSeconds] = useState(0);
-  const [hudOutcome, setHudOutcome] = useState('FOLLOW_UP');
-  const [hudNotes, setHudNotes] = useState('');
-  const [hudFollowUpDate, setHudFollowUpDate] = useState('');
-  const [hudAutoAdvance, setHudAutoAdvance] = useState(true);
-  const [isSubmittingHud, setIsSubmittingHud] = useState(false);
-  const [isAutoDisposing, setIsAutoDisposing] = useState(false);
 
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isFirstMountRef = useRef(true);
@@ -254,14 +247,14 @@ export default function LeadEngineClient({
         setIsAiModalOpen(false);
       } else if (isAnalystModalOpen) {
         setIsAnalystModalOpen(false);
+      } else if (isTodayActivityOpen) {
+        setIsTodayActivityOpen(false);
       } else if (inspectLeadId) {
         setInspectLeadId(null);
       } else if (callerCardLeadId) {
         setCallerCardLeadId(null);
       } else if (openPopover) {
         setOpenPopover(null);
-      } else if (callPhase === 'POST_CALL_HUD') {
-        setCallPhase('IDLE');
       }
     };
     document.addEventListener('keydown', handleKeyDown);
@@ -272,10 +265,10 @@ export default function LeadEngineClient({
     isGeneratorOpen,
     isAiModalOpen,
     isAnalystModalOpen,
+    isTodayActivityOpen,
     inspectLeadId,
     callerCardLeadId,
     openPopover,
-    callPhase,
   ]);
 
   const fetchLeads = useCallback(
@@ -308,16 +301,6 @@ export default function LeadEngineClient({
         if (data.statusTallies) setStatusTallies(data.statusTallies);
         if (data.kpis) setKpiStats(data.kpis);
         if (data.activeJob !== undefined) setActiveJob(data.activeJob);
-
-        setCalledLeadsInSession((prev) => {
-          const updated = new Set(prev);
-          nextLeads.forEach((l) => {
-            if ((l._count?.callSessions ?? 0) > 0 || (l.callSessions?.length ?? 0) > 0) {
-              updated.add(l.id);
-            }
-          });
-          return updated;
-        });
       } catch (err: any) {
         toast.error(err?.message || 'Error refreshing leads');
       } finally {
@@ -351,26 +334,6 @@ export default function LeadEngineClient({
 
   // Initial mount sidecar syncs (once only)
   useEffect(() => {
-    fetch('/api/telephony/rep-config')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.config) setTelephonyConfig(data.config);
-      })
-      .catch(() => {});
-
-    fetch('/api/telephony/active-session')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.session && (data.phase === 'IN_CALL' || data.phase === 'POST_CALL_HUD')) {
-          setActiveCallSession(data.session);
-          setCallPhase(data.phase);
-          if (data.session.durationSeconds) setCallTimerSeconds(data.session.durationSeconds);
-          if (data.session.detectedOutcome) setHudOutcome(data.session.detectedOutcome);
-          if (data.session.aiSummary) setHudNotes(data.session.aiSummary);
-        }
-      })
-      .catch(() => {});
-
     if (isManagerOrAdmin && initialSalespersons.length === 0) {
       fetch('/api/salespersons')
         .then((res) => (res.ok ? res.json() : null))
@@ -415,38 +378,6 @@ export default function LeadEngineClient({
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
   }, [activeJobId, activeJobStatus, fetchLeads]);
-
-  // Call timer + hang-up polling while IN_CALL
-  useEffect(() => {
-    if (callPhase !== 'IN_CALL') return;
-    const timer = setInterval(() => setCallTimerSeconds((prev) => prev + 1), 1000);
-    const pollInterval = setInterval(async () => {
-      try {
-        const res = await fetch('/api/telephony/active-session');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.phase === 'POST_CALL_HUD' && data.session) {
-          setActiveCallSession(data.session);
-          if (data.session.durationSeconds) setCallTimerSeconds(data.session.durationSeconds);
-          if (data.session.detectedOutcome) setHudOutcome(data.session.detectedOutcome);
-          if (data.session.aiSummary) setHudNotes(data.session.aiSummary);
-          if (data.session.suggestedFollowUp) {
-            try {
-              setHudFollowUpDate(new Date(data.session.suggestedFollowUp).toISOString().slice(0, 16));
-            } catch {}
-          }
-          setCallPhase('POST_CALL_HUD');
-        } else if (data.phase === 'IDLE' && !data.session) {
-          setCallPhase('IDLE');
-        }
-      } catch {}
-    }, 2000);
-
-    return () => {
-      clearInterval(timer);
-      clearInterval(pollInterval);
-    };
-  }, [callPhase]);
 
   const hydrateLeadInState = useCallback((fullLead: LeadItem) => {
     setLeads((prev) =>
@@ -913,139 +844,10 @@ export default function LeadEngineClient({
     }
   };
 
-  // Telephony Dispatch
-  const handleDispatchCall = async (lead: LeadItem, phone: string) => {
-    if (!telephonyConfig.telephonyEnabled) {
-      navigator.clipboard.writeText(phone);
-      toast.info(`Copied ${formatPhoneForDisplay(phone)} to clipboard.`);
-      return;
-    }
-
-    setMutatingMessage('Dispatching call to handset...');
-    try {
-      const res = await fetch('/api/telephony/dispatch-call', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId: lead.id, phoneNumber: phone }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to dispatch call');
-        return;
-      }
-
-      setCalledLeadsInSession((prev) => new Set(prev).add(lead.id));
-      setLeads((prev) =>
-        prev.map((l) => {
-          if (l.id !== lead.id) return l;
-          const raw = (l.rawIntelligence as Record<string, any>) || {};
-          const stageDates = {
-            ...(raw.leadStageDates || {}),
-            contactedAt: raw.leadStageDates?.contactedAt || new Date().toISOString(),
-          };
-          return {
-            ...l,
-            status: l.status === 'NEW' ? 'CONTACTED' : l.status,
-            rawIntelligence: { ...raw, leadStageDates: stageDates },
-            _count: {
-              callSessions: (l._count?.callSessions ?? 0) + 1,
-              outreachLogs: l._count?.outreachLogs ?? 0,
-              siteVisits: l._count?.siteVisits ?? 0,
-            },
-          };
-        })
-      );
-
-      setActiveCallSession({
-        sessionId: data.sessionId || data.session?.id,
-        sessionCode: data.sessionCode || data.session?.sessionCode,
-        leadId: lead.id,
-        companyName: lead.companyName,
-        contactPerson: lead.contactPerson,
-        phoneNumber: phone,
-        lead,
-      });
-      setCallTimerSeconds(0);
-      setHudOutcome('FOLLOW_UP');
-      setHudNotes('');
-      setHudFollowUpDate('');
-      setCallPhase('IN_CALL');
-      toast.success('Call sent to mobile handset.');
-    } catch (err: any) {
-      toast.error(err?.message || 'Error dispatching call');
-    } finally {
-      setMutatingMessage(null);
-    }
-  };
-
-  const handleTriggerAiAutoDisposition = async () => {
-    const sid = activeCallSession?.sessionId || activeCallSession?.id;
-    if (!sid) return;
-    setIsAutoDisposing(true);
-    try {
-      const res = await fetch('/api/telephony/auto-disposition', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: sid }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'AI disposition failed');
-        return;
-      }
-      if (data.detectedOutcome) setHudOutcome(data.detectedOutcome);
-      if (data.aiSummary) setHudNotes(data.aiSummary);
-      setActiveCallSession((prev) => (prev ? { ...prev, aiDispositionReady: true, ...data } : prev));
-      toast.success('AI summary applied.');
-    } catch (err: any) {
-      toast.error(err?.message || 'AI disposition error');
-    } finally {
-      setIsAutoDisposing(false);
-    }
-  };
-
-  const handleSubmitHudDisposition = async () => {
-    if (!activeCallSession) return;
-    const currentLeadId = activeCallSession.leadId || activeCallSession.lead?.id;
-    setIsSubmittingHud(true);
-    setMutatingMessage('Saving call outcome...');
-    try {
-      const res = await fetch('/api/telephony/disposition', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: activeCallSession.sessionId || activeCallSession.id,
-          leadId: currentLeadId,
-          outcome: hudOutcome,
-          quickNotes: hudNotes.trim() || null,
-          nextFollowUpAt: hudFollowUpDate || null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to save disposition');
-        return;
-      }
-
-      toast.success('Call disposition saved.');
-      setCallPhase('IDLE');
-      setActiveCallSession(null);
-
-      if (hudAutoAdvance && currentLeadId && displayedLeads.length > 1) {
-        const idx = displayedLeads.findIndex((l) => l.id === currentLeadId);
-        if (idx >= 0 && idx < displayedLeads.length - 1) {
-          const nextLead = displayedLeads[idx + 1];
-          if (callerCardLeadId) setCallerCardLeadId(nextLead.id);
-          else if (inspectLeadId) setInspectLeadId(nextLead.id);
-        }
-      }
-      fetchLeads();
-    } catch (err: any) {
-      toast.error(err?.message || 'Error saving disposition');
-    } finally {
-      setIsSubmittingHud(false);
-      setMutatingMessage(null);
-    }
+  // Copy Phone Number (Calls are logged natively by the D'furn Field CRM Android App directly to Cloud DB)
+  const handleCopyPhone = (phone: string) => {
+    navigator.clipboard?.writeText(phone).catch(() => {});
+    toast.success(`Number copied: ${formatPhoneForDisplay(phone)}`);
   };
 
   const handleStepCallerLead = (direction: 'prev' | 'next') => {
@@ -1761,18 +1563,7 @@ export default function LeadEngineClient({
         </div>
 
         <div className="clt-actions">
-          <a
-            href="/download-app"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-[#000000] border border-[#000000] text-[12px] font-bold text-white no-underline"
-            title="Download standalone D'furn Field CRM Android App (.apk)"
-          >
-            <Smartphone size={14} className="text-[#FF7700]" />
-            <span>Field App (.apk)</span>
-          </a>
-
-          {isManagerOrAdmin && (
+          {canAiQualifier && (
             <button
               type="button"
               onClick={() => setIsAiModalOpen(true)}
@@ -1809,14 +1600,25 @@ export default function LeadEngineClient({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsAnalystModalOpen(true)}
-            className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
-          >
-            <Headphones size={14} className="text-[#FF7700]" />
-            <span>Calling Activity</span>
-          </button>
+          {canViewTeamActivity ? (
+            <button
+              type="button"
+              onClick={() => setIsAnalystModalOpen(true)}
+              className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
+            >
+              <Headphones size={14} className="text-[#FF7700]" />
+              <span>Calling Activity</span>
+            </button>
+          ) : canViewTodayActivity ? (
+            <button
+              type="button"
+              onClick={() => setIsTodayActivityOpen(true)}
+              className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
+            >
+              <CalendarCheck size={14} className="text-[#FF7700]" />
+              <span>Today&apos;s Activity</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -1827,26 +1629,30 @@ export default function LeadEngineClient({
             <span>Export</span>
           </button>
 
-          {isManagerOrAdmin && (
+          {(canAddManual || canDiscover) && (
             <>
-              <button
-                type="button"
-                onClick={() => setIsManualModalOpen(true)}
-                className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#000000] text-[12px] font-bold text-[#000000] hover:bg-[#FAF8F5] cursor-pointer"
-                title="Manually add a new commercial lead"
-              >
-                <Plus size={14} className="text-[#FF7700]" />
-                <span>Add Lead</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsGeneratorOpen(true)}
-                disabled={Boolean(activeJob && (activeJob.status === 'PENDING' || activeJob.status === 'PROCESSING'))}
-                className="le-btn-primary"
-              >
-                <Sparkles size={14} />
-                <span>Discover Leads</span>
-              </button>
+              {canAddManual && (
+                <button
+                  type="button"
+                  onClick={() => setIsManualModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#000000] text-[12px] font-bold text-[#000000] hover:bg-[#FAF8F5] cursor-pointer"
+                  title="Manually add a new commercial lead"
+                >
+                  <Plus size={14} className="text-[#FF7700]" />
+                  <span>Add Lead</span>
+                </button>
+              )}
+              {canDiscover && (
+                <button
+                  type="button"
+                  onClick={() => setIsGeneratorOpen(true)}
+                  disabled={Boolean(activeJob && (activeJob.status === 'PENDING' || activeJob.status === 'PROCESSING'))}
+                  className="le-btn-primary"
+                >
+                  <Sparkles size={14} />
+                  <span>Discover Leads</span>
+                </button>
+              )}
             </>
           )}
         </div>
@@ -1902,7 +1708,9 @@ export default function LeadEngineClient({
             </div>
 
             {/* Rows */}
-            {displayedLeads.map((lead) => {
+            {displayedLeads.map((lead, rowIndex) => {
+              const serialNumber =
+                ((pagination.page || 1) - 1) * (pagination.limit || 50) + rowIndex + 1;
               const badge = getStatusBadge(lead.status);
               const contactChannels = getLeadContactChannels(lead);
               const conversionGate = canConvertToEnquiry(lead);
@@ -1910,7 +1718,7 @@ export default function LeadEngineClient({
               const primaryNum = numbers[0]?.number || lead.phone;
               const waHref = getWhatsAppHref(lead.whatsappPhone || primaryNum);
               const isExpanded = expandedId === lead.id;
-              const wasCalled = calledLeadsInSession.has(lead.id) || contactChannels.viaCall;
+              const wasCalled = contactChannels.viaCall;
 
               return (
                 <div
@@ -1922,7 +1730,7 @@ export default function LeadEngineClient({
                   onMouseEnter={() => fetchAndHydrateLead(lead.id)}
                 >
                   <div
-                    className={`le-row-trigger hover:bg-[#FAF8F5] transition cursor-pointer ${
+                    className={`le-row-trigger relative hover:bg-[#FAF8F5] transition cursor-pointer ${
                       isManagerOrAdmin ? 'le-grid-row-admin' : 'le-grid-row-caller'
                     }`}
                     onClick={() => {
@@ -2083,9 +1891,9 @@ export default function LeadEngineClient({
                       {!isManagerOrAdmin && primaryNum && (
                         <button
                           type="button"
-                          onClick={() => handleDispatchCall(lead, primaryNum)}
-                          className="p-1.5 rounded-lg bg-[#000000] text-white cursor-pointer"
-                          title="Dial Primary Number"
+                          onClick={() => handleCopyPhone(primaryNum)}
+                          className="p-1.5 rounded-lg bg-[#000000] text-white cursor-pointer inline-flex items-center justify-center border-none"
+                          title={`Copy ${formatPhoneForDisplay(primaryNum)}`}
                         >
                           <PhoneCall size={13} />
                         </button>
@@ -2130,7 +1938,7 @@ export default function LeadEngineClient({
                           <ShieldCheck size={11} className="shrink-0" />
                           {lead.convertedEnquiry.enquiryNumber}
                         </span>
-                      ) : (
+                      ) : canConvert ? (
                         <button
                           type="button"
                           disabled={!conversionGate.allowed || convertingId === lead.id}
@@ -2147,9 +1955,9 @@ export default function LeadEngineClient({
                           <span>{convertingId === lead.id ? '...' : 'Enquiry'}</span>
                           <ArrowRight size={11} />
                         </button>
-                      )}
+                      ) : null}
 
-                      {isManagerOrAdmin && (
+                      {canDeleteLead && (
                         <button
                           type="button"
                           disabled={Boolean(lead.convertedEnquiry)}
@@ -2165,6 +1973,13 @@ export default function LeadEngineClient({
                         </button>
                       )}
                     </div>
+
+                    <span
+                      className="le-row-serial pointer-events-none select-none absolute bottom-1 right-1 text-[8.5px] leading-none font-mono tabular-nums text-[#ACA699]"
+                      aria-label={`Serial ${serialNumber}`}
+                    >
+                      {serialNumber}
+                    </span>
                   </div>
 
                   {/* Admin Inline Accordion Drawer */}
@@ -2186,7 +2001,7 @@ export default function LeadEngineClient({
                                 <>
                                   <button
                                     type="button"
-                                    onClick={() => handleDispatchCall(lead, primaryNum)}
+                                    onClick={() => handleCopyPhone(primaryNum)}
                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] text-white font-bold cursor-pointer border-none"
                                   >
                                     <PhoneCall size={11} />
@@ -2446,51 +2261,12 @@ export default function LeadEngineClient({
         </div>
       )}
 
-      {/* 6. Active Call Floating Widget */}
-      {callPhase === 'IN_CALL' && activeCallSession && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            zIndex: 1200,
-            background: '#000000',
-            color: '#FFFFFF',
-            borderRadius: 14,
-            padding: 16,
-            width: 300,
-            boxShadow: '0 16px 40px rgba(0,0,0,0.35)',
-          }}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#4ADE80]">
-              Live Call · {Math.floor(callTimerSeconds / 60)}:
-              {String(callTimerSeconds % 60).padStart(2, '0')}
-            </span>
-          </div>
-          <div className="text-[14px] font-extrabold truncate">
-            {activeCallSession.companyName || 'Commercial Prospect'}
-          </div>
-          <div className="text-[12px] font-mono text-[#4ADE80] mt-1 mb-3">
-            {formatPhoneForDisplay(activeCallSession.phoneNumber)}
-          </div>
-          <button
-            type="button"
-            onClick={() => setCallPhase('POST_CALL_HUD')}
-            className="w-full py-2 rounded-lg bg-[#DC2626] text-white text-[12px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
-          >
-            <PhoneOff size={13} />
-            <span>End Call &amp; Log Outcome</span>
-          </button>
-        </div>
-      )}
-
-      {/* 7. Lazy Dynamic Modals */}
+      {/* 6. Lazy Dynamic Modals */}
       {callerCardLead && (
         <CallerCardModal
           lead={callerCardLead}
           onClose={() => setCallerCardLeadId(null)}
-          onDispatchCall={handleDispatchCall}
+          onCopyPhone={handleCopyPhone}
           onLogOutreach={handleLogOutreach}
           onUpdateStatus={handleUpdateLeadStatus}
           onAddNote={handleAddPersistentNote}
@@ -2512,7 +2288,7 @@ export default function LeadEngineClient({
           salespersons={salespersons}
           onClose={() => setInspectLeadId(null)}
           onHydrateLead={hydrateLeadInState}
-          onDispatchCall={handleDispatchCall}
+          onCopyPhone={handleCopyPhone}
           onLogOutreach={handleLogOutreach}
           onUpdateStatus={handleUpdateLeadStatus}
           onAssignLead={(id, target) => handleAssignLeads([id], target)}
@@ -2560,6 +2336,10 @@ export default function LeadEngineClient({
         <AnalystActivityModal onClose={() => setIsAnalystModalOpen(false)} />
       )}
 
+      {isTodayActivityOpen && (
+        <SalesTodayActivityModal onClose={() => setIsTodayActivityOpen(false)} />
+      )}
+
       {isAiModalOpen && (
         <AiQualifierModal
           pendingAiAuditCount={kpiStats.pendingAiAuditCount}
@@ -2569,25 +2349,6 @@ export default function LeadEngineClient({
             setAiPendingOnly(true);
             setCurrentPage(1);
           }}
-        />
-      )}
-
-      {callPhase === 'POST_CALL_HUD' && activeCallSession && (
-        <PostCallHudModal
-          session={activeCallSession}
-          hudOutcome={hudOutcome}
-          setHudOutcome={setHudOutcome}
-          hudNotes={hudNotes}
-          setHudNotes={setHudNotes}
-          hudFollowUpDate={hudFollowUpDate}
-          setHudFollowUpDate={setHudFollowUpDate}
-          hudAutoAdvance={hudAutoAdvance}
-          setHudAutoAdvance={setHudAutoAdvance}
-          isSubmitting={isSubmittingHud}
-          isAutoDisposing={isAutoDisposing}
-          onTriggerAiDisposition={handleTriggerAiAutoDisposition}
-          onSubmitDisposition={handleSubmitHudDisposition}
-          onClose={() => setCallPhase('IDLE')}
         />
       )}
 
