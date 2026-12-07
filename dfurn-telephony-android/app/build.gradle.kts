@@ -29,8 +29,8 @@ android {
         applicationId = "com.dfurn.fieldcrm"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "2.2.6"
+        versionCode = 11
+        versionName = "2.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -82,4 +82,5 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.androidx.work.runtime.ktx)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    testImplementation("junit:junit:4.13.2")
 }

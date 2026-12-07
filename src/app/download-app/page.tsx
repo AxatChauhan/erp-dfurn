@@ -124,7 +124,7 @@ export default function DownloadAppPage() {
             }}
           >
             <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
-              Version {meta?.version || '2.2.6'}
+              Version {meta?.version || '2.3.0'}
             </span>
             <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
               {meta?.sizeMb ? `${meta.sizeMb} MB Signed APK` : 'Signed Release APK'}
@@ -242,14 +242,14 @@ export default function DownloadAppPage() {
           }}
         >
           <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 14px 0' }}>
-            What&apos;s Included in v{meta?.version || '2.2.6'}
+            What&apos;s Included in v{meta?.version || '2.3.0'}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
               <Users size={18} color="#FF7700" style={{ flexShrink: 0, marginTop: 2 }} />
               <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Role-Based Login &amp; Admin Controls</strong>
-                <div>Admins add/remove manager accounts, assign batches &amp; can force-stop the app anytime.</div>
+                <strong>Role-Based Login &amp; Sync Parity</strong>
+                <div>Admins provision credentials on web ERP, assign callers, and sync notes &amp; conversion gates with live validation.</div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -269,8 +269,8 @@ export default function DownloadAppPage() {
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
               <CheckCircle2 size={18} color="#16A34A" style={{ flexShrink: 0, marginTop: 2 }} />
               <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Product Catalog Thumbnails &amp; WhatsApp</strong>
-                <div>Live product photos inside pickers and personalized company-first WhatsApp greetings.</div>
+                <strong>Site Visit Product Capture &amp; WhatsApp</strong>
+                <div>Full catalogue product specs &amp; site measurements inside visits, plus company-first WhatsApp greetings.</div>
               </div>
             </div>
           </div>
