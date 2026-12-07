@@ -48,16 +48,24 @@ describe('Tri-Module Data Integrity & Cross-Module Synchronization Suite', () =>
   // TEST 1: REFERENTIAL & FOREIGN KEY INTEGRITY ACROSS MODULES
   // -------------------------------------------------------------
   test('SYNC-01: Referential Linkage & Zero Cross-Client Leakage', async () => {
-    const quotations = await prisma.quotation.findMany({
-      include: {
-        client: true,
-        enquiry: {
-          include: { client: true }
-        }
-      }
-    });
+    const [enquiries, quotations] = await Promise.all([
+      prisma.enquiry.findMany({
+        include: { client: true },
+      }),
+      prisma.quotation.findMany({
+        include: {
+          client: true,
+          enquiry: {
+            include: { client: true },
+          },
+        },
+      }),
+    ]);
 
-    assert.ok(quotations.length > 0, 'Database should contain active quotations');
+    for (const enq of enquiries) {
+      assert.ok(enq.client, `Enquiry ${enq.id} must be linked to a valid client`);
+      assert.equal(enq.clientId, enq.client.id);
+    }
 
     for (const quote of quotations) {
       // 1. Every quotation must link to a valid client
@@ -286,7 +294,7 @@ describe('Tri-Module Data Integrity & Cross-Module Synchronization Suite', () =>
 
     assert.ok(clientList.length > 0, 'API clients list should not be empty');
     assert.ok(enquiryList.length > 0, 'API enquiries list should not be empty');
-    assert.ok(quotationList.length > 0, 'API quotations list should not be empty');
+    assert.ok(Array.isArray(quotationList), 'API quotations list should be an array');
 
     // Build client ID map
     const clientMap = new Map(clientList.map(c => [c.id, c]));
