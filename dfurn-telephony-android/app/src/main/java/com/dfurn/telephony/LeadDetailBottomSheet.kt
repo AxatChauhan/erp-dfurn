@@ -129,7 +129,8 @@ class LeadDetailBottomSheet(
         updateConvertButtonState(binding)
         renderAuditLog(binding, currentAuditLog)
 
-        // 2. Call History & Gemini Recordings (Super Admin / Manager / Lead Analyst)
+        // 2. Call History & Gemini Recordings (Admin / Manager / Lead Analyst)
+        val hasAdminAccess = isAdmin || LeadRules.isManagerOrAdminRole(userRole)
         if (!canViewCallRecordings) {
             binding.llCallsTranscriptSection.visibility = View.GONE
             binding.btnRecordAudioMemo.visibility = View.GONE
@@ -145,6 +146,10 @@ class LeadDetailBottomSheet(
                 onPickAudioFile { audioFile -> transcribeAndRenderAudio(binding, audioFile, 0) }
             }
         }
+
+        // Sent Messages (WhatsApp & SMS) and full activity history are Admin-only
+        binding.llOutreachMessagesSection.visibility = if (hasAdminAccess) View.VISIBLE else View.GONE
+        binding.tvNotesHistoryHeader.text = if (hasAdminAccess) "NOTES & HISTORY" else "LEAD ANALYST NOTES"
 
         // 3. Persistent Account Notes (Callers + Managers)
         binding.btnSaveAccountNote.setOnClickListener {
@@ -169,7 +174,12 @@ class LeadDetailBottomSheet(
                         binding.etAccountNote.setText("")
                         currentAuditLog = updatedAudit
                         renderAuditLog(binding, updatedAudit)
-                        Toast.makeText(context, "Note saved permanently.", Toast.LENGTH_SHORT).show()
+                        val noteToast = if (isAdmin || LeadRules.isManagerOrAdminRole(userRole)) {
+                            "✓ Note saved permanently."
+                        } else {
+                            "✓ Note saved for Admin review."
+                        }
+                        Toast.makeText(context, noteToast, Toast.LENGTH_SHORT).show()
                         onLeadUpdated()
                     }.onFailure { err ->
                         Toast.makeText(context, "Save note error: ${err.message}", Toast.LENGTH_LONG).show()
@@ -345,7 +355,7 @@ class LeadDetailBottomSheet(
             }
         }
 
-        for ((stageKey, label) in stages) {
+        fun makeStageButton(stageKey: String, label: String): MaterialButton {
             val active = currentStatus == stageKey
             val transitionCheck = LeadRules.canTransitionLeadStatus(currentStatus, stageKey, currentConvertedEnquiryId)
             val completedEarlier = transitionCheck.isCompletedStep && !active
@@ -357,15 +367,19 @@ class LeadDetailBottomSheet(
                 else -> label
             }
 
-            val btn = MaterialButton(context).apply {
+            return MaterialButton(context).apply {
                 text = displayText
-                textSize = 11.5f
+                textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
                 cornerRadius = 18
                 insetTop = 0
                 insetBottom = 0
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(10, 0, 10, 0)
                 isAllCaps = false
                 isEnabled = canTap
+                maxLines = 1
                 setTextColor(
                     when {
                         active -> Color.WHITE
@@ -392,12 +406,6 @@ class LeadDetailBottomSheet(
                     }
                 )
                 strokeWidth = 2
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    102
-                ).apply {
-                    marginEnd = 14
-                }
                 setOnClickListener {
                     if (!canTap) return@setOnClickListener
                     if (stageKey == "CONTACTED") {
@@ -420,7 +428,32 @@ class LeadDetailBottomSheet(
                     executeStageUpdate(stageKey, label)
                 }
             }
-            binding.llStageButtonsRow.addView(btn)
+        }
+
+        // Non-scrolling 2-row grid so all 5 progress buttons fit cleanly without horizontal scrolling
+        val density = context.resources.displayMetrics.density
+        val btnHeightPx = (36 * density).toInt()
+        val gapPx = (6 * density).toInt()
+        val rowGroups = listOf(stages.take(3), stages.drop(3))
+        rowGroups.forEachIndexed { rowIdx, rowStages ->
+            val rowLayout = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (rowIdx > 0) topMargin = gapPx
+                }
+            }
+            rowStages.forEachIndexed { colIdx, (stageKey, label) ->
+                val btn = makeStageButton(stageKey, label).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, btnHeightPx, 1f).apply {
+                        if (colIdx < rowStages.size - 1) marginEnd = gapPx
+                    }
+                }
+                rowLayout.addView(btn)
+            }
+            binding.llStageButtonsRow.addView(rowLayout)
         }
     }
 
@@ -642,7 +675,9 @@ class LeadDetailBottomSheet(
                     if (canViewCallRecordings) {
                         renderCallHistory(binding, profile.calls)
                     }
-                    renderOutreachMessages(binding, profile.outreachLogs)
+                    if (isAdmin || LeadRules.isManagerOrAdminRole(userRole)) {
+                        renderOutreachMessages(binding, profile.outreachLogs)
+                    }
                 }
             }.onFailure { err ->
                 withContext(Dispatchers.Main) {
@@ -702,21 +737,29 @@ class LeadDetailBottomSheet(
                 setTextColor(Color.WHITE)
                 backgroundTintList = ColorStateList.valueOf(Color.BLACK)
                 setOnClickListener {
-                    val dialIntent = Intent(context, TelephonyService::class.java).apply {
-                        action = TelephonyService.ACTION_DIAL
-                        putExtra("number", ch.number)
-                        putExtra("company", lead.companyName)
-                        putExtra("leadId", lead.id)
-                        putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
-                    }
-                    try {
-                        ContextCompat.startForegroundService(context, dialIntent)
-                    } catch (_: Exception) {
-                        try {
-                            val cleanDigits = ch.number.replace("[^0-9+]".toRegex(), "")
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanDigits")))
-                        } catch (_: Exception) {}
-                    }
+                    AlertDialog.Builder(context)
+                        .setTitle("Call ${ch.label}?")
+                        .setMessage("Place a call to ${lead.companyName} (${ch.number})?")
+                        .setPositiveButton("Call Now") { _, _ ->
+                            val dialIntent = Intent(context, TelephonyService::class.java).apply {
+                                action = TelephonyService.ACTION_DIAL
+                                putExtra("number", ch.number)
+                                putExtra("company", lead.companyName)
+                                putExtra("leadId", lead.id)
+                                putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
+                            }
+                            Toast.makeText(context, "✓ Dialing ${ch.number}...", Toast.LENGTH_SHORT).show()
+                            try {
+                                ContextCompat.startForegroundService(context, dialIntent)
+                            } catch (_: Exception) {
+                                try {
+                                    val cleanDigits = ch.number.replace("[^0-9+]".toRegex(), "")
+                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanDigits")))
+                                } catch (_: Exception) {}
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
                 }
             }
             row.addView(dialBtn)
@@ -894,14 +937,18 @@ class LeadDetailBottomSheet(
 
     private fun renderAuditLog(binding: DialogLeadDetailBinding, entries: List<LeadAuditEntry>) {
         binding.llAuditNotesContainer.removeAllViews()
-        if (entries.isEmpty()) {
+        val hasAdminAccess = isAdmin || LeadRules.isManagerOrAdminRole(userRole)
+        val filteredEntries = LeadRules.filterVisibleAuditEntries(entries, hasAdminAccess)
+
+        if (filteredEntries.isEmpty()) {
             binding.llAuditNotesContainer.addView(binding.tvNoAuditNotesNotice.apply {
+                text = if (hasAdminAccess) "No notes or activity logged yet." else "No lead analyst notes yet."
                 visibility = View.VISIBLE
             })
             return
         }
 
-        for (entry in entries.take(15)) {
+        for (entry in filteredEntries.take(15)) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(18, 12, 18, 12)
@@ -913,13 +960,13 @@ class LeadDetailBottomSheet(
             }
             row.addView(TextView(context).apply {
                 val friendlyAction = when (entry.action.uppercase()) {
-                    "STATUS_TRANSITION" -> "Progress Updated"
                     "OUTREACH_SENT" -> "Text / WhatsApp Sent"
                     "CALL_DISPOSITION" -> "Call Outcome"
                     "CALL_LOG" -> "Call Logged"
                     "SITE_VISIT_COMPLETED" -> "Site Visit Completed"
                     "MANUAL_LEAD_CREATED" -> "Lead Added"
-                    "MANUAL_NOTE", "NOTE" -> "Note Added"
+                    "MANUAL_NOTE", "NOTE", "CALLER_NOTE" -> "Note Added"
+                    "ANALYST_NOTE" -> "Lead Analyst Note"
                     else -> entry.action.replace("_", " ")
                 }
                 val byTag = entry.changedBy?.let { " · $it" } ?: ""

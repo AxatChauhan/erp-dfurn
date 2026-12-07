@@ -33,6 +33,7 @@ interface EnquiriesClientProps {
   salespersons: any[];
   clients: any[];
   lostReasons: any[];
+  initialOpenEnquiryId?: string | null;
 }
 
 const BUCKETS = ['New', 'Qualified', 'Quoted', 'Converted', 'Lost'] as const;
@@ -57,6 +58,7 @@ export default function EnquiriesClient({
   salespersons,
   clients,
   lostReasons,
+  initialOpenEnquiryId = null,
 }: EnquiriesClientProps) {
   // Master enquiry dataset (persisted on client, updated via background sync)
   const [allEnquiries, setAllEnquiries] = useState<any[]>(initialEnquiries || []);
@@ -81,8 +83,15 @@ export default function EnquiriesClient({
 
   // Modals
   const [quickWizardOpen, setQuickWizardOpen] = useState(false);
-  const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [activeEnquiryId, setActiveEnquiryId] = useState<string | null>(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(Boolean(initialOpenEnquiryId));
+  const [activeEnquiryId, setActiveEnquiryId] = useState<string | null>(initialOpenEnquiryId || null);
+
+  useEffect(() => {
+    if (initialOpenEnquiryId) {
+      setActiveEnquiryId(initialOpenEnquiryId);
+      setDetailModalOpen(true);
+    }
+  }, [initialOpenEnquiryId]);
 
   const periodRef = useRef<HTMLDivElement>(null);
   const spRef = useRef<HTMLDivElement>(null);

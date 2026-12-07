@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Building2, Plus, Star, X } from 'lucide-react';
+import { Building2, Plus, Star } from 'lucide-react';
 import { LEAD_CATEGORIES, ZONES, getSegmentForCategory } from '@/lib/lead-engine/config';
+import MilestoneWizardShell, { type WizardStepDef } from '@/components/ui/MilestoneWizardShell';
 import { LeadItem, SalespersonOption } from './leadHelpers';
 
 interface AddManualLeadModalProps {
@@ -11,41 +12,106 @@ interface AddManualLeadModalProps {
   onCreated: (lead: LeadItem) => void;
 }
 
+const STEPS: ReadonlyArray<WizardStepDef> = [
+  { id: 0, title: 'Account', label: '1. Account' },
+  { id: 1, title: 'Contact', label: '2. Contact' },
+  { id: 2, title: 'Location', label: '3. Location' },
+  { id: 3, title: 'Assign & Notes', label: '4. Assign' },
+];
+
 export default function AddManualLeadModal({
   salespersons,
   onClose,
   onCreated,
 }: AddManualLeadModalProps) {
+  const [step, setStep] = useState<number>(0);
+  const [maxUnlockedStep, setMaxUnlockedStep] = useState<number>(0);
+
   const [companyName, setCompanyName] = useState('');
   const [category, setCategory] = useState('CORPORATE_OFFICE');
+  const [city, setCity] = useState('Ahmedabad');
+
   const [contactPerson, setContactPerson] = useState('');
   const [contactTitle, setContactTitle] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsappPhone, setWhatsappPhone] = useState('');
+
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
-  const [city, setCity] = useState('Ahmedabad');
   const [address, setAddress] = useState('');
+
   const [assignedToId, setAssignedToId] = useState('');
   const [bossPriority, setBossPriority] = useState<'HIGH' | 'NORMAL' | 'LOW'>('NORMAL');
   const [isStarredByBoss, setIsStarredByBoss] = useState(false);
   const [bossNotes, setBossNotes] = useState('');
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const validateStep = (targetStep: number): string | null => {
+    if (targetStep === 0 && companyName.trim().length < 2) {
+      return 'Please enter the company name (at least 2 characters).';
+    }
+    if (targetStep === 1 && phone.replace(/\D/g, '').length < 7) {
+      return 'Please enter a valid phone number (at least 7 digits).';
+    }
+    return null;
+  };
+
+  const handleNext = () => {
+    const err = validateStep(step);
+    if (err) {
+      setErrorMsg(err);
+      return;
+    }
+    setErrorMsg(null);
+    const nextStep = Math.min(STEPS.length - 1, step + 1);
+    setStep(nextStep);
+    setMaxUnlockedStep((prev) => Math.max(prev, nextStep));
+  };
+
+  const handleBack = () => {
+    setErrorMsg(null);
+    setStep((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleJumpStep = (targetIdx: number) => {
+    if (targetIdx === step) return;
+    if (targetIdx > maxUnlockedStep) {
+      for (let s = 0; s < targetIdx; s++) {
+        const err = validateStep(s);
+        if (err) {
+          setStep(s);
+          setErrorMsg(err);
+          return;
+        }
+      }
+    }
+    setErrorMsg(null);
+    setStep(targetIdx);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step < STEPS.length - 1) {
+      handleNext();
+      return;
+    }
+
+    const err0 = validateStep(0);
+    if (err0) {
+      setStep(0);
+      setErrorMsg(err0);
+      return;
+    }
+    const err1 = validateStep(1);
+    if (err1) {
+      setStep(1);
+      setErrorMsg(err1);
+      return;
+    }
+
     setErrorMsg(null);
-
-    if (companyName.trim().length < 2) {
-      setErrorMsg('Please enter the company name.');
-      return;
-    }
-    if (phone.replace(/\D/g, '').length < 7) {
-      setErrorMsg('Please enter a valid phone number.');
-      return;
-    }
-
     setIsSubmitting(true);
     try {
       const res = await fetch('/api/lead-engine/leads', {
@@ -83,76 +149,42 @@ export default function AddManualLeadModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1400,
-        background: 'rgba(0,0,0,0.58)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-      }}
-      onClick={onClose}
+    <MilestoneWizardShell
+      title="Add Lead Manually"
+      icon={Building2}
+      steps={STEPS}
+      step={step}
+      maxUnlockedStep={maxUnlockedStep}
+      isStepCompleted={(idx) =>
+        idx < step || (idx <= maxUnlockedStep && idx !== step && !validateStep(idx))
+      }
+      onStepChange={handleJumpStep}
+      onBack={handleBack}
+      onNext={handleNext}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      submitLabel={isSubmitting ? 'Creating Lead...' : 'Create Lead'}
+      isSubmitting={isSubmitting}
+      errorMsg={errorMsg}
+      maxWidthClass="max-w-[600px]"
+      bodyMinHeightClass="min-h-[212px]"
     >
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          background: '#FFFFFF',
-          borderRadius: 16,
-          maxWidth: 620,
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          border: '1px solid #E5DFD3',
-          boxShadow: '0 22px 60px rgba(0,0,0,0.32)',
-          padding: 22,
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between pb-3 border-b border-[#F0ECE4]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#FFF5EB] border border-[#FFD7B0] flex items-center justify-center text-[#FF7700]">
-              <Building2 size={16} />
-            </div>
-            <div>
-              <h3 className="text-[16px] font-extrabold text-[#000000]">
-                Add Lead Manually
-              </h3>
-              <p className="text-[11.5px] text-[#8B8778]">
-                Create a B2B commercial prospect directly into the Dial Queue
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close manual lead form"
-            className="text-[#8B8778] hover:text-[#000000] cursor-pointer p-1"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {errorMsg && (
-          <div className="mt-3 px-3 py-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12px] font-semibold">
-            {errorMsg}
-          </div>
-        )}
-
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {step === 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div className="md:col-span-2">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
               Company / Account Name *
             </label>
             <input
               type="text"
-              required
+              autoFocus
               value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
+              onChange={(e) => {
+                setCompanyName(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
               placeholder="e.g., Pinnacle Corporate Tower Pvt Ltd"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-semibold text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-semibold text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
 
@@ -163,7 +195,7 @@ export default function AddManualLeadModal({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-medium text-[#111111] bg-white"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-medium text-[#111111] bg-white focus:outline-none focus:border-[#000000]"
             >
               {Object.entries(LEAD_CATEGORIES).map(([key, cfg]) => (
                 <option key={key} value={key}>
@@ -183,7 +215,7 @@ export default function AddManualLeadModal({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Ahmedabad / SG Highway / GIFT City"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
             <datalist id="dfurn-manual-zones">
               <option value="Ahmedabad" />
@@ -193,17 +225,22 @@ export default function AddManualLeadModal({
               ))}
             </datalist>
           </div>
+        </div>
+      )}
 
+      {step === 1 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
               Contact Person
             </label>
             <input
               type="text"
+              autoFocus
               value={contactPerson}
               onChange={(e) => setContactPerson(e.target.value)}
               placeholder="e.g., Rajesh Patel"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
 
@@ -216,7 +253,7 @@ export default function AddManualLeadModal({
               value={contactTitle}
               onChange={(e) => setContactTitle(e.target.value)}
               placeholder="e.g., Admin Head / Architect / Director"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
 
@@ -226,11 +263,13 @@ export default function AddManualLeadModal({
             </label>
             <input
               type="tel"
-              required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
               placeholder="+91 98250 12345"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-mono text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-mono text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
 
@@ -243,20 +282,25 @@ export default function AddManualLeadModal({
               value={whatsappPhone}
               onChange={(e) => setWhatsappPhone(e.target.value)}
               placeholder="Same as phone if blank"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-mono text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-mono text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
+        </div>
+      )}
 
+      {step === 2 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
               Work Email
             </label>
             <input
               type="email"
+              autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="procurement@company.com"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
 
@@ -269,7 +313,7 @@ export default function AddManualLeadModal({
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://company.com"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
 
@@ -282,69 +326,79 @@ export default function AddManualLeadModal({
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="e.g., 402, Shapath V, SG Highway, Ahmedabad"
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
+        </div>
+      )}
 
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
-              Assign To Rep
-            </label>
-            <select
-              value={assignedToId}
-              onChange={(e) => setAssignedToId(e.target.value)}
-              className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-medium text-[#111111] bg-white"
-            >
-              <option value="">Unassigned (Open Queue)</option>
-              {salespersons.map((sp) => (
-                <option key={sp.id} value={sp.id}>
-                  {sp.name} ({sp.designation || 'Sales'})
-                </option>
-              ))}
-            </select>
+      {step === 3 && (
+        <div className="flex flex-col gap-3.5">
+          <div className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3] text-[12px] font-semibold text-[#333333] truncate">
+            {companyName.trim()} · {city.trim() || 'Ahmedabad'} · {phone.trim()}
           </div>
 
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
-              Priority
-            </label>
-            <div className="flex items-center gap-2">
-              {(['HIGH', 'NORMAL', 'LOW'] as const).map((lvl) => {
-                const active = bossPriority === lvl;
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => {
-                      setBossPriority(lvl);
-                      if (lvl === 'HIGH') setIsStarredByBoss(true);
-                    }}
-                    className={`flex-1 h-[38px] rounded-lg border text-[12px] font-bold cursor-pointer ${
-                      active
-                        ? 'bg-[#000000] text-white border-[#000000]'
-                        : 'bg-white text-[#555555] border-[#DCD5C4]'
-                    }`}
-                  >
-                    {lvl === 'HIGH' ? 'High' : lvl === 'NORMAL' ? 'Normal' : 'Low'}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setIsStarredByBoss((prev) => !prev)}
-                title="Star as High Priority Lead"
-                className={`h-[38px] px-2.5 rounded-lg border cursor-pointer flex items-center justify-center ${
-                  isStarredByBoss
-                    ? 'bg-[#FFF5EB] border-[#FF7700] text-[#FF7700]'
-                    : 'bg-white border-[#DCD5C4] text-[#999999]'
-                }`}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
+                Assign To Rep
+              </label>
+              <select
+                value={assignedToId}
+                onChange={(e) => setAssignedToId(e.target.value)}
+                className="w-full h-[38px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-medium text-[#111111] bg-white focus:outline-none focus:border-[#000000]"
               >
-                <Star size={15} fill={isStarredByBoss ? '#FF7700' : 'none'} />
-              </button>
+                <option value="">Unassigned (Open Queue)</option>
+                {salespersons.map((sp) => (
+                  <option key={sp.id} value={sp.id}>
+                    {sp.name} ({sp.designation || 'Sales'})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
+                Priority
+              </label>
+              <div className="flex items-center gap-1.5">
+                {(['HIGH', 'NORMAL', 'LOW'] as const).map((lvl) => {
+                  const active = bossPriority === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => {
+                        setBossPriority(lvl);
+                        if (lvl === 'HIGH') setIsStarredByBoss(true);
+                      }}
+                      className={`flex-1 h-[38px] rounded-lg border text-[12px] font-bold cursor-pointer ${
+                        active
+                          ? 'bg-[#000000] text-white border-[#000000]'
+                          : 'bg-white text-[#555555] border-[#DCD5C4] hover:bg-[#FAF8F5]'
+                      }`}
+                    >
+                      {lvl === 'HIGH' ? 'High' : lvl === 'NORMAL' ? 'Normal' : 'Low'}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setIsStarredByBoss((prev) => !prev)}
+                  title="Star as High Priority Lead"
+                  className={`h-[38px] px-2.5 rounded-lg border cursor-pointer flex items-center justify-center ${
+                    isStarredByBoss
+                      ? 'bg-[#FFF5EB] border-[#FF7700] text-[#FF7700]'
+                      : 'bg-white border-[#DCD5C4] text-[#999999]'
+                  }`}
+                >
+                  <Star size={15} fill={isStarredByBoss ? '#FF7700' : 'none'} />
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="md:col-span-2">
+          <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
               Manager Note / Scope Hint
             </label>
@@ -353,29 +407,11 @@ export default function AddManualLeadModal({
               value={bossNotes}
               onChange={(e) => setBossNotes(e.target.value)}
               placeholder="Optional caller instructions (e.g., Looking for 60 linear workstations + 4 cabins)"
-              className="w-full p-2.5 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111]"
+              className="w-full p-2.5 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
             />
           </div>
         </div>
-
-        <div className="mt-5 pt-3 border-t border-[#F0ECE4] flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-[38px] px-4 rounded-lg bg-white border border-[#DCD5C4] text-[12.5px] font-bold text-[#444444] cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex items-center gap-1.5 h-[38px] px-5 rounded-lg bg-[#000000] text-white border border-[#000000] text-[12.5px] font-bold cursor-pointer disabled:opacity-50"
-          >
-            <Plus size={14} />
-            <span>{isSubmitting ? 'Creating Lead...' : 'Create Lead'}</span>
-          </button>
-        </div>
-      </form>
-    </div>
+      )}
+    </MilestoneWizardShell>
   );
 }

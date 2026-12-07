@@ -14,10 +14,10 @@ object AutoSmsManager {
     const val DEFAULT_CLEAN_MESSAGE =
         "Hello, we tried reaching you from D'furn Modular Systems regarding your business enquiry but could not connect. Please let us know a convenient time to speak, or view our company profile at https://dfurn.in. Regards, D'furn Modular Systems."
 
-    fun sendMissedCallSms(context: Context, rawPhone: String): Boolean {
+    fun sendMissedCallSms(context: Context, rawPhone: String, manualOverride: Boolean = false): Boolean {
         val prefs = context.getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
         val enabled = prefs.getBoolean("auto_sms_enabled", true)
-        if (!enabled) {
+        if (!enabled && !manualOverride) {
             Log.d(TAG, "Auto-SMS is disabled in preferences.")
             return false
         }

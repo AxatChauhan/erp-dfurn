@@ -72,7 +72,6 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true"
-        android:nestedScrollingEnabled="true"
         android:overScrollMode="ifContentScrolls">
 
         <LinearLayout
@@ -246,17 +245,11 @@
                         android:layout_marginBottom="8dp"
                         android:visibility="gone" />
 
-                    <HorizontalScrollView
+                    <LinearLayout
+                        android:id="@+id/llStageButtonsRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:scrollbars="none">
-
-                        <LinearLayout
-                            android:id="@+id/llStageButtonsRow"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal" />
-                    </HorizontalScrollView>
+                        android:orientation="vertical" />
 
                     <TextView
                         android:id="@+id/tvConvertGateHint"
@@ -407,6 +400,7 @@
 
             <!-- Card 2e: Persistent Account Notes & Activity Trail -->
             <TextView
+                android:id="@+id/tvNotesHistoryHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="NOTES &amp; HISTORY"
@@ -553,31 +547,38 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Card 4: Outreach Messages (WhatsApp & SMS) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="SENT MESSAGES (WHATSAPP &amp; SMS)"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:textColor="@color/dfurn_text_secondary"
-                android:layout_marginBottom="6dp" />
-
+            <!-- Card 4: Outreach Messages (WhatsApp & SMS - Admin Only) -->
             <LinearLayout
-                android:id="@+id/llOutreachMessagesContainer"
+                android:id="@+id/llOutreachMessagesSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginBottom="16dp">
-                <!-- Dynamically populated message entries -->
+                android:orientation="vertical">
+
                 <TextView
-                    android:id="@+id/tvNoMessagesNotice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SENT MESSAGES (WHATSAPP &amp; SMS)"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:layout_marginBottom="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/llOutreachMessagesContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="No outreach messages sent yet."
-                    android:textSize="12sp"
-                    android:textColor="@color/dfurn_text_secondary"
-                    android:padding="8dp" />
+                    android:orientation="vertical"
+                    android:layout_marginBottom="16dp">
+                    <!-- Dynamically populated message entries -->
+                    <TextView
+                        android:id="@+id/tvNoMessagesNotice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No outreach messages sent yet."
+                        android:textSize="12sp"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:padding="8dp" />
+                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>

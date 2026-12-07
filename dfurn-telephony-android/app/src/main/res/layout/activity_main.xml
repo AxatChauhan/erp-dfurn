@@ -640,7 +640,9 @@
                             android:textColor="@color/dfurn_red"
                             android:backgroundTint="@color/dfurn_red_bg"
                             app:strokeColor="@color/dfurn_red_border"
-                            app:cornerRadius="8dp" />
+                            app:cornerRadius="8dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

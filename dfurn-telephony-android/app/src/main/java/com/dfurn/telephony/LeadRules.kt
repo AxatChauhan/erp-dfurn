@@ -468,4 +468,24 @@ object LeadRules {
         }
         return out
     }
+
+    /**
+     * Excludes noisy STATUS_TRANSITION ("Progress Updated") logs everywhere.
+     * Non-admins only see what the Lead Analyst did on the lead; admins see all other activity too.
+     */
+    fun filterVisibleAuditEntries(entries: List<LeadAuditEntry>, isAdmin: Boolean): List<LeadAuditEntry> {
+        return entries.filter { entry ->
+            val actionUpper = entry.action.trim().uppercase()
+            if (actionUpper == "STATUS_TRANSITION") {
+                false
+            } else if (isAdmin) {
+                true
+            } else {
+                isLeadAnalystRole(entry.userRole) ||
+                    actionUpper.contains("ANALYST") ||
+                    actionUpper == "ENRICHMENT" ||
+                    actionUpper == "AI_QUALIFIED"
+            }
+        }
+    }
 }

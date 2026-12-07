@@ -291,4 +291,23 @@ class LeadSyncParityTest {
             multi
         )
     }
+
+    @Test
+    fun auditLogFilter_hidesProgressUpdatesAndRestrictsOtherLogsToAdmins() {
+        val entries = listOf(
+            LeadAuditEntry(timestamp = "t1", action = "STATUS_TRANSITION", changedBy = "Pooja", userRole = "SALES"),
+            LeadAuditEntry(timestamp = "t2", action = "CALL_LOG", note = "Dialed 2m", changedBy = "Pooja", userRole = "SALES"),
+            LeadAuditEntry(timestamp = "t3", action = "MANUAL_NOTE", note = "Verified MD", changedBy = "Aarav", userRole = "LEAD_ANALYST"),
+            LeadAuditEntry(timestamp = "t4", action = "OUTREACH_SENT", note = "WhatsApp sent", changedBy = "Pooja", userRole = "SALES"),
+            LeadAuditEntry(timestamp = "t5", action = "STATUS_TRANSITION", changedBy = "Aarav", userRole = "LEAD_ANALYST")
+        )
+
+        val repVisible = LeadRules.filterVisibleAuditEntries(entries, isAdmin = false)
+        assertEquals(1, repVisible.size)
+        assertEquals("Aarav", repVisible[0].changedBy)
+
+        val adminVisible = LeadRules.filterVisibleAuditEntries(entries, isAdmin = true)
+        assertEquals(3, adminVisible.size)
+        assertFalse(adminVisible.any { it.action == "STATUS_TRANSITION" })
+    }
 }

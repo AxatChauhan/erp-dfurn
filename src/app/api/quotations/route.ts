@@ -390,16 +390,33 @@ export async function POST(req: Request) {
       });
     }
 
-    // GST applicability default based on billing country
-    const gstApplicable = isIndianBusiness(enquiry.client);
+    // GST applicability & optional initial commercial setup from wizard
+    const gstApplicable =
+      typeof body.gstApplicable === 'boolean'
+        ? body.gstApplicable
+        : isIndianBusiness(enquiry.client);
+    const gstRatePct =
+      body.gstRatePct !== undefined && Number.isFinite(Number(body.gstRatePct))
+        ? Math.max(0, Math.min(100, Number(body.gstRatePct)))
+        : 18.0;
+    const overallDiscountType: 'flat' | 'percent' | null =
+      body.overallDiscountType === 'percent'
+        ? 'percent'
+        : body.overallDiscountType === 'flat'
+        ? 'flat'
+        : null;
+    const overallDiscountVal =
+      overallDiscountType && Number.isFinite(Number(body.overallDiscountVal))
+        ? Math.max(0, Number(body.overallDiscountVal))
+        : 0;
 
     const computed = buildVersionComputedFields({
       items: rawItems,
       additionalCharges: [],
       gstApplicable,
-      gstRatePct: 18.0,
-      overallDiscountType: null,
-      overallDiscountVal: 0
+      gstRatePct,
+      overallDiscountType,
+      overallDiscountVal
     });
 
     // Generate unique draft placeholder for quotationNumber (not displayed as official number)

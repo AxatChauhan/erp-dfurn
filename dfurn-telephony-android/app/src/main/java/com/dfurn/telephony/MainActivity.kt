@@ -1042,25 +1042,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dialLead(lead: LeadItem) {
-        Toast.makeText(this, "Calling ${lead.companyName}...", Toast.LENGTH_SHORT).show()
+        AlertDialog.Builder(this)
+            .setTitle("Call ${lead.companyName}?")
+            .setMessage("Start outbound call to ${lead.phone} and enable post-call logging?")
+            .setPositiveButton("Call Now") { _, _ ->
+                Toast.makeText(this, "✓ Calling ${lead.companyName}...", Toast.LENGTH_SHORT).show()
 
-        val dialIntent = Intent(this, TelephonyService::class.java).apply {
-            action = TelephonyService.ACTION_DIAL
-            putExtra("number", lead.phone)
-            putExtra("company", lead.companyName)
-            putExtra("leadId", lead.id)
-            putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
-        }
-        try {
-            ContextCompat.startForegroundService(this, dialIntent)
-        } catch (_: Exception) {
-            try {
-                val cleanDigits = lead.phone.replace("[^0-9+]".toRegex(), "")
-                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanDigits")))
-            } catch (_: Exception) {
-                Toast.makeText(this, "Could not launch phone dialer", Toast.LENGTH_SHORT).show()
+                val dialIntent = Intent(this, TelephonyService::class.java).apply {
+                    action = TelephonyService.ACTION_DIAL
+                    putExtra("number", lead.phone)
+                    putExtra("company", lead.companyName)
+                    putExtra("leadId", lead.id)
+                    putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
+                }
+                try {
+                    ContextCompat.startForegroundService(this, dialIntent)
+                } catch (_: Exception) {
+                    try {
+                        val cleanDigits = lead.phone.replace("[^0-9+]".toRegex(), "")
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanDigits")))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Could not launch phone dialer", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
-        }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun openWhatsAppLead(lead: LeadItem) {
@@ -1080,33 +1087,41 @@ class MainActivity : AppCompatActivity() {
 
         val greeting = "Hello $recipientGreeting, reaching out from D'furn Modular Systems Ahmedabad regarding commercial modular furniture requirements for ${lead.companyName}. You can view our portfolio at https://dfurn.in."
 
-        try {
-            val encodedMsg = Uri.encode(greeting)
-            val uri = Uri.parse("https://api.whatsapp.com/send?phone=$waNumber&text=$encodedMsg")
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        AlertDialog.Builder(this)
+            .setTitle("Send WhatsApp Greeting?")
+            .setMessage("Open WhatsApp for ${lead.companyName} (+$waNumber) and log outreach?")
+            .setPositiveButton("Open WhatsApp") { _, _ ->
+                try {
+                    val encodedMsg = Uri.encode(greeting)
+                    val uri = Uri.parse("https://api.whatsapp.com/send?phone=$waNumber&text=$encodedMsg")
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    Toast.makeText(this, "✓ Opening WhatsApp & logging outreach...", Toast.LENGTH_SHORT).show()
 
-            val repName = activeSession?.name ?: "Field Sales Rep"
-            lifecycleScope.launch {
-                ApiClient.logOutreach(
-                    leadId = lead.id,
-                    channel = "WHATSAPP",
-                    recipientPhone = waNumber,
-                    messageContent = greeting,
-                    templateType = "CATALOG_INTRO",
-                    repName = repName
-                )
-                loadLeads()
+                    val repName = activeSession?.name ?: "Field Sales Rep"
+                    lifecycleScope.launch {
+                        ApiClient.logOutreach(
+                            leadId = lead.id,
+                            channel = "WHATSAPP",
+                            recipientPhone = waNumber,
+                            messageContent = greeting,
+                            templateType = "CATALOG_INTRO",
+                            repName = repName
+                        )
+                        loadLeads()
+                    }
+                    ActivityLogger.logEvent(
+                        context = this,
+                        eventType = "WHATSAPP_OPENED",
+                        description = "Sent WhatsApp greeting to ${lead.companyName} ($waNumber)",
+                        leadId = lead.id,
+                        leadName = lead.companyName
+                    )
+                } catch (e: Exception) {
+                    Toast.makeText(this, "WhatsApp is not installed on this device", Toast.LENGTH_SHORT).show()
+                }
             }
-            ActivityLogger.logEvent(
-                context = this,
-                eventType = "WHATSAPP_OPENED",
-                description = "Sent WhatsApp greeting to ${lead.companyName} ($waNumber)",
-                leadId = lead.id,
-                leadName = lead.companyName
-            )
-        } catch (e: Exception) {
-            Toast.makeText(this, "WhatsApp is not installed on this device", Toast.LENGTH_SHORT).show()
-        }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ==========================================

@@ -318,6 +318,7 @@ async function EnquiriesDataLoader({
       salespersons={salespersonsFormatted}
       clients={clientsFormatted}
       lostReasons={lostReasons}
+      initialOpenEnquiryId={params.open || null}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
@@ -103,6 +104,7 @@ export default function LeadEngineClient({
   const [activeJob, setActiveJob] = useState<ActiveJob | null>(initialActiveJob);
   const [salespersons, setSalespersons] = useState<SalespersonOption[]>(initialSalespersons);
   const [userRole] = useState<string>(initialUserRole || 'SALES');
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
   const permMap = useMemo(
@@ -119,8 +121,16 @@ export default function LeadEngineClient({
   const canConvert = hasPermission(permMap, 'leads.convert');
   const canDeleteLead = hasPermission(permMap, 'leads.delete');
 
+  const isSuperAdmin = userRole.toUpperCase() === 'SUPER_ADMIN';
   const isManagerOrAdmin = isManagerOrAdminRole(userRole) || canManagePriority;
   const isAnalyst = isLeadAnalystRole(userRole);
+
+  const handleOpenEnquiry = useCallback(
+    (enquiryId: string) => {
+      router.push(`/enquiries?open=${encodeURIComponent(enquiryId)}`);
+    },
+    [router]
+  );
 
   // Active Filter & Pagination State
   const [selectedSegment, setSelectedSegment] = useState<string>('ALL');
@@ -1608,7 +1618,7 @@ export default function LeadEngineClient({
               className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
             >
               <Headphones size={14} className="text-[#FF7700]" />
-              <span>Calling Activity</span>
+              <span>Activity</span>
             </button>
           ) : canViewTodayActivity ? (
             <button
@@ -1937,10 +1947,22 @@ export default function LeadEngineClient({
                       )}
 
                       {lead.convertedEnquiry ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[10px] font-bold whitespace-nowrap">
-                          <ShieldCheck size={11} className="shrink-0" />
-                          {lead.convertedEnquiry.enquiryNumber}
-                        </span>
+                        isSuperAdmin ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEnquiry(lead.convertedEnquiry!.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] hover:bg-[#222222] text-white text-[10.5px] font-bold whitespace-nowrap cursor-pointer border-none"
+                            title="Open converted enquiry"
+                          >
+                            <span>Open Enquiry</span>
+                            <ArrowRight size={11} />
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[10px] font-bold whitespace-nowrap">
+                            <ShieldCheck size={11} className="shrink-0" />
+                            {lead.convertedEnquiry.enquiryNumber}
+                          </span>
+                        )
                       ) : canConvert ? (
                         <button
                           type="button"
@@ -2279,6 +2301,8 @@ export default function LeadEngineClient({
           canStepNext={callerIdx >= 0 && callerIdx < displayedLeads.length - 1}
           canEditLead={canEditLead}
           canConvert={canConvert}
+          isSuperAdmin={isSuperAdmin}
+          onOpenEnquiry={handleOpenEnquiry}
           isUpdatingStatus={isUpdatingStatus}
           convertingId={convertingId}
           onHydrateLead={hydrateLeadInState}
@@ -2290,6 +2314,8 @@ export default function LeadEngineClient({
         <LeadIntelDossierModal
           lead={inspectLead}
           isManagerOrAdmin={isManagerOrAdmin}
+          isSuperAdmin={isSuperAdmin}
+          onOpenEnquiry={handleOpenEnquiry}
           canEditLead={canEditLead || isManagerOrAdmin}
           canConvert={canConvert}
           canDeleteLead={canDeleteLead}

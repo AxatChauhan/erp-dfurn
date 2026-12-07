@@ -39,6 +39,8 @@ import {
 interface LeadIntelDossierModalProps {
   lead: LeadItem;
   isManagerOrAdmin: boolean;
+  isSuperAdmin?: boolean;
+  onOpenEnquiry?: (enquiryId: string) => void;
   canEditLead?: boolean;
   canConvert?: boolean;
   canDeleteLead?: boolean;
@@ -63,6 +65,8 @@ type DossierTab = 'overview' | 'mca' | 'calls' | 'visits' | 'audit';
 export default function LeadIntelDossierModal({
   lead,
   isManagerOrAdmin,
+  isSuperAdmin = false,
+  onOpenEnquiry,
   canEditLead = false,
   canConvert = false,
   canDeleteLead = false,
@@ -256,10 +260,21 @@ export default function LeadIntelDossierModal({
             )}
 
             {lead.convertedEnquiry ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[12px] font-bold">
-                <ShieldCheck size={14} />
-                {lead.convertedEnquiry.enquiryNumber}
-              </span>
+              isSuperAdmin && onOpenEnquiry ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenEnquiry(lead.convertedEnquiry!.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#000000] hover:bg-[#222222] text-white text-[12px] font-bold cursor-pointer border-none"
+                >
+                  <span>Open Enquiry</span>
+                  <ArrowRight size={13} />
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[12px] font-bold">
+                  <ShieldCheck size={14} />
+                  {lead.convertedEnquiry.enquiryNumber}
+                </span>
+              )
             ) : canConvert ? (
               <button
                 type="button"

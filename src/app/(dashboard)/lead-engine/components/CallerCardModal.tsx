@@ -46,6 +46,8 @@ interface CallerCardModalProps {
   canStepNext: boolean;
   canEditLead?: boolean;
   canConvert?: boolean;
+  isSuperAdmin?: boolean;
+  onOpenEnquiry?: (enquiryId: string) => void;
   isUpdatingStatus: boolean;
   convertingId: string | null;
   onHydrateLead: (fullLead: LeadItem) => void;
@@ -72,6 +74,8 @@ export default function CallerCardModal({
   canStepNext,
   canEditLead = false,
   canConvert = false,
+  isSuperAdmin = false,
+  onOpenEnquiry,
   isUpdatingStatus,
   convertingId,
   onHydrateLead,
@@ -414,10 +418,21 @@ export default function CallerCardModal({
 
             <div className="flex flex-col items-end gap-1">
               {lead.convertedEnquiry ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[12px] font-bold">
-                  <ShieldCheck size={14} />
-                  {lead.convertedEnquiry.enquiryNumber}
-                </span>
+                isSuperAdmin && onOpenEnquiry ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenEnquiry(lead.convertedEnquiry!.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#000000] hover:bg-[#222222] text-white text-[12px] font-bold cursor-pointer border-none"
+                  >
+                    <span>Open Enquiry</span>
+                    <ArrowRight size={13} />
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[12px] font-bold">
+                    <ShieldCheck size={14} />
+                    {lead.convertedEnquiry.enquiryNumber}
+                  </span>
+                )
               ) : canConvert ? (
                 <button
                   type="button"
