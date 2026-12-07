@@ -1,20 +1,17 @@
 'use client';
 
-import { 
-  LayoutDashboard, 
-  TrendingUp, 
-  ClipboardList, 
-  Layers, 
-  Package, 
-  Shield, 
-  ChevronDown, 
-  ChevronRight, 
-  Briefcase,
+import {
+  LayoutDashboard,
+  TrendingUp,
+  Layers,
+  ShieldCheck,
+  ChevronDown,
+  ChevronRight,
+  Users,
   Smartphone,
   QrCode,
   ExternalLink,
   X,
-  PhoneCall
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -82,58 +79,59 @@ export default function Sidebar({ userRole }: { userRole: string }) {
   return (
     /* Permanent 72px layout anchor prevents main dashboard content from reflowing/shifting */
     <div className="w-[72px] h-full flex-shrink-0 relative z-30">
-      <aside 
+      <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`${
-          isHovered ? 'w-[260px] shadow-2xl' : 'w-[72px] shadow-xs'
-        } bg-white border-r border-gray-200 flex flex-col h-full absolute top-0 left-0 bottom-0 z-30 transition-[width,box-shadow] duration-200 ease-in-out select-none overflow-hidden`}
+          isHovered ? 'w-[256px] shadow-2xl' : 'w-[72px] shadow-xs'
+        } bg-white border-r border-[#E5E7EB] flex flex-col h-full absolute top-0 left-0 bottom-0 z-30 transition-[width,box-shadow] duration-200 ease-in-out select-none overflow-hidden`}
       >
-        {/* 1. BRANDING (40x40 monogram at x=16px; perfectly aligned in both states) */}
-        <div className="h-16 border-b border-gray-100 flex items-center px-4 overflow-hidden shrink-0">
-          <div className="w-10 h-10 bg-orange-500 text-white font-black text-sm rounded-xl flex items-center justify-center shadow-xs shrink-0">
+        {/* 1. COMPACT BRANDING */}
+        <div className="h-14 border-b border-[#F0ECE4] flex items-center px-4 overflow-hidden shrink-0">
+          <div className="w-10 h-10 bg-[#FF7700] text-white font-black text-sm rounded-xl flex items-center justify-center shrink-0">
             DF
           </div>
           {isHovered && (
             <div className="flex flex-col items-start pl-3 whitespace-nowrap overflow-hidden">
-              <span className="font-extrabold text-gray-900 text-base leading-tight tracking-tight">d&apos;furn</span>
-              <span className="text-[10px] font-bold text-gray-400 tracking-[0.2em] uppercase">ERP SYSTEM</span>
+              <span className="font-extrabold text-[#000000] text-[15px] leading-tight tracking-tight">
+                d&apos;furn
+              </span>
+              <span className="text-[11px] font-medium text-[#6B7280] leading-tight">
+                Modular Systems
+              </span>
             </div>
           )}
         </div>
 
-        {/* 2. COMPANY INFO (Only visible when expanded) */}
-        {isHovered && (
-          <div className="px-5 py-2.5 border-b border-gray-100 bg-slate-50/60 shrink-0 whitespace-nowrap overflow-hidden">
-            <div className="text-xs font-bold text-gray-800 truncate">DFurn Modular Systems</div>
-            <div className="text-[10px] text-gray-400 mt-0.5 font-mono">GSTIN: 24AADCD4139R1ZB</div>
-          </div>
-        )}
-
-        {/* 3. NAVIGATION ITEMS */}
-        <nav className="flex-1 py-3 flex flex-col gap-1 overflow-y-auto select-none">
-          
+        {/* 2. MINIMAL NAVIGATION (Scrollbar hidden cleanly; compact spacing fits standard viewports) */}
+        <nav className="flex-1 py-2.5 flex flex-col gap-0.5 overflow-y-auto no-scrollbar select-none">
           {/* Dashboard (Hidden for Lead Analysts) */}
           {!isLeadAnalyst && (
-            <Link 
-              href="/dashboard" 
+            <Link
+              href="/dashboard"
               prefetch={true}
               title="Dashboard"
               onMouseEnter={() => router.prefetch('/dashboard')}
               onClick={() => handleNavClick('/dashboard')}
-              className={`w-full flex items-center px-4 py-1.5 transition-colors group cursor-pointer ${
-                activePath === '/dashboard' ? 'text-orange-600' : 'text-gray-700'
-              }`}
+              className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
             >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                activePath === '/dashboard' 
-                  ? 'bg-orange-500 text-white shadow-xs' 
-                  : 'text-gray-500 group-hover:bg-gray-100 group-hover:text-gray-900'
-              }`}>
-                <LayoutDashboard size={20} />
+              <div
+                className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  activePath === '/dashboard'
+                    ? 'bg-[#000000] text-white'
+                    : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                }`}
+              >
+                <LayoutDashboard size={18} />
               </div>
               {isHovered && (
-                <span className="font-semibold text-sm whitespace-nowrap pl-3 text-gray-800 group-hover:text-gray-900 truncate">
+                <span
+                  className={`text-[13px] whitespace-nowrap pl-3 truncate ${
+                    activePath === '/dashboard'
+                      ? 'font-bold text-[#000000]'
+                      : 'font-medium text-[#333333] group-hover:text-[#000000]'
+                  }`}
+                >
                   Dashboard
                 </span>
               )}
@@ -142,93 +140,109 @@ export default function Sidebar({ userRole }: { userRole: string }) {
 
           {/* SALES SECTION */}
           <div>
-            <button 
+            <button
               type="button"
               onClick={() => setOpenSection(openSection === 'sales' ? null : 'sales')}
               title="Sales"
-              className={`w-full flex items-center px-4 py-1.5 transition-colors group cursor-pointer ${
-                isSalesActive ? 'text-orange-600' : 'text-gray-700'
-              }`}
+              className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
             >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                isSalesActive 
-                  ? 'bg-orange-500 text-white shadow-xs' 
-                  : 'text-gray-500 group-hover:bg-gray-100 group-hover:text-gray-900'
-              }`}>
-                <TrendingUp size={20} />
+              <div
+                className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isSalesActive
+                    ? 'bg-[#FF7700] text-white'
+                    : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                }`}
+              >
+                <TrendingUp size={18} />
               </div>
               {isHovered && (
                 <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                  <span className="font-bold text-xs uppercase tracking-wider text-orange-600 truncate">
-                    SALES
+                  <span
+                    className={`text-[13px] truncate ${
+                      isSalesActive
+                        ? 'font-bold text-[#000000]'
+                        : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                    }`}
+                  >
+                    Sales
                   </span>
                   {openSection === 'sales' ? (
-                    <ChevronDown size={14} className="text-orange-500 shrink-0" />
+                    <ChevronDown size={14} className="text-[#6B7280] shrink-0" />
                   ) : (
-                    <ChevronRight size={14} className="text-gray-400 shrink-0" />
+                    <ChevronRight size={14} className="text-[#9CA3AF] shrink-0" />
                   )}
                 </div>
               )}
             </button>
-            
+
             {isHovered && openSection === 'sales' && (
-              <div className="flex flex-col mt-0.5 mb-1.5 pl-[64px] pr-3 gap-0.5 whitespace-nowrap">
-                {/* Leads (Visible to Lead Analysts & General Sales) */}
-                <Link 
-                  href="/lead-engine" 
+              <div className="flex flex-col mt-0.5 mb-1 pl-[56px] pr-3 gap-0.5 whitespace-nowrap">
+                <Link
+                  href="/lead-engine"
                   prefetch={true}
                   onMouseEnter={() => router.prefetch('/lead-engine')}
                   onClick={() => handleNavClick('/lead-engine')}
-                  className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
+                  className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
                     activePath.includes('lead-engine') || activePath.includes('/leads')
-                      ? 'border-orange-500 bg-orange-50 text-orange-950 font-bold' 
-                      : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      ? 'bg-[#000000] text-white font-semibold'
+                      : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                   }`}
                 >
-                  Leads
+                  <span>Leads</span>
+                  {(activePath.includes('lead-engine') || activePath.includes('/leads')) && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                  )}
                 </Link>
 
-                {/* Sub-modules hidden for Lead Analysts */}
                 {!isLeadAnalyst && (
                   <>
-                    <Link 
-                      href="/enquiries" 
+                    <Link
+                      href="/enquiries"
                       prefetch={true}
                       onMouseEnter={() => router.prefetch('/enquiries')}
                       onClick={() => handleNavClick('/enquiries')}
-                      className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                        activePath.includes('enquiries') 
-                          ? 'border-orange-500 bg-orange-50 text-orange-950 font-bold' 
-                          : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                        activePath.includes('enquiries')
+                          ? 'bg-[#000000] text-white font-semibold'
+                          : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                       }`}
                     >
-                      Enquiries
+                      <span>Enquiries</span>
+                      {activePath.includes('enquiries') && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                      )}
                     </Link>
-                    <Link 
-                      href="/quotations" 
+                    <Link
+                      href="/quotations"
                       prefetch={true}
                       onMouseEnter={() => router.prefetch('/quotations')}
                       onClick={() => handleNavClick('/quotations')}
-                      className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                        activePath.includes('quotations') 
-                          ? 'border-orange-500 bg-orange-50 text-orange-950 font-bold' 
-                          : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                        activePath.includes('quotations')
+                          ? 'bg-[#000000] text-white font-semibold'
+                          : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                       }`}
                     >
-                      Quotations
+                      <span>Quotations</span>
+                      {activePath.includes('quotations') && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                      )}
                     </Link>
-                    <Link 
-                      href="/clients" 
+                    <Link
+                      href="/clients"
                       prefetch={true}
                       onMouseEnter={() => router.prefetch('/clients')}
                       onClick={() => handleNavClick('/clients')}
-                      className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                        activePath.includes('clients') 
-                          ? 'border-orange-500 bg-orange-50 text-orange-950 font-bold' 
-                          : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                        activePath.includes('clients')
+                          ? 'bg-[#000000] text-white font-semibold'
+                          : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                       }`}
                     >
-                      Clients
+                      <span>Clients</span>
+                      {activePath.includes('clients') && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                      )}
                     </Link>
                   </>
                 )}
@@ -236,97 +250,94 @@ export default function Sidebar({ userRole }: { userRole: string }) {
             )}
           </div>
 
-          {/* HRM SECTION (Hidden for Lead Analysts) */}
+          {/* TEAM & HR SECTION (Hidden for Lead Analysts) */}
           {!isLeadAnalyst && (userRole === 'SUPER_ADMIN' || userRole === 'MANAGER') && (
             <div>
-              <button 
+              <button
                 type="button"
                 onClick={() => setOpenSection(openSection === 'hrm' ? null : 'hrm')}
-                title="HRM & Factory"
-                className={`w-full flex items-center px-4 py-1.5 transition-colors group cursor-pointer ${
-                  isHrmActive ? 'text-indigo-700' : 'text-gray-700'
-                }`}
+                title="Team & HR"
+                className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                  isHrmActive 
-                    ? 'bg-indigo-600 text-white shadow-xs' 
-                    : 'text-gray-500 group-hover:bg-gray-100 group-hover:text-gray-900'
-                }`}>
-                  <Briefcase size={20} />
+                <div
+                  className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    isHrmActive
+                      ? 'bg-[#000000] text-white'
+                      : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                  }`}
+                >
+                  <Users size={18} />
                 </div>
                 {isHovered && (
                   <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                    <span className="font-bold text-xs uppercase tracking-wider text-indigo-700 truncate">
-                      HRM & FACTORY
+                    <span
+                      className={`text-[13px] truncate ${
+                        isHrmActive
+                          ? 'font-bold text-[#000000]'
+                          : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                      }`}
+                    >
+                      Team &amp; HR
                     </span>
                     {openSection === 'hrm' ? (
-                      <ChevronDown size={14} className="text-indigo-600 shrink-0" />
+                      <ChevronDown size={14} className="text-[#6B7280] shrink-0" />
                     ) : (
-                      <ChevronRight size={14} className="text-gray-400 shrink-0" />
+                      <ChevronRight size={14} className="text-[#9CA3AF] shrink-0" />
                     )}
                   </div>
                 )}
               </button>
-              
+
               {isHovered && openSection === 'hrm' && (
-                <div className="flex flex-col mt-0.5 mb-1.5 pl-[64px] pr-3 gap-0.5 whitespace-nowrap">
-                  <Link 
-                    href="/hrm/employees" 
+                <div className="flex flex-col mt-0.5 mb-1 pl-[56px] pr-3 gap-0.5 whitespace-nowrap">
+                  <Link
+                    href="/hrm/employees"
                     prefetch={true}
                     onMouseEnter={() => router.prefetch('/hrm/employees')}
                     onClick={() => handleNavClick('/hrm/employees')}
-                    className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                      activePath.includes('/hrm/employees') 
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-bold' 
-                        : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                      activePath.includes('/hrm/employees')
+                        ? 'bg-[#000000] text-white font-semibold'
+                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                     }`}
                   >
-                    Employees
+                    <span>Employees</span>
+                    {activePath.includes('/hrm/employees') && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                    )}
                   </Link>
-                  <Link 
-                    href="/hrm/attendance" 
+                  <Link
+                    href="/hrm/attendance"
                     prefetch={true}
                     onMouseEnter={() => router.prefetch('/hrm/attendance')}
                     onClick={() => handleNavClick('/hrm/attendance')}
-                    className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
+                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
                       activePath === '/hrm/attendance'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-bold' 
-                        : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        ? 'bg-[#000000] text-white font-semibold'
+                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                     }`}
                   >
-                    Daily Attendance
+                    <span>Daily Attendance</span>
+                    {activePath === '/hrm/attendance' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                    )}
                   </Link>
-                  <Link 
-                    href="/hrm/attendance-register" 
+                  <Link
+                    href="/hrm/attendance-register"
                     prefetch={true}
                     onMouseEnter={() => router.prefetch('/hrm/attendance-register')}
                     onClick={() => handleNavClick('/hrm/attendance-register')}
-                    className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                      activePath.includes('/hrm/attendance-register') 
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-bold' 
-                        : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                      activePath.includes('/hrm/attendance-register')
+                        ? 'bg-[#000000] text-white font-semibold'
+                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                     }`}
                   >
-                    Mustard Roll Register
+                    <span>Monthly Register</span>
+                    {activePath.includes('/hrm/attendance-register') && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                    )}
                   </Link>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ORDERS (Hidden for Lead Analysts) */}
-          {!isLeadAnalyst && (
-            <div 
-              title="Orders"
-              className="w-full flex items-center px-4 py-1.5 text-gray-400 cursor-default group"
-            >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-gray-400 group-hover:bg-gray-50">
-                <ClipboardList size={20} />
-              </div>
-              {isHovered && (
-                <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                  <span className="font-bold text-xs uppercase tracking-wider text-gray-400 truncate">ORDERS</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded">Soon</span>
                 </div>
               )}
             </div>
@@ -335,152 +346,146 @@ export default function Sidebar({ userRole }: { userRole: string }) {
           {/* PRODUCTS SECTION (Hidden for Lead Analysts) */}
           {!isLeadAnalyst && (
             <div>
-              <button 
+              <button
                 type="button"
                 onClick={() => setOpenSection(openSection === 'products' ? null : 'products')}
-                title="Products & Engineering"
-                className={`w-full flex items-center px-4 py-1.5 transition-colors group cursor-pointer ${
-                  isProductsActive ? 'text-orange-600' : 'text-gray-700'
-                }`}
+                title="Products"
+                className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                  isProductsActive 
-                    ? 'bg-orange-500 text-white shadow-xs' 
-                    : 'text-gray-500 group-hover:bg-gray-100 group-hover:text-gray-900'
-                }`}>
-                  <Layers size={20} />
+                <div
+                  className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    isProductsActive
+                      ? 'bg-[#000000] text-white'
+                      : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                  }`}
+                >
+                  <Layers size={18} />
                 </div>
                 {isHovered && (
                   <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                    <span className="font-bold text-xs uppercase tracking-wider text-orange-600 truncate">
-                      PRODUCTS
+                    <span
+                      className={`text-[13px] truncate ${
+                        isProductsActive
+                          ? 'font-bold text-[#000000]'
+                          : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                      }`}
+                    >
+                      Products
                     </span>
                     {openSection === 'products' ? (
-                      <ChevronDown size={14} className="text-orange-500 shrink-0" />
+                      <ChevronDown size={14} className="text-[#6B7280] shrink-0" />
                     ) : (
-                      <ChevronRight size={14} className="text-gray-400 shrink-0" />
+                      <ChevronRight size={14} className="text-[#9CA3AF] shrink-0" />
                     )}
                   </div>
                 )}
               </button>
-              
+
               {isHovered && openSection === 'products' && (
-                <div className="flex flex-col mt-0.5 mb-1.5 pl-[64px] pr-3 gap-0.5 whitespace-nowrap">
-                  <Link 
-                    href="/products" 
+                <div className="flex flex-col mt-0.5 mb-1 pl-[56px] pr-3 gap-0.5 whitespace-nowrap">
+                  <Link
+                    href="/products"
                     prefetch={true}
                     onMouseEnter={() => router.prefetch('/products')}
                     onClick={() => handleNavClick('/products')}
-                    className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                      activePath === '/products' 
-                        ? 'border-orange-500 bg-orange-50 text-orange-950 font-bold' 
-                        : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                      activePath === '/products'
+                        ? 'bg-[#000000] text-white font-semibold'
+                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                     }`}
                   >
-                    Catalogue
+                    <span>Catalogue</span>
+                    {activePath === '/products' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                    )}
                   </Link>
-                  <Link 
-                    href="/products/hierarchy" 
+                  <Link
+                    href="/products/hierarchy"
                     prefetch={true}
                     onMouseEnter={() => router.prefetch('/products/hierarchy')}
                     onClick={() => handleNavClick('/products/hierarchy')}
-                    className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors border-l-2 ${
-                      activePath.includes('/products/hierarchy') 
-                        ? 'border-orange-500 bg-orange-50 text-orange-950 font-bold' 
-                        : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    className={`py-1.5 px-3 text-[12.5px] rounded-lg transition-colors flex items-center justify-between ${
+                      activePath.includes('/products/hierarchy')
+                        ? 'bg-[#000000] text-white font-semibold'
+                        : 'text-[#525252] font-medium hover:bg-[#FAF8F5] hover:text-[#000000]'
                     }`}
                   >
-                    Hierarchy
+                    <span>Categories</span>
+                    {activePath.includes('/products/hierarchy') && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
+                    )}
                   </Link>
                 </div>
               )}
             </div>
           )}
 
-          {/* MATERIALS (Hidden for Lead Analysts) */}
-          {!isLeadAnalyst && (
-            <div 
-              title="Material Management"
-              className="w-full flex items-center px-4 py-1.5 text-gray-400 cursor-default group"
-            >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-gray-400 group-hover:bg-gray-50">
-                <Package size={20} />
-              </div>
-              {isHovered && (
-                <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                  <span className="font-bold text-xs uppercase tracking-wider text-gray-400 truncate">MATERIALS</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded">Soon</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ADMIN (Hidden for Lead Analysts) */}
+          {/* USERS & ACCESS (Super Admin only) */}
           {!isLeadAnalyst && userRole === 'SUPER_ADMIN' && (
-            <Link 
-              href="/users" 
+            <Link
+              href="/users"
               prefetch={true}
               onMouseEnter={() => router.prefetch('/users')}
               onClick={() => handleNavClick('/users')}
-              title="Admin"
-              className={`w-full flex items-center px-4 py-1.5 transition-colors group cursor-pointer ${
-                activePath.includes('/users') ? 'text-orange-600' : 'text-gray-700'
-              }`}
+              title="Users & Access"
+              className="w-full flex items-center px-4 py-1 transition-colors group cursor-pointer"
             >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                activePath.includes('/users') 
-                  ? 'bg-orange-500 text-white shadow-xs' 
-                  : 'text-gray-500 group-hover:bg-gray-100 group-hover:text-gray-900'
-              }`}>
-                <Shield size={20} />
+              <div
+                className={`w-10 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  activePath.includes('/users')
+                    ? 'bg-[#000000] text-white'
+                    : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                }`}
+              >
+                <ShieldCheck size={18} />
               </div>
               {isHovered && (
-                <div className="flex items-center justify-between flex-1 min-w-0 pl-3 pr-1">
-                  <span className="font-bold text-xs uppercase tracking-wider truncate">ADMIN</span>
-                  <ChevronRight size={14} className="text-gray-400 shrink-0" />
-                </div>
+                <span
+                  className={`text-[13px] whitespace-nowrap pl-3 truncate ${
+                    activePath.includes('/users')
+                      ? 'font-bold text-[#000000]'
+                      : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                  }`}
+                >
+                  Users &amp; Access
+                </span>
               )}
             </Link>
           )}
         </nav>
 
-        {/* 4. MOBILE APP LAUNCHER (Hidden for Lead Analysts) */}
+        {/* 3. COMPACT FIELD APP FOOTER (Hidden for Lead Analysts) */}
         {!isLeadAnalyst && (
-          <div className="p-3 border-t border-gray-100 shrink-0">
+          <div className="px-3 py-2.5 border-t border-[#F0ECE4] shrink-0">
             {isHovered ? (
-              <div className="bg-[#FAF9F5] border border-gray-200/80 rounded-xl p-2.5">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-7 h-7 rounded-lg bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                    <Smartphone size={15} />
+              <div className="bg-[#FAF8F5] border border-[#E5E7EB] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#FF7700] text-white flex items-center justify-center shrink-0">
+                    <Smartphone size={14} />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-gray-900 leading-tight truncate">
-                      Mobile App
-                    </div>
-                    <div className="text-[10px] text-gray-500 leading-tight truncate">
-                      Companion on the go
-                    </div>
-                  </div>
+                  <span className="text-[12px] font-bold text-[#000000] truncate">
+                    Field App
+                  </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowQrModal(true)}
-                    className="flex-1 flex items-center justify-center gap-1 py-1 px-2 text-[11px] font-semibold bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
-                    title="Scan QR code with your phone"
+                    className="h-7 px-2 flex items-center justify-center gap-1 text-[11px] font-semibold bg-white hover:bg-[#F4F3ED] text-[#333333] border border-[#E5E7EB] rounded-md transition-colors cursor-pointer"
+                    title="Show mobile QR code"
                   >
-                    <QrCode size={12} className="text-orange-500" />
-                    <span>Scan QR</span>
+                    <QrCode size={12} className="text-[#FF7700]" />
+                    <span>QR</span>
                   </button>
                   <Link
                     href="/app/enquiries"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-1 py-1 px-2 text-[11px] font-semibold bg-black hover:bg-gray-800 text-white rounded-lg shadow-2xs transition-colors cursor-pointer"
-                    title="Open Mobile App in new tab"
+                    className="h-7 px-2 flex items-center justify-center gap-1 text-[11px] font-semibold bg-[#000000] hover:bg-[#333333] text-white rounded-md transition-colors cursor-pointer"
+                    title="Open Mobile View in new tab"
                   >
                     <span>Open</span>
-                    <ExternalLink size={11} />
+                    <ExternalLink size={10} />
                   </Link>
                 </div>
               </div>
@@ -489,10 +494,12 @@ export default function Sidebar({ userRole }: { userRole: string }) {
                 <button
                   type="button"
                   onClick={() => setShowQrModal(true)}
-                  title="D'furn Mobile App (Scan QR)" aria-label="D'furn Mobile App (/app/enquiries)" data-href="/app/enquiries"
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-pointer"
+                  title="D'furn Field App (Scan QR)"
+                  aria-label="D'furn Mobile App (/app/enquiries)"
+                  data-href="/app/enquiries"
+                  className="w-10 h-9 rounded-lg flex items-center justify-center text-[#6B7280] hover:bg-[#FAF8F5] hover:text-[#FF7700] transition-colors cursor-pointer"
                 >
-                  <Smartphone size={20} />
+                  <Smartphone size={18} />
                 </button>
               </div>
             )}
