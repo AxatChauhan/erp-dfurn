@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
-import { invalidateLeadKpiCache, isManagerOrAdminRole } from '@/lib/lead-engine/lead-service';
+import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 import { normalizeSiteVisitProducts } from '@/lib/lead-engine/lead-rules';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.view');
+  if (errorResponse) return errorResponse;
+  const session = ctx.session;
 
   const { id } = await params;
   const lead = await prisma.leadEngineItem.findUnique({
@@ -188,17 +187,8 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  if (!isManagerOrAdminRole(session.role)) {
-    return NextResponse.json(
-      { error: 'Forbidden: Super Admin or Manager access required to delete leads.' },
-      { status: 403 }
-    );
-  }
+  const { errorResponse } = await requirePermissionApi(req, 'leads.delete');
+  if (errorResponse) return errorResponse;
 
   const { id } = await params;
   const lead = await prisma.leadEngineItem.findUnique({

@@ -224,18 +224,20 @@ object SupabaseCloudClient {
                 "order=isStarredByBoss.desc,bossPriority.desc,updatedAt.desc",
                 "limit=$limit"
             )
+            val orGroupBodies = mutableListOf<String>()
 
             // Enforce role-based scoping (Super Admin / Manager / Analyst can inspect team queue; Callers see own assigned + category scope)
             if (session != null && !session.canViewTelemetryAndRecordings) {
                 val empId = session.employeeId
                 val cats = session.assignedCategories.filter { it.isNotBlank() }
                 if (empId != null && cats.isNotEmpty()) {
-                    val catList = cats.joinToString(",")
-                    queryParts.add("or=(assignedToId.eq.$empId,category.in.($catList))")
+                    val catList = cats.joinToString(",") { URLEncoder.encode(it, "UTF-8") }
+                    orGroupBodies.add("assignedToId.eq.$empId,category.in.($catList)")
                 } else if (empId != null) {
                     queryParts.add("assignedToId=eq.$empId")
                 } else if (cats.isNotEmpty()) {
-                    queryParts.add("category=in.(${cats.joinToString(",")})")
+                    val catList = cats.joinToString(",") { URLEncoder.encode(it, "UTF-8") }
+                    queryParts.add("category=in.($catList)")
                 } else {
                     return@withContext Result.success(emptyList())
                 }
@@ -248,16 +250,17 @@ object SupabaseCloudClient {
             }
 
             if (!categoryFilter.isNullOrBlank() && categoryFilter != "ALL") {
-                queryParts.add("category=eq.$categoryFilter")
+                queryParts.add("category=eq.${URLEncoder.encode(categoryFilter, "UTF-8")}")
             }
 
             if (search.isNotBlank()) {
                 val enc = URLEncoder.encode("*$search*", "UTF-8")
-                queryParts.add("or=(companyName.ilike.$enc,contactPerson.ilike.$enc,phone.ilike.$enc,city.ilike.$enc,address.ilike.$enc)")
+                orGroupBodies.add("companyName.ilike.$enc,contactPerson.ilike.$enc,phone.ilike.$enc,city.ilike.$enc,address.ilike.$enc")
             }
 
             when (filter) {
-                "PRIORITY" -> queryParts.add("or=(isStarredByBoss.eq.true,bossPriority.eq.HIGH,leadTier.in.(A+,A,TIER_1))")
+                "TIER_HIGH" -> queryParts.add("leadTier=in.(A%2B,A,TIER_1)")
+                "PRIORITY" -> orGroupBodies.add("isStarredByBoss.eq.true,bossPriority.eq.HIGH,leadTier.in.(A%2B,A,TIER_1)")
                 "FOLLOW_UP" -> queryParts.add("status=eq.FOLLOW_UP")
                 "INTERESTED" -> queryParts.add("status=eq.INTERESTED")
                 "QUALIFIED" -> queryParts.add("status=eq.QUALIFIED")
@@ -265,12 +268,24 @@ object SupabaseCloudClient {
                 "UNASSIGNED" -> queryParts.add("assignedToId=is.null")
                 "UNCALLED" -> queryParts.add("status=eq.NEW")
                 "TODAY" -> {
-                    val day = todayDateStr()
-                    queryParts.add("nextFollowUpAt=gte.${day}T00:00:00Z")
+                    val istTz = TimeZone.getTimeZone("Asia/Kolkata")
+                    val cal = Calendar.getInstance(istTz).apply {
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    val utcFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
+                    val startIso = URLEncoder.encode(utcFmt.format(cal.time), "UTF-8")
+                    queryParts.add("nextFollowUpAt=gte.$startIso")
+                    queryParts.add("status=not.in.(CONVERTED,DISQUALIFIED)")
                 }
             }
 
-            val req = newRequestBuilder("LeadEngineItem?${queryParts.joinToString("&")}")
+            val finalQueryParts = LeadRules.combinePostgrestOrGroups(queryParts, orGroupBodies)
+            val req = newRequestBuilder("LeadEngineItem?${finalQueryParts.joinToString("&")}")
                 .get()
                 .build()
             val res = client.newCall(req).execute()
@@ -2298,6 +2313,7 @@ object SupabaseCloudClient {
     }
 
     suspend fun authenticateUser(username: String, password: String): Result<LoggedInUserSession> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(Exception("Cloud credentials not configured"))
         try {
             val encUser = URLEncoder.encode(username, "UTF-8")
             val selectCols = URLEncoder.encode(
@@ -2355,6 +2371,7 @@ object SupabaseCloudClient {
     }
 
     suspend fun refreshUserSessionPermissions(session: LoggedInUserSession): Result<LoggedInUserSession> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(Exception("Cloud credentials not configured"))
         try {
             val selectCols = URLEncoder.encode(
                 "id,name,role,customPermissions,employeeId,employee:Employee(id,assignedCategories)",

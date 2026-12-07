@@ -44,6 +44,8 @@ interface CallerCardModalProps {
   onStepLead: (direction: 'prev' | 'next') => void;
   canStepPrev: boolean;
   canStepNext: boolean;
+  canEditLead?: boolean;
+  canConvert?: boolean;
   isUpdatingStatus: boolean;
   convertingId: string | null;
   onHydrateLead: (fullLead: LeadItem) => void;
@@ -68,6 +70,8 @@ export default function CallerCardModal({
   onStepLead,
   canStepPrev,
   canStepNext,
+  canEditLead = false,
+  canConvert = false,
   isUpdatingStatus,
   convertingId,
   onHydrateLead,
@@ -277,7 +281,7 @@ export default function CallerCardModal({
                         <PhoneCall size={12} />
                         <span>Call</span>
                       </button>
-                      {waHref && item.type !== 'LANDLINE' && (
+                      {canEditLead && waHref && item.type !== 'LANDLINE' && (
                         <a
                           href={waHref}
                           target="_blank"
@@ -334,8 +338,10 @@ export default function CallerCardModal({
         </div>
 
         {/* Status Transition & Contacted+Interested Enquiry Conversion Gate */}
+        {(canEditLead || canConvert || lead.convertedEnquiry) && (
         <div className="mt-5 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]">
           <div className="flex items-center justify-between gap-3 flex-wrap">
+            {canEditLead ? (
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-2 flex items-center gap-2 flex-wrap">
                 <span>Update Call Stage</span>
@@ -400,6 +406,11 @@ export default function CallerCardModal({
                 })}
               </div>
             </div>
+            ) : (
+              <div className="text-[11.5px] font-semibold text-[#666258]">
+                View Only Access · Stage updates locked
+              </div>
+            )}
 
             <div className="flex flex-col items-end gap-1">
               {lead.convertedEnquiry ? (
@@ -407,7 +418,7 @@ export default function CallerCardModal({
                   <ShieldCheck size={14} />
                   {lead.convertedEnquiry.enquiryNumber}
                 </span>
-              ) : (
+              ) : canConvert ? (
                 <button
                   type="button"
                   disabled={!conversionGate.allowed || convertingId === lead.id}
@@ -418,8 +429,8 @@ export default function CallerCardModal({
                   <span>{convertingId === lead.id ? 'Converting...' : 'Enquiry'}</span>
                   <ArrowRight size={13} />
                 </button>
-              )}
-              {!lead.convertedEnquiry && !conversionGate.allowed && (
+              ) : null}
+              {canConvert && !lead.convertedEnquiry && !conversionGate.allowed && (
                 <span className="text-[10.5px] text-[#6B7280] text-right max-w-[240px]">
                   {conversionGate.reason}
                 </span>
@@ -427,7 +438,7 @@ export default function CallerCardModal({
             </div>
           </div>
 
-          {askContactChannel && (lead.status || 'NEW') === 'NEW' && (
+          {canEditLead && askContactChannel && (lead.status || 'NEW') === 'NEW' && (
             <div className="mt-3 p-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11.5px] font-bold text-[#78350F]">
                 How was this client contacted?
@@ -459,8 +470,10 @@ export default function CallerCardModal({
             </div>
           )}
         </div>
+        )}
 
         {/* Persistent Caller Note Form */}
+        {canEditLead && (
         <form onSubmit={handleSubmitNote} className="mt-5">
           <div className="flex items-center justify-between mb-1.5">
             <label
@@ -489,6 +502,7 @@ export default function CallerCardModal({
             </button>
           </div>
         </form>
+        )}
 
         {/* Notes & Audit History */}
         <div className="mt-5">

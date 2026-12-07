@@ -709,7 +709,14 @@ class LeadDetailBottomSheet(
                         putExtra("leadId", lead.id)
                         putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
                     }
-                    context.startService(dialIntent)
+                    try {
+                        ContextCompat.startForegroundService(context, dialIntent)
+                    } catch (_: Exception) {
+                        try {
+                            val cleanDigits = ch.number.replace("[^0-9+]".toRegex(), "")
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanDigits")))
+                        } catch (_: Exception) {}
+                    }
                 }
             }
             row.addView(dialBtn)
@@ -1169,8 +1176,12 @@ class LeadDetailBottomSheet(
 
     private fun releaseMediaPlayer() {
         mediaPlayer?.let {
-            if (it.isPlaying) it.stop()
-            it.release()
+            try {
+                if (it.isPlaying) it.stop()
+            } catch (_: Exception) {}
+            try {
+                it.release()
+            } catch (_: Exception) {}
         }
         mediaPlayer = null
     }

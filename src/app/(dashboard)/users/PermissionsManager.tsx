@@ -209,6 +209,18 @@ export function RolePermissionsPanel({ rolePermissions, onSaved }: RolePermissio
           );
         })}
       </div>
+
+      <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-end">
+        <button
+          type="button"
+          onClick={handleSaveRole}
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#000000] hover:bg-gray-800 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+        >
+          {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+          <span>{saving ? 'Saving...' : `Save ${ROLE_LABELS[selectedRole] || selectedRole} Defaults`}</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -258,6 +270,20 @@ export function UserAccessModal({
 
   const resetToRoleDefaults = () => {
     setOverrides({});
+  };
+
+  const applyViewLeadsOnlyPreset = () => {
+    const next: Record<string, boolean> = {};
+    for (const mod of PERMISSION_MODULES) {
+      for (const feat of mod.features) {
+        const want = feat.key === 'leads.view';
+        const baseVal = Boolean(roleBaseline[feat.key]);
+        if (want !== baseVal) {
+          next[feat.key] = want;
+        }
+      }
+    }
+    setOverrides(next);
   };
 
   const handleSave = async () => {
@@ -332,16 +358,25 @@ export function UserAccessModal({
                   Toggle individual grants or restrictions below. Items differing from the{' '}
                   <strong>{ROLE_LABELS[canonicalRole] || canonicalRole}</strong> default show an explicit badge.
                 </div>
-                {overrideCount > 0 && (
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={resetToRoleDefaults}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-[11px] font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                    onClick={applyViewLeadsOnlyPreset}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-[11px] font-bold text-gray-800 hover:bg-gray-50 cursor-pointer"
                   >
-                    <RotateCcw size={11} />
-                    <span>Reset to Role Defaults</span>
+                    <span>View Leads Only</span>
                   </button>
-                )}
+                  {overrideCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetToRoleDefaults}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-[11px] font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                    >
+                      <RotateCcw size={11} />
+                      <span>Reset to Role Defaults</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {errorMsg && (

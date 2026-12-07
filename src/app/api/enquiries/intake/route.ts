@@ -4,6 +4,7 @@ import { normalizePhone } from '@/lib/phone';
 import { findCountry, DEFAULT_COUNTRY_ISO2 } from '@/lib/countries';
 import { todayCodeDate } from '@/lib/dates';
 import { generateNextClientCode } from '@/app/api/clients/route';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 const INTAKE_MAX_PAYLOAD_CHARS = 50000;
 
@@ -32,6 +33,9 @@ async function generateNextEnquiryCode(): Promise<string> {
 
 export async function POST(req: NextRequest) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const body = await req.json();
     const channel = String(body.channel || '').trim();
     const externalId = String(body.externalId || '').trim();

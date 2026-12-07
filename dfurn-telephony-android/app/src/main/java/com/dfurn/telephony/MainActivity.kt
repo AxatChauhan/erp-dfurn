@@ -60,6 +60,8 @@ class MainActivity : AppCompatActivity() {
     private var cachedManagers: List<LeadManagerSummary> = emptyList()
     private var cachedBatches: List<LeadBatchSummary> = emptyList()
     private var selectedManagerActivityFilter: String? = null
+    private var lastPermissionRefreshAtMs: Long = 0L
+    private var isRefreshingPermissions: Boolean = false
 
     // Photo capture & audio picker support
     private var photoCaptureCallback: ((File) -> Unit)? = null
@@ -161,7 +163,6 @@ class MainActivity : AppCompatActivity() {
                 .edit().putBoolean("auto_sms_enabled", isChecked).apply()
         }
 
-        setupTabNavigation()
         setupLeadsQueue()
 
         // 0ms Offline Cache Pre-Render (filtered by role if non-admin)
@@ -178,22 +179,29 @@ class MainActivity : AppCompatActivity() {
             binding.llEmptyLeads.visibility = View.GONE
             binding.rvLeads.visibility = View.VISIBLE
         }
-        loadLeads()
-        refreshPermissionsFromCloud()
 
-        if (session.canViewTelemetryAndRecordings) {
-            binding.btnRefreshAdminTeam.setOnClickListener {
+        setupTabNavigation()
+        loadLeads()
+        refreshPermissionsFromCloud(force = true)
+
+        binding.btnRefreshAdminTeam.setOnClickListener {
+            if (activeSession?.canViewTelemetryAndRecordings == true) {
                 selectedManagerActivityFilter = null
                 loadAdminMonitorData()
             }
-            if (session.isAdmin) {
-                binding.btnAddLeadManager.setOnClickListener {
-                    showAddManagerDialog()
-                }
-                binding.btnAdminForceStopApp.setOnClickListener {
-                    confirmAndForceStopApp()
-                }
+        }
+        binding.btnAddLeadManager.setOnClickListener {
+            if (activeSession?.isAdmin == true) {
+                showAddManagerDialog()
             }
+        }
+        binding.btnAdminForceStopApp.setOnClickListener {
+            if (activeSession?.isAdmin == true) {
+                confirmAndForceStopApp()
+            }
+        }
+
+        if (session.canViewTelemetryAndRecordings) {
             loadAdminMonitorData()
         }
 
@@ -224,20 +232,38 @@ class MainActivity : AppCompatActivity() {
         updateDailyHudMetrics()
         updateServiceStatusUi()
         updatePermissionsUiInSheet()
-        refreshPermissionsFromCloud()
+        refreshPermissionsFromCloud(force = false)
         PendingRecordingStore.peekLatest(this)?.let { maybePromptForPendingRecording(it) }
     }
 
-    private fun refreshPermissionsFromCloud() {
+    private fun refreshPermissionsFromCloud(force: Boolean = false) {
         val current = activeSession ?: return
+        val now = System.currentTimeMillis()
+        if (isRefreshingPermissions || (!force && now - lastPermissionRefreshAtMs < 5_000L)) return
+        isRefreshingPermissions = true
+        lastPermissionRefreshAtMs = now
         lifecycleScope.launch {
-            val res = ApiClient.refreshUserSessionPermissions(current)
-            res.onSuccess { updated ->
-                if (updated != activeSession) {
-                    activeSession = updated
-                    AuthSessionManager.saveSession(this@MainActivity, updated)
-                    applyRoleAndUserUi(updated)
+            try {
+                val res = ApiClient.refreshUserSessionPermissions(current)
+                res.onSuccess { updated ->
+                    val previous = activeSession
+                    if (updated != previous) {
+                        activeSession = updated
+                        AuthSessionManager.saveSession(this@MainActivity, updated)
+                        applyRoleAndUserUi(updated)
+                        if (previous?.canViewTelemetryAndRecordings != updated.canViewTelemetryAndRecordings ||
+                            previous.assignedCategories != updated.assignedCategories ||
+                            previous.employeeId != updated.employeeId
+                        ) {
+                            loadLeads()
+                            if (updated.canViewTelemetryAndRecordings) {
+                                loadAdminMonitorData()
+                            }
+                        }
+                    }
                 }
+            } finally {
+                isRefreshingPermissions = false
             }
         }
     }
@@ -810,7 +836,7 @@ class MainActivity : AppCompatActivity() {
             loadLeads()
         }
         binding.kpiTierCard.setOnClickListener {
-            currentFilter = if (currentFilter == "PRIORITY") "ALL" else "PRIORITY"
+            currentFilter = if (currentFilter == "TIER_HIGH") "ALL" else "TIER_HIGH"
             syncFilterPillsAndKpiStyles()
             loadLeads()
         }
@@ -895,7 +921,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         binding.kpiTotalCard.setBackgroundResource(if (currentFilter == "ALL") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
-        binding.kpiTierCard.setBackgroundResource(if (currentFilter == "PRIORITY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
+        binding.kpiTierCard.setBackgroundResource(if (currentFilter == "TIER_HIGH") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
         binding.kpiTodayCard.setBackgroundResource(if (currentFilter == "TODAY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
         binding.kpiPriorityCard.setBackgroundResource(if (currentFilter == "PRIORITY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
     }
@@ -1025,7 +1051,16 @@ class MainActivity : AppCompatActivity() {
             putExtra("leadId", lead.id)
             putExtra("sessionId", "MOBILE-${System.currentTimeMillis()}")
         }
-        startService(dialIntent)
+        try {
+            ContextCompat.startForegroundService(this, dialIntent)
+        } catch (_: Exception) {
+            try {
+                val cleanDigits = lead.phone.replace("[^0-9+]".toRegex(), "")
+                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanDigits")))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Could not launch phone dialer", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun openWhatsAppLead(lead: LeadItem) {
@@ -1079,7 +1114,7 @@ class MainActivity : AppCompatActivity() {
     // ==========================================
 
     private fun setupTabNavigation() {
-        fun selectTab(tabIndex: Int) {
+        fun selectTab(tabIndex: Int, fetchIfEmpty: Boolean = true) {
             if (tabIndex == 0) {
                 binding.btnTabLeads.setBackgroundResource(R.drawable.bg_segmented_active)
                 binding.tvTabLeadsLabel.setTextColor(ContextCompat.getColor(this, R.color.dfurn_card))
@@ -1091,7 +1126,9 @@ class MainActivity : AppCompatActivity() {
 
                 binding.llLeadsTab.visibility = View.VISIBLE
                 binding.scrollMonitorTab.visibility = View.GONE
-                if (leadAdapter.itemCount == 0) loadLeads()
+                if (fetchIfEmpty && ::leadAdapter.isInitialized && leadAdapter.itemCount == 0) {
+                    loadLeads()
+                }
             } else {
                 binding.btnTabLeads.background = null
                 binding.tvTabLeadsLabel.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
@@ -1111,9 +1148,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnTabLeads.setOnClickListener { selectTab(0) }
-        binding.btnTabActivity.setOnClickListener { selectTab(1) }
-        selectTab(0)
+        binding.btnTabLeads.setOnClickListener { selectTab(0, fetchIfEmpty = true) }
+        binding.btnTabActivity.setOnClickListener { selectTab(1, fetchIfEmpty = true) }
+        selectTab(0, fetchIfEmpty = false)
     }
 
     private fun loadTodayActivityTab() {

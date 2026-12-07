@@ -37,8 +37,13 @@ export const PERMISSION_MODULES: PermissionModuleDefinition[] = [
     features: [
       {
         key: 'leads.view',
-        label: 'Access Leads',
-        description: 'View Leads workspace and update stage of assigned leads',
+        label: 'View Leads',
+        description: 'View Leads workspace, search/filter leads, and inspect lead details',
+      },
+      {
+        key: 'leads.edit',
+        label: 'Work Leads (Stages & Notes)',
+        description: 'Log calls/texts, update lead stage, and save account notes',
       },
       {
         key: 'leads.todayActivity',
@@ -271,16 +276,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionMap> = {
     'leads.discover',
     'leads.aiQualifier',
   ]),
-  SALES: withTrue([
-    'leads.view',
-    'leads.todayActivity',
-    'leads.convert',
-  ]),
-  USER: withTrue([
-    'leads.view',
-    'leads.todayActivity',
-    'leads.convert',
-  ]),
+  SALES: withTrue(['leads.view']),
+  USER: withTrue(['leads.view']),
   INVENTORY: withTrue([
     'products.catalogue',
     'products.hierarchy',
@@ -426,7 +423,10 @@ export function getRequiredPermissionsForApiPath(pathname: string, method: strin
   }
   if (pathname.startsWith('/api/products')) return m === 'GET' ? ['products.catalogue', 'products.hierarchy'] : ['products.edit'];
   if (pathname.startsWith('/api/lead-engine/analyst-metrics')) return ['leads.teamActivity'];
-  if (pathname.startsWith('/api/lead-engine/today-activity')) return ['leads.view', 'leads.todayActivity'];
+  if (pathname.startsWith('/api/lead-engine/today-activity')) return ['leads.todayActivity', 'leads.teamActivity'];
+  if (pathname.startsWith('/api/lead-engine/status') && m === 'POST') return ['leads.edit'];
+  if (pathname.startsWith('/api/lead-engine/notes') && m === 'POST') return ['leads.edit'];
+  if (pathname.startsWith('/api/lead-engine/toggle-dnc') && m === 'POST') return ['leads.edit'];
   if (pathname.startsWith('/api/lead-engine/jobs') && m === 'POST') return ['leads.discover'];
   if (pathname.startsWith('/api/lead-engine/convert')) return ['leads.convert'];
   if (pathname.startsWith('/api/lead-engine/leads') && m === 'POST') return ['leads.addManual'];

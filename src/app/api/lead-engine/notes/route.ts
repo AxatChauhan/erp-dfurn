@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 export async function POST(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.edit');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
 
     const body = await req.json().catch(() => ({}));
     const leadId = typeof body.leadId === 'string' ? body.leadId.trim() : '';

@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   try {
     const { ctx, errorResponse } = await requireAnyPermissionApi(req, [
       'leads.todayActivity',
-      'leads.view',
+      'leads.teamActivity',
     ]);
     if (errorResponse) return errorResponse;
     const { session } = ctx;

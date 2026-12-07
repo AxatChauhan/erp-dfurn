@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requireAnyPermissionApi } from '@/lib/rbac/server-access';
 
 export async function GET(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
+    const { ctx, errorResponse } = await requireAnyPermissionApi(req, [
+      'quotations.view',
+      'quotations.edit',
+      'enquiries.view',
+    ]);
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
 
     // 1. Fetch all existing quotations' enquiryIds
     const existingQuotes = await prisma.quotation.findMany({

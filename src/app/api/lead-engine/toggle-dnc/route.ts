@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 export async function POST(req: Request) {
-  const session = await getAuthenticatedSession(req);
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.edit');
+  if (errorResponse) return errorResponse;
+  const session = ctx.session;
 
   const { leadId, doNotCall } = await req.json().catch(() => ({}));
   if (!leadId) {
@@ -14,6 +13,19 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (session.role === 'SALES' || session.role === 'USER') {
+      const existingLead = await prisma.leadEngineItem.findUnique({
+        where: { id: leadId },
+        select: { assignedToId: true },
+      });
+      if (!existingLead) {
+        return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+      }
+      if (existingLead.assignedToId !== session.employeeId) {
+        return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
+      }
+    }
+
     const updated = await prisma.leadEngineItem.update({
       where: { id: leadId },
       data: { doNotCall: Boolean(doNotCall) },

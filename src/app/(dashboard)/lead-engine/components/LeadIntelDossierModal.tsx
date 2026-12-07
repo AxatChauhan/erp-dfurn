@@ -39,6 +39,9 @@ import {
 interface LeadIntelDossierModalProps {
   lead: LeadItem;
   isManagerOrAdmin: boolean;
+  canEditLead?: boolean;
+  canConvert?: boolean;
+  canDeleteLead?: boolean;
   salespersons: SalespersonOption[];
   onClose: () => void;
   onHydrateLead: (fullLead: LeadItem) => void;
@@ -60,6 +63,9 @@ type DossierTab = 'overview' | 'mca' | 'calls' | 'visits' | 'audit';
 export default function LeadIntelDossierModal({
   lead,
   isManagerOrAdmin,
+  canEditLead = false,
+  canConvert = false,
+  canDeleteLead = false,
   salespersons,
   onClose,
   onHydrateLead,
@@ -230,6 +236,7 @@ export default function LeadIntelDossierModal({
                 >
                   Manager Note
                 </button>
+                {canDeleteLead && (
                 <button
                   type="button"
                   disabled={Boolean(lead.convertedEnquiry)}
@@ -244,6 +251,7 @@ export default function LeadIntelDossierModal({
                   <Trash2 size={13} />
                   <span>Delete</span>
                 </button>
+                )}
               </>
             )}
 
@@ -252,7 +260,7 @@ export default function LeadIntelDossierModal({
                 <ShieldCheck size={14} />
                 {lead.convertedEnquiry.enquiryNumber}
               </span>
-            ) : (
+            ) : canConvert ? (
               <button
                 type="button"
                 disabled={!conversionGate.allowed || convertingId === lead.id}
@@ -263,7 +271,7 @@ export default function LeadIntelDossierModal({
                 <span>{convertingId === lead.id ? 'Converting...' : 'Enquiry'}</span>
                 <ArrowRight size={13} />
               </button>
-            )}
+            ) : null}
 
             <button
               type="button"
@@ -369,6 +377,7 @@ export default function LeadIntelDossierModal({
         </div>
 
         {/* Assignment + Stage Controls Bar */}
+        {(isManagerOrAdmin || canEditLead) && (
         <div className="mt-4 p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3] flex items-center justify-between gap-4 flex-wrap">
           {isManagerOrAdmin && (
             <div className="flex items-center gap-2">
@@ -394,6 +403,7 @@ export default function LeadIntelDossierModal({
             </div>
           )}
 
+          {canEditLead && (
           <div className="flex items-center gap-1.5 flex-wrap">
             {VALID_LEAD_STATUSES.filter((s) => s !== 'CONVERTED').map((st) => {
               const active = lead.status === st;
@@ -441,7 +451,9 @@ export default function LeadIntelDossierModal({
               );
             })}
           </div>
+          )}
         </div>
+        )}
 
         {askContactChannel && (lead.status || 'NEW') === 'NEW' && (
           <div className="mt-2.5 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-between gap-2 flex-wrap">
@@ -697,6 +709,7 @@ export default function LeadIntelDossierModal({
 
           {activeTab === 'audit' && (
             <div className="flex flex-col gap-3">
+              {canEditLead && (
               <form onSubmit={handleNoteSubmit} className="flex items-start gap-2">
                 <input
                   type="text"
@@ -714,6 +727,7 @@ export default function LeadIntelDossierModal({
                   <span>{isSavingNote ? 'Saving...' : 'Add Note'}</span>
                 </button>
               </form>
+              )}
 
               {auditEntries.length === 0 ? (
                 <div className="p-3 rounded-lg bg-[#FAF8F5] border border-[#EAE4D8] text-[12px] text-[#8B8778]">

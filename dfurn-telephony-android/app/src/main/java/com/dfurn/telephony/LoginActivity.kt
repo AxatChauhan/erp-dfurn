@@ -74,6 +74,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun goToMain() {
+        if (isFinishing || isDestroyed) return
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }

@@ -111,6 +111,7 @@ export default function LeadEngineClient({
   );
   const canViewTeamActivity = hasPermission(permMap, 'leads.teamActivity');
   const canViewTodayActivity = hasPermission(permMap, 'leads.todayActivity');
+  const canEditLead = hasPermission(permMap, 'leads.edit');
   const canAddManual = hasPermission(permMap, 'leads.addManual');
   const canDiscover = hasPermission(permMap, 'leads.discover');
   const canAiQualifier = hasPermission(permMap, 'leads.aiQualifier');
@@ -1620,6 +1621,7 @@ export default function LeadEngineClient({
             </button>
           ) : null}
 
+          {isManagerOrAdmin && (
           <button
             type="button"
             onClick={handleExportCsv}
@@ -1628,6 +1630,7 @@ export default function LeadEngineClient({
             <Download size={14} />
             <span>Export</span>
           </button>
+          )}
 
           {(canAddManual || canDiscover) && (
             <>
@@ -1899,7 +1902,7 @@ export default function LeadEngineClient({
                         </button>
                       )}
 
-                      {!isManagerOrAdmin && waHref && primaryNum && (
+                      {!isManagerOrAdmin && canEditLead && waHref && primaryNum && (
                         <a
                           href={waHref}
                           target="_blank"
@@ -2274,6 +2277,8 @@ export default function LeadEngineClient({
           onStepLead={handleStepCallerLead}
           canStepPrev={callerIdx > 0}
           canStepNext={callerIdx >= 0 && callerIdx < displayedLeads.length - 1}
+          canEditLead={canEditLead}
+          canConvert={canConvert}
           isUpdatingStatus={isUpdatingStatus}
           convertingId={convertingId}
           onHydrateLead={hydrateLeadInState}
@@ -2285,6 +2290,9 @@ export default function LeadEngineClient({
         <LeadIntelDossierModal
           lead={inspectLead}
           isManagerOrAdmin={isManagerOrAdmin}
+          canEditLead={canEditLead || isManagerOrAdmin}
+          canConvert={canConvert}
+          canDeleteLead={canDeleteLead}
           salespersons={salespersons}
           onClose={() => setInspectLeadId(null)}
           onHydrateLead={hydrateLeadInState}

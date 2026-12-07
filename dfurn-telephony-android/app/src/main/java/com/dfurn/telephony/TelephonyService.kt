@@ -9,6 +9,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -121,7 +122,26 @@ class TelephonyService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         loadSessionRepName()
         val notification = buildNotification("Active for $repName · Calls & GPS Sync")
-        startForeground(NOTIFICATION_ID, notification)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            var fgsTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            val hasLoc = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (hasLoc) {
+                fgsTypes = fgsTypes or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            }
+            val hasPhone = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+            if (hasPhone) {
+                fgsTypes = fgsTypes or ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+            }
+            try {
+                startForeground(NOTIFICATION_ID, notification, fgsTypes)
+            } catch (_: SecurityException) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            }
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
 
         locationTracker?.startTracking()
 

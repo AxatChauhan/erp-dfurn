@@ -267,4 +267,28 @@ class LeadSyncParityTest {
         assertEquals("#DCFCE7", convertedColors.first)
         assertEquals("#166534", convertedColors.second)
     }
+
+    @Test
+    fun postgrestOrCombiner_preservesAllOrGroupsWithoutOverwriting() {
+        val base = listOf("doNotCall=eq.false", "limit=60")
+
+        val zero = LeadRules.combinePostgrestOrGroups(base, emptyList())
+        assertEquals(base, zero)
+
+        val single = LeadRules.combinePostgrestOrGroups(base, listOf("assignedToId.eq.e1,category.in.(IT_TECH)"))
+        assertEquals(base + "or=(assignedToId.eq.e1,category.in.(IT_TECH))", single)
+
+        val multi = LeadRules.combinePostgrestOrGroups(
+            base,
+            listOf(
+                "assignedToId.eq.e1,category.in.(IT_TECH)",
+                "companyName.ilike.*apex*,phone.ilike.*apex*",
+                "isStarredByBoss.eq.true,bossPriority.eq.HIGH,leadTier.in.(A%2B,A,TIER_1)"
+            )
+        )
+        assertEquals(
+            base + "and=(or(assignedToId.eq.e1,category.in.(IT_TECH)),or(companyName.ilike.*apex*,phone.ilike.*apex*),or(isStarredByBoss.eq.true,bossPriority.eq.HIGH,leadTier.in.(A%2B,A,TIER_1)))",
+            multi
+        )
+    }
 }

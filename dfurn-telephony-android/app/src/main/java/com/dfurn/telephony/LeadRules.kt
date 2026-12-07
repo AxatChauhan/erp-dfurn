@@ -454,4 +454,18 @@ object LeadRules {
         base["users.manage"] = false
         return base
     }
+
+    /**
+     * Combines multiple PostgREST OR groups safely without overwriting duplicate `or=` query keys.
+     */
+    fun combinePostgrestOrGroups(baseParts: List<String>, orGroupBodies: List<String>): List<String> {
+        val out = baseParts.toMutableList()
+        val nonEmpty = orGroupBodies.map { it.trim() }.filter { it.isNotEmpty() }
+        when (nonEmpty.size) {
+            0 -> {}
+            1 -> out.add("or=(${nonEmpty[0]})")
+            else -> out.add("and=(${nonEmpty.joinToString(",") { "or($it)" }})")
+        }
+        return out
+    }
 }

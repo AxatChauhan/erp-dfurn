@@ -11,9 +11,9 @@ import {
   hasPermission,
 } from '../src/lib/rbac/permissions';
 
-test('RBAC 1: SALES default scope is strictly limited to Leads + Today Activity + Convert', () => {
+test('RBAC 1: SALES default scope is strictly limited to View Leads only', () => {
   const salesPerms = buildEffectivePermissionMap('SALES', null, null);
-  const expectedTrue = new Set(['leads.view', 'leads.todayActivity', 'leads.convert']);
+  const expectedTrue = new Set(['leads.view']);
 
   for (const key of ALL_PERMISSION_KEYS) {
     assert.equal(
@@ -23,6 +23,9 @@ test('RBAC 1: SALES default scope is strictly limited to Leads + Today Activity 
     );
   }
 
+  assert.equal(hasPermission(salesPerms, 'leads.edit'), false);
+  assert.equal(hasPermission(salesPerms, 'leads.todayActivity'), false);
+  assert.equal(hasPermission(salesPerms, 'leads.convert'), false);
   assert.equal(hasPermission(salesPerms, 'leads.teamActivity'), false);
   assert.equal(hasPermission(salesPerms, 'clients.view'), false);
   assert.equal(hasPermission(salesPerms, 'enquiries.view'), false);
