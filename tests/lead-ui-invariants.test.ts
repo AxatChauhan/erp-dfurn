@@ -83,4 +83,9 @@ test('Lead UI 3: Zero em dashes, zero ADMIN checks, and conversion gate present 
   assert.ok(clientCode.includes('le-enq-btn-disabled'), 'Client must style disabled Enquiry button');
   assert.ok(clientCode.includes('__UNASSIGN__'), 'Client must expose Unassign option');
   assert.ok(clientCode.includes('/api/lead-engine/notes'), 'Client must wire persistent notes endpoint');
+  assert.ok(clientCode.includes('AddManualLeadModal'), 'Client must wire manual lead creation modal');
+
+  const leadsRoute = fs.readFileSync(path.join(process.cwd(), 'src/app/api/lead-engine/leads/route.ts'), 'utf8');
+  assert.ok(leadsRoute.includes('export async function POST'), 'Leads route must expose POST handler for manual leads');
+  assert.ok(!leadsRoute.includes('\u2014'), 'Found forbidden em dash in leads/route.ts');
 });

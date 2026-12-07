@@ -63,6 +63,8 @@ class LeadDetailBottomSheet(
     private var currentConvertedEnquiryNumber: String? = lead.convertedEnquiryNumber
     private var currentContactedAt: String? = lead.contactedAt
     private var currentCallsCount: Int = lead.counts.calls
+    private var currentOutreachCount: Int = lead.counts.outreach
+    private var currentRawContactChannels: List<String> = lead.rawContactChannels
     private var currentHasCompletedVisit: Boolean = lead.latestVisit?.status == "COMPLETED"
     private var currentAuditLog: List<LeadAuditEntry> = lead.auditLog
     private var currentBossNotes: String? = lead.bossNotes
@@ -177,7 +179,8 @@ class LeadDetailBottomSheet(
                 contactedAt = currentContactedAt,
                 callsCount = currentCallsCount,
                 hasCompletedVisit = currentHasCompletedVisit,
-                auditEntries = currentAuditLog
+                auditEntries = currentAuditLog,
+                outreachCount = currentOutreachCount
             )
             if (!gate.allowed) {
                 Toast.makeText(context, gate.reason ?: "Contact and mark Interested first.", Toast.LENGTH_LONG).show()
@@ -259,33 +262,115 @@ class LeadDetailBottomSheet(
 
     private fun renderStageButtons(binding: DialogLeadDetailBinding) {
         binding.llStageButtonsRow.removeAllViews()
-        binding.tvSheetStageHeader.text = "PIPELINE STAGE: ${LeadRules.statusDisplayLabel(currentStatus).uppercase()}"
-        val isConverted = !currentConvertedEnquiryId.isNullOrBlank() || currentStatus == "CONVERTED"
+        binding.tvSheetStageHeader.text = "PROGRESS: ${LeadRules.statusDisplayLabel(currentStatus).uppercase()}"
+
+        val channelSummary = LeadRules.getLeadContactChannels(
+            status = currentStatus,
+            contactedAt = currentContactedAt,
+            callsCount = currentCallsCount,
+            outreachCount = currentOutreachCount,
+            rawContactChannels = currentRawContactChannels,
+            auditEntries = currentAuditLog
+        )
+        if (channelSummary.hasContact && !channelSummary.label.isNullOrBlank()) {
+            binding.tvSheetContactChannelSummary.visibility = View.VISIBLE
+            binding.tvSheetContactChannelSummary.text = when {
+                channelSummary.byCall && channelSummary.byText -> "How Contacted: Call & Text"
+                channelSummary.byCall -> "How Contacted: By Call"
+                channelSummary.byText -> "How Contacted: By WhatsApp / Text"
+                else -> "How Contacted: Marked Manually"
+            }
+            binding.tvSheetContactChannelSummary.setTextColor(
+                if (channelSummary.isManual) Color.parseColor("#6B7280") else Color.parseColor("#065F46")
+            )
+        } else {
+            binding.tvSheetContactChannelSummary.visibility = View.GONE
+        }
 
         val stages = listOf(
             "CONTACTED" to "Contacted",
-            "INTERESTED" to "Interested",
             "FOLLOW_UP" to "Follow-Up",
-            "DISQUALIFIED" to "Disqualified"
+            "INTERESTED" to "Interested",
+            "QUALIFIED" to "Qualified",
+            "DISQUALIFIED" to "Not a Fit"
         )
+
+        fun executeStageUpdate(stageKey: String, label: String, contactChannel: String? = null) {
+            scope.launch {
+                val res = ApiClient.updateLeadStatus(
+                    leadId = lead.id,
+                    newStatus = stageKey,
+                    changedBy = repName,
+                    userRole = userRole,
+                    contactChannel = contactChannel
+                )
+                withContext(Dispatchers.Main) {
+                    res.onSuccess {
+                        currentStatus = stageKey
+                        if (stageKey in listOf("CONTACTED", "FOLLOW_UP")) {
+                            currentContactedAt = currentContactedAt ?: "now"
+                        }
+                        if (contactChannel != null) {
+                            currentRawContactChannels = (currentRawContactChannels + contactChannel).distinct()
+                        }
+                        renderStageButtons(binding)
+                        updateConvertButtonState(binding)
+                        Toast.makeText(context, "Progress updated to $label", Toast.LENGTH_SHORT).show()
+                        refreshLeadProfile(binding)
+                        onLeadUpdated()
+                    }.onFailure { err ->
+                        renderStageButtons(binding)
+                        Toast.makeText(context, "Stage error: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
 
         for ((stageKey, label) in stages) {
             val active = currentStatus == stageKey
+            val transitionCheck = LeadRules.canTransitionLeadStatus(currentStatus, stageKey, currentConvertedEnquiryId)
+            val completedEarlier = transitionCheck.isCompletedStep && !active
+            val canTap = transitionCheck.allowed
+
+            val displayText = when {
+                active -> "✓ $label"
+                completedEarlier -> "✓ $label"
+                else -> label
+            }
+
             val btn = MaterialButton(context).apply {
-                text = label
+                text = displayText
                 textSize = 11.5f
                 setTypeface(typeface, Typeface.BOLD)
                 cornerRadius = 18
                 insetTop = 0
                 insetBottom = 0
                 isAllCaps = false
-                isEnabled = !isConverted
-                setTextColor(if (active) Color.WHITE else Color.parseColor("#333333"))
+                isEnabled = canTap
+                setTextColor(
+                    when {
+                        active -> Color.WHITE
+                        completedEarlier -> Color.parseColor("#6B7280")
+                        stageKey == "DISQUALIFIED" && canTap -> Color.parseColor("#DC2626")
+                        !canTap -> Color.parseColor("#9CA3AF")
+                        else -> Color.parseColor("#333333")
+                    }
+                )
                 backgroundTintList = ColorStateList.valueOf(
-                    if (active) Color.BLACK else Color.parseColor("#FAF8F5")
+                    when {
+                        active -> Color.BLACK
+                        completedEarlier -> Color.parseColor("#F3F4F6")
+                        !canTap -> Color.parseColor("#F9FAFB")
+                        else -> Color.parseColor("#FAF8F5")
+                    }
                 )
                 strokeColor = ColorStateList.valueOf(
-                    if (active) Color.BLACK else Color.parseColor("#DCD5C4")
+                    when {
+                        active -> Color.BLACK
+                        completedEarlier -> Color.parseColor("#E5E7EB")
+                        stageKey == "DISQUALIFIED" && canTap -> Color.parseColor("#FCA5A5")
+                        else -> Color.parseColor("#DCD5C4")
+                    }
                 )
                 strokeWidth = 2
                 layoutParams = LinearLayout.LayoutParams(
@@ -295,31 +380,25 @@ class LeadDetailBottomSheet(
                     marginEnd = 14
                 }
                 setOnClickListener {
-                    isEnabled = false
-                    scope.launch {
-                        val res = ApiClient.updateLeadStatus(
-                            leadId = lead.id,
-                            newStatus = stageKey,
-                            changedBy = repName,
-                            userRole = userRole
-                        )
-                        withContext(Dispatchers.Main) {
-                            res.onSuccess {
-                                currentStatus = stageKey
-                                if (stageKey in listOf("CONTACTED", "FOLLOW_UP")) {
-                                    currentContactedAt = currentContactedAt ?: "now"
-                                }
-                                renderStageButtons(binding)
-                                updateConvertButtonState(binding)
-                                Toast.makeText(context, "Stage moved to $label", Toast.LENGTH_SHORT).show()
-                                refreshLeadProfile(binding)
-                                onLeadUpdated()
-                            }.onFailure { err ->
-                                isEnabled = !isConverted
-                                Toast.makeText(context, "Stage error: ${err.message}", Toast.LENGTH_LONG).show()
+                    if (!canTap) return@setOnClickListener
+                    if (stageKey == "CONTACTED") {
+                        AlertDialog.Builder(context)
+                            .setTitle("How was the client contacted?")
+                            .setMessage("Choose whether you reached out by phone call or by WhatsApp / text.")
+                            .setPositiveButton("📞 By Call") { _, _ ->
+                                isEnabled = false
+                                executeStageUpdate(stageKey, label, "CALL")
                             }
-                        }
+                            .setNegativeButton("💬 By Text / WhatsApp") { _, _ ->
+                                isEnabled = false
+                                executeStageUpdate(stageKey, label, "TEXT")
+                            }
+                            .setNeutralButton("Cancel", null)
+                            .show()
+                        return@setOnClickListener
                     }
+                    isEnabled = false
+                    executeStageUpdate(stageKey, label)
                 }
             }
             binding.llStageButtonsRow.addView(btn)
@@ -342,7 +421,8 @@ class LeadDetailBottomSheet(
             contactedAt = currentContactedAt,
             callsCount = currentCallsCount,
             hasCompletedVisit = currentHasCompletedVisit,
-            auditEntries = currentAuditLog
+            auditEntries = currentAuditLog,
+            outreachCount = currentOutreachCount
         )
 
         if (gate.allowed) {
@@ -440,10 +520,10 @@ class LeadDetailBottomSheet(
         binding.btnDetailEditDirective.setOnClickListener {
             val input = EditText(context).apply {
                 setText(currentBossNotes ?: "")
-                hint = "Enter manager directive for caller..."
+                hint = "Enter manager note for team member..."
             }
             AlertDialog.Builder(context)
-                .setTitle("Manager Directive")
+                .setTitle("Manager Note")
                 .setView(input)
                 .setPositiveButton("Save") { _, _ ->
                     val newNotes = input.text.toString().trim()
@@ -459,7 +539,7 @@ class LeadDetailBottomSheet(
                             res.onSuccess {
                                 currentBossNotes = newNotes
                                 renderBossCard(binding)
-                                Toast.makeText(context, "Directive saved.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Manager note saved.", Toast.LENGTH_SHORT).show()
                                 onLeadUpdated()
                             }.onFailure { err ->
                                 Toast.makeText(context, "Save error: ${err.message}", Toast.LENGTH_LONG).show()
@@ -515,6 +595,8 @@ class LeadDetailBottomSheet(
                     currentConvertedEnquiryNumber = profile.convertedEnquiryNumber
                     currentContactedAt = profile.contactedAt
                     currentCallsCount = profile.calls.size
+                    currentOutreachCount = profile.outreachLogs.size
+                    currentRawContactChannels = profile.rawContactChannels
                     currentHasCompletedVisit = profile.siteVisits.any { it.status == "COMPLETED" }
                     currentAuditLog = profile.auditLog
                     currentBossNotes = profile.bossNotes
@@ -795,9 +877,19 @@ class LeadDetailBottomSheet(
                 ).apply { bottomMargin = 8 }
             }
             row.addView(TextView(context).apply {
+                val friendlyAction = when (entry.action.uppercase()) {
+                    "STATUS_TRANSITION" -> "Progress Updated"
+                    "OUTREACH_SENT" -> "Text / WhatsApp Sent"
+                    "CALL_DISPOSITION" -> "Call Outcome"
+                    "CALL_LOG" -> "Call Logged"
+                    "SITE_VISIT_COMPLETED" -> "Site Visit Completed"
+                    "MANUAL_LEAD_CREATED" -> "Lead Added"
+                    "MANUAL_NOTE", "NOTE" -> "Note Added"
+                    else -> entry.action.replace("_", " ")
+                }
                 val byTag = entry.changedBy?.let { " · $it" } ?: ""
                 val ts = if (entry.timestamp.isNotBlank()) TimeFormatHelper.formatDateTimeIst(entry.timestamp) else ""
-                text = "${entry.action}$byTag${if (ts.isNotBlank()) " · $ts" else ""}"
+                text = "$friendlyAction$byTag${if (ts.isNotBlank()) " · $ts" else ""}"
                 textSize = 10.5f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.BLACK)
@@ -929,7 +1021,7 @@ class LeadDetailBottomSheet(
                 false
             )
 
-            val outcomeText = call.outcome?.replace("_", " ") ?: "Call"
+            val outcomeText = LeadRules.formatCallOutcomeLabel(call.outcome)
             val dur = if (call.durationSeconds > 0) call.durationFormatted else "Recorded"
             itemBinding.tvCallOutcomeTag.text = "📞 $outcomeText ($dur)"
             itemBinding.tvCallDate.text = formatTimestamp(call.createdAt)

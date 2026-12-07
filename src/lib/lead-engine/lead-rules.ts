@@ -8,6 +8,75 @@ export const VALID_LEAD_STATUSES = [
   'DISQUALIFIED',
 ] as const;
 
+export const LEAD_STAGE_RANK: Record<string, number> = {
+  NEW: 0,
+  CONTACTED: 1,
+  FOLLOW_UP: 2,
+  INTERESTED: 3,
+  QUALIFIED: 4,
+  CONVERTED: 5,
+};
+
+export function canTransitionLeadStatus(
+  leadOrStatus:
+    | string
+    | {
+        status?: string | null;
+        convertedEnquiryId?: string | null;
+        convertedEnquiry?: { id: string } | null;
+      },
+  nextStatus: string
+): { allowed: boolean; reason?: string; isCompletedStep?: boolean } {
+  const currentStatus =
+    typeof leadOrStatus === 'string'
+      ? leadOrStatus || 'NEW'
+      : leadOrStatus.status || 'NEW';
+
+  const isAlreadyConverted =
+    currentStatus === 'CONVERTED' ||
+    (typeof leadOrStatus !== 'string' &&
+      Boolean(leadOrStatus.convertedEnquiryId || leadOrStatus.convertedEnquiry));
+
+  if (isAlreadyConverted) {
+    return {
+      allowed: false,
+      reason: 'Lead is already converted to an Enquiry.',
+      isCompletedStep: nextStatus !== 'DISQUALIFIED',
+    };
+  }
+
+  if (nextStatus === currentStatus) {
+    return { allowed: false, reason: 'Lead is already at this stage.' };
+  }
+
+  if (currentStatus === 'DISQUALIFIED') {
+    return {
+      allowed: false,
+      reason: 'Lead has already been marked Disqualified.',
+    };
+  }
+
+  if (nextStatus === 'DISQUALIFIED') {
+    return { allowed: true };
+  }
+
+  const currentRank = LEAD_STAGE_RANK[currentStatus] ?? 0;
+  const targetRank = LEAD_STAGE_RANK[nextStatus];
+  if (targetRank === undefined) {
+    return { allowed: false, reason: `Unknown target stage: ${nextStatus}` };
+  }
+
+  if (targetRank < currentRank) {
+    return {
+      allowed: false,
+      reason: `Progress is already ahead (${currentStatus.replace('_', ' ')}). Cannot move back to ${nextStatus.replace('_', ' ')}.`,
+      isCompletedStep: true,
+    };
+  }
+
+  return { allowed: true };
+}
+
 export const LEAD_STATUS_TABS = [
   { key: 'ALL', label: 'All Leads' },
   { key: 'NEW', label: 'Dial Queue' },
@@ -33,9 +102,117 @@ export interface LeadConversionCandidate {
   convertedEnquiry?: { id: string } | null;
   rawIntelligence?: any;
   callSessions?: Array<unknown>;
+  outreachLogs?: Array<{ channel?: string | null }>;
   siteVisits?: Array<{ status?: string | null }>;
-  _count?: { callSessions?: number; siteVisits?: number };
+  _count?: { callSessions?: number; outreachLogs?: number; siteVisits?: number };
   auditLog?: any;
+}
+
+export interface LeadContactChannelSummary {
+  viaCall: boolean;
+  viaText: boolean;
+  viaVisit: boolean;
+  callCount: number;
+  textCount: number;
+  textChannels: string[];
+  mode: 'NONE' | 'CALL' | 'TEXT' | 'BOTH' | 'MANUAL';
+  label: string;
+}
+
+/**
+ * Derives whether a lead was contacted by Call, Text (WhatsApp/SMS/Email), both, or manually marked.
+ */
+export function getLeadContactChannels(lead: LeadConversionCandidate): LeadContactChannelSummary {
+  const raw =
+    lead.rawIntelligence && typeof lead.rawIntelligence === 'object'
+      ? (lead.rawIntelligence as Record<string, any>)
+      : {};
+  const recordedChannels = Array.isArray(raw.contactChannels)
+    ? raw.contactChannels.map((c: unknown) => String(c).toUpperCase())
+    : [];
+  const audit = Array.isArray(lead.auditLog) ? (lead.auditLog as Array<Record<string, any>>) : [];
+
+  const sessionCount =
+    Array.isArray(lead.callSessions) && lead.callSessions.length > 0
+      ? lead.callSessions.length
+      : lead._count?.callSessions ?? 0;
+  const outreachCount =
+    Array.isArray(lead.outreachLogs) && lead.outreachLogs.length > 0
+      ? lead.outreachLogs.length
+      : lead._count?.outreachLogs ?? 0;
+  const visitCount =
+    Array.isArray(lead.siteVisits) && lead.siteVisits.length > 0
+      ? lead.siteVisits.length
+      : lead._count?.siteVisits ?? 0;
+
+  const hasCallAudit = audit.some(
+    (entry) =>
+      entry?.action === 'CALL_DISPOSITION' ||
+      String(entry?.contactChannel || '').toUpperCase() === 'CALL'
+  );
+  const hasTextAudit = audit.some((entry) => {
+    const action = String(entry?.action || '').toUpperCase();
+    const ch = String(entry?.contactChannel || '').toUpperCase();
+    return (
+      ch === 'TEXT' ||
+      ch === 'WHATSAPP' ||
+      ch === 'SMS' ||
+      action.includes('OUTREACH_SENT') ||
+      action.includes('WHATSAPP') ||
+      action.includes('SMS')
+    );
+  });
+
+  const viaCall = sessionCount > 0 || recordedChannels.includes('CALL') || hasCallAudit;
+  const viaText =
+    outreachCount > 0 ||
+    recordedChannels.includes('TEXT') ||
+    recordedChannels.includes('WHATSAPP') ||
+    recordedChannels.includes('SMS') ||
+    hasTextAudit;
+  const viaVisit = visitCount > 0;
+
+  const textChannels = Array.isArray(lead.outreachLogs)
+    ? Array.from(
+        new Set(
+          lead.outreachLogs
+            .map((o) => (o?.channel ? String(o.channel).toUpperCase() : null))
+            .filter((c): c is string => Boolean(c))
+        )
+      )
+    : [];
+
+  const callCount = sessionCount > 0 ? sessionCount : viaCall ? 1 : 0;
+  const textCount = outreachCount > 0 ? outreachCount : viaText ? 1 : 0;
+
+  let mode: LeadContactChannelSummary['mode'] = 'NONE';
+  let label = 'Not Contacted';
+
+  if (viaCall && viaText) {
+    mode = 'BOTH';
+    label = 'Call & Text';
+  } else if (viaCall) {
+    mode = 'CALL';
+    label = callCount > 1 ? `By Call (${callCount})` : 'By Call';
+  } else if (viaText) {
+    mode = 'TEXT';
+    const textWord = textChannels.length === 1 && textChannels[0] === 'WHATSAPP' ? 'WhatsApp' : 'Text';
+    label = textCount > 1 ? `By ${textWord} (${textCount})` : `By ${textWord}`;
+  } else if ((lead.status || 'NEW') !== 'NEW' || Boolean(raw?.leadStageDates?.contactedAt)) {
+    mode = 'MANUAL';
+    label = 'Marked Contacted';
+  }
+
+  return {
+    viaCall,
+    viaText,
+    viaVisit,
+    callCount,
+    textCount,
+    textChannels,
+    mode,
+    label,
+  };
 }
 
 /**
@@ -70,16 +247,20 @@ export function canConvertToEnquiry(lead: LeadConversionCandidate): {
   const hasCompletedVisit =
     Array.isArray(lead.siteVisits) &&
     lead.siteVisits.some((v) => v?.status === 'COMPLETED');
+  const hasOutreachLog =
+    (Array.isArray(lead.outreachLogs) && lead.outreachLogs.length > 0) ||
+    ((lead._count?.outreachLogs ?? 0) > 0);
   const hasContactedAudit =
     Array.isArray(lead.auditLog) &&
     lead.auditLog.some(
       (entry: any) =>
         entry?.newStatus === 'CONTACTED' ||
         entry?.previousStatus === 'CONTACTED' ||
-        entry?.action === 'CALL_DISPOSITION'
+        entry?.action === 'CALL_DISPOSITION' ||
+        String(entry?.action || '').includes('OUTREACH_SENT')
     );
 
-  if (!hasContactedTimestamp && !hasCallSession && !hasCompletedVisit && !hasContactedAudit) {
+  if (!hasContactedTimestamp && !hasCallSession && !hasOutreachLog && !hasCompletedVisit && !hasContactedAudit) {
     return {
       allowed: false,
       reason: 'Lead must be contacted first before converting to Enquiry.',

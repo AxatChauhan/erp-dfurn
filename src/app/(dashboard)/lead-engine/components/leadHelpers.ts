@@ -2,6 +2,8 @@ import {
   LEAD_STATUS_TABS,
   VALID_LEAD_STATUSES,
   canConvertToEnquiry,
+  canTransitionLeadStatus,
+  getLeadContactChannels,
   isLeadAnalystRole,
   isManagerOrAdminRole,
   normalizeSiteVisitProducts,
@@ -14,6 +16,8 @@ export {
   LEAD_STATUS_TABS,
   VALID_LEAD_STATUSES,
   canConvertToEnquiry,
+  canTransitionLeadStatus,
+  getLeadContactChannels,
   isLeadAnalystRole,
   isManagerOrAdminRole,
   normalizeSiteVisitProducts,
@@ -54,6 +58,21 @@ export interface LeadCallSession {
   detectedOutcome?: string | null;
   aiDispositionReady?: boolean;
   createdAt: string | Date;
+  rep?: {
+    id: string;
+    name: string;
+    employeeCode: string;
+  } | null;
+}
+
+export interface LeadOutreachLog {
+  id: string;
+  channel: string;
+  recipientPhone: string;
+  messageContent: string;
+  templateType?: string | null;
+  dispatchedAt: string | Date;
+  status: string;
   rep?: {
     id: string;
     name: string;
@@ -160,9 +179,11 @@ export interface LeadItem {
   } | null;
   _count?: {
     callSessions: number;
+    outreachLogs?: number;
     siteVisits: number;
   };
   callSessions?: LeadCallSession[];
+  outreachLogs?: LeadOutreachLog[];
   siteVisits?: LeadSiteVisit[];
   createdAt: string | Date;
 }
@@ -406,6 +427,30 @@ export function getStatusBadge(status?: string | null) {
   return STATUS_BADGE_MAP[key] || { label: key, bg: '#F4F1EC', color: '#333333', border: '#DCD5C4' };
 }
 
+export const CALL_OUTCOME_LABELS: Record<string, string> = {
+  INTERESTED_CATALOG: 'Interested · Send Catalog',
+  QUOTE_REQUESTED: 'Quote Requested',
+  FOLLOW_UP: 'Follow Up Needed',
+  GATEKEEPER: 'Gatekeeper / Re-route',
+  BUSY_CALLBACK: 'Busy / Call Later',
+  NOT_ICP: 'Not a Fit / Wrong #',
+  NO_ANSWER: 'No Answer',
+  COMPLETED: 'Completed',
+  ENDED: 'Ended',
+  DISPATCHED: 'Dialed',
+  IN_PROGRESS: 'In Progress',
+};
+
+export function formatCallOutcomeLabel(outcome?: string | null): string {
+  if (!outcome) return 'Call Logged';
+  const key = String(outcome).trim().toUpperCase();
+  if (CALL_OUTCOME_LABELS[key]) return CALL_OUTCOME_LABELS[key];
+  return String(outcome)
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export interface LeadJourneyStep {
   key: string;
   label: string;
@@ -415,13 +460,27 @@ export interface LeadJourneyStep {
 
 export function buildLeadJourneySteps(lead: LeadItem): LeadJourneyStep[] {
   const stageDates = (lead.rawIntelligence?.leadStageDates || {}) as Record<string, string | undefined>;
-  const hasCalls = (lead.callSessions?.length ?? 0) > 0 || (lead._count?.callSessions ?? 0) > 0;
+  const contactChannels = getLeadContactChannels(lead);
   const status = lead.status || 'NEW';
 
   const contactedDone =
     Boolean(stageDates.contactedAt) ||
-    hasCalls ||
+    contactChannels.viaCall ||
+    contactChannels.viaText ||
     ['CONTACTED', 'INTERESTED', 'FOLLOW_UP', 'QUALIFIED', 'CONVERTED'].includes(status);
+
+  const contactedDate = stageDates.contactedAt
+    ? formatShortDate(stageDates.contactedAt)
+    : contactChannels.viaCall
+    ? formatShortDate(lead.callSessions?.[0]?.createdAt)
+    : contactChannels.viaText
+    ? formatShortDate(lead.outreachLogs?.[0]?.dispatchedAt)
+    : '–';
+
+  const contactedDateLabel =
+    contactedDone && contactChannels.mode !== 'NONE' && contactChannels.mode !== 'MANUAL'
+      ? `${contactChannels.label} · ${contactedDate === '–' ? 'Logged' : contactedDate}`
+      : contactedDate;
 
   const interestedDone =
     Boolean(stageDates.interestedAt || stageDates.qualifiedAt) ||
@@ -446,11 +505,7 @@ export function buildLeadJourneySteps(lead: LeadItem): LeadJourneyStep[] {
       key: 'CONTACTED',
       label: 'Contacted',
       completed: contactedDone,
-      dateLabel: stageDates.contactedAt
-        ? formatShortDate(stageDates.contactedAt)
-        : hasCalls
-        ? formatShortDate(lead.callSessions?.[0]?.createdAt)
-        : '–',
+      dateLabel: contactedDateLabel,
     },
     {
       key: 'INTERESTED',

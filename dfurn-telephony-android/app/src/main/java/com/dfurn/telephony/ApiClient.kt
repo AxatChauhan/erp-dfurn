@@ -277,9 +277,18 @@ object ApiClient {
         changedBy: String,
         userRole: String,
         note: String? = null,
-        nextFollowUpAt: String? = null
+        nextFollowUpAt: String? = null,
+        contactChannel: String? = null
     ): Result<String> {
-        return SupabaseCloudClient.updateLeadStatus(leadId, newStatus, changedBy, userRole, note, nextFollowUpAt)
+        return SupabaseCloudClient.updateLeadStatus(
+            leadId,
+            newStatus,
+            changedBy,
+            userRole,
+            note,
+            nextFollowUpAt,
+            contactChannel
+        )
     }
 
     suspend fun addPersistentNote(

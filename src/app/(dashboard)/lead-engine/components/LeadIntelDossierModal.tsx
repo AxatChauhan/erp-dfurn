@@ -27,9 +27,11 @@ import {
   VALID_LEAD_STATUSES,
   buildLeadJourneySteps,
   canConvertToEnquiry,
+  canTransitionLeadStatus,
   formatDateTimeIST,
   formatPhoneForDisplay,
   getAllNumbersForLead,
+  getLeadContactChannels,
   getStatusBadge,
   getWhatsAppHref,
 } from './leadHelpers';
@@ -41,7 +43,8 @@ interface LeadIntelDossierModalProps {
   onClose: () => void;
   onHydrateLead: (fullLead: LeadItem) => void;
   onDispatchCall: (lead: LeadItem, phone: string) => void;
-  onUpdateStatus: (leadId: string, newStatus: string) => Promise<void>;
+  onLogOutreach?: (lead: LeadItem, phone: string, channel?: string) => void;
+  onUpdateStatus: (leadId: string, newStatus: string, options?: { note?: string; contactChannel?: 'CALL' | 'TEXT' }) => Promise<void>;
   onAssignLead: (leadId: string, assignedToId: string | null) => Promise<void>;
   onToggleStar: (leadId: string, currentStarred?: boolean) => Promise<void>;
   onOpenAdminNote: (lead: LeadItem) => void;
@@ -61,6 +64,7 @@ export default function LeadIntelDossierModal({
   onClose,
   onHydrateLead,
   onDispatchCall,
+  onLogOutreach,
   onUpdateStatus,
   onAssignLead,
   onToggleStar,
@@ -76,6 +80,7 @@ export default function LeadIntelDossierModal({
   const [noteInput, setNoteInput] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [askContactChannel, setAskContactChannel] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,6 +103,7 @@ export default function LeadIntelDossierModal({
   }, [lead.id]);
 
   const statusBadge = getStatusBadge(lead.status);
+  const contactChannels = getLeadContactChannels(lead);
   const conversionGate = canConvertToEnquiry(lead);
   const journeySteps = buildLeadJourneySteps(lead);
   const numbers = getAllNumbersForLead(lead);
@@ -174,6 +180,18 @@ export default function LeadIntelDossierModal({
               <span className="text-[11px] text-[#666258] bg-[#FAF8F5] px-2 py-0.5 rounded border border-[#EAE4D8]">
                 {segLabel}
               </span>
+              {contactChannels.mode !== 'NONE' && (
+                <span
+                  className="text-[11px] font-bold px-2 py-0.5 rounded border"
+                  style={
+                    contactChannels.viaText && !contactChannels.viaCall
+                      ? { background: '#ECFDF5', color: '#15803D', borderColor: '#BBF7D0' }
+                      : { background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE' }
+                  }
+                >
+                  Contacted: {contactChannels.label}
+                </span>
+              )}
             </div>
 
             <h2 className="text-[20px] font-extrabold text-[#000000] mt-2 leading-tight flex items-center gap-2">
@@ -257,6 +275,45 @@ export default function LeadIntelDossierModal({
           </div>
         </div>
 
+        {askContactChannel && (lead.status || 'NEW') === 'NEW' && (
+          <div className="mt-2.5 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[12px] font-bold text-[#78350F]">
+              How was {lead.companyName} contacted?
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  setAskContactChannel(false);
+                  await onUpdateStatus(lead.id, 'CONTACTED', { contactChannel: 'CALL' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[11.5px] font-bold cursor-pointer"
+              >
+                <PhoneCall size={12} />
+                <span>By Call</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setAskContactChannel(false);
+                  await onUpdateStatus(lead.id, 'CONTACTED', { contactChannel: 'TEXT' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] text-[11.5px] font-bold cursor-pointer"
+              >
+                <MessageSquare size={12} />
+                <span>By Text</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAskContactChannel(false)}
+                className="px-2 py-1 text-[11.5px] text-[#666258] cursor-pointer bg-transparent border-none"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Delete Confirmation Prompt */}
         {confirmDelete && isManagerOrAdmin && (
           <div className="mt-4 p-3 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] flex items-center justify-between gap-3 flex-wrap">
@@ -286,7 +343,7 @@ export default function LeadIntelDossierModal({
         )}
 
         {/* Journey Stepper */}
-        <div className="mt-4 grid grid-cols-5 gap-2">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2">
           {journeySteps.map((step) => (
             <div
               key={step.key}
@@ -340,38 +397,100 @@ export default function LeadIntelDossierModal({
           <div className="flex items-center gap-1.5 flex-wrap">
             {VALID_LEAD_STATUSES.filter((s) => s !== 'CONVERTED').map((st) => {
               const active = lead.status === st;
+              const transition = canTransitionLeadStatus(lead, st);
+              const disabled = active || !transition.allowed;
               return (
                 <button
                   key={st}
                   type="button"
-                  onClick={() => onUpdateStatus(lead.id, st)}
+                  disabled={disabled}
+                  onClick={() => {
+                    if (disabled) return;
+                    if (
+                      st === 'CONTACTED' &&
+                      (lead.status || 'NEW') === 'NEW' &&
+                      contactChannels.mode === 'NONE'
+                    ) {
+                      setAskContactChannel((prev) => !prev);
+                      return;
+                    }
+                    setAskContactChannel(false);
+                    onUpdateStatus(lead.id, st);
+                  }}
+                  title={
+                    active
+                      ? 'Current stage'
+                      : transition.allowed
+                      ? `Move stage to ${st.replace('_', ' ')}`
+                      : transition.reason
+                  }
                   style={{
                     padding: '5px 10px',
                     borderRadius: 7,
                     fontSize: 11,
                     fontWeight: 700,
-                    cursor: 'pointer',
-                    background: active ? '#000000' : '#FFFFFF',
-                    color: active ? '#FFFFFF' : '#333333',
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                    opacity: !active && !transition.allowed ? 0.45 : 1,
+                    background: active ? '#000000' : transition.isCompletedStep ? '#F4F1EC' : '#FFFFFF',
+                    color: active ? '#FFFFFF' : transition.isCompletedStep ? '#666258' : '#333333',
                     border: active ? '1px solid #000000' : '1px solid #DCD5C4',
                   }}
                 >
-                  {st.replace('_', ' ')}
+                  {transition.isCompletedStep && !active ? `✓ ${st.replace('_', ' ')}` : st.replace('_', ' ')}
                 </button>
               );
             })}
           </div>
         </div>
 
+        {askContactChannel && (lead.status || 'NEW') === 'NEW' && (
+          <div className="mt-2.5 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[12px] font-bold text-[#78350F]">
+              How was {lead.companyName} contacted?
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  setAskContactChannel(false);
+                  await onUpdateStatus(lead.id, 'CONTACTED', { contactChannel: 'CALL' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[11.5px] font-bold cursor-pointer"
+              >
+                <PhoneCall size={12} />
+                <span>By Call</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setAskContactChannel(false);
+                  await onUpdateStatus(lead.id, 'CONTACTED', { contactChannel: 'TEXT' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] text-[11.5px] font-bold cursor-pointer"
+              >
+                <MessageSquare size={12} />
+                <span>By Text</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAskContactChannel(false)}
+                className="px-2 py-1 text-[11.5px] text-[#666258] cursor-pointer bg-transparent border-none"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Tabs Navigation */}
         <div className="mt-4 flex items-center gap-2 border-b border-[#F0ECE4] pb-3 flex-wrap">
           {(
             [
               { key: 'overview', label: 'Overview & Contacts' },
-              { key: 'mca', label: 'Registry & Corporate' },
-              { key: 'calls', label: `Calls (${lead.callSessions?.length ?? lead._count?.callSessions ?? 0})` },
+              { key: 'mca', label: 'Company Registry' },
+              { key: 'calls', label: `Calls & Texts (${(lead.callSessions?.length ?? lead._count?.callSessions ?? 0) + (lead.outreachLogs?.length ?? lead._count?.outreachLogs ?? 0)})` },
               { key: 'visits', label: `Site Visits (${lead.siteVisits?.length ?? lead._count?.siteVisits ?? 0})` },
-              { key: 'audit', label: `Notes & Audit (${auditEntries.length})` },
+              { key: 'audit', label: `Notes & History (${auditEntries.length})` },
             ] as Array<{ key: DossierTab; label: string }>
           ).map((tab) => {
             const active = activeTab === tab.key;
@@ -403,7 +522,7 @@ export default function LeadIntelDossierModal({
             <div className="flex flex-col gap-4">
               {lead.bossNotes && (
                 <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[12px] text-[#78350F]">
-                  <span className="font-bold">Manager Directive: </span>
+                  <span className="font-bold">Manager Note: </span>
                   {lead.bossNotes}
                 </div>
               )}
@@ -497,6 +616,7 @@ export default function LeadIntelDossierModal({
                                   href={waHref}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={() => onLogOutreach?.(lead, item.number, 'WHATSAPP')}
                                   className="p-1.5 rounded-md bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
                                   title="Open WhatsApp"
                                 >
@@ -517,7 +637,7 @@ export default function LeadIntelDossierModal({
           {activeTab === 'mca' && (
             <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#EAE4D8]">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-3">
-                MCA & Corporate Registry Facts
+                Company Registration Details
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px]">
                 <div>
@@ -563,7 +683,11 @@ export default function LeadIntelDossierModal({
           )}
 
           {activeTab === 'calls' && (
-            <LeadCallHistory callSessions={lead.callSessions} isLoading={isHydrating} />
+            <LeadCallHistory
+              callSessions={lead.callSessions}
+              outreachLogs={lead.outreachLogs}
+              isLoading={isHydrating}
+            />
           )}
 
           {activeTab === 'visits' && (

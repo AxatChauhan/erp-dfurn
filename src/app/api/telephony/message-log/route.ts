@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { canTransitionLeadStatus } from '@/lib/lead-engine/lead-rules';
+import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 
 export async function POST(req: Request) {
   try {
@@ -53,26 +55,61 @@ export async function POST(req: Request) {
       },
     });
 
-    // 2. Add entry to Lead's enrichment log and auditLog
-    const todayStr = new Date().toISOString().split('T')[0];
-    const logTag = `[${channel} Logged] (${todayStr}): ${templateType} sent to ${recipientPhone}`;
+    // 2. Add entry to Lead's enrichment log, contactChannels, stage dates, and auditLog
+    const nowIso = new Date().toISOString();
+    const todayStr = nowIso.split('T')[0];
+    const normalizedChannel = String(channel).toUpperCase();
+    const logTag = `[${normalizedChannel} Logged] (${todayStr}): ${templateType} sent to ${recipientPhone}`;
     const existingAudit = Array.isArray(lead.auditLog) ? (lead.auditLog as any[]) : [];
     const auditEntry = {
-      timestamp: new Date().toISOString(),
-      action: `${channel}_OUTREACH_SENT`,
+      timestamp: nowIso,
+      action: `${normalizedChannel}_OUTREACH_SENT`,
+      contactChannel: 'TEXT',
+      channel: normalizedChannel,
       recipientPhone,
       templateType,
       changedBy: actorName,
       contentSnippet: messageContent.slice(0, 80),
     };
 
-    await prisma.leadEngineItem.update({
+    const existingRaw = (lead.rawIntelligence as Record<string, any>) || {};
+    const existingStageDates: Record<string, string> =
+      existingRaw.leadStageDates && typeof existingRaw.leadStageDates === 'object'
+        ? { ...(existingRaw.leadStageDates as Record<string, string>) }
+        : { newAt: lead.createdAt ? new Date(lead.createdAt).toISOString() : nowIso };
+    if (!existingStageDates.contactedAt) {
+      existingStageDates.contactedAt = nowIso;
+    }
+    const existingChannels = Array.isArray(existingRaw.contactChannels)
+      ? existingRaw.contactChannels.map((c: unknown) => String(c).toUpperCase())
+      : [];
+    const updatedChannels = existingChannels.includes('TEXT')
+      ? existingChannels
+      : [...existingChannels, 'TEXT'];
+
+    const canAdvanceToContacted =
+      lead.status === 'NEW' && canTransitionLeadStatus(lead, 'CONTACTED').allowed;
+
+    const updatedLead = await prisma.leadEngineItem.update({
       where: { id: leadId },
       data: {
-        enrichmentLog: `${lead.enrichmentLog || ''} · ${logTag}`.trim(),
+        ...(canAdvanceToContacted ? { status: 'CONTACTED' } : {}),
+        enrichmentLog: [lead.enrichmentLog, logTag].filter(Boolean).join(' · '),
         auditLog: [auditEntry, ...existingAudit].slice(0, 50),
+        rawIntelligence: {
+          ...existingRaw,
+          contactChannels: updatedChannels,
+          leadStageDates: existingStageDates,
+        },
+      },
+      select: {
+        status: true,
+        auditLog: true,
+        rawIntelligence: true,
+        enrichmentLog: true,
       },
     });
+    invalidateLeadKpiCache();
 
     // 3. If lead is already converted to Enquiry, log into CommunicationLog too
     if (lead.convertedEnquiryId) {
@@ -97,6 +134,9 @@ export async function POST(req: Request) {
       success: true,
       message: 'Outreach message logged successfully',
       log: outreachLog,
+      leadStatus: updatedLead.status,
+      auditLog: updatedLead.auditLog,
+      rawIntelligence: updatedLead.rawIntelligence,
     });
   } catch (err: any) {
     console.error('Telephony message-log POST error:', err);

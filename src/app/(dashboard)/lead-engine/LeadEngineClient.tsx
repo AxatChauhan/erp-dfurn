@@ -11,15 +11,20 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
+  Copy,
   Download,
   Eye,
   Filter,
+  Globe,
   Headphones,
   Loader2,
   MapPin,
+  MessageSquare,
   PhoneCall,
   PhoneOff,
+  Plus,
   RefreshCw,
   Search,
   Send,
@@ -52,6 +57,7 @@ import {
   canConvertToEnquiry,
   formatPhoneForDisplay,
   getAllNumbersForLead,
+  getLeadContactChannels,
   getStatusBadge,
   getWhatsAppHref,
   isLeadAnalystRole,
@@ -65,6 +71,7 @@ const LeadGeneratorModal = dynamic(() => import('./components/LeadGeneratorModal
 const AdminNoteModal = dynamic(() => import('./components/AdminNoteModal'), { ssr: false });
 const PostCallHudModal = dynamic(() => import('./components/PostCallHudModal'), { ssr: false });
 const AiQualifierModal = dynamic(() => import('./components/AiQualifierModal'), { ssr: false });
+const AddManualLeadModal = dynamic(() => import('./components/AddManualLeadModal'), { ssr: false });
 
 interface LeadEngineClientProps {
   initialLeads: LeadItem[];
@@ -132,12 +139,15 @@ export default function LeadEngineClient({
   const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(new Set());
   const [bulkAssignTarget, setBulkAssignTarget] = useState<string>('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [hydratingLeadId, setHydratingLeadId] = useState<string | null>(null);
   const prefetchedDossiersRef = useRef<Set<string>>(new Set());
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Modals & Overlays
   const [callerCardLeadId, setCallerCardLeadId] = useState<string | null>(null);
   const [inspectLeadId, setInspectLeadId] = useState<string | null>(null);
   const [noteModalLead, setNoteModalLead] = useState<LeadItem | null>(null);
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
   const [isStartingJob, setIsStartingJob] = useState(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -227,6 +237,46 @@ export default function LeadEngineClient({
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  // Close topmost open overlay/popover on Escape
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (previewPhoto) {
+        setPreviewPhoto(null);
+      } else if (noteModalLead) {
+        setNoteModalLead(null);
+      } else if (isManualModalOpen) {
+        setIsManualModalOpen(false);
+      } else if (isGeneratorOpen) {
+        setIsGeneratorOpen(false);
+      } else if (isAiModalOpen) {
+        setIsAiModalOpen(false);
+      } else if (isAnalystModalOpen) {
+        setIsAnalystModalOpen(false);
+      } else if (inspectLeadId) {
+        setInspectLeadId(null);
+      } else if (callerCardLeadId) {
+        setCallerCardLeadId(null);
+      } else if (openPopover) {
+        setOpenPopover(null);
+      } else if (callPhase === 'POST_CALL_HUD') {
+        setCallPhase('IDLE');
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [
+    previewPhoto,
+    noteModalLead,
+    isGeneratorOpen,
+    isAiModalOpen,
+    isAnalystModalOpen,
+    inspectLeadId,
+    callerCardLeadId,
+    openPopover,
+    callPhase,
+  ]);
 
   const fetchLeads = useCallback(
     async (pageOverride?: number) => {
@@ -405,18 +455,92 @@ export default function LeadEngineClient({
   }, []);
 
   const fetchAndHydrateLead = useCallback(
-    async (leadId: string) => {
+    async (leadId: string, showRowLoader = false) => {
       if (prefetchedDossiersRef.current.has(leadId)) return;
       prefetchedDossiersRef.current.add(leadId);
+      if (showRowLoader) setHydratingLeadId(leadId);
       try {
         const res = await fetch(`/api/lead-engine/leads/${leadId}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data?.lead) hydrateLeadInState(data.lead);
-      } catch {}
+      } catch {
+      } finally {
+        if (showRowLoader) {
+          setHydratingLeadId((prev) => (prev === leadId ? null : prev));
+        }
+      }
     },
     [hydrateLeadInState]
   );
+
+  const ensureRowFitsInView = useCallback((leadId: string) => {
+    const rowEl = rowRefs.current[leadId];
+    if (!rowEl) return;
+
+    let scrollContainer: HTMLElement | null = rowEl.parentElement;
+    while (scrollContainer) {
+      const style = window.getComputedStyle(scrollContainer);
+      if (
+        (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+        scrollContainer.scrollHeight > scrollContainer.clientHeight
+      ) {
+        break;
+      }
+      scrollContainer = scrollContainer.parentElement;
+    }
+
+    if (scrollContainer) {
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const rowRect = rowEl.getBoundingClientRect();
+      const margin = 16;
+
+      if (rowRect.height > containerRect.height - margin * 2) {
+        const delta = rowRect.top - containerRect.top - margin;
+        scrollContainer.scrollBy({ top: delta, behavior: 'smooth' });
+      } else if (rowRect.bottom > containerRect.bottom - margin) {
+        const delta = rowRect.bottom - (containerRect.bottom - margin);
+        scrollContainer.scrollBy({ top: delta, behavior: 'smooth' });
+      } else if (rowRect.top < containerRect.top + 8) {
+        const delta = rowRect.top - (containerRect.top + 12);
+        scrollContainer.scrollBy({ top: delta, behavior: 'smooth' });
+      }
+    } else {
+      rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!expandedId) return;
+    const rowEl = rowRefs.current[expandedId];
+    if (!rowEl) return;
+
+    let rafId = 0;
+    const scheduleScroll = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => ensureRowFitsInView(expandedId));
+    };
+
+    const timer = setTimeout(scheduleScroll, 40);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      let lastHeight = rowEl.getBoundingClientRect().height;
+      observer = new ResizeObserver((entries) => {
+        const nextHeight = entries[0]?.contentRect?.height ?? rowEl.getBoundingClientRect().height;
+        if (Math.abs(nextHeight - lastHeight) > 8) {
+          lastHeight = nextHeight;
+          scheduleScroll();
+        }
+      });
+      observer.observe(rowEl);
+    }
+
+    return () => {
+      clearTimeout(timer);
+      if (rafId) cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [expandedId, hydratingLeadId, ensureRowFitsInView]);
 
   const handleToggleRow = (leadId: string) => {
     if (expandedId === leadId) {
@@ -424,7 +548,7 @@ export default function LeadEngineClient({
       return;
     }
     setExpandedId(leadId);
-    fetchAndHydrateLead(leadId);
+    fetchAndHydrateLead(leadId, true);
   };
 
   const handleClearFilters = () => {
@@ -652,7 +776,7 @@ export default function LeadEngineClient({
   const handleUpdateLeadStatus = async (
     leadId: string,
     newStatus: string,
-    options?: { note?: string }
+    options?: { note?: string; contactChannel?: 'CALL' | 'TEXT' }
   ) => {
     setIsUpdatingStatus(true);
     setMutatingMessage('Updating pipeline stage...');
@@ -660,7 +784,12 @@ export default function LeadEngineClient({
       const res = await fetch('/api/lead-engine/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId, status: newStatus, note: options?.note }),
+        body: JSON.stringify({
+          leadId,
+          status: newStatus,
+          note: options?.note,
+          contactChannel: options?.contactChannel,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -674,15 +803,15 @@ export default function LeadEngineClient({
           return {
             ...l,
             status: newStatus,
-            auditLog: data.auditLog ?? l.auditLog,
-            rawIntelligence: {
+            auditLog: data.lead?.auditLog ?? data.auditLog ?? l.auditLog,
+            rawIntelligence: data.lead?.rawIntelligence ?? {
               ...raw,
               leadStageDates: data.leadStageDates ?? raw.leadStageDates,
             },
           };
         })
       );
-      toast.success(`Stage updated to ${newStatus}.`);
+      toast.success(`Stage updated to ${newStatus.replace('_', ' ')}.`);
       fetchLeads();
     } catch (err: any) {
       toast.error(err?.message || 'Error updating status');
@@ -691,6 +820,48 @@ export default function LeadEngineClient({
       setMutatingMessage(null);
     }
   };
+
+  // Record WhatsApp / Text outreach when user clicks WhatsApp from Web ERP
+  const handleLogOutreach = useCallback(
+    async (lead: LeadItem, recipientPhone: string, channel = 'WHATSAPP') => {
+      try {
+        const res = await fetch('/api/telephony/message-log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            leadId: lead.id,
+            channel,
+            recipientPhone,
+            messageContent: `Opened ${channel} outreach to ${lead.companyName} (${recipientPhone})`,
+            templateType: 'WEB_QUICK_MESSAGE',
+          }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setLeads((prev) =>
+          prev.map((l) =>
+            l.id === lead.id
+              ? {
+                  ...l,
+                  status: data.leadStatus || l.status,
+                  auditLog: data.auditLog ?? l.auditLog,
+                  rawIntelligence: data.rawIntelligence ?? l.rawIntelligence,
+                  _count: {
+                    callSessions: l._count?.callSessions ?? 0,
+                    outreachLogs: (l._count?.outreachLogs ?? 0) + 1,
+                    siteVisits: l._count?.siteVisits ?? 0,
+                  },
+                  outreachLogs: data.log ? [data.log, ...(l.outreachLogs || [])] : l.outreachLogs,
+                }
+              : l
+          )
+        );
+      } catch {
+        // Non-blocking log
+      }
+    },
+    []
+  );
 
   // Contacted + Interested Conversion Gate (POST /api/lead-engine/convert)
   const handleConvertToEnquiry = async (lead: LeadItem) => {
@@ -778,6 +949,7 @@ export default function LeadEngineClient({
             rawIntelligence: { ...raw, leadStageDates: stageDates },
             _count: {
               callSessions: (l._count?.callSessions ?? 0) + 1,
+              outreachLogs: l._count?.outreachLogs ?? 0,
               siteVisits: l._count?.siteVisits ?? 0,
             },
           };
@@ -1014,7 +1186,10 @@ export default function LeadEngineClient({
     : -1;
 
   return (
-    <div className="le-container">
+    <div
+      className="le-container"
+      style={isManagerOrAdmin && selectedLeadIds.size > 0 ? { paddingBottom: 92 } : undefined}
+    >
       {/* Global Save / Mutation Blocking Overlay */}
       {mutatingMessage && (
         <div className="le-saving-overlay" role="status" aria-live="polite">
@@ -1034,7 +1209,7 @@ export default function LeadEngineClient({
         >
           <div className="insight-label">Total Leads</div>
           <div className="insight-val">{kpiStats.totalLeads}</div>
-          <div className="insight-sub">Active B2B pipeline accounts</div>
+          <div className="insight-sub">All B2B leads in pipeline</div>
         </div>
 
         <div
@@ -1073,7 +1248,7 @@ export default function LeadEngineClient({
         >
           <div className="insight-label">Priority Starred</div>
           <div className="insight-val">{kpiStats.bossPriorityCount}</div>
-          <div className="insight-sub">Flagged accounts for rapid follow-up</div>
+          <div className="insight-sub">Starred leads for priority follow-up</div>
         </div>
       </div>
 
@@ -1100,7 +1275,7 @@ export default function LeadEngineClient({
               )}
               <span className="text-[12.5px] font-bold text-[#000000]">
                 {activeJob.status === 'PROCESSING' || activeJob.status === 'PENDING'
-                  ? 'Autonomous Discovery In Progress'
+                  ? 'Finding Leads...'
                   : `Discovery ${activeJob.status}`}
               </span>
               <span className="text-[12px] text-[#666258] truncate">· {activeJob.query}</span>
@@ -1653,15 +1828,26 @@ export default function LeadEngineClient({
           </button>
 
           {isManagerOrAdmin && (
-            <button
-              type="button"
-              onClick={() => setIsGeneratorOpen(true)}
-              disabled={Boolean(activeJob && (activeJob.status === 'PENDING' || activeJob.status === 'PROCESSING'))}
-              className="le-btn-primary"
-            >
-              <Sparkles size={14} />
-              <span>Discover Leads</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setIsManualModalOpen(true)}
+                className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#000000] text-[12px] font-bold text-[#000000] hover:bg-[#FAF8F5] cursor-pointer"
+                title="Manually add a new commercial lead"
+              >
+                <Plus size={14} className="text-[#FF7700]" />
+                <span>Add Lead</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsGeneratorOpen(true)}
+                disabled={Boolean(activeJob && (activeJob.status === 'PENDING' || activeJob.status === 'PROCESSING'))}
+                className="le-btn-primary"
+              >
+                <Sparkles size={14} />
+                <span>Discover Leads</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1671,7 +1857,7 @@ export default function LeadEngineClient({
         {isLoading && (
           <div className="px-4 py-2 bg-[#FAF8F5] border-b border-[#EAE4D8] text-[11.5px] font-semibold text-[#666258] flex items-center gap-2">
             <Loader2 size={13} className="animate-spin text-[#FF7700]" />
-            <span>Updating pipeline slice...</span>
+            <span>Loading leads...</span>
           </div>
         )}
 
@@ -1688,13 +1874,10 @@ export default function LeadEngineClient({
           <div className="divide-y divide-[#F0ECE4]">
             {/* Table Header */}
             <div
-              className="hidden md:grid items-center px-4 py-2.5 bg-[#FAF8F5] text-[10.5px] font-bold uppercase tracking-wider text-[#8B8778]"
-              style={{
-                gridTemplateColumns: isManagerOrAdmin
-                  ? '32px 30px minmax(220px,2fr) minmax(170px,1.4fr) 100px 140px 120px 160px'
-                  : 'minmax(220px,2fr) minmax(170px,1.4fr) 100px 120px 190px',
-                gap: 12,
-              }}
+              className={`hidden md:grid bg-[#FAF8F5] text-[10.5px] font-bold uppercase tracking-wider text-[#8B8778] ${
+                isManagerOrAdmin ? 'le-grid-row-admin' : 'le-grid-row-caller'
+              }`}
+              style={{ paddingTop: 10, paddingBottom: 10 }}
             >
               {isManagerOrAdmin && (
                 <>
@@ -1721,26 +1904,27 @@ export default function LeadEngineClient({
             {/* Rows */}
             {displayedLeads.map((lead) => {
               const badge = getStatusBadge(lead.status);
+              const contactChannels = getLeadContactChannels(lead);
               const conversionGate = canConvertToEnquiry(lead);
               const numbers = getAllNumbersForLead(lead);
               const primaryNum = numbers[0]?.number || lead.phone;
               const waHref = getWhatsAppHref(lead.whatsappPhone || primaryNum);
               const isExpanded = expandedId === lead.id;
-              const wasCalled = calledLeadsInSession.has(lead.id) || (lead._count?.callSessions ?? 0) > 0;
+              const wasCalled = calledLeadsInSession.has(lead.id) || contactChannels.viaCall;
 
               return (
                 <div
                   key={lead.id}
+                  ref={(el) => {
+                    rowRefs.current[lead.id] = el;
+                  }}
+                  className={`le-row-card ${isExpanded ? 'open' : ''}`}
                   onMouseEnter={() => fetchAndHydrateLead(lead.id)}
                 >
                   <div
-                    className="grid items-center px-4 py-3 hover:bg-[#FAF8F5] transition cursor-pointer"
-                    style={{
-                      gridTemplateColumns: isManagerOrAdmin
-                        ? '32px 30px minmax(220px,2fr) minmax(170px,1.4fr) 100px 140px 120px 160px'
-                        : 'minmax(220px,2fr) minmax(170px,1.4fr) 100px 120px 190px',
-                      gap: 12,
-                    }}
+                    className={`le-row-trigger hover:bg-[#FAF8F5] transition cursor-pointer ${
+                      isManagerOrAdmin ? 'le-grid-row-admin' : 'le-grid-row-caller'
+                    }`}
                     onClick={() => {
                       if (isManagerOrAdmin) handleToggleRow(lead.id);
                       else setCallerCardLeadId(lead.id);
@@ -1847,8 +2031,8 @@ export default function LeadEngineClient({
                       </div>
                     )}
 
-                    {/* Stage */}
-                    <div>
+                    {/* Stage & Contact Channel */}
+                    <div className="flex flex-col items-start gap-1">
                       <span
                         className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
                         style={{
@@ -1859,6 +2043,36 @@ export default function LeadEngineClient({
                       >
                         {badge.label}
                       </span>
+                      {contactChannels.mode !== 'NONE' && (
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {contactChannels.viaCall && (
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[9.5px] font-bold"
+                              title="Contacted via Phone Call"
+                            >
+                              <PhoneCall size={9} />
+                              {contactChannels.callCount > 1 ? `Call (${contactChannels.callCount})` : 'Call'}
+                            </span>
+                          )}
+                          {contactChannels.viaText && (
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] text-[9.5px] font-bold"
+                              title="Contacted via WhatsApp / Text"
+                            >
+                              <MessageSquare size={9} />
+                              {contactChannels.textCount > 1 ? `Text (${contactChannels.textCount})` : 'Text'}
+                            </span>
+                          )}
+                          {contactChannels.mode === 'MANUAL' && (
+                            <span
+                              className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#F4F1EC] text-[#666258] border border-[#DCD5C4] text-[9.5px] font-semibold"
+                              title="Stage updated manually without call/text log"
+                            >
+                              Manual
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Row Actions */}
@@ -1877,11 +2091,12 @@ export default function LeadEngineClient({
                         </button>
                       )}
 
-                      {!isManagerOrAdmin && waHref && (
+                      {!isManagerOrAdmin && waHref && primaryNum && (
                         <a
                           href={waHref}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() => handleLogOutreach(lead, primaryNum, 'WHATSAPP')}
                           className="p-1.5 rounded-lg bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
                           title="Open WhatsApp"
                         >
@@ -1890,14 +2105,24 @@ export default function LeadEngineClient({
                       )}
 
                       {isManagerOrAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => setInspectLeadId(lead.id)}
-                          className="p-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[#111111] cursor-pointer"
-                          title="Open Full Intel Dossier"
-                        >
-                          <Eye size={13} />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRow(lead.id)}
+                            className="p-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[#666258] cursor-pointer"
+                            title={isExpanded ? 'Collapse details' : 'Expand details'}
+                          >
+                            {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setInspectLeadId(lead.id)}
+                            className="p-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[#111111] cursor-pointer"
+                            title="More Info"
+                          >
+                            <Eye size={13} />
+                          </button>
+                        </>
                       )}
 
                       {lead.convertedEnquiry ? (
@@ -1948,21 +2173,110 @@ export default function LeadEngineClient({
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div className="lg:col-span-2">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-1">
-                            Overview &amp; Fit Verdict
+                            Company Overview
                           </div>
                           <p className="text-[12.5px] text-[#222222] leading-relaxed">
                             {lead.businessOverview ||
                               lead.icpVerdictReason ||
                               'No overview captured yet.'}
                           </p>
+                          {(lead.address || primaryNum || lead.website || lead.mapsUrl) && (
+                            <div className="mt-2.5 flex items-center gap-2 flex-wrap text-[11.5px]">
+                              {primaryNum && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDispatchCall(lead, primaryNum)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] text-white font-bold cursor-pointer border-none"
+                                  >
+                                    <PhoneCall size={11} />
+                                    <span>Call {formatPhoneForDisplay(primaryNum)}</span>
+                                  </button>
+                                  {waHref && (
+                                    <a
+                                      href={waHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => handleLogOutreach(lead, primaryNum, 'WHATSAPP')}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0] font-bold no-underline"
+                                    >
+                                      <Send size={11} />
+                                      <span>WhatsApp</span>
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(primaryNum);
+                                      toast.success(`Copied ${formatPhoneForDisplay(primaryNum)}`);
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#DCD5C4] text-[#111111] font-semibold cursor-pointer"
+                                  >
+                                    <Copy size={11} />
+                                    <span>Copy Phone</span>
+                                  </button>
+                                </>
+                              )}
+                              {lead.website && (
+                                <a
+                                  href={lead.website.startsWith('http') ? lead.website : `https://${lead.website}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#DCD5C4] text-[#111111] font-semibold no-underline"
+                                >
+                                  <Globe size={11} />
+                                  <span>Website</span>
+                                </a>
+                              )}
+                              {lead.mapsUrl && (
+                                <a
+                                  href={lead.mapsUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#DCD5C4] text-[#111111] font-semibold no-underline"
+                                >
+                                  <MapPin size={11} />
+                                  <span>Google Maps</span>
+                                </a>
+                              )}
+                              {lead.address && (
+                                <span className="text-[#666258] inline-flex items-center gap-1">
+                                  <MapPin size={11} className="shrink-0" />
+                                  {lead.address}
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {lead.bossNotes && (
-                            <div className="mt-2 p-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[11.5px] text-[#78350F]">
-                              <span className="font-bold">Manager Directive: </span>
+                            <div className="mt-2.5 p-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[11.5px] text-[#78350F]">
+                              <span className="font-bold">Manager Note: </span>
                               {lead.bossNotes}
                             </div>
                           )}
                           <div className="mt-3">
-                            <LeadCallHistory callSessions={lead.callSessions} compact />
+                            <div className="flex items-center gap-2 mb-2 flex-wrap">
+                              <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#8B8778]">
+                                Contact Method:
+                              </span>
+                              <span
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border"
+                                style={
+                                  contactChannels.mode === 'NONE'
+                                    ? { background: '#F4F1EC', color: '#666258', borderColor: '#DCD5C4' }
+                                    : contactChannels.viaText && !contactChannels.viaCall
+                                    ? { background: '#ECFDF5', color: '#15803D', borderColor: '#BBF7D0' }
+                                    : { background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE' }
+                                }
+                              >
+                                {contactChannels.label}
+                              </span>
+                            </div>
+                            <LeadCallHistory
+                              callSessions={lead.callSessions}
+                              outreachLogs={lead.outreachLogs}
+                              isLoading={hydratingLeadId === lead.id}
+                              compact
+                            />
                           </div>
                           {lead.siteVisits && lead.siteVisits.length > 0 && (
                             <div className="mt-3">
@@ -2000,7 +2314,7 @@ export default function LeadEngineClient({
                             onClick={() => setInspectLeadId(lead.id)}
                             className="mt-1 px-3 py-2 rounded-lg bg-[#000000] text-white text-[12px] font-bold cursor-pointer"
                           >
-                            Open Full Intel Dossier
+                            More Info
                           </button>
 
                           <button
@@ -2008,7 +2322,7 @@ export default function LeadEngineClient({
                             onClick={() => setNoteModalLead(lead)}
                             className="px-3 py-2 rounded-lg bg-white border border-[#DCD5C4] text-[#111111] text-[12px] font-bold cursor-pointer"
                           >
-                            Edit Manager Directive
+                            Edit Manager Note
                           </button>
                         </div>
                       </div>
@@ -2030,7 +2344,10 @@ export default function LeadEngineClient({
             <button
               type="button"
               disabled={pagination.page <= 1 || isLoading}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft size={13} />
@@ -2039,7 +2356,10 @@ export default function LeadEngineClient({
             <button
               type="button"
               disabled={pagination.page >= pagination.totalPages || isLoading}
-              onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(pagination.totalPages, p + 1));
+                toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
             >
               <span>Next</span>
@@ -2171,6 +2491,7 @@ export default function LeadEngineClient({
           lead={callerCardLead}
           onClose={() => setCallerCardLeadId(null)}
           onDispatchCall={handleDispatchCall}
+          onLogOutreach={handleLogOutreach}
           onUpdateStatus={handleUpdateLeadStatus}
           onAddNote={handleAddPersistentNote}
           onConvertLead={handleConvertToEnquiry}
@@ -2192,6 +2513,7 @@ export default function LeadEngineClient({
           onClose={() => setInspectLeadId(null)}
           onHydrateLead={hydrateLeadInState}
           onDispatchCall={handleDispatchCall}
+          onLogOutreach={handleLogOutreach}
           onUpdateStatus={handleUpdateLeadStatus}
           onAssignLead={(id, target) => handleAssignLeads([id], target)}
           onToggleStar={handleTogglePriorityStar}
@@ -2209,6 +2531,19 @@ export default function LeadEngineClient({
           lead={noteModalLead}
           onClose={() => setNoteModalLead(null)}
           onSave={handleSaveAdminNote}
+        />
+      )}
+
+      {isManualModalOpen && (
+        <AddManualLeadModal
+          salespersons={salespersons}
+          onClose={() => setIsManualModalOpen(false)}
+          onCreated={(createdLead) => {
+            setIsManualModalOpen(false);
+            setLeads((prev) => [createdLead, ...prev.filter((l) => l.id !== createdLead.id)]);
+            toast.success(`Lead ${createdLead.companyName} (${createdLead.leadCode}) added.`);
+            fetchLeads();
+          }}
         />
       )}
 
@@ -2271,7 +2606,15 @@ export default function LeadEngineClient({
           }}
           onClick={() => setPreviewPhoto(null)}
         >
-          <div className="max-w-3xl w-full text-center" onClick={(e) => e.stopPropagation()}>
+          <div className="relative max-w-3xl w-full text-center" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setPreviewPhoto(null)}
+              className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white text-[#000000] flex items-center justify-center shadow-lg cursor-pointer border border-[#DCD5C4]"
+              aria-label="Close photo preview"
+            >
+              <X size={16} />
+            </button>
             <img
               src={previewPhoto.url}
               alt={previewPhoto.caption || previewPhoto.originalName || 'Site photo'}

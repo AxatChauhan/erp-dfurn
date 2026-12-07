@@ -213,4 +213,43 @@ class LeadSyncParityTest {
         assertEquals("DF/C/B2B/00008", LeadConversionMapper.nextClientCode("B2B", "DF/C/B2B/00007"))
         assertEquals("DF_ENQ_05122026_03", LeadConversionMapper.nextEnquiryNumber("DF_ENQ_05122026_02", "05122026"))
     }
+
+    @Test
+    fun stageTransitionGuard_blocksBackwardStageChangesAndSupportsChannelTracking() {
+        // Backward moves from INTERESTED or QUALIFIED must fail
+        val backToContacted = LeadRules.canTransitionLeadStatus("INTERESTED", "CONTACTED")
+        assertFalse(backToContacted.allowed)
+        assertTrue(backToContacted.isCompletedStep)
+
+        val backToFollowUp = LeadRules.canTransitionLeadStatus("QUALIFIED", "FOLLOW_UP")
+        assertFalse(backToFollowUp.allowed)
+        assertTrue(backToFollowUp.isCompletedStep)
+
+        // Forward moves and DISQUALIFIED from active stages succeed
+        assertTrue(LeadRules.canTransitionLeadStatus("CONTACTED", "INTERESTED").allowed)
+        assertTrue(LeadRules.canTransitionLeadStatus("INTERESTED", "QUALIFIED").allowed)
+        assertTrue(LeadRules.canTransitionLeadStatus("INTERESTED", "DISQUALIFIED").allowed)
+
+        // Simplified labels match web ERP
+        assertEquals("Not a Fit", LeadRules.statusDisplayLabel("DISQUALIFIED"))
+        assertEquals("Interested - Sent Catalog", LeadRules.formatCallOutcomeLabel("INTERESTED_CATALOG"))
+        assertEquals("Not a Fit / Wrong Number", LeadRules.formatCallOutcomeLabel("NOT_ICP"))
+
+        // Disposition mapper preserves ahead stage even on callback outcome
+        val keepAhead = DispositionMapper.resolveDispositionLeadUpdate("FOLLOW_UP", "INTERESTED")
+        assertEquals("INTERESTED", keepAhead.nextStatus)
+
+        // Contact channels combine Call & Text
+        val both = LeadRules.getLeadContactChannels(
+            status = "INTERESTED",
+            contactedAt = "2026-12-07T06:00:00Z",
+            callsCount = 1,
+            outreachCount = 1,
+            rawContactChannels = listOf("CALL", "TEXT"),
+            auditEntries = emptyList()
+        )
+        assertTrue(both.byCall)
+        assertTrue(both.byText)
+        assertEquals("Call & Text", both.label)
+    }
 }

@@ -253,7 +253,7 @@ class OverlayManager(
                 Triple("FOLLOW_UP", "Follow Up Needed", "#FEF08A" to "#854D0E"),
                 Triple("GATEKEEPER", "Gatekeeper / Re-route", "#F1F5F9" to "#334155"),
                 Triple("BUSY_CALLBACK", "Busy / Call Later", "#F3F4F6" to "#374151"),
-                Triple("NOT_ICP", "Not ICP / Wrong #", "#FEE2E2" to "#991B1B")
+                Triple("NOT_ICP", "Not a Fit / Wrong #", "#FEE2E2" to "#991B1B")
             )
 
             val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }

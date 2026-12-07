@@ -27,7 +27,7 @@ const OUTCOME_SHORTCUTS = [
   { key: 'FOLLOW_UP', num: '3', label: 'Follow Up Needed', bg: '#FEF3C7', text: '#92400E', border: '#FCD34D' },
   { key: 'GATEKEEPER', num: '4', label: 'Gatekeeper / Re-route', bg: '#F1F5F9', text: '#334155', border: '#CBD5E1' },
   { key: 'BUSY_CALLBACK', num: '5', label: 'Busy / Call Later', bg: '#F3F4F6', text: '#374151', border: '#E5E7EB' },
-  { key: 'NOT_ICP', num: '6', label: 'Not ICP / Wrong #', bg: '#FEE2E2', text: '#991B1B', border: '#FCA5A5' },
+  { key: 'NOT_ICP', num: '6', label: 'Not a Fit / Wrong #', bg: '#FEE2E2', text: '#991B1B', border: '#FCA5A5' },
 ] as const;
 
 export default function PostCallHudModal({
@@ -99,7 +99,7 @@ export default function PostCallHudModal({
           <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg px-3 py-2 mb-3 flex items-center justify-between text-[11.5px] font-bold text-[#166534]">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles size={13} className="text-[#16A34A]" />
-              AI Auto-Disposition Applied
+              AI Call Summary Applied
             </span>
           </div>
         )}

@@ -14,7 +14,7 @@ object DispositionMapper {
         val outcome = outcomeRaw?.trim()?.uppercase() ?: "CONTACTED"
         val currentStatus = currentStatusRaw?.trim()?.uppercase()?.ifBlank { "NEW" } ?: "NEW"
 
-        val nextStatus = when (outcome) {
+        val candidateStatus = when (outcome) {
             "INTERESTED_CATALOG", "QUOTE_REQUESTED", "INTERESTED", "SITE_VISIT_SCHEDULED" -> {
                 if (currentStatus == "QUALIFIED" || currentStatus == "CONVERTED") currentStatus else "INTERESTED"
             }
@@ -29,15 +29,15 @@ object DispositionMapper {
             }
         }
 
-        val label = when (outcome) {
-            "INTERESTED_CATALOG" -> "Interested · Catalog Requested"
-            "QUOTE_REQUESTED" -> "Interested · Quote Requested"
-            "FOLLOW_UP" -> "Follow-Up Needed"
-            "BUSY_CALLBACK" -> "Busy · Call Back Later"
-            "GATEKEEPER" -> "Gatekeeper / Re-route"
-            "NOT_ICP" -> "Not ICP / Disqualified"
-            else -> outcome.replace("_", " ")
+        // Enforce monotonic forward progression so follow-up calls do not pull ahead leads backward
+        val nextStatus = if (candidateStatus != currentStatus && candidateStatus != "DISQUALIFIED") {
+            val check = LeadRules.canTransitionLeadStatus(currentStatus, candidateStatus)
+            if (check.allowed) candidateStatus else currentStatus
+        } else {
+            candidateStatus
         }
+
+        val label = LeadRules.formatCallOutcomeLabel(outcome)
 
         return DispositionLeadUpdate(
             nextStatus = nextStatus,

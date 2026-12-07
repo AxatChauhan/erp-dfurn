@@ -6,6 +6,8 @@ import {
   isManagerOrAdminRole,
 } from '../src/lib/lead-engine/lead-service';
 import {
+  canTransitionLeadStatus,
+  getLeadContactChannels,
   normalizeSiteVisitProducts,
   normalizeSiteVisitMeasurements,
 } from '../src/lib/lead-engine/lead-rules';
@@ -198,4 +200,59 @@ test('Lead Workflow 4: normalizeSiteVisitProducts and buildLeadToEnquiryTransfer
   assert.equal(transfer.communicationLogs.length, 3);
   assert.ok(transfer.brief.includes('FlowSpin'));
   assert.ok(transfer.notes.includes('High priority ergonomic chair tender'));
+});
+
+test('Lead Workflow 5: canTransitionLeadStatus prevents regressing lead progress backward', () => {
+  // NEW can advance to CONTACTED, FOLLOW_UP, INTERESTED, QUALIFIED, DISQUALIFIED
+  assert.equal(canTransitionLeadStatus('NEW', 'CONTACTED').allowed, true);
+  assert.equal(canTransitionLeadStatus('NEW', 'INTERESTED').allowed, true);
+
+  // CONTACTED cannot go back to NEW
+  assert.equal(canTransitionLeadStatus('CONTACTED', 'NEW').allowed, false);
+  assert.equal(canTransitionLeadStatus('CONTACTED', 'FOLLOW_UP').allowed, true);
+
+  // FOLLOW_UP cannot go back to CONTACTED or NEW
+  assert.equal(canTransitionLeadStatus('FOLLOW_UP', 'CONTACTED').allowed, false);
+  assert.equal(canTransitionLeadStatus('FOLLOW_UP', 'INTERESTED').allowed, true);
+
+  // INTERESTED & QUALIFIED cannot go back to CONTACTED, FOLLOW_UP, or NEW
+  assert.equal(canTransitionLeadStatus('INTERESTED', 'CONTACTED').allowed, false);
+  assert.equal(canTransitionLeadStatus('INTERESTED', 'CONTACTED').isCompletedStep, true);
+  assert.equal(canTransitionLeadStatus('INTERESTED', 'FOLLOW_UP').allowed, false);
+  assert.equal(canTransitionLeadStatus('INTERESTED', 'QUALIFIED').allowed, true);
+  assert.equal(canTransitionLeadStatus('QUALIFIED', 'CONTACTED').allowed, false);
+  assert.equal(canTransitionLeadStatus('QUALIFIED', 'INTERESTED').allowed, false);
+  assert.equal(canTransitionLeadStatus('QUALIFIED', 'DISQUALIFIED').allowed, true);
+
+  // CONVERTED locks all manual stage changes
+  assert.equal(canTransitionLeadStatus({ status: 'INTERESTED', convertedEnquiryId: 'enq-1' }, 'QUALIFIED').allowed, false);
+  assert.equal(canTransitionLeadStatus('CONVERTED', 'CONTACTED').allowed, false);
+});
+
+test('Lead Workflow 6: getLeadContactChannels distinguishes Call, Text, Both, Manual, and None', () => {
+  assert.equal(getLeadContactChannels({ status: 'NEW' }).mode, 'NONE');
+  assert.equal(getLeadContactChannels({ status: 'CONTACTED' }).mode, 'MANUAL');
+
+  const callOnly = getLeadContactChannels({ status: 'CONTACTED', _count: { callSessions: 2, outreachLogs: 0, siteVisits: 0 } });
+  assert.equal(callOnly.mode, 'CALL');
+  assert.equal(callOnly.viaCall, true);
+  assert.equal(callOnly.viaText, false);
+  assert.equal(callOnly.label, 'By Call (2)');
+
+  const textOnly = getLeadContactChannels({
+    status: 'CONTACTED',
+    _count: { callSessions: 0, outreachLogs: 1, siteVisits: 0 },
+    outreachLogs: [{ channel: 'WHATSAPP' }],
+  });
+  assert.equal(textOnly.mode, 'TEXT');
+  assert.equal(textOnly.viaText, true);
+  assert.equal(textOnly.viaCall, false);
+  assert.equal(textOnly.label, 'By WhatsApp');
+
+  const both = getLeadContactChannels({
+    status: 'INTERESTED',
+    rawIntelligence: { contactChannels: ['CALL', 'TEXT'] },
+  });
+  assert.equal(both.mode, 'BOTH');
+  assert.equal(both.label, 'Call & Text');
 });

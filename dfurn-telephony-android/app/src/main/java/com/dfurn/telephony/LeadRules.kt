@@ -5,6 +5,20 @@ data class ConversionEligibility(
     val reason: String? = null
 )
 
+data class StageTransitionCheck(
+    val allowed: Boolean,
+    val reason: String? = null,
+    val isCompletedStep: Boolean = false
+)
+
+data class ContactChannelSummary(
+    val byCall: Boolean,
+    val byText: Boolean,
+    val isManual: Boolean,
+    val hasContact: Boolean,
+    val label: String?
+)
+
 data class LeadAuditEntry(
     val timestamp: String,
     val action: String,
@@ -69,6 +83,104 @@ object LeadRules {
         "DISQUALIFIED"
     )
 
+    val LEAD_STAGE_RANK = mapOf(
+        "NEW" to 0,
+        "CONTACTED" to 1,
+        "FOLLOW_UP" to 2,
+        "INTERESTED" to 3,
+        "QUALIFIED" to 4,
+        "CONVERTED" to 5
+    )
+
+    fun canTransitionLeadStatus(
+        currentStatusRaw: String?,
+        nextStatusRaw: String?,
+        convertedEnquiryId: String? = null
+    ): StageTransitionCheck {
+        val currentStatus = currentStatusRaw?.trim()?.uppercase()?.ifBlank { "NEW" } ?: "NEW"
+        val nextStatus = nextStatusRaw?.trim()?.uppercase()?.ifBlank { "NEW" } ?: "NEW"
+
+        val isAlreadyConverted = currentStatus == "CONVERTED" || !convertedEnquiryId.isNullOrBlank()
+        if (isAlreadyConverted) {
+            return StageTransitionCheck(
+                allowed = false,
+                reason = "Lead is already converted to an Enquiry.",
+                isCompletedStep = nextStatus != "DISQUALIFIED"
+            )
+        }
+        if (nextStatus == currentStatus) {
+            return StageTransitionCheck(allowed = false, reason = "Lead is already at this stage.")
+        }
+        if (currentStatus == "DISQUALIFIED") {
+            return StageTransitionCheck(allowed = false, reason = "Lead is already marked Not a Fit.")
+        }
+        if (nextStatus == "DISQUALIFIED") {
+            return StageTransitionCheck(allowed = true)
+        }
+
+        val currentRank = LEAD_STAGE_RANK[currentStatus] ?: 0
+        val targetRank = LEAD_STAGE_RANK[nextStatus]
+            ?: return StageTransitionCheck(allowed = false, reason = "Unknown stage: $nextStatus")
+
+        if (targetRank < currentRank) {
+            return StageTransitionCheck(
+                allowed = false,
+                reason = "Progress is already ahead (${statusDisplayLabel(currentStatus)}). Cannot move back to ${statusDisplayLabel(nextStatus)}.",
+                isCompletedStep = true
+            )
+        }
+        return StageTransitionCheck(allowed = true)
+    }
+
+    fun getLeadContactChannels(
+        status: String?,
+        contactedAt: String?,
+        callsCount: Int,
+        outreachCount: Int,
+        rawContactChannels: List<String>,
+        auditEntries: List<LeadAuditEntry>
+    ): ContactChannelSummary {
+        val channelSet = rawContactChannels.map { it.trim().uppercase() }.toSet()
+        val hasAuditCall = auditEntries.any { it.action.equals("CALL_DISPOSITION", ignoreCase = true) || it.action.equals("CALL_LOG", ignoreCase = true) }
+        val hasAuditText = auditEntries.any { it.action.equals("OUTREACH_SENT", ignoreCase = true) }
+
+        val byCall = callsCount > 0 || channelSet.contains("CALL") || hasAuditCall
+        val byText = outreachCount > 0 || channelSet.contains("TEXT") || hasAuditText
+
+        val currentStatus = status?.trim()?.uppercase() ?: "NEW"
+        val hasAnyStage = !contactedAt.isNullOrBlank() || (currentStatus != "NEW" && currentStatus != "DISQUALIFIED")
+        val isManual = !byCall && !byText && hasAnyStage
+        val hasContact = byCall || byText || isManual
+
+        val label = when {
+            byCall && byText -> "Call & Text"
+            byCall -> "By Call"
+            byText -> "By Text"
+            isManual -> "Manual"
+            else -> null
+        }
+        return ContactChannelSummary(
+            byCall = byCall,
+            byText = byText,
+            isManual = isManual,
+            hasContact = hasContact,
+            label = label
+        )
+    }
+
+    fun formatCallOutcomeLabel(outcomeRaw: String?): String {
+        return when (outcomeRaw?.trim()?.uppercase()) {
+            "INTERESTED_CATALOG" -> "Interested - Sent Catalog"
+            "QUOTE_REQUESTED" -> "Interested - Quote Requested"
+            "FOLLOW_UP" -> "Needs Follow-Up"
+            "BUSY_CALLBACK" -> "Busy - Call Later"
+            "GATEKEEPER" -> "Receptionist / Re-routed"
+            "NO_ANSWER" -> "No Answer"
+            "NOT_ICP", "WRONG_NUMBER", "DISQUALIFIED" -> "Not a Fit / Wrong Number"
+            else -> outcomeRaw?.replace("_", " ")?.ifBlank { "Call Logged" } ?: "Call Logged"
+        }
+    }
+
     fun isManagerOrAdminRole(role: String?): Boolean {
         val upper = role?.trim()?.uppercase() ?: return false
         return upper == "SUPER_ADMIN" || upper == "MANAGER"
@@ -93,7 +205,8 @@ object LeadRules {
         contactedAt: String?,
         callsCount: Int,
         hasCompletedVisit: Boolean,
-        auditEntries: List<LeadAuditEntry>
+        auditEntries: List<LeadAuditEntry>,
+        outreachCount: Int = 0
     ): ConversionEligibility {
         if (!convertedEnquiryId.isNullOrBlank()) {
             return ConversionEligibility(false, "Lead is already converted to an Enquiry.")
@@ -110,11 +223,13 @@ object LeadRules {
         val hasContactedAudit = auditEntries.any { entry ->
             entry.newStatus == "CONTACTED" ||
                 entry.previousStatus == "CONTACTED" ||
-                entry.action == "CALL_DISPOSITION"
+                entry.action == "CALL_DISPOSITION" ||
+                entry.action == "OUTREACH_SENT"
         }
 
         val hasContact = !contactedAt.isNullOrBlank() ||
             callsCount > 0 ||
+            outreachCount > 0 ||
             hasCompletedVisit ||
             hasContactedAudit
 
@@ -223,7 +338,7 @@ object LeadRules {
             "FOLLOW_UP" -> "Follow-Up"
             "QUALIFIED" -> "Qualified"
             "CONVERTED" -> "Converted"
-            "DISQUALIFIED" -> "Not ICP"
+            "DISQUALIFIED" -> "Not a Fit"
             else -> status ?: "NEW"
         }
     }

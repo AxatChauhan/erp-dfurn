@@ -67,7 +67,7 @@ export default function AiQualifierModal({
                 Antigravity AI Lead Qualification
               </h3>
               <p className="text-[11.5px] text-[#8B8778]">
-                Cognitive enrichment via website, LinkedIn, and MCA21 registry
+                Enrich public websites, contacts, and company records
               </p>
             </div>
           </div>

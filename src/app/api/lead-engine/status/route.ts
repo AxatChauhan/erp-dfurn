@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
-import { VALID_LEAD_STATUSES } from '@/lib/lead-engine/lead-rules';
+import { VALID_LEAD_STATUSES, canTransitionLeadStatus } from '@/lib/lead-engine/lead-rules';
 import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 
 export async function POST(req: Request) {
@@ -12,7 +12,15 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { leadId, status, note, disqualifiedReason, disqualifiedNote, nextFollowUpAt } = body;
+    const {
+      leadId,
+      status,
+      note,
+      contactChannel,
+      disqualifiedReason,
+      disqualifiedNote,
+      nextFollowUpAt,
+    } = body;
 
     if (!leadId) {
       return NextResponse.json({ error: 'leadId is required' }, { status: 400 });
@@ -40,6 +48,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
     }
 
+    const transition = canTransitionLeadStatus(lead, status);
+    if (!transition.allowed) {
+      return NextResponse.json(
+        { error: transition.reason || 'Cannot move lead stage backward.' },
+        { status: 400 }
+      );
+    }
+
     const nowIso = new Date().toISOString();
     const existingRaw = (lead.rawIntelligence as Record<string, any>) || {};
     const existingStageDates = (existingRaw.leadStageDates as Record<string, string>) || {
@@ -56,12 +72,26 @@ export async function POST(req: Request) {
       updatedStageDates.contactedAt = nowIso;
     }
 
+    const normalizedChannel =
+      typeof contactChannel === 'string' && ['CALL', 'TEXT'].includes(contactChannel.trim().toUpperCase())
+        ? contactChannel.trim().toUpperCase()
+        : null;
+
+    const existingChannels: string[] = Array.isArray(existingRaw.contactChannels)
+      ? existingRaw.contactChannels.map((c: unknown) => String(c).toUpperCase())
+      : [];
+    const updatedChannels =
+      normalizedChannel && !existingChannels.includes(normalizedChannel)
+        ? [...existingChannels, normalizedChannel]
+        : existingChannels;
+
     const existingAudit = Array.isArray(lead.auditLog) ? (lead.auditLog as any[]) : [];
     const auditEntry = {
       timestamp: nowIso,
       action: 'STATUS_TRANSITION',
       previousStatus: lead.status,
       newStatus: status,
+      contactChannel: normalizedChannel,
       changedBy: session.name || session.username || 'Caller',
       userRole: session.role || 'USER',
       note: note || (status === 'DISQUALIFIED' ? disqualifiedNote : undefined) || null,
@@ -77,6 +107,7 @@ export async function POST(req: Request) {
       ...(validFollowUp ? { nextFollowUpAt: validFollowUp } : {}),
       rawIntelligence: {
         ...existingRaw,
+        contactChannels: updatedChannels,
         leadStageDates: updatedStageDates,
         disqualifiedReason: status === 'DISQUALIFIED' ? (disqualifiedReason || null) : existingRaw.disqualifiedReason,
         disqualifiedNote: status === 'DISQUALIFIED' ? (disqualifiedNote || null) : existingRaw.disqualifiedNote,

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { X, RefreshCw, Headphones, PhoneCall, MapPin, Eye, CheckCircle, Building2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  formatCallOutcomeLabel,
   formatDateTimeIST,
   formatPhoneForDisplay,
   normalizeSiteVisitMeasurements,
@@ -91,7 +92,7 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
             <Headphones size={18} className="text-[#FF7700]" />
             <div>
               <h3 className="text-[17px] font-extrabold text-[#000000]">
-                Caller &amp; Field Activity Telemetry
+                Team Calling &amp; Visit Activity
               </h3>
               <p className="text-[12px] text-[#8B8778]">
                 Live calling volume, talk time duration, transcripts, and field visit check-ins
@@ -117,7 +118,7 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
 
         {isLoading && !metrics ? (
           <div className="py-16 text-center text-[#8B8778] text-[13px]">
-            Loading analyst telemetry...
+            Loading activity...
           </div>
         ) : (
           <div className="mt-4">
@@ -459,7 +460,7 @@ export default function AnalystActivityModal({ onClose }: AnalystActivityModalPr
                         className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]"
                       >
                         <div className="text-[11px] font-bold text-[#111111]">
-                          {String(item.outcome).replace(/_/g, ' ')}
+                          {formatCallOutcomeLabel(item.outcome)}
                         </div>
                         <div className="mt-1 flex items-baseline justify-between">
                           <span className="text-[20px] font-extrabold text-[#000000]">

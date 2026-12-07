@@ -98,6 +98,7 @@ data class FullLeadProfile(
     val convertedEnquiryId: String? = null,
     val convertedEnquiryNumber: String? = null,
     val contactedAt: String? = null,
+    val rawContactChannels: List<String> = emptyList(),
     val enrichmentLog: String? = null,
     val auditLog: List<LeadAuditEntry> = emptyList(),
     val contactChannels: List<LeadContactChannel> = emptyList(),

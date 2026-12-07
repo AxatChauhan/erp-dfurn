@@ -24,9 +24,11 @@ import {
   LeadItem,
   LeadSiteVisitPhoto,
   canConvertToEnquiry,
+  canTransitionLeadStatus,
   formatPhoneForDisplay,
   formatDateTimeIST,
   getAllNumbersForLead,
+  getLeadContactChannels,
   getStatusBadge,
   getWhatsAppHref,
 } from './leadHelpers';
@@ -35,7 +37,8 @@ interface CallerCardModalProps {
   lead: LeadItem;
   onClose: () => void;
   onDispatchCall: (lead: LeadItem, phone: string) => void;
-  onUpdateStatus: (leadId: string, newStatus: string, options?: { note?: string }) => Promise<void>;
+  onLogOutreach?: (lead: LeadItem, phone: string, channel?: string) => void;
+  onUpdateStatus: (leadId: string, newStatus: string, options?: { note?: string; contactChannel?: 'CALL' | 'TEXT' }) => Promise<void>;
   onAddNote: (leadId: string, note: string) => Promise<void>;
   onConvertLead: (lead: LeadItem) => Promise<void>;
   onStepLead: (direction: 'prev' | 'next') => void;
@@ -58,6 +61,7 @@ export default function CallerCardModal({
   lead,
   onClose,
   onDispatchCall,
+  onLogOutreach,
   onUpdateStatus,
   onAddNote,
   onConvertLead,
@@ -73,6 +77,7 @@ export default function CallerCardModal({
   const [noteInput, setNoteInput] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [isHydrating, setIsHydrating] = useState(false);
+  const [askContactChannel, setAskContactChannel] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +100,7 @@ export default function CallerCardModal({
   }, [lead.id]);
 
   const numbers = getAllNumbersForLead(lead);
+  const contactChannels = getLeadContactChannels(lead);
   const conversionGate = canConvertToEnquiry(lead);
   const statusBadge = getStatusBadge(lead.status);
   const segInfo = lead.segment ? SEGMENT_DEFINITIONS[lead.segment] : null;
@@ -231,7 +237,7 @@ export default function CallerCardModal({
         {lead.bossNotes && (
           <div className="mt-4 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[12px] text-[#78350F]">
             <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#B45309] mb-1">
-              Manager Directive
+              Manager Note
             </div>
             <div>{lead.bossNotes}</div>
           </div>
@@ -275,6 +281,7 @@ export default function CallerCardModal({
                           href={waHref}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() => onLogOutreach?.(lead, item.number, 'WHATSAPP')}
                           className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
                           title="Open WhatsApp Chat"
                         >
@@ -329,30 +336,64 @@ export default function CallerCardModal({
         <div className="mt-5 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3]">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-2">
-                Update Call Stage
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-2 flex items-center gap-2 flex-wrap">
+                <span>Update Call Stage</span>
+                {contactChannels.mode !== 'NONE' && (
+                  <span
+                    className="normal-case px-2 py-0.5 rounded text-[10.5px] font-bold border"
+                    style={
+                      contactChannels.viaText && !contactChannels.viaCall
+                        ? { background: '#ECFDF5', color: '#15803D', borderColor: '#BBF7D0' }
+                        : { background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE' }
+                    }
+                  >
+                    Contacted: {contactChannels.label}
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {CALLER_STAGE_BUTTONS.map((btn) => {
                   const active = lead.status === btn.key;
+                  const transition = canTransitionLeadStatus(lead, btn.key);
+                  const disabled = isUpdatingStatus || active || !transition.allowed;
                   return (
                     <button
                       key={btn.key}
                       type="button"
-                      disabled={isUpdatingStatus}
-                      onClick={() => onUpdateStatus(lead.id, btn.key)}
+                      disabled={disabled}
+                      onClick={() => {
+                        if (disabled) return;
+                        if (
+                          btn.key === 'CONTACTED' &&
+                          (lead.status || 'NEW') === 'NEW' &&
+                          contactChannels.mode === 'NONE'
+                        ) {
+                          setAskContactChannel((prev) => !prev);
+                          return;
+                        }
+                        setAskContactChannel(false);
+                        onUpdateStatus(lead.id, btn.key);
+                      }}
+                      title={
+                        active
+                          ? 'Current stage'
+                          : transition.allowed
+                          ? `Move stage to ${btn.label}`
+                          : transition.reason
+                      }
                       style={{
                         padding: '6px 12px',
                         borderRadius: 8,
                         fontSize: 12,
                         fontWeight: 700,
-                        cursor: isUpdatingStatus ? 'not-allowed' : 'pointer',
-                        background: active ? '#000000' : '#FFFFFF',
-                        color: active ? '#FFFFFF' : '#333333',
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                        opacity: !active && !transition.allowed ? 0.45 : 1,
+                        background: active ? '#000000' : transition.isCompletedStep ? '#F4F1EC' : '#FFFFFF',
+                        color: active ? '#FFFFFF' : transition.isCompletedStep ? '#666258' : '#333333',
                         border: active ? '1px solid #000000' : '1px solid #DCD5C4',
                       }}
                     >
-                      {btn.label}
+                      {transition.isCompletedStep && !active ? `✓ ${btn.label}` : btn.label}
                     </button>
                   );
                 })}
@@ -384,6 +425,38 @@ export default function CallerCardModal({
               )}
             </div>
           </div>
+
+          {askContactChannel && (lead.status || 'NEW') === 'NEW' && (
+            <div className="mt-3 p-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[11.5px] font-bold text-[#78350F]">
+                How was this client contacted?
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setAskContactChannel(false);
+                    await onUpdateStatus(lead.id, 'CONTACTED', { contactChannel: 'CALL' });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[11px] font-bold cursor-pointer"
+                >
+                  <PhoneCall size={11} />
+                  <span>By Call</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setAskContactChannel(false);
+                    await onUpdateStatus(lead.id, 'CONTACTED', { contactChannel: 'TEXT' });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] text-[11px] font-bold cursor-pointer"
+                >
+                  <MessageSquare size={11} />
+                  <span>By Text</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Persistent Caller Note Form */}
@@ -452,9 +525,14 @@ export default function CallerCardModal({
         <div className="mt-5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-2 inline-flex items-center gap-1.5">
             <Sparkles size={12} className="text-[#FF7700]" />
-            <span>Call History & Telemetry</span>
+            <span>Call History</span>
           </div>
-          <LeadCallHistory callSessions={lead.callSessions} isLoading={isHydrating} compact />
+          <LeadCallHistory
+            callSessions={lead.callSessions}
+            outreachLogs={lead.outreachLogs}
+            isLoading={isHydrating}
+            compact
+          />
         </div>
 
         {lead.siteVisits && lead.siteVisits.length > 0 && (

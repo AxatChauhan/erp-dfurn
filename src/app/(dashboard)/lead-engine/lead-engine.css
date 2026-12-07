@@ -641,3 +641,36 @@
   font-size: 12px;
   color: #666258;
 }
+
+/* Responsive Modular Lead Rows */
+.le-grid-row-admin,
+.le-grid-row-caller {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+@media (min-width: 768px) {
+  .le-grid-row-admin {
+    display: grid;
+    grid-template-columns: 28px 28px minmax(210px, 2fr) minmax(160px, 1.3fr) 96px 135px 115px 185px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .le-grid-row-caller {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) minmax(160px, 1.3fr) 96px 115px 195px;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+.le-row-card.open {
+  box-shadow: inset 4px 0 0 #000000;
+}
+
+.le-row-card.open .le-row-trigger {
+  background: #FAF8F5;
+}

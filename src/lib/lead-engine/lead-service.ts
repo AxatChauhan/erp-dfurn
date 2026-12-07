@@ -255,7 +255,7 @@ export async function fetchLeadsData(params: LeadQueryParams, session: SessionPa
           select: { id: true, enquiryNumber: true, stage: true },
         },
         _count: {
-          select: { callSessions: true, siteVisits: true },
+          select: { callSessions: true, outreachLogs: true, siteVisits: true },
         },
       },
     }),

@@ -59,7 +59,7 @@ export default function AdminNoteModal({ lead, onClose, onSave }: AdminNoteModal
           <div className="flex items-center gap-2">
             <Star size={16} className="text-[#FF7700]" />
             <h3 className="text-[15px] font-extrabold text-[#000000]">
-              Manager Directive: {lead.companyName}
+              Manager Note: {lead.companyName}
             </h3>
           </div>
           <button
@@ -132,7 +132,7 @@ export default function AdminNoteModal({ lead, onClose, onSave }: AdminNoteModal
             disabled={isSaving}
             className="px-4 py-2 rounded-lg bg-[#000000] text-white text-[12px] font-bold cursor-pointer disabled:opacity-50"
           >
-            {isSaving ? 'Saving...' : 'Save Directive'}
+            {isSaving ? 'Saving...' : 'Save Note'}
           </button>
         </div>
       </form>

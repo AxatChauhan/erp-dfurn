@@ -156,6 +156,27 @@ object SupabaseCloudClient {
         return base
     }
 
+    private fun parseStringArray(arr: JSONArray?): List<String> {
+        if (arr == null) return emptyList()
+        val out = mutableListOf<String>()
+        for (i in 0 until arr.length()) {
+            val s = arr.optString(i, "").trim()
+            if (s.isNotBlank() && s != "null") out.add(s)
+        }
+        return out
+    }
+
+    private fun withContactChannel(rawIntel: JSONObject?, channel: String?): JSONObject {
+        val base = if (rawIntel != null) JSONObject(rawIntel.toString()) else JSONObject()
+        val ch = channel?.trim()?.uppercase()
+        if (ch != "CALL" && ch != "TEXT") return base
+        val existing = parseStringArray(base.optJSONArray("contactChannels"))
+        val merged = JSONArray()
+        (existing + ch).distinct().forEach { merged.put(it) }
+        base.put("contactChannels", merged)
+        return base
+    }
+
     private fun todayDateCodeDdMmYyyy(): String {
         val sdf = SimpleDateFormat("ddMMyyyy", Locale.US)
         sdf.timeZone = TimeZone.getTimeZone("Asia/Kolkata")
@@ -304,6 +325,7 @@ object SupabaseCloudClient {
 
                 val rawIntelObj = obj.optJSONObject("rawIntelligence")
                 val contactedAt = rawIntelObj?.optJSONObject("leadStageDates")?.cleanStr("contactedAt")
+                val rawContactChannels = parseStringArray(rawIntelObj?.optJSONArray("contactChannels"))
                 val auditList = parseAuditEntries(obj.optJSONArray("auditLog"))
                 val assignedEmpObj = obj.optJSONObject("assignedTo")
                 val convertedEnqObj = obj.optJSONObject("convertedEnquiry")
@@ -336,11 +358,13 @@ object SupabaseCloudClient {
                         convertedEnquiryId = obj.cleanStr("convertedEnquiryId"),
                         convertedEnquiryNumber = convertedEnqObj?.cleanStr("enquiryNumber"),
                         contactedAt = contactedAt,
+                        rawContactChannels = rawContactChannels,
                         auditLog = auditList,
                         counts = LeadCounts(
                             visits = visitsArr.length(),
                             calls = callsArr.length(),
-                            photos = 0
+                            photos = 0,
+                            outreach = outreachArr.length()
                         ),
                         latestVisit = latestVisit,
                         lastCall = lastCall,
@@ -644,6 +668,7 @@ object SupabaseCloudClient {
 
             val rawIntel = leadObj.optJSONObject("rawIntelligence")
             val contactedAt = rawIntel?.optJSONObject("leadStageDates")?.cleanStr("contactedAt")
+            val rawContactChannels = parseStringArray(rawIntel?.optJSONArray("contactChannels"))
             val assignedEmp = leadObj.optJSONObject("assignedTo")
             val convertedEnq = leadObj.optJSONObject("convertedEnquiry")
             val auditList = parseAuditEntries(leadObj.optJSONArray("auditLog"))
@@ -678,6 +703,7 @@ object SupabaseCloudClient {
                     convertedEnquiryId = leadObj.cleanStr("convertedEnquiryId"),
                     convertedEnquiryNumber = convertedEnq?.cleanStr("enquiryNumber"),
                     contactedAt = contactedAt,
+                    rawContactChannels = rawContactChannels,
                     enrichmentLog = leadObj.cleanStr("enrichmentLog"),
                     auditLog = auditList,
                     contactChannels = channels,
@@ -1063,7 +1089,43 @@ object SupabaseCloudClient {
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
                 .build()
             val res = client.newCall(req).execute()
-            if (res.isSuccessful) Result.success(id)
+            if (res.isSuccessful) {
+                try {
+                    val lRes = client.newCall(
+                        newRequestBuilder("LeadEngineItem?id=eq.$resolvedLeadId&select=id,status,rawIntelligence,auditLog&limit=1").get().build()
+                    ).execute()
+                    val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
+                    if (lObj != null) {
+                        val prevStatus = lObj.cleanStr("status") ?: "NEW"
+                        val nextStatus = if (prevStatus == "NEW") "CONTACTED" else prevStatus
+                        var updatedRaw = withStageTimestamp(lObj.optJSONObject("rawIntelligence"), "contactedAt", nowIso)
+                        updatedRaw = withContactChannel(updatedRaw, "TEXT")
+                        val updatedAudit = prependAuditEntry(
+                            lObj.optJSONArray("auditLog"),
+                            LeadAuditEntry(
+                                timestamp = nowIso,
+                                action = "OUTREACH_SENT",
+                                previousStatus = prevStatus,
+                                newStatus = nextStatus,
+                                changedBy = repName,
+                                note = "${channel.uppercase()} sent to $recipientPhone"
+                            )
+                        )
+                        val leadPatch = JSONObject().apply {
+                            put("status", nextStatus)
+                            put("rawIntelligence", updatedRaw)
+                            put("auditLog", updatedAudit)
+                            put("updatedAt", nowIso)
+                        }
+                        client.newCall(
+                            newRequestBuilder("LeadEngineItem?id=eq.$resolvedLeadId")
+                                .patch(leadPatch.toString().toRequestBody("application/json".toMediaType()))
+                                .build()
+                        ).execute().close()
+                    }
+                } catch (_: Exception) {}
+                Result.success(id)
+            }
             else Result.failure(Exception("Cloud logOutreach HTTP ${res.code}"))
         } catch (e: Exception) {
             Result.failure(e)
@@ -1478,6 +1540,7 @@ object SupabaseCloudClient {
             }
 
             var updatedRaw = withStageTimestamp(lObj.optJSONObject("rawIntelligence"), "contactedAt", nowIso)
+            updatedRaw = withContactChannel(updatedRaw, "CALL")
             if (mapped.stampInterestedAt) {
                 updatedRaw = withStageTimestamp(updatedRaw, "interestedAt", nowIso)
             }
@@ -1517,7 +1580,8 @@ object SupabaseCloudClient {
         changedBy: String,
         userRole: String,
         note: String? = null,
-        nextFollowUpAt: String? = null
+        nextFollowUpAt: String? = null,
+        contactChannel: String? = null
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
             if (!LeadRules.VALID_STATUSES.contains(newStatus)) {
@@ -1525,11 +1589,16 @@ object SupabaseCloudClient {
             }
             val nowIso = isoNow()
             val lRes = client.newCall(
-                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,status,rawIntelligence,auditLog&limit=1").get().build()
+                newRequestBuilder("LeadEngineItem?id=eq.$leadId&select=id,status,convertedEnquiryId,rawIntelligence,auditLog&limit=1").get().build()
             ).execute()
             val lObj = JSONArray(lRes.body?.string() ?: "[]").optJSONObject(0)
                 ?: return@withContext Result.failure(Exception("Lead not found"))
             val prevStatus = lObj.cleanStr("status") ?: "NEW"
+            val convertedEnqId = lObj.cleanStr("convertedEnquiryId")
+            val check = LeadRules.canTransitionLeadStatus(prevStatus, newStatus, convertedEnqId)
+            if (!check.allowed) {
+                return@withContext Result.failure(Exception(check.reason ?: "Stage transition not allowed"))
+            }
 
             var updatedRaw = lObj.optJSONObject("rawIntelligence") ?: JSONObject()
             val stageKey = when (newStatus) {
@@ -1544,10 +1613,18 @@ object SupabaseCloudClient {
             if (newStatus in listOf("CONTACTED", "FOLLOW_UP")) {
                 updatedRaw = withStageTimestamp(updatedRaw, "contactedAt", nowIso)
             }
+            if (contactChannel != null) {
+                updatedRaw = withContactChannel(updatedRaw, contactChannel)
+            }
             if (!nextFollowUpAt.isNullOrBlank()) {
                 updatedRaw.put("nextFollowUpAt", nextFollowUpAt)
             }
 
+            val channelTag = when (contactChannel?.trim()?.uppercase()) {
+                "CALL" -> " (By Call)"
+                "TEXT" -> " (By Text)"
+                else -> ""
+            }
             val updatedAudit = prependAuditEntry(
                 lObj.optJSONArray("auditLog"),
                 LeadAuditEntry(
@@ -1557,7 +1634,7 @@ object SupabaseCloudClient {
                     newStatus = newStatus,
                     changedBy = changedBy,
                     userRole = userRole,
-                    note = note?.trim()?.takeIf { it.isNotBlank() } ?: "Moved to $newStatus"
+                    note = note?.trim()?.takeIf { it.isNotBlank() } ?: "Moved to ${LeadRules.statusDisplayLabel(newStatus)}$channelTag"
                 )
             )
 

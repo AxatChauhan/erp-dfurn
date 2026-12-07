@@ -21,7 +21,8 @@ data class LeadLatestVisit(
 data class LeadCounts(
     val visits: Int = 0,
     val calls: Int = 0,
-    val photos: Int = 0
+    val photos: Int = 0,
+    val outreach: Int = 0
 )
 
 data class LeadLastOutreach(
@@ -58,6 +59,7 @@ data class LeadItem(
     val convertedEnquiryId: String? = null,
     val convertedEnquiryNumber: String? = null,
     val contactedAt: String? = null,
+    val rawContactChannels: List<String> = emptyList(),
     val auditLog: List<LeadAuditEntry> = emptyList(),
     val counts: LeadCounts = LeadCounts(),
     val latestVisit: LeadLatestVisit? = null,

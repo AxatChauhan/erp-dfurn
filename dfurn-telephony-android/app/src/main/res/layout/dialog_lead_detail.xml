@@ -97,7 +97,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="KEY CONTACT &amp; LOCATION"
+                        android:text="CONTACT &amp; ADDRESS"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/dfurn_orange"
@@ -184,7 +184,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="⭐ BOSS DIRECTIVE"
+                        android:text="⭐ MANAGER NOTE"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/dfurn_orange"
@@ -221,11 +221,22 @@
                         android:id="@+id/tvSheetStageHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="PIPELINE STAGE"
+                        android:text="LEAD PROGRESS"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/dfurn_text_secondary"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="4dp" />
+
+                    <TextView
+                        android:id="@+id/tvSheetContactChannelSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="How Contacted: Not contacted yet"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="#065F46"
+                        android:layout_marginBottom="8dp"
+                        android:visibility="gone" />
 
                     <HorizontalScrollView
                         android:layout_width="match_parent"
@@ -271,7 +282,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="MANAGER CONTROLS (ASSIGN / UNASSIGN / DELETE)"
+                        android:text="MANAGER ACTIONS (ASSIGN / PRIORITY / DELETE)"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/dfurn_black"
@@ -332,7 +343,7 @@
                             android:layout_width="0dp"
                             android:layout_height="38dp"
                             android:layout_weight="1"
-                            android:text="✏ Directive"
+                            android:text="✏ Manager Note"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_black"
@@ -390,7 +401,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ACCOUNT NOTES &amp; ACTIVITY TRAIL"
+                android:text="NOTES &amp; HISTORY"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_text_secondary"
@@ -456,7 +467,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CALLS &amp; GEMINI AI TRANSCRIPTS"
+                    android:text="CALLS &amp; RECORDINGS"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:textColor="@color/dfurn_text_secondary"
@@ -538,7 +549,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="OUTREACH MESSAGES (WHATSAPP &amp; SMS)"
+                android:text="SENT MESSAGES (WHATSAPP &amp; SMS)"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_text_secondary"

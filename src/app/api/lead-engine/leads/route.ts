@@ -1,11 +1,212 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { getCategoryConfig, getSegmentForCategory } from '@/lib/lead-engine/config';
+import { computeLeadScore } from '@/lib/lead-engine/scorer';
 import {
   fetchLeadsData,
+  generateNextLeadCode,
   invalidateLeadKpiCache,
   isManagerOrAdminRole,
 } from '@/lib/lead-engine/lead-service';
+
+function normalizeIndianPhone(raw: unknown): string {
+  const str = String(raw || '').trim();
+  const digits = str.replace(/\D/g, '');
+  if (digits.length === 10) return `+91 ${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+91 ${digits.slice(2)}`;
+  return str;
+}
+
+function normalizeWhatsAppPhone(raw: unknown): string | null {
+  const str = String(raw || '').trim();
+  if (!str) return null;
+  const digits = str.replace(/\D/g, '').slice(-10);
+  if (digits.length === 10) return `91${digits}`;
+  const allDigits = str.replace(/\D/g, '');
+  return allDigits.length >= 7 ? allDigits : null;
+}
+
+export async function POST(req: Request) {
+  const session = await getAuthenticatedSession(req);
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!isManagerOrAdminRole(session.role)) {
+    return NextResponse.json(
+      { error: 'Forbidden: Super Admin or Manager access required to add manual leads.' },
+      { status: 403 }
+    );
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const companyName = String(body.companyName || '').trim();
+  const rawPhone = String(body.phone || '').trim();
+  if (companyName.length < 2) {
+    return NextResponse.json(
+      { error: 'Company name is required (at least 2 characters).' },
+      { status: 400 }
+    );
+  }
+  const phoneDigits = rawPhone.replace(/\D/g, '');
+  if (phoneDigits.length < 7) {
+    return NextResponse.json(
+      { error: 'A valid phone number (at least 7 digits) is required.' },
+      { status: 400 }
+    );
+  }
+
+  const normalizedPhone = normalizeIndianPhone(rawPhone);
+  const last10 = phoneDigits.slice(-10);
+  if (last10.length >= 7) {
+    const existing = await prisma.leadEngineItem.findFirst({
+      where: {
+        OR: [
+          { phone: { contains: last10 } },
+          { whatsappPhone: { contains: last10 } },
+        ],
+      },
+      select: { id: true, leadCode: true, companyName: true },
+    });
+    if (existing) {
+      return NextResponse.json(
+        {
+          error: `A lead with this phone number already exists (${existing.leadCode} - ${existing.companyName}).`,
+          existingLeadId: existing.id,
+        },
+        { status: 409 }
+      );
+    }
+  }
+
+  const categoryInput = String(body.category || 'CORPORATE_OFFICE').trim();
+  const resolvedCategory = getCategoryConfig(categoryInput).key;
+  const resolvedSegment = String(body.segment || '').trim() || getSegmentForCategory(resolvedCategory);
+  const city = String(body.city || 'Ahmedabad').trim() || 'Ahmedabad';
+  const address = String(body.address || '').trim() || `${city}, Gujarat`;
+
+  const rawContact = String(body.contactPerson || '').trim();
+  const rawTitle = String(body.contactTitle || '').trim();
+  const contactPerson = rawContact
+    ? rawTitle
+      ? `${rawContact} (${rawTitle})`
+      : rawContact
+    : null;
+
+  const whatsappPhone = normalizeWhatsAppPhone(body.whatsappPhone || rawPhone);
+  const email = String(body.email || '').trim() || null;
+  const website = String(body.website || '').trim() || null;
+  const mapsUrl = String(body.mapsUrl || '').trim() || null;
+  const scaleSummary = String(body.scaleSummary || '').trim() || null;
+  const employeeCount = String(body.employeeCount || '').trim() || null;
+  const bossNotes = String(body.bossNotes || '').trim() || null;
+  const bossPriorityRaw = String(body.bossPriority || 'NORMAL').trim().toUpperCase();
+  const bossPriority = ['HIGH', 'NORMAL', 'LOW'].includes(bossPriorityRaw)
+    ? bossPriorityRaw
+    : 'NORMAL';
+  const isStarredByBoss =
+    typeof body.isStarredByBoss === 'boolean'
+      ? body.isStarredByBoss
+      : bossPriority === 'HIGH';
+
+  let assignedToId: string | null = String(body.assignedToId || '').trim() || null;
+  if (assignedToId) {
+    const emp = await prisma.employee.findUnique({
+      where: { id: assignedToId },
+      select: { id: true, isActive: true },
+    });
+    if (!emp || !emp.isActive) {
+      return NextResponse.json(
+        { error: 'Selected assignee does not exist or is inactive.' },
+        { status: 400 }
+      );
+    }
+  } else {
+    assignedToId = null;
+  }
+
+  const scored = computeLeadScore(
+    {
+      contactPerson,
+      email,
+      phone: normalizedPhone,
+      whatsappPhone,
+      gstin: null,
+      hiringDetected: false,
+      commercialFit: 'COMMERCIAL_EXCLUSIVE',
+      commercialKeywordsFound: ['Manual Lead Entry'],
+      socialLinks: website ? { website } : {},
+      enrichmentLog: 'Manual Lead Entry',
+    },
+    0,
+    0,
+    Boolean(website),
+    resolvedCategory
+  );
+
+  const nowIso = new Date().toISOString();
+  const leadCode = await generateNextLeadCode();
+
+  const created = await prisma.leadEngineItem.create({
+    data: {
+      leadCode,
+      companyName,
+      category: resolvedCategory,
+      segment: resolvedSegment,
+      contactPerson,
+      phone: normalizedPhone,
+      whatsappPhone,
+      email,
+      website,
+      address,
+      city,
+      mapsUrl,
+      scaleSummary,
+      employeeCount,
+      commercialFit: 'COMMERCIAL_EXCLUSIVE',
+      qualityScore: scored.qualityScore,
+      leadTier: scored.leadTier,
+      bossPriority,
+      isStarredByBoss,
+      bossNotes,
+      assignedToId,
+      status: 'NEW',
+      aiStatus: 'PENDING',
+      commercialKeywords: ['Manual Lead Entry'],
+      icpVerdictReason: 'Manually added by CRM team.',
+      rawIntelligence: {
+        source: 'MANUAL_WEB_ENTRY',
+        createdByUserId: session.userId,
+        createdByName: session.name,
+        contactChannels: [],
+        leadStageDates: {},
+      },
+      auditLog: [
+        {
+          timestamp: nowIso,
+          action: 'MANUAL_LEAD_CREATED',
+          previousStatus: 'NEW',
+          newStatus: 'NEW',
+          changedBy: session.name || session.role,
+          userRole: session.role,
+          note: bossNotes ? `Added manually: ${bossNotes}` : 'Lead added manually via Web ERP',
+        },
+      ],
+    },
+    include: {
+      assignedTo: {
+        select: { id: true, name: true, employeeCode: true, designation: true },
+      },
+      convertedEnquiry: {
+        select: { id: true, enquiryNumber: true, stage: true },
+      },
+    },
+  });
+
+  invalidateLeadKpiCache();
+  return NextResponse.json({ success: true, lead: created }, { status: 201 });
+}
 
 export async function GET(req: Request) {
   const session = await getAuthenticatedSession(req);

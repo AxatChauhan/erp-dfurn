@@ -1,3 +1,5 @@
+import { canTransitionLeadStatus } from '@/lib/lead-engine/lead-rules';
+
 export const OUTCOME_LABELS: Record<string, string> = {
   INTERESTED_CATALOG: 'Interested: Send Catalog',
   QUOTE_REQUESTED: 'Need Workstation Quote',
@@ -53,8 +55,9 @@ export function resolveDispositionLeadUpdate(params: DispositionLeadUpdateParams
   const nowIso = new Date().toISOString();
   const baseStatus = currentStatus || 'NEW';
   const mappedStatus = DISPOSITION_TO_LEAD_STATUS[outcome] || baseStatus;
-  // Preserve CONVERTED if already converted
-  const finalStatus = baseStatus === 'CONVERTED' ? 'CONVERTED' : mappedStatus;
+  // Never regress a lead backward from an already-advanced or converted stage
+  const transition = canTransitionLeadStatus(baseStatus, mappedStatus);
+  const finalStatus = transition.allowed ? mappedStatus : baseStatus;
 
   const existingRaw =
     currentRawIntelligence && typeof currentRawIntelligence === 'object'

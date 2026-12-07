@@ -50,6 +50,22 @@ export async function GET(
           },
         },
       },
+      outreachLogs: {
+        orderBy: { dispatchedAt: 'desc' },
+        take: 20,
+        select: {
+          id: true,
+          channel: true,
+          recipientPhone: true,
+          messageContent: true,
+          templateType: true,
+          dispatchedAt: true,
+          status: true,
+          rep: {
+            select: { id: true, name: true, employeeCode: true },
+          },
+        },
+      },
       siteVisits: {
         orderBy: { createdAt: 'desc' },
         take: 10,

@@ -95,6 +95,33 @@ class LeadAdapter(
             }
             binding.tvStatusPill.text = statusLabel
 
+            val channelSummary = LeadRules.getLeadContactChannels(
+                status = item.status,
+                contactedAt = item.contactedAt,
+                callsCount = item.counts.calls,
+                outreachCount = item.counts.outreach,
+                rawContactChannels = item.rawContactChannels,
+                auditEntries = item.auditLog
+            )
+            if (channelSummary.hasContact && !channelSummary.label.isNullOrBlank()) {
+                binding.tvContactChannelPill.visibility = View.VISIBLE
+                binding.tvContactChannelPill.text = when {
+                    channelSummary.byCall && channelSummary.byText -> "📞💬 Call & Text"
+                    channelSummary.byCall -> "📞 By Call"
+                    channelSummary.byText -> "💬 By Text"
+                    else -> "Manual"
+                }
+                if (channelSummary.isManual) {
+                    binding.tvContactChannelPill.setTextColor(Color.parseColor("#4B5563"))
+                    binding.tvContactChannelPill.setBackgroundColor(Color.parseColor("#F3F4F6"))
+                } else {
+                    binding.tvContactChannelPill.setTextColor(Color.parseColor("#065F46"))
+                    binding.tvContactChannelPill.setBackgroundColor(Color.parseColor("#ECFDF5"))
+                }
+            } else {
+                binding.tvContactChannelPill.visibility = View.GONE
+            }
+
             if (item.latestVisit != null) {
                 binding.tvAgendaNote.visibility = View.VISIBLE
                 val verifiedTag = if (item.latestVisit.isGeofenceVerified) "✓ Verified" else "Visit"

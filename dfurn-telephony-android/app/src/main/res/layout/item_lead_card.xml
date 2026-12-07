@@ -133,6 +133,22 @@
                 android:paddingBottom="2dp" />
 
             <TextView
+                android:id="@+id/tvContactChannelPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Call &amp; Text"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="#065F46"
+                android:background="#ECFDF5"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvAgendaNote"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

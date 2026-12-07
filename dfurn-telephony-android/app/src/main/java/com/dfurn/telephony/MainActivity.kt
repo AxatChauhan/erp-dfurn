@@ -920,6 +920,7 @@ class MainActivity : AppCompatActivity() {
                     templateType = "CATALOG_INTRO",
                     repName = repName
                 )
+                loadLeads()
             }
             ActivityLogger.logEvent(
                 context = this,
