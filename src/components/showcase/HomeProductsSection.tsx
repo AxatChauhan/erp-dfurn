@@ -119,7 +119,7 @@ export function HomeProductsSection({
                     </button>
                   </div>
 
-                  <div className="px-5 py-3 h-52 flex items-center justify-center">
+                  <div className="px-5 py-3 h-52 flex items-center justify-center" data-cursor="Inspect">
                     <Image
                       src={product.image}
                       alt={product.name}

@@ -16,6 +16,7 @@ import { RigidityMacroSection } from './RigidityMacroSection';
 import { ShopTheLookSection } from './ShopTheLookSection';
 import { FloatingFooterSection } from './FloatingFooterSection';
 import { CustomizeModal } from './CustomizeModal';
+import { CustomCursor } from './CustomCursor';
 
 interface BagEntry {
   product: ShowcaseProduct;
@@ -82,6 +83,7 @@ export function ShowcaseClient() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-hidden">
+      <CustomCursor />
       <HeroSection
         bagCount={bagItems.length}
         searchQuery={searchQuery}

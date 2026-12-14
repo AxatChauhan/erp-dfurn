@@ -117,10 +117,11 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
                 </button>
 
                 {showPopover && (
-                  <button
-                    type="button"
-                    data-testid="shop-look-popover"
-                    onClick={() => onSelectProduct(item.productId)}
+                <button
+                  type="button"
+                  data-testid="shop-look-popover"
+                  data-cursor="View Item"
+                  onClick={() => onSelectProduct(item.productId)}
                     style={{
                       left: `clamp(12px, ${item.cardLeftPercent}%, calc(100% - var(--card-clamp)))`,
                       top: `clamp(12px, ${item.cardTopPercent}%, calc(100% - 76px))`,

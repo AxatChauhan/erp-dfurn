@@ -42,6 +42,7 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
             <button
               key={pt.id}
               type="button"
+              data-cursor="Inspect"
               aria-label={`Inspect ${pt.title}`}
               aria-pressed={isSelected}
               onClick={() => setActiveIndex(idx)}

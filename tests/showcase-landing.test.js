@@ -133,3 +133,16 @@ test('RigidityMacroSection places mobile detail card below image without overlap
   const content = fs.readFileSync(rigPath, 'utf8');
   assert.doesNotMatch(content, /mt-56/);
 });
+
+test('CustomCursor renders fine-pointer GPU-accelerated cursor with reduced-motion guard and is wired in ShowcaseClient', () => {
+  const cursorPath = path.join(ROOT, 'src/components/showcase/CustomCursor.tsx');
+  assert.equal(fs.existsSync(cursorPath), true, 'Missing CustomCursor.tsx');
+  const cursorCode = fs.readFileSync(cursorPath, 'utf8');
+  assert.match(cursorCode, /pointer: fine/);
+  assert.match(cursorCode, /prefers-reduced-motion/);
+  assert.match(cursorCode, /requestAnimationFrame/);
+  assert.match(cursorCode, /translate3d/);
+
+  const clientCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseClient.tsx'), 'utf8');
+  assert.match(clientCode, /CustomCursor/);
+});
