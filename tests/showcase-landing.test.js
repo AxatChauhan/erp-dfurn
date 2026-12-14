@@ -26,3 +26,35 @@ test('all showcase image assets exist in public/showcase', () => {
     assert.equal(fs.existsSync(path.join(ROOT, 'public/showcase', file)), true, `Missing ${file}`);
   }
 });
+
+test('showcaseData exports typed catalog with existing assets and 4 prioritized products', () => {
+  const dataPath = path.join(ROOT, 'src/components/showcase/showcaseData.ts');
+  assert.equal(fs.existsSync(dataPath), true, 'Missing showcaseData.ts');
+  const content = fs.readFileSync(dataPath, 'utf8');
+  assert.match(content, /export\s+const\s+SHOWCASE_PRODUCTS/);
+  assert.match(content, /export\s+const\s+RIGIDITY_POINTS/);
+  assert.match(content, /export\s+const\s+SHOP_LOOK_SCENES/);
+  assert.match(content, /export\s+const\s+HERO_ENVIRONMENTS/);
+
+  const referenced = [...content.matchAll(/\/showcase\/([a-z0-9.-]+\.(?:jpg|png))/gi)].map(m => m[1]);
+  assert.ok(referenced.length >= 8, 'Expected at least 8 showcase asset references');
+  for (const file of referenced) {
+    assert.equal(fs.existsSync(path.join(ROOT, 'public/showcase', file)), true, `Broken asset ref: ${file}`);
+  }
+
+  for (const id of ['olive-sofa', 'terracotta-daybed', 'woven-chair', 'round-table']) {
+    assert.match(content, new RegExp(`id:\\s*['"]${id}['"]`), `Missing product ${id}`);
+  }
+  assert.match(content, /outdoor\s*:/);
+  assert.match(content, /living\s*:/);
+});
+
+test('CustomizeModal supports Escape close, swatch selection, and Add to Bag', () => {
+  const modalPath = path.join(ROOT, 'src/components/showcase/CustomizeModal.tsx');
+  assert.equal(fs.existsSync(modalPath), true, 'Missing CustomizeModal.tsx');
+  const content = fs.readFileSync(modalPath, 'utf8');
+  assert.match(content, /Escape/);
+  assert.match(content, /onSelectSwatch/);
+  assert.match(content, /onAddToBag/);
+  assert.match(content, /role="dialog"/);
+});
