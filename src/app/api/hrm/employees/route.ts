@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { maskAadhaarForStorage, maskEmployeeSensitiveFields } from '@/lib/hrm/employee-privacy';
 
 export async function GET(req: Request) {
   try {
@@ -50,18 +51,9 @@ export async function GET(req: Request) {
     });
 
     // PII Protection: Mask sensitive identity and banking data for non-Super Admin callers
-    const safeEmployees = employees.map(emp => {
-      if (isSuperAdmin) return emp;
-      return {
-        ...emp,
-        aadhaarNumber: emp.aadhaarNumber ? `•••• •••• ${emp.aadhaarNumber.slice(-4)}` : null,
-        panNumber: emp.panNumber ? `••••••${emp.panNumber.slice(-4)}` : null,
-        accountNumber: emp.accountNumber ? `••••••••${emp.accountNumber.slice(-4)}` : null,
-        bankName: emp.bankName ? '••••' : null,
-        ifscCode: null,
-        baseRate: null,
-      };
-    });
+    const safeEmployees = employees.map((emp) =>
+      maskEmployeeSensitiveFields(emp, ctx.session.role)
+    );
 
     return NextResponse.json(safeEmployees);
   } catch (error: any) {
@@ -133,7 +125,7 @@ export async function POST(req: Request) {
         employmentType: body.employmentType || 'Permanent',
         payType: body.payType || 'Daily',
         baseRate: body.baseRate !== undefined && body.baseRate !== null ? parseFloat(body.baseRate) : 0,
-        aadhaarNumber: body.aadhaarNumber?.trim() || null,
+        aadhaarNumber: maskAadhaarForStorage(body.aadhaarNumber),
         panNumber: body.panNumber?.trim()?.toUpperCase() || null,
         bankName: body.bankName?.trim() || null,
         accountNumber: body.accountNumber?.trim() || null,

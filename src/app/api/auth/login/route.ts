@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { signSessionToken, verifyPassword, hashPassword } from '@/lib/auth';
 import { resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
+import {
+  checkLoginRateLimit,
+  clearLoginFailures,
+  getLoginThrottleKey,
+  recordFailedLogin,
+} from '@/lib/auth-rate-limit';
 
 export async function POST(req: Request) {
   try {
@@ -16,19 +22,41 @@ export async function POST(req: Request) {
       );
     }
 
+    const throttleKey = getLoginThrottleKey(req, username);
+    const rateCheck = checkLoginRateLimit(throttleKey);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: `Too many failed login attempts. Try again in ${rateCheck.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
     const lowerUsername = username.toLowerCase();
 
     // 1. Attempt database lookup with case-insensitive search
     let user: any = null;
+    const empSelect = {
+      assignedCategories: true,
+      isOnDuty: true,
+      dutyStartedAt: true,
+      dutyEndedAt: true,
+    } as const;
     try {
-      user = await prisma.user.findFirst({
-        where: {
-          username: {
-            equals: username,
-            mode: 'insensitive',
-          },
-        },
+      user = await prisma.user.findUnique({
+        where: { username },
+        include: { employee: { select: empSelect } },
       });
+      if (!user) {
+        user = await prisma.user.findFirst({
+          where: {
+            username: {
+              equals: username,
+              mode: 'insensitive',
+            },
+          },
+          include: { employee: { select: empSelect } },
+        });
+      }
     } catch (dbErr) {
       console.error('Database connection warning during login:', dbErr);
     }
@@ -111,11 +139,13 @@ export async function POST(req: Request) {
     }
 
     if (!authenticatedUser) {
+      recordFailedLogin(throttleKey);
       return NextResponse.json(
         { error: 'Invalid username or password' },
         { status: 401 }
       );
     }
+    clearLoginFailures(throttleKey);
 
     // Resolve effective permissions for this role + individual user overrides
     const resolvedAccess = await resolveUserPermissionsFromDb(
@@ -133,7 +163,8 @@ export async function POST(req: Request) {
       permissions: resolvedAccess.permissions,
     });
 
-    // Prepare response with token in payload for client-side fallback
+    // Prepare response with token and employee duty/category snapshot to avoid second login round-trip
+    const employeeMeta = (authenticatedUser as any).employee || null;
     const res = NextResponse.json({
       success: true,
       token: signedToken,
@@ -141,6 +172,12 @@ export async function POST(req: Request) {
       name: authenticatedUser.name,
       id: authenticatedUser.id,
       employeeId: authenticatedUser.employeeId || null,
+      assignedCategories: Array.isArray(employeeMeta?.assignedCategories)
+        ? employeeMeta.assignedCategories
+        : [],
+      isOnDuty: Boolean(employeeMeta?.isOnDuty),
+      dutyStartedAt: employeeMeta?.dutyStartedAt ? new Date(employeeMeta.dutyStartedAt).toISOString() : null,
+      dutyEndedAt: employeeMeta?.dutyEndedAt ? new Date(employeeMeta.dutyEndedAt).toISOString() : null,
       permissions: resolvedAccess.permissions,
     });
 

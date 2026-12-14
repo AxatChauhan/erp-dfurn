@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 
 const DAY_MS = 86400000;
 const dayDiff = (a: string | Date, b: string | Date) => {
@@ -47,6 +48,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'clients.view');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
 
     const client = await prisma.client.findUnique({

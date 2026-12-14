@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { sendPushToAdmins } from '@/lib/telephony/admin-notifications';
 
 export async function POST(req: Request) {
   try {
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
       where: { id: leadId },
       select: {
         id: true,
+        companyName: true,
+        leadCode: true,
         assignedToId: true,
         auditLog: true,
         enrichmentLog: true,
@@ -61,6 +64,22 @@ export async function POST(req: Request) {
         enrichmentLog: true,
       },
     });
+
+    const roleUpper = String(session.role || '').trim().toUpperCase();
+    if (roleUpper !== 'SUPER_ADMIN' && roleUpper !== 'MANAGER') {
+      sendPushToAdmins(
+        'noteReview',
+        {
+          title: 'Note for Admin Review',
+          body: `${lead.companyName} (${entry.changedBy}): ${note.slice(0, 90)}`,
+          data: {
+            type: 'ADMIN_NOTE_REVIEW',
+            leadId: lead.id,
+          },
+        },
+        session.userId
+      ).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,

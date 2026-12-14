@@ -429,6 +429,7 @@ export function getRequiredPermissionsForApiPath(pathname: string, method: strin
   if (pathname.startsWith('/api/lead-engine/toggle-dnc') && m === 'POST') return ['leads.edit'];
   if (pathname.startsWith('/api/lead-engine/jobs') && m === 'POST') return ['leads.discover'];
   if (pathname.startsWith('/api/lead-engine/convert')) return ['leads.convert'];
+  if (pathname.startsWith('/api/lead-engine/leads/') && pathname.endsWith('/erase') && m === 'POST') return ['leads.edit'];
   if (pathname.startsWith('/api/lead-engine/leads') && m === 'POST') return ['leads.addManual'];
   if (pathname.startsWith('/api/lead-engine/leads') && m === 'DELETE') return ['leads.delete'];
   if (pathname.startsWith('/api/lead-engine/leads') && m === 'PATCH') return ['leads.managePriority'];

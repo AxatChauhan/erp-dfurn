@@ -64,6 +64,14 @@ class RecordingUploadWorker(
 
             try {
                 sourceFile.copyTo(stagedFile, overwrite = true)
+                val isAppCacheTemp = sourceFile.absolutePath.startsWith(appCtx.cacheDir.absolutePath) &&
+                    (sourceFile.name.startsWith("picked_rec_") ||
+                        sourceFile.name.startsWith("shared_call_") ||
+                        sourceFile.name.startsWith("dfurn_memo_") ||
+                        sourceFile.name.startsWith("ms_"))
+                if (isAppCacheTemp && stagedFile.exists() && stagedFile.length() >= 512L) {
+                    sourceFile.delete()
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Staging copy warning, using original path: ${e.message}")
             }
@@ -104,6 +112,7 @@ class RecordingUploadWorker(
     }
 
     override suspend fun doWork(): Result {
+        SupabaseCloudClient.init(applicationContext)
         val stagedPath = inputData.getString(KEY_STAGED_PATH) ?: return Result.failure()
         val file = File(stagedPath)
         if (!file.exists() || file.length() < 512L) {
@@ -124,7 +133,7 @@ class RecordingUploadWorker(
 
         val priorSessionId = inputData.getString(KEY_SESSION_ID)?.takeIf { it.isNotBlank() }
             ?: retryPrefs.getString(retryKeySession, null)?.takeIf { it.isNotBlank() }
-        val priorStorageUrl = retryPrefs.getString(retryKeyUrl, null)?.takeIf { it.startsWith("http") }
+        val priorStorageUrl = retryPrefs.getString(retryKeyUrl, null)?.takeIf { it.startsWith("http") || it.startsWith("/api/telephony/media") }
 
         val res = SupabaseCloudClient.processAndSaveRecording(
             context = applicationContext,
@@ -143,7 +152,7 @@ class RecordingUploadWorker(
 
         val detail = res.getOrNull()
         if (detail != null) {
-            val uploadedToCloud = !detail.recordingUrl.isNullOrBlank() && detail.recordingUrl.startsWith("http")
+            val uploadedToCloud = !detail.recordingUrl.isNullOrBlank() && (detail.recordingUrl.startsWith("http") || detail.recordingUrl.startsWith("/api/telephony/media"))
             val transcriptReady = !detail.transcription.isNullOrBlank() &&
                 !detail.transcription.contains("Pending retry:", ignoreCase = true)
 
@@ -175,17 +184,19 @@ class RecordingUploadWorker(
                 return Result.retry()
             }
 
-            retryPrefs.edit().remove(retryKeySession).remove(retryKeyUrl).apply()
-            if (file.absolutePath.contains("pending_uploads")) {
-                file.delete()
-            }
-            return Result.success()
+            CrashReporter.recordNonFatal(
+                "recording_upload_exhausted",
+                Exception("Upload exhausted after 8 attempts (cloud=$uploadedToCloud, gemini=$transcriptReady)")
+            )
+            return Result.failure()
         }
 
+        val err = res.exceptionOrNull()
         return if (runAttemptCount < 8) {
-            Log.w(TAG, "Worker error on attempt ${runAttemptCount + 1}: ${res.exceptionOrNull()?.message}")
+            Log.w(TAG, "Worker error on attempt ${runAttemptCount + 1}: ${err?.message}")
             Result.retry()
         } else {
+            if (err != null) CrashReporter.recordNonFatal("recording_upload_failed", err)
             Result.failure()
         }
     }

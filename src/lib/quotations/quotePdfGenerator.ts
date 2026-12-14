@@ -111,14 +111,14 @@ export async function generateQuotationPDF(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(...charcoal);
-  doc.text('D. F. FURNITURE DESIGN & MANUFACTURING', margin, 18);
+  doc.text("D'FURN MODULAR SYSTEMS", margin, 18);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...mutedText);
   doc.text('Commercial Furniture, Workspaces & Bespoke Interior Solutions', margin, 23);
   doc.text('Plot 14, GIDC Industrial Estate, Ahmedabad, Gujarat - 382445', margin, 27);
-  doc.text('GSTIN: 24AAAAA0000A1Z5 | Email: sales@dfurn.in | Tel: +91 98250 12345', margin, 31);
+  doc.text('GSTIN: 24AADCD4139R1ZB | Email: sales@dfurn.in | Tel: +91 98250 12345', margin, 31);
 
   // Right-aligned Quotation Title & Reference
   doc.setFont('helvetica', 'bold');
@@ -375,14 +375,14 @@ export async function generateQuotationPDF(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
   doc.setTextColor(...warmOrange);
-  doc.text('BANK REMITTANCE DETAILS', margin + 3, bankBoxY + 4.5);
+  doc.text('BANK REMITTANCE & TAX PARTICULARS', margin + 3, bankBoxY + 4.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(...charcoal);
-  doc.text('Beneficiary: D. F. Furniture Design & Manufacturing', margin + 3, bankBoxY + 9);
-  doc.text('Bank: HDFC Bank Ltd.  |  Branch: Industrial Area, Ahmedabad', margin + 3, bankBoxY + 13.5);
-  doc.text('A/C No: 50200012345678  |  IFSC: HDFC0001234', margin + 3, bankBoxY + 18);
+  doc.text("Beneficiary: D'furn Modular Systems (GSTIN: 24AADCD4139R1ZB)", margin + 3, bankBoxY + 9);
+  doc.text('Payment Mode: NEFT / RTGS / Cheque against confirmed PO', margin + 3, bankBoxY + 13.5);
+  doc.text('Verified bank A/C & IFSC details issued on Proforma / Tax Invoice.', margin + 3, bankBoxY + 18);
 
   // Right Side: Itemized Totals Box
   const rowHeight = 5.2;
@@ -402,10 +402,19 @@ export async function generateQuotationPDF(
   renderTotalRow('Taxable Value:', `₹${Math.round(taxableAmount).toLocaleString('en-IN')}`);
 
   if (currentVer.gstApplicable !== false && gstRatePct > 0) {
-    const halfRate = (gstRatePct / 2).toFixed(1);
-    const halfGst = Math.round(gstAmount / 2);
-    renderTotalRow(`CGST (${halfRate}%):`, `₹${halfGst.toLocaleString('en-IN')}`);
-    renderTotalRow(`SGST (${halfRate}%):`, `₹${halfGst.toLocaleString('en-IN')}`);
+    const cleanGstin = String(client.taxId || client.gstin || '').trim().toUpperCase();
+    const cleanState = String(client.state || '').trim().toLowerCase();
+    const isInterState =
+      (/^\d{2}/.test(cleanGstin) && !cleanGstin.startsWith('24')) ||
+      (cleanState !== '' && cleanState !== 'gujarat' && cleanState !== 'gj');
+    if (isInterState) {
+      renderTotalRow(`IGST (${gstRatePct.toFixed(1)}%):`, `₹${Math.round(gstAmount).toLocaleString('en-IN')}`);
+    } else {
+      const halfRate = (gstRatePct / 2).toFixed(1);
+      const halfGst = Math.round(gstAmount / 2);
+      renderTotalRow(`CGST (${halfRate}%):`, `₹${halfGst.toLocaleString('en-IN')}`);
+      renderTotalRow(`SGST (${halfRate}%):`, `₹${halfGst.toLocaleString('en-IN')}`);
+    }
   }
 
   // Grand Total Highlight Row
@@ -472,9 +481,9 @@ export async function generateQuotationPDF(
     doc.text('Accepted & Confirmed By:', margin, sigY);
     doc.text('Client Signature & Company Seal', margin, sigY + 10);
 
-    // D. F. Furniture Signatory
+    // D'furn Modular Systems Signatory
     const sigRightX = pageWidth - margin - 55;
-    doc.text('For D. F. FURNITURE DESIGN & MFG.', sigRightX, sigY);
+    doc.text("For D'FURN MODULAR SYSTEMS", sigRightX, sigY);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...charcoal);
     doc.text('Authorized Signatory', sigRightX, sigY + 10);

@@ -4,7 +4,7 @@ import { verifyTelephonyDeviceAuth } from '@/lib/telephony/webhook-security';
 import { uploadMediaToSupabase } from '@/lib/telephony/supabase-storage';
 
 const MAX_IMAGE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB limit
-const SITE_PHOTOS_BUCKET = process.env.SUPABASE_SITE_PHOTOS_BUCKET || 'call-recordings';
+const SITE_PHOTOS_BUCKET = process.env.SUPABASE_SITE_PHOTOS_BUCKET || 'site-photos';
 
 export async function POST(req: NextRequest) {
   try {

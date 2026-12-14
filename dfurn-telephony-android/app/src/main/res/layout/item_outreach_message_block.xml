@@ -27,7 +27,7 @@
                 android:id="@+id/tvOutreachChannelBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="💬 WhatsApp"
+                android:text="WhatsApp"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_green" />
@@ -57,7 +57,7 @@
             android:text="Hello Hardik, reaching out from D'furn Modular Systems Ahmedabad regarding your commercial office workstation requirements..."
             android:textSize="12sp"
             android:textColor="@color/dfurn_text_primary"
-            android:background="#F9F8F5"
+            android:background="@color/dfurn_bg"
             android:padding="8dp" />
 
     </LinearLayout>

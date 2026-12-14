@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { ensureEnquirySessionAccess } from '@/lib/enquiries/access';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await req.json();
     const { categoryId, salespersonId, brief } = body;
@@ -11,6 +16,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!enquiry) {
       return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
     }
+    const ownershipError = ensureEnquirySessionAccess(enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
 
     const patch: any = {};
 

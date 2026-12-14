@@ -25,7 +25,9 @@ model User {
   customPermissions   Json?     // Optional per-user overrides { overrides: Record<string, boolean> }
   callSessions        TelephonyCallSession[]
   activityLogs        AgentActivityLog[]
-  
+  deviceTokens        DeviceToken[]
+  notificationSetting AdminNotificationSetting?
+
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }
@@ -414,6 +416,10 @@ model Employee {
   telephonyEnabled      Boolean             @default(false)
   telephonyWebhookUrl   String?             // Legacy field
   telephonyDeviceName   String?             // Device model
+  isOnDuty              Boolean             @default(false)
+  dutyStartedAt         DateTime?
+  dutyEndedAt           DateTime?
+  lastDutyDurationMins  Int?
   lastCallDispatchedAt  DateTime?
   lastActiveAt          DateTime?
   lastKnownLat          Float?
@@ -637,6 +643,7 @@ model SemiFinishedGood {
 
 model LeadGenerationJob {
   id              String           @id @default(uuid())
+  batchName       String?          // User-defined or auto-generated batch label
   category        String           // CORPORATE_OFFICE, IT_TECH, PG_HOSTEL, COWORKING, ARCHITECT
   zone            String           // e.g. Bodakdev, SG Highway, GIFT City
   query           String           // e.g. commercial interior designers Bodakdev Ahmedabad
@@ -665,6 +672,7 @@ model LeadGenerationJob {
 
   @@index([status, createdAt(sort: Desc)])
   @@index([assignedToId])
+  @@index([batchName])
 }
 
 model LeadEngineItem {
@@ -692,6 +700,7 @@ model LeadEngineItem {
   // Business Intelligence & Scale (For Boss / Admin Review)
   segment            String             @default("COMM-WKSP") // COMM-WKSP, COMM-EDUC, COMM-HOSP, COMM-IND, COMM-HOST, HOSP-FURN
   scaleSummary       String?            // Physical scale (e.g. 150-bed hospital, 3 campuses, 50,000 sqft plant)
+  officeSqFt         Int?               // Verified explicit office/premises square footage only (null if unverified)
   notableProjects    String[]           @default([]) // Key projects, notable clients, major achievements
   businessOverview   String?            // Concise summary of business operations
   bossPriority       String             @default("NORMAL") // HIGH, NORMAL, LOW
@@ -709,6 +718,11 @@ model LeadEngineItem {
   enrichmentLog      String?            // e.g. Extracted Director from about page
   rawIntelligence    Json?              // Dynamic open-attribute envelope for zero data loss
   doNotCall          Boolean            @default(false)
+  doNotCallReason    String?
+  doNotCallAt        DateTime?
+  erasedAt           DateTime?
+  sourceCollectedAt  DateTime           @default(now())
+  retentionExpiresAt DateTime?
   icpVerdictReason   String?            // Plain-English qualification verdict reason
   primaryDecisionMaker Json?            // Strongly verified PDM: { name, title, din, phone, isDirectVerified }
   
@@ -869,6 +883,18 @@ model RejectedLead {
   @@index([area])
 }
 
+model DncSuppression {
+  id                String   @id @default(uuid())
+  phoneHash         String   @unique
+  normalizedCompany String?
+  reason            String   // USER_OPT_OUT, WRONG_NUMBER, DPDP_ERASURE, TRAI_DND
+  sourceLeadCode    String?
+  createdById       String?
+  createdAt         DateTime @default(now())
+
+  @@index([normalizedCompany])
+}
+
 model OrderType {
   id        String   @id @default(uuid())
   name      String?  @unique
@@ -913,8 +939,9 @@ model TelephonyCallSession {
   dispositionSaved  Boolean            @default(false)
 
   // Call Recording
-  recordingUrl      String?            // Public URL or storage path to call recording
-  recordingDuration Int?               // Recording duration in seconds
+  recordingUrl         String?            // Proxy or storage reference to call recording
+  recordingDuration    Int?               // Recording duration in seconds
+  recordingNoticeGiven Boolean            @default(false)
 
   // AI Auto-Disposition & Transcription (D'furn Dialer & Sync Audio)
   transcription       String?            @db.Text
@@ -983,5 +1010,35 @@ model AntigravityConversation {
   updatedAt      DateTime? @default(now()) @map("updated_at")
 
   @@map("antigravity_conversations")
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeId String?
+  token      String   @unique
+  platform   String   @default("ANDROID")
+  appVersion String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+  @@index([employeeId])
+}
+
+model AdminNotificationSetting {
+  id                        String   @id @default(uuid())
+  userId                    String   @unique
+  user                      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  noteReviewEnabled         Boolean  @default(true)
+  leadConvertedEnabled      Boolean  @default(true)
+  siteVisitCompletedEnabled Boolean  @default(true)
+  aiLeadsVerifiedEnabled    Boolean  @default(true)
+  dailyDigestEnabled        Boolean  @default(true)
+  dailyDigestTime           String   @default("18:15")
+  lastDigestSentDate        String?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
 }
 

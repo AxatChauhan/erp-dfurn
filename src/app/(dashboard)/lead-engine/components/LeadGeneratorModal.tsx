@@ -10,6 +10,7 @@ interface LeadGeneratorModalProps {
   isStarting: boolean;
   onClose: () => void;
   onStartJob: (payload: {
+    batchName: string;
     category: string;
     zone: string;
     query: string;
@@ -24,6 +25,7 @@ export default function LeadGeneratorModal({
   onClose,
   onStartJob,
 }: LeadGeneratorModalProps) {
+  const [batchName, setBatchName] = useState('');
   const [category, setCategory] = useState('CORPORATE_OFFICE');
   const [zone, setZone] = useState('Bodakdev');
   const [customQuery, setCustomQuery] = useState('');
@@ -31,7 +33,14 @@ export default function LeadGeneratorModal({
   const [assignedToId, setAssignedToId] = useState('');
 
   const catConfig = LEAD_CATEGORIES[category] || LEAD_CATEGORIES.CORPORATE_OFFICE;
-  const searchKeyword = catConfig?.searchKeyword || catConfig?.label.replace(/\(.*?\)/g, '').trim() || 'corporate offices';
+  const shortCatLabel = catConfig?.label.replace(/\(.*?\)/g, '').trim() || 'Corporate Offices';
+  const dateLabel = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+  const defaultBatchPlaceholder = `${zone} · ${shortCatLabel} · ${dateLabel}`;
+  const searchKeyword = catConfig?.searchKeyword || shortCatLabel || 'corporate offices';
   const defaultCity = /gift\s*city|infocity|gandhinagar/i.test(zone) ? 'Gandhinagar' : 'Ahmedabad';
   const cleanedCustom = customQuery.trim().replace(/\((?:priority|b2b)\)/gi, '').trim();
   const isBareLocation =
@@ -49,6 +58,7 @@ export default function LeadGeneratorModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await onStartJob({
+      batchName: batchName.trim(),
       category,
       zone,
       query: customQuery.trim(),
@@ -101,7 +111,24 @@ export default function LeadGeneratorModal({
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="mt-4">
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-1">
+            Batch Name (For Batch View Classification)
+          </label>
+          <input
+            type="text"
+            value={batchName}
+            onChange={(e) => setBatchName(e.target.value)}
+            placeholder={defaultBatchPlaceholder}
+            maxLength={80}
+            className="w-full h-9 px-3 rounded-lg border border-[#DCD5C4] text-[12.5px] text-[#111111]"
+          />
+          <p className="mt-1 text-[11px] text-[#8B8778]">
+            Leave blank to auto-name as <span className="font-semibold text-[#333333]">{defaultBatchPlaceholder}</span>
+          </p>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-1">
               Target Category

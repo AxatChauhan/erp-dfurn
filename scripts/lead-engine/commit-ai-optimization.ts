@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
+import { extractVerifiedOfficeSqFt } from '../../src/lib/lead-engine/sqft-extractor';
+import { sendPushToAdmins } from '../../src/lib/telephony/admin-notifications';
 
 const prisma = new PrismaClient();
 
@@ -8,6 +10,7 @@ export interface AiResearchedLead {
   id: string;
   companyName: string;
   scaleSummary?: string | null;
+  officeSqFt?: number | string | null;
   employeeCount?: string | null;
   businessOverview?: string | null;
   notableProjects?: string[];
@@ -103,9 +106,17 @@ async function main() {
     const finalEmail = item.email || existing.email;
     const finalContactPerson = item.contactPerson || existing.contactPerson;
 
+    const parsedOfficeSqFt =
+      typeof item.officeSqFt === 'number' && Number.isFinite(item.officeSqFt) && item.officeSqFt >= 300
+        ? Math.round(item.officeSqFt)
+        : typeof item.officeSqFt === 'string'
+        ? extractVerifiedOfficeSqFt(item.officeSqFt)
+        : extractVerifiedOfficeSqFt(item.scaleSummary);
+
     const dataToUpdate: any = {
       aiStatus: 'OPTIMIZED',
       scaleSummary: item.scaleSummary || null,
+      ...(parsedOfficeSqFt != null ? { officeSqFt: parsedOfficeSqFt } : {}),
       employeeCount: item.employeeCount || null,
       businessOverview: item.businessOverview || null,
       notableProjects: item.notableProjects || [],
@@ -139,6 +150,14 @@ async function main() {
 
     updated++;
     console.log(` -> [${updated}/${results.length}] Committed ${item.companyName} (Phone: ${finalPhone || 'N/A'}, Tier: ${item.leadTier || 'A'}, Score: ${item.qualityScore || 92})`);
+  }
+
+  if (updated > 0) {
+    await sendPushToAdmins('aiLeadsVerified', {
+      title: 'Pending AI Leads Verified',
+      body: `${updated} pending commercial leads verified and scored as AI-Ready.`,
+      data: { type: 'AI_LEADS_VERIFIED', count: String(updated) },
+    }).catch(() => {});
   }
 
   console.log(`\n[COMMIT] Successfully updated ${updated} leads in PostgreSQL.`);

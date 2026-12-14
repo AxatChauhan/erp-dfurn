@@ -194,6 +194,7 @@ export interface AnalyzedLeadResult {
   
   // Business Intelligence & Scale
   scaleSummary?: string;
+  officeSqFt?: number | null;
   notableProjects?: string[];
   businessOverview?: string;
   segment?: string;

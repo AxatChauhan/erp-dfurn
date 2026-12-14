@@ -61,3 +61,13 @@ public/uploads/
 public/downloads/*.apk
 *.keystore
 *.jks
+keystore.properties
+dfurn-telephony-android/keystore.properties
+
+# lead-engine local PII dossiers & exports
+scripts/lead-engine/pending-leads-dossier.json
+scripts/lead-engine/ai-optimized-results.json
+scripts/lead-engine/output/
+
+# Firebase service account private keys
+*firebase-adminsdk*.json

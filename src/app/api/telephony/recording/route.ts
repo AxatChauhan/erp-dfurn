@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { processCallAudioForDisposition } from '@/lib/telephony/ai-disposition';
-import { uploadCallRecordingToSupabase } from '@/lib/telephony/supabase-storage';
+import { uploadCallRecordingToSupabase, toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
 import { verifyTelephonyDeviceAuth } from '@/lib/telephony/webhook-security';
 import crypto from 'crypto';
 
@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
     let rawDuration = searchParams.get('duration') || '0';
     let rawCallMadeAt = searchParams.get('callMadeAt') || searchParams.get('startTime') || '';
     let rawCallEndedAt = searchParams.get('callEndedAt') || searchParams.get('endTime') || '';
+    let rawRecordingNotice = searchParams.get('recordingNoticeGiven') || '';
 
     const contentType = (req.headers.get('content-type') || '').toLowerCase();
 
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
         rawDuration = String(formData.get('duration') || rawDuration);
         rawCallMadeAt = String(formData.get('callMadeAt') || formData.get('startTime') || rawCallMadeAt);
         rawCallEndedAt = String(formData.get('callEndedAt') || formData.get('endTime') || rawCallEndedAt);
+        rawRecordingNotice = String(formData.get('recordingNoticeGiven') || rawRecordingNotice);
       }
     }
 
@@ -110,6 +112,7 @@ export async function POST(req: NextRequest) {
     }
 
     const durationSeconds = parseInt(String(rawDuration || '0'), 10) || 0;
+    const recordingNoticeGiven = ['true', '1', 'yes'].includes(rawRecordingNotice.trim().toLowerCase());
 
     // Upload directly to Supabase Storage (call-recordings bucket)
     const today = new Date().toISOString().split('T')[0];
@@ -189,6 +192,7 @@ export async function POST(req: NextRequest) {
           recordingDuration: durationSeconds || null,
           durationFormatted: durationSeconds > 0 ? `${durationSeconds}s` : 'Recorded',
           recordingUrl: publicUrl,
+          recordingNoticeGiven,
           quickNotes: `Mobile Call Recording uploaded by ${repName}`,
         },
       });
@@ -202,6 +206,7 @@ export async function POST(req: NextRequest) {
 
       const updateData: any = {
         recordingUrl: publicUrl,
+        ...(recordingNoticeGiven ? { recordingNoticeGiven: true } : {}),
         ...(matchedLead && !sessionRecord.leadId ? { leadId: matchedLead.id } : {}),
         ...(durationSeconds > 0 ? { durationSeconds, recordingDuration: durationSeconds, durationFormatted: `${durationSeconds}s` } : {}),
         ...(connectedDate ? { connectedAt: connectedDate } : {}),
@@ -253,13 +258,32 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const proxyMediaUrl = toSecureMediaUrl(publicUrl) || publicUrl;
+
     return NextResponse.json({
       success: true,
-      recordingUrl: publicUrl,
+      recordingUrl: proxyMediaUrl,
       fileName: storedFileName,
       sizeBytes: buffer.length,
       sessionId: sessionRecord ? sessionRecord.id : null,
       aiDisposition: aiDispositionResult,
+      session: sessionRecord
+        ? {
+            id: sessionRecord.id,
+            sessionCode: sessionRecord.sessionCode,
+            durationSeconds: durationSeconds || sessionRecord.durationSeconds || 0,
+            durationFormatted:
+              durationSeconds > 0
+                ? `${durationSeconds}s`
+                : sessionRecord.durationFormatted || 'Recorded',
+            recordingUrl: proxyMediaUrl,
+            transcription: aiDispositionResult?.transcription ?? sessionRecord.transcription ?? null,
+            aiSummary: aiDispositionResult?.aiSummary ?? sessionRecord.aiSummary ?? null,
+            detectedOutcome:
+              aiDispositionResult?.detectedOutcome ?? sessionRecord.detectedOutcome ?? null,
+            createdAt: sessionRecord.createdAt?.toISOString?.() || new Date().toISOString(),
+          }
+        : null,
       message: 'Call recording successfully uploaded and linked',
     });
   } catch (error: any) {

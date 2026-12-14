@@ -9,7 +9,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_grab_handle"
+            android:layout_marginBottom="12dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -30,7 +40,7 @@
                     android:text="ADMIN · CREATE SALES ACCOUNT"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
-                    android:textColor="@color/dfurn_orange" />
+                    android:textColor="@color/dfurn_orange_text" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -44,8 +54,8 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddMgrClose"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:text="✕"
                 android:textSize="18sp"
                 android:textColor="@color/dfurn_black"
@@ -59,41 +69,74 @@
             android:textSize="10.5sp"
             android:textStyle="bold"
             android:textColor="@color/dfurn_text_secondary"
-            android:layout_marginBottom="4dp" />
+            android:layout_marginBottom="6dp" />
 
-        <EditText
-            android:id="@+id/etNewMgrName"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:hint="Full Name * (e.g. Priya Sharma)"
-            android:inputType="textPersonName"
-            android:background="@color/dfurn_card"
-            android:paddingHorizontal="12dp"
-            android:textSize="13.5sp"
-            android:layout_marginBottom="8dp" />
+            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxStrokeColor="@color/dfurn_border"
+            app:hintTextColor="@color/dfurn_black"
+            android:layout_marginBottom="8dp">
 
-        <EditText
-            android:id="@+id/etNewMgrPhone"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNewMgrName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPersonName"
+                android:textSize="13.5sp"
+                android:textColor="@color/dfurn_black" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:hint="Mobile Number (10 digits)"
-            android:inputType="phone"
-            android:background="@color/dfurn_card"
-            android:paddingHorizontal="12dp"
-            android:textSize="13.5sp"
-            android:layout_marginBottom="8dp" />
+            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxStrokeColor="@color/dfurn_border"
+            app:hintTextColor="@color/dfurn_black"
+            android:layout_marginBottom="8dp">
 
-        <EditText
-            android:id="@+id/etNewMgrDesignation"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNewMgrPhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone"
+                android:textSize="13.5sp"
+                android:textColor="@color/dfurn_black" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:hint="Designation"
-            android:text="Commercial Sales Executive"
-            android:inputType="text"
-            android:background="@color/dfurn_card"
-            android:paddingHorizontal="12dp"
-            android:textSize="13.5sp"
-            android:layout_marginBottom="12dp" />
+            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxStrokeColor="@color/dfurn_border"
+            app:hintTextColor="@color/dfurn_black"
+            android:layout_marginBottom="12dp">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNewMgrDesignation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Commercial Sales Executive"
+                android:inputType="text"
+                android:textSize="13.5sp"
+                android:textColor="@color/dfurn_black" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
             android:layout_width="wrap_content"
@@ -102,29 +145,52 @@
             android:textSize="10.5sp"
             android:textStyle="bold"
             android:textColor="@color/dfurn_text_secondary"
-            android:layout_marginBottom="4dp" />
+            android:layout_marginBottom="6dp" />
 
-        <EditText
-            android:id="@+id/etNewMgrUsername"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:hint="Username * (e.g. priya)"
-            android:inputType="textNoSuggestions"
-            android:background="@color/dfurn_card"
-            android:paddingHorizontal="12dp"
-            android:textSize="13.5sp"
-            android:layout_marginBottom="8dp" />
+            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxStrokeColor="@color/dfurn_border"
+            app:hintTextColor="@color/dfurn_black"
+            android:layout_marginBottom="8dp">
 
-        <EditText
-            android:id="@+id/etNewMgrPassword"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNewMgrUsername"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions"
+                android:textSize="13.5sp"
+                android:textColor="@color/dfurn_black" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:hint="Password * (min 4 characters)"
-            android:inputType="textVisiblePassword"
-            android:background="@color/dfurn_card"
-            android:paddingHorizontal="12dp"
-            android:textSize="13.5sp"
-            android:layout_marginBottom="10dp" />
+            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxStrokeColor="@color/dfurn_border"
+            app:endIconMode="password_toggle"
+            app:hintTextColor="@color/dfurn_black"
+            android:layout_marginBottom="10dp">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNewMgrPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:textSize="13.5sp"
+                android:textColor="@color/dfurn_black" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
             android:layout_width="wrap_content"
@@ -139,6 +205,9 @@
             android:id="@+id/spinnerNewMgrRole"
             android:layout_width="match_parent"
             android:layout_height="44dp"
+            android:background="@drawable/bg_input_outline"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:layout_marginBottom="10dp" />
 
         <TextView
@@ -160,9 +229,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCreateManagerAccount"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="CREATE ACCOUNT &amp; MANAGER"
-            android:textSize="13sp"
+            android:layout_height="50dp"
+            android:text="Create Sales Account"
+            android:textSize="13.5sp"
             android:textStyle="bold"
             android:textColor="@color/dfurn_card"
             android:backgroundTint="@color/dfurn_orange"

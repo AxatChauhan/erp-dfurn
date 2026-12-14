@@ -26,6 +26,10 @@ export {
   type NormalizedSiteVisitMeasurement,
 };
 
+import { formatOfficeSqFt } from '@/lib/lead-engine/sqft-extractor';
+
+export { formatOfficeSqFt };
+
 export interface LeadAuditEntry {
   step?: string;
   action?: string;
@@ -128,6 +132,7 @@ export interface LeadItem {
   category: string;
   segment?: string;
   scaleSummary?: string | null;
+  officeSqFt?: number | null;
   employeeCount?: string | null;
   notableProjects?: string[];
   businessOverview?: string | null;
@@ -149,6 +154,9 @@ export interface LeadItem {
   leadTier: string;
   status: string;
   doNotCall?: boolean;
+  doNotCallReason?: string | null;
+  doNotCallAt?: string | Date | null;
+  erasedAt?: string | Date | null;
   icpVerdictReason?: string | null;
   primaryDecisionMaker?: {
     name?: string;
@@ -190,6 +198,7 @@ export interface LeadItem {
 
 export interface ActiveJob {
   id: string;
+  batchName?: string | null;
   category: string;
   zone: string;
   query: string;
@@ -200,6 +209,38 @@ export interface ActiveJob {
   commercialCount: number;
   totalDiscovered: number;
   discardedCount?: number;
+}
+
+export interface LeadBatchSummary {
+  id: string;
+  batchName?: string | null;
+  displayName: string;
+  category: string;
+  zone: string;
+  query: string;
+  targetLimit: number;
+  status: string;
+  progress: number;
+  totalDiscovered: number;
+  commercialCount: number;
+  leadCount: number;
+  assignedToId?: string | null;
+  assignedTo?: {
+    id: string;
+    name: string;
+    employeeCode: string;
+  } | null;
+  createdAt: string | Date;
+  completedAt?: string | Date | null;
+  isVirtual?: boolean;
+}
+
+export interface LeadBatchViewState {
+  currentBatch: LeadBatchSummary | null;
+  batches: LeadBatchSummary[];
+  totalBatches: number;
+  batchIndex: number;
+  batchStatusTallies: Record<string, number>;
 }
 
 export interface SalespersonOption {

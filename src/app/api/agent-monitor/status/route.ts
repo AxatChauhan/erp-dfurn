@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedSession } from '@/lib/auth';
 
 export interface DeveloperStatusPayload {
   workStatus: 'LOGGED_IN' | 'LOGGED_OFF';
@@ -21,8 +22,12 @@ const defaultStatus: DeveloperStatusPayload = {
 
 const STATUS_FILE_PATH = path.join(process.cwd(), 'public', 'data', 'developer-status.json');
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const session = await getAuthenticatedSession(req);
+    if (!session || session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
+    }
     const isVercel = Boolean(process.env.VERCEL);
 
     // 1. Try local file if not on Vercel
@@ -63,6 +68,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const session = await getAuthenticatedSession(request);
+    if (!session || session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
+    }
     const body = await request.json();
     const newStatus: DeveloperStatusPayload = {
       workStatus: body.workStatus === 'LOGGED_OFF' ? 'LOGGED_OFF' : 'LOGGED_IN',

@@ -7,6 +7,8 @@
 
 import { PrismaClient } from '@prisma/client';
 import { getSegmentForCategory, SEGMENT_DEFINITIONS } from '../../src/lib/lead-engine/config';
+import { extractVerifiedOfficeSqFt } from '../../src/lib/lead-engine/sqft-extractor';
+import { sendPushToAdmins } from '../../src/lib/telephony/admin-notifications';
 
 const prisma = new PrismaClient();
 
@@ -268,6 +270,7 @@ async function main() {
     }
 
     let employeeCount = extractEmployeeCount(candidateText, scale, segment);
+    const officeSqFt = lead.officeSqFt ?? extractVerifiedOfficeSqFt(candidateText);
 
     auditSteps.push({
       step: 'PHYSICAL_SCALE_AND_CAPACITY',
@@ -422,25 +425,6 @@ async function main() {
       const vMatch = linkedInUrl.match(/\/company\/([^/?#]+)/i);
       linkedInVanity = vMatch ? vMatch[1] : null;
 
-      // Check if session cookie is provided for direct authenticated inspection
-      const sessionCookie = process.env.LINKEDIN_SESSION_COOKIE;
-      if (sessionCookie && linkedInVanity) {
-        try {
-          const liRes = await fetch(`https://www.linkedin.com/company/${linkedInVanity}/`, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-              'Cookie': `li_at=${sessionCookie}`,
-            },
-            signal: AbortSignal.timeout(5000),
-          });
-          if (liRes.ok) {
-            const liHtml = await liRes.text();
-            const empMatch = liHtml.match(/\b(\d+[\d,]*\+?\s*employees)\b/i);
-            if (empMatch) linkedInEmployeeScale = empMatch[0];
-          }
-        } catch {}
-      }
-
       if (!linkedInEmployeeScale) {
         const textBlob = JSON.stringify(rawIntel) + ' ' + JSON.stringify(socialLinks);
         const empMatch = textBlob.match(/\b(\d+[\d,]*\+?\s*employees?)\b/i);
@@ -574,6 +558,7 @@ async function main() {
       data: {
         aiStatus: 'OPTIMIZED',
         scaleSummary: scale,
+        officeSqFt,
         employeeCount,
         notableProjects: refinedScope.projects,
         businessOverview: refinedScope.businessOverview,
@@ -591,6 +576,14 @@ async function main() {
 
     optimizedCount++;
     console.log(`  -> OPTIMIZED: Tier ${leadTier} (${qualityScore} pts) | Scale: ${scale} | Staff: ${employeeCount}`);
+  }
+
+  if (optimizedCount > 0) {
+    await sendPushToAdmins('aiLeadsVerified', {
+      title: 'Pending AI Leads Verified',
+      body: `${optimizedCount} pending commercial leads verified and scored as AI-Ready.`,
+      data: { type: 'AI_LEADS_VERIFIED', count: String(optimizedCount) },
+    }).catch(() => {});
   }
 
   console.log(`\n======================================================`);

@@ -38,6 +38,9 @@ async function LeadEngineDataLoader({
         assignedTo: params.assignedTo || null,
         page: params.page ? Number(params.page) : 1,
         limit: params.limit ? Number(params.limit) : 50,
+        viewMode: params.viewMode || null,
+        batchId: params.batchId || null,
+        batchPage: params.batchPage ? Number(params.batchPage) : undefined,
       },
       session
     ),
@@ -62,6 +65,7 @@ async function LeadEngineDataLoader({
       initialStatusTallies={leadsData.statusTallies}
       initialKpis={leadsData.kpis}
       initialActiveJob={leadsData.activeJob}
+      initialBatchView={leadsData.batchView}
       initialSalespersons={salespersons}
       initialUserRole={session.role}
       initialPermissions={permissions}

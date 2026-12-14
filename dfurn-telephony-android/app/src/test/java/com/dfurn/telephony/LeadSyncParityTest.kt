@@ -257,11 +257,18 @@ class LeadSyncParityTest {
     fun rbacDefaultsAndStatusColors_matchWebsiteLeadsModule() {
         val salesPerms = LeadRules.defaultRolePermissions("SALES")
         assertEquals(true, salesPerms["leads.view"])
-        assertEquals(true, salesPerms["leads.todayActivity"])
-        assertEquals(true, salesPerms["leads.convert"])
+        assertEquals(false, salesPerms["leads.todayActivity"])
+        assertEquals(false, salesPerms["leads.convert"])
         assertEquals(false, salesPerms["leads.teamActivity"])
         assertEquals(false, salesPerms["clients.view"])
         assertEquals(false, salesPerms["users.manage"])
+
+        val managerPerms = LeadRules.defaultRolePermissions("MANAGER")
+        assertEquals(true, managerPerms["leads.view"])
+        assertEquals(true, managerPerms["leads.edit"])
+        assertEquals(true, managerPerms["leads.todayActivity"])
+        assertEquals(true, managerPerms["leads.convert"])
+        assertEquals(false, managerPerms["users.manage"])
 
         val convertedColors = LeadRules.statusBadgeColors("CONVERTED")
         assertEquals("#DCFCE7", convertedColors.first)
@@ -306,8 +313,41 @@ class LeadSyncParityTest {
         assertEquals(1, repVisible.size)
         assertEquals("Aarav", repVisible[0].changedBy)
 
+        val entriesWithCallerNote = entries + LeadAuditEntry(
+            timestamp = "t6",
+            action = "CALLER_NOTE",
+            note = "Client asked for 30 desks",
+            changedBy = "Pooja",
+            userRole = "SALES"
+        )
+        val repVisibleWithNote = LeadRules.filterVisibleAuditEntries(entriesWithCallerNote, isAdmin = false)
+        assertEquals(2, repVisibleWithNote.size)
+        assertTrue(repVisibleWithNote.any { it.action == "CALLER_NOTE" && it.note == "Client asked for 30 desks" })
+
         val adminVisible = LeadRules.filterVisibleAuditEntries(entries, isAdmin = true)
         assertEquals(3, adminVisible.size)
         assertFalse(adminVisible.any { it.action == "STATUS_TRANSITION" })
+    }
+
+    @Test
+    fun complianceParity_handlesOfficeSqFtHashingRedactionAndDncDispositions() {
+        assertEquals("15,000 sq.ft", LeadRules.formatOfficeSqFt(15000))
+        assertEquals(null, LeadRules.formatOfficeSqFt(null))
+        assertEquals(null, LeadRules.formatOfficeSqFt(0))
+
+        val h1 = LeadRules.hashPhoneForSuppression("+91 98250 12345")
+        val h2 = LeadRules.hashPhoneForSuppression("9825012345")
+        assertTrue(h1 != null && h1.length == 64)
+        assertEquals(h1, h2)
+
+        val redacted = LeadRules.redactSensitiveTranscriptText("PAN ABCDE1234F Aadhaar 1234 5678 9012 Call +91 98250 12345")
+        assertFalse(redacted.contains("ABCDE1234F"))
+        assertFalse(redacted.contains("1234 5678 9012"))
+        assertTrue(redacted.contains("+91 98250 12345"))
+
+        val dnc = DispositionMapper.resolveDispositionLeadUpdate("DO_NOT_CALL", "CONTACTED")
+        assertEquals("DISQUALIFIED", dnc.nextStatus)
+        assertTrue(dnc.markDoNotCall)
+        assertEquals("DO_NOT_CALL", dnc.doNotCallReason)
     }
 }

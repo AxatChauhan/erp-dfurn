@@ -3,6 +3,9 @@ import { prisma } from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { ensureEnquirySessionAccess } from '@/lib/enquiries/access';
 
 const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 const ALLOWED_EXTENSIONS = [
@@ -18,7 +21,20 @@ function extOf(filename: string): string {
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.view');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
+    const enquiry = await prisma.enquiry.findUnique({
+      where: { id },
+      select: { salespersonId: true, enteredById: true },
+    });
+    if (!enquiry) {
+      return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
+    }
+    const ownershipError = ensureEnquirySessionAccess(enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
+
     const files = await prisma.enquiryFile.findMany({
       where: { enquiryId: id },
       orderBy: { createdAt: 'desc' }
@@ -27,6 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({
       files: files.map(f => ({
         ...f,
+        url: toSecureMediaUrl(f.url) || f.url,
         createdAt: f.createdAt.toISOString(),
       }))
     });
@@ -38,11 +55,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const enquiry = await prisma.enquiry.findUnique({ where: { id } });
     if (!enquiry) {
       return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
     }
+    const ownershipError = ensureEnquirySessionAccess(enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
 
     const formData = await req.formData();
     const file = formData.get('file') as File | null;

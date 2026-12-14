@@ -5,7 +5,9 @@ data class DispositionLeadUpdate(
     val outcomeLabel: String,
     val stampContactedAt: Boolean,
     val stampInterestedAt: Boolean,
-    val stampFollowUpAt: Boolean
+    val stampFollowUpAt: Boolean,
+    val markDoNotCall: Boolean = false,
+    val doNotCallReason: String? = null
 )
 
 object DispositionMapper {
@@ -21,7 +23,7 @@ object DispositionMapper {
             "FOLLOW_UP", "BUSY_CALLBACK", "CALLBACK" -> {
                 if (currentStatus == "CONVERTED") currentStatus else "FOLLOW_UP"
             }
-            "NOT_ICP", "WRONG_NUMBER", "DISQUALIFIED" -> {
+            "NOT_ICP", "WRONG_NUMBER", "DO_NOT_CALL", "DISQUALIFIED" -> {
                 if (currentStatus == "CONVERTED") currentStatus else "DISQUALIFIED"
             }
             else -> {
@@ -38,13 +40,16 @@ object DispositionMapper {
         }
 
         val label = LeadRules.formatCallOutcomeLabel(outcome)
+        val shouldMarkDnc = outcome == "WRONG_NUMBER" || outcome == "DO_NOT_CALL"
 
         return DispositionLeadUpdate(
             nextStatus = nextStatus,
             outcomeLabel = label,
             stampContactedAt = true,
             stampInterestedAt = nextStatus == "INTERESTED" || nextStatus == "QUALIFIED",
-            stampFollowUpAt = nextStatus == "FOLLOW_UP"
+            stampFollowUpAt = nextStatus == "FOLLOW_UP",
+            markDoNotCall = shouldMarkDnc,
+            doNotCallReason = if (shouldMarkDnc) outcome else null
         )
     }
 }

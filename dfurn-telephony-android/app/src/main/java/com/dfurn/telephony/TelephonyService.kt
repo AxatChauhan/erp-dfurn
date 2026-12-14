@@ -43,9 +43,14 @@ class TelephonyService : Service() {
         const val ACTION_START = "com.dfurn.telephony.ACTION_START"
         const val ACTION_STOP = "com.dfurn.telephony.ACTION_STOP"
         const val ACTION_DIAL = "com.dfurn.telephony.ACTION_DIAL"
+        const val ACTION_SET_DUTY = "com.dfurn.telephony.ACTION_SET_DUTY"
 
+        @Volatile
         var isRunning: Boolean = false
             private set
+
+        @Volatile
+        var isStopping: Boolean = false
 
         var onLogEvent: ((message: String) -> Unit)? = null
         var onPendingRecordingNeeded: ((request: PendingRecordingRequest) -> Unit)? = null
@@ -113,15 +118,38 @@ class TelephonyService : Service() {
         recordingObserver?.startWatching()
 
         locationTracker = LocationTracker(applicationContext, serviceScope)
-        locationTracker?.startTracking()
+        val session = AuthSessionManager.getSession(applicationContext)
+        val allowDutyGps = session != null && !session.role.equals("SUPER_ADMIN", ignoreCase = true) && !session.employeeId.isNullOrBlank()
+        if (allowDutyGps && AuthSessionManager.isOnDuty(applicationContext)) {
+            locationTracker?.startTracking()
+        }
 
+        isStopping = false
         isRunning = true
-        log("D'furn Field Monitor Active (Calls & GPS Telemetry).")
+        log(if (allowDutyGps && AuthSessionManager.isOnDuty(applicationContext)) "On Duty" else "Off Duty")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         loadSessionRepName()
-        val notification = buildNotification("Active for $repName · Calls & GPS Sync")
+        val action = intent?.action
+        if (action == ACTION_STOP) {
+            isStopping = true
+            locationTracker?.stopTracking()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        isStopping = false
+        val session = AuthSessionManager.getSession(applicationContext)
+        val allowDutyGps = session != null && !session.role.equals("SUPER_ADMIN", ignoreCase = true) && !session.employeeId.isNullOrBlank()
+        val onDutyNow = allowDutyGps && AuthSessionManager.isOnDuty(applicationContext)
+        val notificationText = when {
+            !allowDutyGps -> "Active ($repName)"
+            onDutyNow -> "On Duty ($repName)"
+            else -> "Off Duty ($repName)"
+        }
+        val notification = buildNotification(notificationText)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             var fgsTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             val hasLoc = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -143,12 +171,26 @@ class TelephonyService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        locationTracker?.startTracking()
+        if (onDutyNow) {
+            locationTracker?.startTracking()
+        } else {
+            locationTracker?.stopTracking()
+        }
 
-        val action = intent?.action
-        if (action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
+        if (action == ACTION_SET_DUTY) {
+            val dutyActive = allowDutyGps && intent.getBooleanExtra("onDuty", AuthSessionManager.isOnDuty(applicationContext))
+            if (dutyActive) {
+                locationTracker?.startTracking()
+                log("On Duty")
+            } else {
+                locationTracker?.stopTracking()
+                log("Off Duty")
+            }
+            val notiMgr = getSystemService(NotificationManager::class.java)
+            notiMgr.notify(
+                NOTIFICATION_ID,
+                buildNotification(if (dutyActive) "On Duty ($repName)" else "Off Duty ($repName)")
+            )
         }
 
         if (action == ACTION_DIAL) {
@@ -308,7 +350,24 @@ class TelephonyService : Service() {
                 )
 
                 if (isUnanswered) {
-                    AutoSmsManager.sendMissedCallSms(this@TelephonyService, resolvedPhone)
+                    val lookup = ApiClient.lookupLead(resolvedPhone)
+                    if (lookup.doNotCall) {
+                        log("Skipped Auto-SMS for $resolvedPhone (DNC / Opted Out)")
+                        ActivityLogger.logEvent(
+                            context = this@TelephonyService,
+                            eventType = "DNC_BLOCKED_AUTO_SMS",
+                            description = "Blocked automated missed-call SMS to $resolvedPhone (DNC suppression active)",
+                            leadId = resolvedLeadId,
+                            leadName = resolvedCompany
+                        )
+                    } else {
+                        AutoSmsManager.sendMissedCallSms(
+                            context = this@TelephonyService,
+                            rawPhone = resolvedPhone,
+                            manualOverride = false,
+                            targetName = resolvedCompany
+                        )
+                    }
                 }
 
                 val postLogRes = ApiClient.postCallLog(
@@ -476,7 +535,7 @@ class TelephonyService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("D'furn Field CRM Active")
+            .setContentTitle("d'furn Active")
             .setContentText(statusText)
             .setSmallIcon(android.R.drawable.sym_call_outgoing)
             .setContentIntent(pendingIntent)
@@ -490,7 +549,7 @@ class TelephonyService : Service() {
             val manager = getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "D'furn Field CRM Telemetry & Calls",
+                "d'furn Telemetry & Calls",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Tracks calls and field GPS updates"
@@ -499,7 +558,7 @@ class TelephonyService : Service() {
 
             val promptChannel = NotificationChannel(
                 PROMPT_CHANNEL_ID,
-                "D'furn Call Audio Prompt",
+                "d'furn Call Audio Prompt",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Prompts when a call recording must be attached manually"
@@ -511,6 +570,7 @@ class TelephonyService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isRunning = false
+        isStopping = false
         callStateTracker?.stopListening()
         recordingObserver?.stopWatching()
         locationTracker?.stopTracking()

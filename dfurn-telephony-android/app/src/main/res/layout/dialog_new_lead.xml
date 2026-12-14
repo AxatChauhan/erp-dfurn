@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/dfurn_bg"
+    android:background="@drawable/bg_bottom_sheet"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:paddingTop="12dp"
@@ -14,7 +14,7 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="#D1D5DB"
+        android:background="@drawable/bg_grab_handle"
         android:layout_marginBottom="12dp" />
 
     <LinearLayout
@@ -50,8 +50,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNewLeadClose"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:text="✕"
             android:textSize="18sp"
             android:textColor="@color/dfurn_black"
@@ -100,7 +100,10 @@
             <Spinner
                 android:id="@+id/spinnerNewLeadCategory"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_input_outline"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:layout_marginBottom="8dp" />
 
             <LinearLayout
@@ -127,7 +130,10 @@
                     <Spinner
                         android:id="@+id/spinnerNewLeadSegment"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp" />
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input_outline"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -147,7 +153,10 @@
                     <Spinner
                         android:id="@+id/spinnerNewLeadTier"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp" />
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input_outline"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -338,15 +347,35 @@
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="52dp"
-                    android:text="📍 GPS"
+                    android:text="Stamp GPS"
+                    android:textAllCaps="false"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:textColor="@color/dfurn_orange"
+                    app:icon="@drawable/ic_map_pin"
+                    app:iconSize="15dp"
+                    app:iconTint="@color/dfurn_orange"
                     app:strokeColor="@color/dfurn_orange"
-                    app:cornerRadius="8dp" />
+                    app:cornerRadius="10dp" />
             </LinearLayout>
 
-            <!-- Scale / Employees -->
+            <!-- Scale Summary / Office Sq.Ft / Employees -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Scale Summary (e.g. Corporate HQ)"
+                app:hintTextColor="@color/dfurn_orange"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_marginBottom="8dp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etNewLeadScale"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:textColor="@color/dfurn_black" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -356,17 +385,17 @@
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1.5"
-                    android:hint="Scale Summary (e.g. 5000 sqft office)"
+                    android:layout_weight="1"
+                    android:hint="Office Area (Sq.Ft)"
                     app:hintTextColor="@color/dfurn_orange"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_marginEnd="6dp">
 
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etNewLeadScale"
+                        android:id="@+id/etNewLeadOfficeSqFt"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="text"
+                        android:inputType="number"
                         android:textColor="@color/dfurn_black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -399,7 +428,10 @@
             <Spinner
                 android:id="@+id/spinnerNewLeadAssignee"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_input_outline"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:layout_marginBottom="8dp" />
 
             <!-- Starred & Priority Flags -->
@@ -424,7 +456,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:checked="true"
-                    android:text="⭐ Star by Boss"
+                    android:text="Star by Boss"
                     android:textColor="@color/dfurn_black" />
             </LinearLayout>
 
@@ -453,8 +485,9 @@
         android:id="@+id/btnSaveNewLead"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:text="SAVE LEAD TO CLOUD DB"
-        android:textSize="13sp"
+        android:text="Save Lead"
+        android:textAllCaps="false"
+        android:textSize="13.5sp"
         android:textStyle="bold"
         android:textColor="@color/dfurn_card"
         android:backgroundTint="@color/dfurn_orange"

@@ -14,7 +14,7 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="#D1D5DB"
+        android:background="@drawable/bg_grab_handle"
         android:layout_marginBottom="12dp" />
 
     <LinearLayout
@@ -72,6 +72,9 @@
         android:id="@+id/spinnerAssignBatch"
         android:layout_width="match_parent"
         android:layout_height="46dp"
+        android:background="@drawable/bg_input_outline"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:layout_marginBottom="12dp" />
 
     <TextView
@@ -93,12 +96,12 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSaveAssignment"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:text="SAVE BATCH &amp; CATEGORY ACCESS"
-        android:textSize="13sp"
+        android:layout_height="50dp"
+        android:text="Save Assignment"
+        android:textSize="13.5sp"
         android:textStyle="bold"
         android:textColor="@color/dfurn_card"
-        android:backgroundTint="@color/dfurn_black"
+        android:backgroundTint="@color/dfurn_orange"
         app:cornerRadius="10dp"
         android:layout_marginBottom="8dp" />
 

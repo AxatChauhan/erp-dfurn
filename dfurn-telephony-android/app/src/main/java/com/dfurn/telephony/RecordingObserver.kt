@@ -25,7 +25,7 @@ class RecordingObserver(
     }
 
     private val activeObservers = mutableListOf<FileObserver>()
-    private val processedFiles = mutableSetOf<String>()
+    private val processedFiles = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private val resolutionLock = Any()
 
     @Volatile private var lastPhone: String = ""
@@ -132,7 +132,8 @@ class RecordingObserver(
 
             for (waitMs in delays) {
                 if (waitMs > 0L) delay(waitMs)
-                if (activeScanResolved) {
+                val alreadyResolved = synchronized(resolutionLock) { activeScanResolved }
+                if (alreadyResolved) {
                     return@launch
                 }
 
@@ -165,7 +166,8 @@ class RecordingObserver(
                 }
             }
 
-            if (activeScanResolved) {
+            val resolvedAtEnd = synchronized(resolutionLock) { activeScanResolved }
+            if (resolvedAtEnd) {
                 return@launch
             }
 

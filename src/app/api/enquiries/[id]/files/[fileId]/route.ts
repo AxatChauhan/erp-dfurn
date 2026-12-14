@@ -2,21 +2,29 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { ensureEnquirySessionAccess } from '@/lib/enquiries/access';
 
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string; fileId: string }> }
 ) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id, fileId } = await params;
 
     const file = await prisma.enquiryFile.findUnique({
-      where: { id: fileId }
+      where: { id: fileId },
+      include: { enquiry: { select: { salespersonId: true, enteredById: true } } },
     });
 
     if (!file || file.enquiryId !== id) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
+    const ownershipError = ensureEnquirySessionAccess(file.enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
 
     // Attempt deleting on-disk file if it exists
     if (file.url) {

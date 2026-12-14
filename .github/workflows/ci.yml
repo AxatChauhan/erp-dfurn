@@ -39,3 +39,20 @@ jobs:
 
       - name: Full Business Logic & Chaos Probe Suite
         run: npm test
+
+  android-unit-tests:
+    name: Android Kotlin Unit & Lint Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Run Android Unit Tests & Lint
+        working-directory: dfurn-telephony-android
+        run: ./gradlew testProdDebugUnitTest lintProdDebug --no-daemon

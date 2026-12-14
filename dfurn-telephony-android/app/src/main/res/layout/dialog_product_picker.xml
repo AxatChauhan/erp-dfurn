@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/dfurn_bg"
+    android:background="@drawable/bg_bottom_sheet"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:paddingTop="12dp"
@@ -15,7 +15,7 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="#D1D5DB"
+        android:background="@drawable/bg_grab_handle"
         android:layout_marginBottom="12dp" />
 
     <!-- Header Row -->
@@ -52,8 +52,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnProductPickerClose"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:text="✕"
             android:textSize="18sp"
             android:textColor="@color/dfurn_black"

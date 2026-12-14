@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getIstDayWindow } from '@/lib/dates';
 import { normalizeIndianPhone } from '@/lib/lead-engine/enricher';
 import { verifyTelephonyDeviceAuth } from '@/lib/telephony/webhook-security';
 
@@ -85,7 +86,7 @@ async function processCallLog(payload: Record<string, any>) {
 
   const durationSeconds = isNaN(rawDuration) ? 0 : Math.max(0, rawDuration);
   const durationLabel = formatDuration(durationSeconds);
-  const today = new Date().toISOString().split('T')[0];
+  const today = getIstDayWindow().isoDateIst;
   const phoneDigits = rawPhone.replace(/\D/g, '');
   const last10Digits = phoneDigits.slice(-10);
 

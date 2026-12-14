@@ -8,6 +8,7 @@ export const OUTCOME_LABELS: Record<string, string> = {
   BUSY_CALLBACK: 'Busy / Callback Requested',
   NOT_ICP: 'Not ICP / Residential Only',
   WRONG_NUMBER: 'Wrong / Inactive Number',
+  DO_NOT_CALL: 'Do Not Call / Opt-Out Requested',
 };
 
 const DISPOSITION_TO_LEAD_STATUS: Record<string, string> = {
@@ -18,6 +19,7 @@ const DISPOSITION_TO_LEAD_STATUS: Record<string, string> = {
   GATEKEEPER: 'CONTACTED',
   NOT_ICP: 'DISQUALIFIED',
   WRONG_NUMBER: 'DISQUALIFIED',
+  DO_NOT_CALL: 'DISQUALIFIED',
 };
 
 export interface DispositionLeadUpdateParams {
@@ -36,6 +38,9 @@ export function resolveDispositionLeadUpdate(params: DispositionLeadUpdateParams
   status: string;
   icpVerdictReason?: string;
   nextFollowUpAt?: Date | null;
+  doNotCall?: boolean;
+  doNotCallReason?: string;
+  doNotCallAt?: Date;
   enrichmentLog: string;
   rawIntelligence: Record<string, any>;
   auditLog: any[];
@@ -94,6 +99,9 @@ export function resolveDispositionLeadUpdate(params: DispositionLeadUpdateParams
     status: string;
     icpVerdictReason?: string;
     nextFollowUpAt?: Date | null;
+    doNotCall?: boolean;
+    doNotCallReason?: string;
+    doNotCallAt?: Date;
     enrichmentLog: string;
     rawIntelligence: Record<string, any>;
     auditLog: any[];
@@ -113,6 +121,14 @@ export function resolveDispositionLeadUpdate(params: DispositionLeadUpdateParams
     result.icpVerdictReason = notesSummary || 'Marked Not ICP / Residential by sales rep via call';
   } else if (outcome === 'WRONG_NUMBER') {
     result.icpVerdictReason = notesSummary || 'Wrong or inactive telephone number';
+    result.doNotCall = true;
+    result.doNotCallReason = 'WRONG_NUMBER';
+    result.doNotCallAt = new Date();
+  } else if (outcome === 'DO_NOT_CALL') {
+    result.icpVerdictReason = notesSummary || 'Prospect requested Do Not Call / opt-out';
+    result.doNotCall = true;
+    result.doNotCallReason = 'DO_NOT_CALL';
+    result.doNotCallAt = new Date();
   }
 
   if (nextFollowUpAt) {

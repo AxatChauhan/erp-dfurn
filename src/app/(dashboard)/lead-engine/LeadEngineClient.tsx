@@ -13,7 +13,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Clock,
   Copy,
   Download,
@@ -21,9 +20,12 @@ import {
   Filter,
   Globe,
   Headphones,
+  Layers,
+  List,
   Loader2,
   MapPin,
   MessageSquare,
+  Pencil,
   PhoneCall,
   Plus,
   RefreshCw,
@@ -47,6 +49,8 @@ import LeadSiteVisitsSection from './components/LeadSiteVisitsSection';
 import {
   ActiveJob,
   LEAD_STATUS_TABS,
+  LeadBatchSummary,
+  LeadBatchViewState,
   LeadItem,
   LeadKpiSummary,
   LeadPaginationState,
@@ -54,6 +58,7 @@ import {
   SalespersonOption,
   canConvertToEnquiry,
   formatPhoneForDisplay,
+  formatOfficeSqFt,
   getAllNumbersForLead,
   getLeadContactChannels,
   getStatusBadge,
@@ -82,6 +87,7 @@ interface LeadEngineClientProps {
   initialStatusTallies: Record<string, number>;
   initialKpis: LeadKpiSummary;
   initialActiveJob: ActiveJob | null;
+  initialBatchView?: LeadBatchViewState | null;
   initialSalespersons: SalespersonOption[];
   initialUserRole: string;
   initialPermissions?: PermissionMap;
@@ -93,6 +99,7 @@ export default function LeadEngineClient({
   initialStatusTallies,
   initialKpis,
   initialActiveJob,
+  initialBatchView,
   initialSalespersons,
   initialUserRole,
   initialPermissions,
@@ -122,6 +129,8 @@ export default function LeadEngineClient({
   const canDeleteLead = hasPermission(permMap, 'leads.delete');
 
   const isSuperAdmin = userRole.toUpperCase() === 'SUPER_ADMIN';
+  const isSalesRestricted = ['SALES', 'USER'].includes(userRole.toUpperCase());
+  const canUseBatchView = !isSalesRestricted;
   const isManagerOrAdmin = isManagerOrAdminRole(userRole) || canManagePriority;
   const isAnalyst = isLeadAnalystRole(userRole);
 
@@ -146,6 +155,25 @@ export default function LeadEngineClient({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const deferredSearch = useDeferredValue(searchQuery);
   const [currentPage, setCurrentPage] = useState<number>(initialPagination.page || 1);
+
+  // Batch View State (hidden for SALES / USER)
+  const [viewMode, setViewMode] = useState<'list' | 'batch'>(
+    canUseBatchView && initialBatchView ? 'batch' : 'list'
+  );
+  const [displayedViewMode, setDisplayedViewMode] = useState<'list' | 'batch'>(
+    canUseBatchView && initialBatchView ? 'batch' : 'list'
+  );
+  const [batchView, setBatchView] = useState<LeadBatchViewState | null>(initialBatchView || null);
+  const [batchPage, setBatchPage] = useState<number>(initialBatchView?.batchIndex || 1);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(
+    initialBatchView?.currentBatch?.id || null
+  );
+  const [batchPickerOpen, setBatchPickerOpen] = useState(false);
+  const [batchPickerSearch, setBatchPickerSearch] = useState('');
+  const batchPickerRef = useRef<HTMLDivElement>(null);
+  const [editingBatchName, setEditingBatchName] = useState(false);
+  const [batchNameDraft, setBatchNameDraft] = useState('');
+  const [batchAssignTarget, setBatchAssignTarget] = useState('');
 
   // Caller workspace sub-filter
   const [dialerFilterQueue, setDialerFilterQueue] = useState<'ALL' | 'TO_CALL' | 'WON'>('ALL');
@@ -264,6 +292,8 @@ export default function LeadEngineClient({
         setInspectLeadId(null);
       } else if (callerCardLeadId) {
         setCallerCardLeadId(null);
+      } else if (batchPickerOpen) {
+        setBatchPickerOpen(false);
       } else if (openPopover) {
         setOpenPopover(null);
       }
@@ -279,8 +309,20 @@ export default function LeadEngineClient({
     isTodayActivityOpen,
     inspectLeadId,
     callerCardLeadId,
+    batchPickerOpen,
     openPopover,
   ]);
+
+  useEffect(() => {
+    if (!batchPickerOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (batchPickerRef.current && !batchPickerRef.current.contains(e.target as Node)) {
+        setBatchPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [batchPickerOpen]);
 
   const fetchLeads = useCallback(
     async (pageOverride?: number) => {
@@ -298,7 +340,16 @@ export default function LeadEngineClient({
         if (aiPendingOnly) params.set('aiPendingOnly', 'true');
         if (sortBy === 'newest') params.set('sortBy', 'newest');
         if (deferredSearch.trim()) params.set('search', deferredSearch.trim());
-        params.set('page', String(pageOverride ?? currentPage));
+        if (canUseBatchView && viewMode === 'batch') {
+          params.set('viewMode', 'batch');
+          if (selectedBatchId) {
+            params.set('batchId', selectedBatchId);
+          } else {
+            params.set('batchPage', String(pageOverride ?? batchPage));
+          }
+        } else {
+          params.set('page', String(pageOverride ?? currentPage));
+        }
 
         const res = await fetch(`/api/lead-engine/leads?${params.toString()}`);
         if (!res.ok) {
@@ -307,11 +358,23 @@ export default function LeadEngineClient({
         }
         const data = await res.json();
         const nextLeads: LeadItem[] = data.leads || [];
+        const nextViewMode: 'list' | 'batch' =
+          canUseBatchView && viewMode === 'batch' ? 'batch' : 'list';
         setLeads(nextLeads);
+        setDisplayedViewMode(nextViewMode);
         if (data.pagination) setPagination(data.pagination);
         if (data.statusTallies) setStatusTallies(data.statusTallies);
         if (data.kpis) setKpiStats(data.kpis);
         if (data.activeJob !== undefined) setActiveJob(data.activeJob);
+        if (data.batchView !== undefined) {
+          setBatchView(data.batchView);
+          if (data.batchView?.batchIndex) {
+            setBatchPage(data.batchView.batchIndex);
+          }
+          if (data.batchView?.currentBatch) {
+            setBatchAssignTarget(data.batchView.currentBatch.assignedToId || '');
+          }
+        }
       } catch (err: any) {
         toast.error(err?.message || 'Error refreshing leads');
       } finally {
@@ -331,6 +394,10 @@ export default function LeadEngineClient({
       sortBy,
       deferredSearch,
       currentPage,
+      canUseBatchView,
+      viewMode,
+      batchPage,
+      selectedBatchId,
     ]
   );
 
@@ -493,6 +560,14 @@ export default function LeadEngineClient({
     fetchAndHydrateLead(leadId, true);
   };
 
+  const resetPagination = useCallback(() => {
+    setCurrentPage(1);
+    setBatchPage(1);
+    setSelectedBatchId(null);
+    setEditingBatchName(false);
+    setBatchPickerOpen(false);
+  }, []);
+
   const handleClearFilters = () => {
     setSelectedSegment('ALL');
     setSelectedCategory('ALL');
@@ -504,7 +579,7 @@ export default function LeadEngineClient({
     setBossPriorityOnly(false);
     setAiPendingOnly(false);
     setSearchQuery('');
-    setCurrentPage(1);
+    resetPagination();
     setOpenPopover(null);
   };
 
@@ -640,6 +715,85 @@ export default function LeadEngineClient({
       toast.success(nextStarred ? 'Marked as priority.' : 'Priority flag removed.');
     } catch (err: any) {
       toast.error(err?.message || 'Error updating priority');
+    } finally {
+      setMutatingMessage(null);
+    }
+  };
+
+  // DNC / Opt-Out Toggle (POST /api/lead-engine/toggle-dnc)
+  const handleToggleDnc = async (leadId: string, nextDoNotCall: boolean) => {
+    setMutatingMessage(nextDoNotCall ? 'Marking Do Not Call...' : 'Clearing Do Not Call...');
+    try {
+      const res = await fetch('/api/lead-engine/toggle-dnc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          leadId,
+          doNotCall: nextDoNotCall,
+          reason: nextDoNotCall ? 'USER_OPT_OUT' : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to update DNC status');
+        return;
+      }
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === leadId
+            ? {
+                ...l,
+                doNotCall: Boolean(data.doNotCall),
+                doNotCallReason: data.doNotCallReason ?? null,
+                doNotCallAt: data.doNotCallAt ?? null,
+              }
+            : l
+        )
+      );
+      toast.success(nextDoNotCall ? 'Lead marked Do Not Call.' : 'Do Not Call cleared.');
+    } catch (err: any) {
+      toast.error(err?.message || 'Error updating DNC status');
+    } finally {
+      setMutatingMessage(null);
+    }
+  };
+
+  // DPDP Sec. 12 PII Erasure (POST /api/lead-engine/leads/[id]/erase)
+  const handleEraseLeadPii = async (leadId: string) => {
+    setMutatingMessage('Erasing personal PII...');
+    try {
+      const res = await fetch(`/api/lead-engine/leads/${leadId}/erase`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'DPDP_ERASURE' }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to erase PII');
+        return;
+      }
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === leadId
+            ? {
+                ...l,
+                contactPerson: null,
+                phone: null,
+                whatsappPhone: null,
+                email: null,
+                primaryDecisionMaker: null,
+                doNotCall: true,
+                doNotCallReason: 'DPDP_ERASURE',
+                erasedAt: data.erasedAt || new Date().toISOString(),
+                status: l.convertedEnquiryId ? l.status : 'DISQUALIFIED',
+              }
+            : l
+        )
+      );
+      toast.success('Personal data erased and suppressed.');
+      fetchLeads();
+    } catch (err: any) {
+      toast.error(err?.message || 'Error erasing PII');
     } finally {
       setMutatingMessage(null);
     }
@@ -873,6 +1027,7 @@ export default function LeadEngineClient({
 
   // Start / Abort Lead Discovery Job
   const handleStartJob = async (payload: {
+    batchName: string;
     category: string;
     zone: string;
     query: string;
@@ -885,6 +1040,7 @@ export default function LeadEngineClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          batchName: payload.batchName || undefined,
           category: payload.category,
           zone: payload.zone,
           query: payload.query || undefined,
@@ -907,6 +1063,7 @@ export default function LeadEngineClient({
       setActiveJob(
         data.job || {
           id: data.jobId,
+          batchName: payload.batchName || null,
           category: payload.category,
           zone: payload.zone,
           query: data.query || `${payload.category} ${payload.zone}`,
@@ -924,6 +1081,59 @@ export default function LeadEngineClient({
       toast.error(err?.message || 'Failed to launch discovery job');
     } finally {
       setIsStartingJob(false);
+    }
+  };
+
+  const handleRenameBatch = async (batchId: string) => {
+    const trimmed = batchNameDraft.trim();
+    if (!trimmed) {
+      toast.error('Batch name cannot be empty.');
+      return;
+    }
+    setMutatingMessage('Renaming batch...');
+    try {
+      const res = await fetch(`/api/lead-engine/jobs/${batchId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batchName: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to rename batch');
+        return;
+      }
+      setEditingBatchName(false);
+      toast.success('Batch name updated.');
+      await fetchLeads();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to rename batch');
+    } finally {
+      setMutatingMessage(null);
+    }
+  };
+
+  const handleAssignBatch = async (batchId: string, assignedToId: string) => {
+    setMutatingMessage('Assigning batch to representative...');
+    try {
+      const res = await fetch(`/api/lead-engine/jobs/${batchId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assignedToId: assignedToId || null,
+          applyToLeads: true,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to assign batch');
+        return;
+      }
+      toast.success(assignedToId ? 'Batch leads assigned.' : 'Batch leads unassigned.');
+      await fetchLeads();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to assign batch');
+    } finally {
+      setMutatingMessage(null);
     }
   };
 
@@ -989,7 +1199,16 @@ export default function LeadEngineClient({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `dfurn-leads-page-${pagination.page}.csv`;
+    if (canUseBatchView && viewMode === 'batch' && batchView?.currentBatch) {
+      const slug = batchView.currentBatch.displayName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 48);
+      link.download = `dfurn-batch-${slug || 'leads'}.csv`;
+    } else {
+      link.download = `dfurn-leads-page-${pagination.page}.csv`;
+    }
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -1030,7 +1249,7 @@ export default function LeadEngineClient({
           style={selectedTier === 'A+' ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
           onClick={() => {
             setSelectedTier((prev) => (prev === 'A+' ? 'ALL' : 'A+'));
-            setCurrentPage(1);
+            resetPagination();
           }}
         >
           <div className="insight-label">Tier A+ / A Targets</div>
@@ -1043,7 +1262,7 @@ export default function LeadEngineClient({
           style={corpItOnly ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
           onClick={() => {
             setCorpItOnly((prev) => !prev);
-            setCurrentPage(1);
+            resetPagination();
           }}
         >
           <div className="insight-label">Corp &amp; IT Targets</div>
@@ -1056,7 +1275,7 @@ export default function LeadEngineClient({
           style={bossPriorityOnly ? { borderColor: '#000000', borderWidth: 1.5 } : undefined}
           onClick={() => {
             setBossPriorityOnly((prev) => !prev);
-            setCurrentPage(1);
+            resetPagination();
           }}
         >
           <div className="insight-label">Priority Starred</div>
@@ -1150,11 +1369,15 @@ export default function LeadEngineClient({
             <input
               type="text"
               className="clt-search-input"
-              placeholder="Search company, phone, email..."
+              placeholder={
+                canUseBatchView && viewMode === 'batch'
+                  ? 'Search batch name, company, phone...'
+                  : 'Search company, phone, email...'
+              }
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                setCurrentPage(1);
+                resetPagination();
               }}
             />
             {searchQuery && (
@@ -1163,7 +1386,7 @@ export default function LeadEngineClient({
                 className="clt-search-clear"
                 onClick={() => {
                   setSearchQuery('');
-                  setCurrentPage(1);
+                  resetPagination();
                 }}
                 aria-label="Clear search"
               >
@@ -1196,7 +1419,7 @@ export default function LeadEngineClient({
                     onClick={() => {
                       setSelectedSegment('ALL');
                       setSelectedCategory('ALL');
-                      setCurrentPage(1);
+                      resetPagination();
                       setOpenPopover(null);
                     }}
                   >
@@ -1212,7 +1435,7 @@ export default function LeadEngineClient({
                       onClick={() => {
                         setSelectedSegment(code);
                         setSelectedCategory('ALL');
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1248,7 +1471,7 @@ export default function LeadEngineClient({
                     className={`clt-cp-opt ${selectedCategory === 'ALL' ? 'on' : ''}`}
                     onClick={() => {
                       setSelectedCategory('ALL');
-                      setCurrentPage(1);
+                      resetPagination();
                       setOpenPopover(null);
                     }}
                   >
@@ -1262,7 +1485,7 @@ export default function LeadEngineClient({
                       className={`clt-cp-opt ${selectedCategory === catKey ? 'on' : ''}`}
                       onClick={() => {
                         setSelectedCategory(catKey);
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1302,7 +1525,7 @@ export default function LeadEngineClient({
                       className={`clt-cp-opt ${selectedStatusTab === tab.key ? 'on' : ''}`}
                       onClick={() => {
                         setSelectedStatusTab(tab.key);
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1336,7 +1559,7 @@ export default function LeadEngineClient({
                       className={`clt-cp-opt ${selectedTier === t ? 'on' : ''}`}
                       onClick={() => {
                         setSelectedTier(t);
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1368,7 +1591,7 @@ export default function LeadEngineClient({
                     className={`clt-cp-opt ${selectedZone === 'ALL' ? 'on' : ''}`}
                     onClick={() => {
                       setSelectedZone('ALL');
-                      setCurrentPage(1);
+                      resetPagination();
                       setOpenPopover(null);
                     }}
                   >
@@ -1382,7 +1605,7 @@ export default function LeadEngineClient({
                       className={`clt-cp-opt ${selectedZone === z ? 'on' : ''}`}
                       onClick={() => {
                         setSelectedZone(z);
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1423,7 +1646,7 @@ export default function LeadEngineClient({
                       className={`clt-cp-opt ${selectedSalesperson === '' ? 'on' : ''}`}
                       onClick={() => {
                         setSelectedSalesperson('');
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1437,7 +1660,7 @@ export default function LeadEngineClient({
                       }`}
                       onClick={() => {
                         setSelectedSalesperson('UNASSIGNED');
-                        setCurrentPage(1);
+                        resetPagination();
                         setOpenPopover(null);
                       }}
                     >
@@ -1453,7 +1676,7 @@ export default function LeadEngineClient({
                         }`}
                         onClick={() => {
                           setSelectedSalesperson(sp.id);
-                          setCurrentPage(1);
+                          resetPagination();
                           setOpenPopover(null);
                         }}
                       >
@@ -1476,7 +1699,7 @@ export default function LeadEngineClient({
               className={`segment-chip ${bossPriorityOnly ? 'selected' : ''}`}
               onClick={() => {
                 setBossPriorityOnly((prev) => !prev);
-                setCurrentPage(1);
+                resetPagination();
               }}
             >
               <Star
@@ -1494,7 +1717,7 @@ export default function LeadEngineClient({
               className={`segment-chip ${corpItOnly ? 'selected' : ''}`}
               onClick={() => {
                 setCorpItOnly((prev) => !prev);
-                setCurrentPage(1);
+                resetPagination();
               }}
             >
               <span>Corp &amp; IT Priority</span>
@@ -1508,7 +1731,7 @@ export default function LeadEngineClient({
               className={`segment-chip ${aiPendingOnly ? 'selected' : ''}`}
               onClick={() => {
                 setAiPendingOnly((prev) => !prev);
-                setCurrentPage(1);
+                resetPagination();
               }}
             >
               <Sparkles size={13} />
@@ -1523,7 +1746,7 @@ export default function LeadEngineClient({
             className={`segment-chip ${sortBy === 'newest' ? 'selected' : ''}`}
             onClick={() => {
               setSortBy((prev) => (prev === 'priority' ? 'newest' : 'priority'));
-              setCurrentPage(1);
+              resetPagination();
             }}
           >
             Sort: {sortBy === 'priority' ? 'Priority & Score' : 'Newest First'}
@@ -1573,7 +1796,7 @@ export default function LeadEngineClient({
           )}
         </div>
 
-        <div className="clt-actions">
+        <div className="clt-actions le-toolbar-actions">
           {canAiQualifier && (
             <button
               type="button"
@@ -1590,6 +1813,8 @@ export default function LeadEngineClient({
                 color: '#6B21A8',
                 fontSize: 12,
                 fontWeight: 700,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
                 cursor: 'pointer',
               }}
             >
@@ -1615,7 +1840,7 @@ export default function LeadEngineClient({
             <button
               type="button"
               onClick={() => setIsAnalystModalOpen(true)}
-              className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Headphones size={14} className="text-[#FF7700]" />
               <span>Activity</span>
@@ -1624,18 +1849,56 @@ export default function LeadEngineClient({
             <button
               type="button"
               onClick={() => setIsTodayActivityOpen(true)}
-              className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CalendarCheck size={14} className="text-[#FF7700]" />
               <span>Today&apos;s Activity</span>
             </button>
           ) : null}
 
+          {canUseBatchView && (
+            <div className="le-view-toggle shrink-0" role="group" aria-label="Lead view mode">
+              <button
+                type="button"
+                className={`le-view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                onClick={() => {
+                  if (viewMode === 'list') return;
+                  setExpandedId(null);
+                  setViewMode('list');
+                  setSelectedBatchId(null);
+                  setEditingBatchName(false);
+                  setBatchPickerOpen(false);
+                  setCurrentPage(1);
+                }}
+              >
+                <List size={13} />
+                <span>List</span>
+              </button>
+              <button
+                type="button"
+                className={`le-view-toggle-btn ${viewMode === 'batch' ? 'active' : ''}`}
+                onClick={() => {
+                  if (viewMode === 'batch') return;
+                  setExpandedId(null);
+                  setViewMode('batch');
+                  setSelectedBatchId(null);
+                  setEditingBatchName(false);
+                  setBatchPickerOpen(false);
+                  setBatchPage(1);
+                }}
+              >
+                <Layers size={13} />
+                <span>Batch</span>
+              </button>
+            </div>
+          )}
+
           {isManagerOrAdmin && (
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] cursor-pointer"
+            title={canUseBatchView && displayedViewMode === 'batch' ? 'Export current batch CSV' : 'Export current page CSV'}
+            className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download size={14} />
             <span>Export</span>
@@ -1648,7 +1911,7 @@ export default function LeadEngineClient({
                 <button
                   type="button"
                   onClick={() => setIsManualModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#000000] text-[12px] font-bold text-[#000000] hover:bg-[#FAF8F5] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-[36px] px-3 rounded-lg bg-white border border-[#000000] text-[12px] font-bold text-[#000000] hover:bg-[#FAF8F5] whitespace-nowrap shrink-0 cursor-pointer"
                   title="Manually add a new commercial lead"
                 >
                   <Plus size={14} className="text-[#FF7700]" />
@@ -1672,22 +1935,222 @@ export default function LeadEngineClient({
       </div>
 
       {/* 4. Floating Island Lead Table */}
-      <div className="le-table-wrap">
+      <div className="le-table-wrap relative">
         {isLoading && (
-          <div className="px-4 py-2 bg-[#FAF8F5] border-b border-[#EAE4D8] text-[11.5px] font-semibold text-[#666258] flex items-center gap-2">
-            <Loader2 size={13} className="animate-spin text-[#FF7700]" />
-            <span>Loading leads...</span>
+          <div
+            className="pointer-events-none absolute top-0 left-0 right-0 h-[2.5px] z-20 overflow-hidden rounded-t-[14px]"
+            aria-label="Loading"
+          >
+            <div className="h-full w-full bg-[#FF7700] animate-pulse" />
           </div>
         )}
+
+        <div
+          key={`${displayedViewMode}-${displayedViewMode === 'batch' ? batchView?.currentBatch?.id || 'empty' : pagination.page}`}
+          className={`le-view-enter le-table-content ${isLoading ? 'is-loading' : ''}`}
+        >
+        {canUseBatchView && displayedViewMode === 'batch' && batchView?.currentBatch && (() => {
+          const batch: LeadBatchSummary = batchView.currentBatch;
+          const bTallies = batchView.batchStatusTallies || {};
+          const catLabel =
+            batch.isVirtual
+              ? 'Manual Entry'
+              : LEAD_CATEGORIES[batch.category]?.label.replace(/\(.*?\)/g, '').trim() || batch.category;
+          const dateStr = new Date(batch.createdAt).toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata',
+          });
+          const statusColor =
+            batch.status === 'COMPLETED'
+              ? '#27AE60'
+              : batch.status === 'PROCESSING' || batch.status === 'PENDING'
+              ? '#FF7700'
+              : '#E74C3C';
+          const statusLabel =
+            batch.status.charAt(0).toUpperCase() + batch.status.slice(1).toLowerCase();
+
+          return (
+            <div className="le-batch-header">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider text-white"
+                      style={{ background: '#000000' }}
+                    >
+                      <Layers size={11} />
+                      <span>
+                        Batch {batchView.batchIndex} of {batchView.totalBatches}
+                      </span>
+                    </span>
+                    <span
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                      style={{
+                        color: statusColor,
+                        background: '#FFFFFF',
+                        border: `1px solid ${statusColor}`,
+                      }}
+                    >
+                      {statusLabel}
+                    </span>
+                  </div>
+
+                  {editingBatchName && !batch.isVirtual ? (
+                    <div className="mt-2 flex items-center gap-2 max-w-md">
+                      <input
+                        type="text"
+                        value={batchNameDraft}
+                        onChange={(e) => setBatchNameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleRenameBatch(batch.id);
+                          if (e.key === 'Escape') setEditingBatchName(false);
+                        }}
+                        maxLength={80}
+                        autoFocus
+                        className="flex-1 h-8 px-2.5 rounded-lg border border-[#000000] bg-white text-[13px] font-bold text-[#000000]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRenameBatch(batch.id)}
+                        className="h-8 px-3 rounded-lg bg-[#000000] text-white text-[11.5px] font-bold cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingBatchName(false)}
+                        className="h-8 px-2.5 rounded-lg bg-white border border-[#DCD5C4] text-[11.5px] font-bold text-[#333333] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <h2 className="text-[16px] font-extrabold text-[#000000] truncate">
+                        {batch.displayName}
+                      </h2>
+                      {isManagerOrAdmin && !batch.isVirtual && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBatchNameDraft(batch.batchName || batch.displayName);
+                            setEditingBatchName(true);
+                          }}
+                          className="p-1 rounded-md text-[#666258] hover:text-[#000000] hover:bg-white cursor-pointer"
+                          title="Rename batch"
+                          aria-label="Rename batch"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-1 text-[12px] text-[#666258] flex flex-wrap items-center gap-1.5">
+                    <span>{batch.zone}</span>
+                    <span>·</span>
+                    <span>{catLabel}</span>
+                    <span>·</span>
+                    <span>{dateStr}</span>
+                    <span>·</span>
+                    <span className="font-bold text-[#111111]">{displayedLeads.length} leads shown</span>
+                  </div>
+                </div>
+
+                {isManagerOrAdmin && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {!batch.isVirtual && (
+                      <div className="flex items-center gap-1.5">
+                        <UserCheck size={14} className="text-[#666258]" />
+                        <select
+                          value={batchAssignTarget}
+                          onChange={(e) => {
+                            const nextVal = e.target.value;
+                            setBatchAssignTarget(nextVal);
+                            handleAssignBatch(batch.id, nextVal);
+                          }}
+                          aria-label="Assign entire batch to representative"
+                          className="h-8 px-2.5 rounded-lg border border-[#DCD5C4] bg-white text-[12px] font-semibold text-[#111111]"
+                        >
+                          <option value="">Unassigned Batch</option>
+                          {salespersons.map((sp) => (
+                            <option key={sp.id} value={sp.id}>
+                              {sp.name} ({sp.employeeCode})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white border border-[#DCD5C4] text-[11.5px] font-bold text-[#111111] hover:bg-[#F4F1EC] cursor-pointer"
+                    >
+                      <Download size={13} />
+                      <span>Export Batch</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {(batch.status === 'PROCESSING' || batch.status === 'PENDING') && (
+                <div className="mt-2.5">
+                  <div className="h-1.5 w-full rounded-full bg-[#EAE4D8] overflow-hidden">
+                    <div
+                      className="h-full transition-all duration-300"
+                      style={{ width: `${Math.min(100, Math.max(4, batch.progress || 5))}%`, background: '#FF7700' }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="le-batch-funnel-pill">
+                  <span>Total</span>
+                  <strong>{bTallies.ALL ?? displayedLeads.length}</strong>
+                </span>
+                <span className="le-batch-funnel-pill">
+                  <span>New</span>
+                  <strong>{bTallies.NEW ?? 0}</strong>
+                </span>
+                <span className="le-batch-funnel-pill">
+                  <span>Contacted</span>
+                  <strong>{bTallies.CONTACTED ?? 0}</strong>
+                </span>
+                <span className="le-batch-funnel-pill" style={{ borderColor: '#27AE60', color: '#27AE60' }}>
+                  <span>Qualified</span>
+                  <strong>{bTallies.QUALIFIED ?? 0}</strong>
+                </span>
+                <span className="le-batch-funnel-pill" style={{ borderColor: '#000000', color: '#000000' }}>
+                  <span>Converted</span>
+                  <strong>{bTallies.CONVERTED ?? 0}</strong>
+                </span>
+              </div>
+            </div>
+          );
+        })()}
 
         {displayedLeads.length === 0 ? (
           <div className="py-16 text-center px-6">
             <div className="text-[15px] font-bold text-[#111111]">
-              No leads match your current filters
+              {canUseBatchView && displayedViewMode === 'batch'
+                ? 'No batches match your current filters'
+                : 'No leads match your current filters'}
             </div>
             <div className="text-[12.5px] text-[#8B8778] mt-1">
               Clear active filters or run a discovery sweep to populate this queue.
             </div>
+            {filterDirty && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="mt-4 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#000000] text-white text-[12px] font-bold cursor-pointer border-none"
+              >
+                Clear All Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-[#F0ECE4]">
@@ -1788,6 +2251,11 @@ export default function LeadEngineClient({
                         <span className="font-bold text-[13px] text-[#000000] truncate">
                           {lead.companyName}
                         </span>
+                        {lead.doNotCall && (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]">
+                            DNC
+                          </span>
+                        )}
                         {lead.aiStatus === 'OPTIMIZED' ? (
                           <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
                             AI Verified
@@ -1804,8 +2272,6 @@ export default function LeadEngineClient({
                         )}
                       </div>
                       <div className="text-[11px] text-[#8B8778] flex items-center gap-1.5 truncate mt-0.5">
-                        <span className="font-mono">{lead.leadCode}</span>
-                        <span>·</span>
                         <span className="inline-flex items-center gap-0.5 truncate">
                           <MapPin size={10} />
                           {lead.city}
@@ -1814,6 +2280,14 @@ export default function LeadEngineClient({
                           <>
                             <span>·</span>
                             <span>{SEGMENT_DEFINITIONS[lead.segment]?.name || lead.segment}</span>
+                          </>
+                        )}
+                        {formatOfficeSqFt(lead.officeSqFt) && (
+                          <>
+                            <span>·</span>
+                            <span className="font-semibold text-[#555555]">
+                              {formatOfficeSqFt(lead.officeSqFt)}
+                            </span>
                           </>
                         )}
                       </div>
@@ -1901,7 +2375,7 @@ export default function LeadEngineClient({
                       className="min-w-0 flex items-center justify-end gap-1.5 whitespace-nowrap shrink-0"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {!isManagerOrAdmin && primaryNum && (
+                      {!isManagerOrAdmin && primaryNum && !lead.doNotCall && (
                         <button
                           type="button"
                           onClick={() => handleCopyPhone(primaryNum)}
@@ -1912,7 +2386,7 @@ export default function LeadEngineClient({
                         </button>
                       )}
 
-                      {!isManagerOrAdmin && canEditLead && waHref && primaryNum && (
+                      {!isManagerOrAdmin && canEditLead && waHref && primaryNum && !lead.doNotCall && (
                         <a
                           href={waHref}
                           target="_blank"
@@ -1933,7 +2407,10 @@ export default function LeadEngineClient({
                             className="p-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[#666258] cursor-pointer"
                             title={isExpanded ? 'Collapse details' : 'Expand details'}
                           >
-                            {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            <ChevronDown
+                              size={13}
+                              className={`le-chevron-rot ${isExpanded ? 'open' : ''}`}
+                            />
                           </button>
                           <button
                             type="button"
@@ -2009,7 +2486,7 @@ export default function LeadEngineClient({
 
                   {/* Admin Inline Accordion Drawer */}
                   {isManagerOrAdmin && isExpanded && (
-                    <div className="px-6 py-4 bg-[#FAF8F5] border-t border-[#EAE4D8]">
+                    <div className="le-drawer-reveal px-6 py-4 bg-[#FAF8F5] border-t border-[#EAE4D8]">
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div className="lg:col-span-2">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B8778] mb-1">
@@ -2022,7 +2499,7 @@ export default function LeadEngineClient({
                           </p>
                           {(lead.address || primaryNum || lead.website || lead.mapsUrl) && (
                             <div className="mt-2.5 flex items-center gap-2 flex-wrap text-[11.5px]">
-                              {primaryNum && (
+                              {primaryNum && !lead.doNotCall && (
                                 <>
                                   <button
                                     type="button"
@@ -2173,39 +2650,175 @@ export default function LeadEngineClient({
             })}
           </div>
         )}
+        </div>
 
         {/* Pagination Footer */}
         <div className="le-pagination-bar">
-          <div>
-            Showing page <strong>{pagination.page}</strong> of{' '}
-            <strong>{pagination.totalPages}</strong> ({pagination.totalCount} leads)
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={pagination.page <= 1 || isLoading}
-              onClick={() => {
-                setCurrentPage((p) => Math.max(1, p - 1));
-                toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft size={13} />
-              <span>Previous</span>
-            </button>
-            <button
-              type="button"
-              disabled={pagination.page >= pagination.totalPages || isLoading}
-              onClick={() => {
-                setCurrentPage((p) => Math.min(pagination.totalPages, p + 1));
-                toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
-            >
-              <span>Next</span>
-              <ChevronRight size={13} />
-            </button>
-          </div>
+          {canUseBatchView && displayedViewMode === 'batch' ? (
+            <>
+              <div className="relative flex flex-wrap items-center gap-2">
+                <div>
+                  Batch <strong>{batchView?.batchIndex || 1}</strong> of{' '}
+                  <strong>{batchView?.totalBatches || 1}</strong>
+                  {batchView?.currentBatch ? (
+                    <>
+                      {' · '}
+                      <span className="font-semibold text-[#111111]">
+                        {batchView.currentBatch.displayName}
+                      </span>{' '}
+                      ({displayedLeads.length} leads)
+                    </>
+                  ) : null}
+                </div>
+
+                {(batchView?.batches?.length || 0) > 1 && (
+                  <div className="relative" ref={batchPickerRef}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchPickerOpen((o) => !o);
+                        setBatchPickerSearch('');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#DCD5C4] text-[11.5px] font-bold text-[#111111] cursor-pointer"
+                    >
+                      <Layers size={12} />
+                      <span>Jump to Batch</span>
+                      <ChevronDown size={12} />
+                    </button>
+
+                    {batchPickerOpen && batchView && (
+                      <div className="le-batch-picker-pop">
+                        <div className="p-2 border-b border-[#F0ECE4] flex items-center gap-2 bg-[#FAF8F5]">
+                          <Search size={13} className="text-[#8B8778]" />
+                          <input
+                            type="text"
+                            value={batchPickerSearch}
+                            onChange={(e) => setBatchPickerSearch(e.target.value)}
+                            placeholder="Filter batches by name or zone..."
+                            autoFocus
+                            className="flex-1 bg-transparent text-[12px] text-[#111111] outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setBatchPickerOpen(false)}
+                            className="text-[#8B8778] cursor-pointer"
+                            aria-label="Close batch picker"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                        <div className="overflow-y-auto divide-y divide-[#F0ECE4]">
+                          {batchView.batches
+                            .filter((b) => {
+                              const q = batchPickerSearch.trim().toLowerCase();
+                              if (!q) return true;
+                              return `${b.displayName} ${b.zone} ${b.category} ${b.query}`
+                                .toLowerCase()
+                                .includes(q);
+                            })
+                            .map((b) => {
+                              const isCurrent = batchView.currentBatch?.id === b.id;
+                              return (
+                                <button
+                                  key={b.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedBatchId(b.id);
+                                    setEditingBatchName(false);
+                                    setBatchPickerOpen(false);
+                                    toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                  }}
+                                  className="w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-[#FAF8F5] cursor-pointer"
+                                  style={isCurrent ? { background: '#000000', color: '#FFFFFF' } : undefined}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-[12px] font-bold truncate">{b.displayName}</div>
+                                    <div
+                                      className="text-[10.5px] truncate"
+                                      style={{ color: isCurrent ? '#DCD5C4' : '#8B8778' }}
+                                    >
+                                      {b.zone} · {b.leadCount} leads
+                                    </div>
+                                  </div>
+                                  {isCurrent && <Check size={13} />}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={(batchView?.batchIndex || 1) <= 1 || isLoading}
+                  onClick={() => {
+                    const nextIdx = Math.max(1, (batchView?.batchIndex || 1) - 1);
+                    setSelectedBatchId(null);
+                    setEditingBatchName(false);
+                    setBatchPage(nextIdx);
+                    toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft size={13} />
+                  <span>Prev Batch</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={(batchView?.batchIndex || 1) >= (batchView?.totalBatches || 1) || isLoading}
+                  onClick={() => {
+                    const maxBatches = batchView?.totalBatches || 1;
+                    const nextIdx = Math.min(maxBatches, (batchView?.batchIndex || 1) + 1);
+                    setSelectedBatchId(null);
+                    setEditingBatchName(false);
+                    setBatchPage(nextIdx);
+                    toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
+                >
+                  <span>Next Batch</span>
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                Showing page <strong>{pagination.page}</strong> of{' '}
+                <strong>{pagination.totalPages}</strong> ({pagination.totalCount} leads)
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pagination.page <= 1 || isLoading}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                    toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft size={13} />
+                  <span>Previous</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={pagination.page >= pagination.totalPages || isLoading}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(pagination.totalPages, p + 1));
+                    toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[12px] font-bold text-[#111111] disabled:opacity-40 cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -2307,6 +2920,7 @@ export default function LeadEngineClient({
           convertingId={convertingId}
           onHydrateLead={hydrateLeadInState}
           onPreviewPhoto={setPreviewPhoto}
+          onToggleDnc={handleToggleDnc}
         />
       )}
 
@@ -2331,6 +2945,8 @@ export default function LeadEngineClient({
           onAddNote={handleAddPersistentNote}
           onConvertLead={handleConvertToEnquiry}
           onDeleteLead={(l) => handleDeleteLeads([l.id])}
+          onToggleDnc={handleToggleDnc}
+          onErasePii={handleEraseLeadPii}
           onPreviewPhoto={setPreviewPhoto}
           convertingId={convertingId}
         />

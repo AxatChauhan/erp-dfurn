@@ -63,7 +63,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Modular Systems · Field CRM"
+                            android:text="Modular Systems"
                             android:textColor="@color/dfurn_text_muted"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -72,7 +72,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Sign in to Leads"
+                    android:text="Sign in to d'furn"
                     android:textColor="@color/dfurn_black"
                     android:textSize="21sp"
                     android:textStyle="bold" />
@@ -165,6 +165,17 @@
             android:text="D'furn Modular Systems ERP"
             android:textColor="@color/dfurn_text_muted"
             android:textSize="11.5sp" />
+
+        <TextView
+            android:id="@+id/tvLoginPrivacyLink"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:padding="6dp"
+            android:text="Privacy Notice &amp; Grievance Officer"
+            android:textColor="@color/dfurn_orange_text"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 </ScrollView>

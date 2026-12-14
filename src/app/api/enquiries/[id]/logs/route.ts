@@ -1,11 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { ensureEnquirySessionAccess } from '@/lib/enquiries/access';
 
 const ALLOWED_MODES = ['Call', 'Email', 'WhatsApp', 'Meeting', 'Site Visit'];
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.view');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
+    const enquiry = await prisma.enquiry.findUnique({
+      where: { id },
+      select: { salespersonId: true, enteredById: true },
+    });
+    if (!enquiry) {
+      return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
+    }
+    const ownershipError = ensureEnquirySessionAccess(enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
+
     const logs = await prisma.communicationLog.findMany({
       where: { enquiryId: id },
       orderBy: { date: 'desc' }
@@ -26,6 +41,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id } = await params;
     const body = await req.json();
     const { date, mode, description, comment, stage, loggedById, loggedByName } = body;
@@ -34,6 +52,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!enquiry) {
       return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
     }
+    const ownershipError = ensureEnquirySessionAccess(enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
 
     const effectiveDate = date ? (typeof date === 'string' ? date.slice(0, 10) : new Date(date).toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10);
     const normalizedMode = mode === 'Phone' ? 'Call' : mode;

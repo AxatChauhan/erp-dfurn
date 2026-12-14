@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { redactSensitiveTranscriptText } from '@/lib/lead-engine/compliance';
 
 export interface AiDispositionResult {
   detectedOutcome: 'INTERESTED_CATALOG' | 'QUOTE_REQUESTED' | 'FOLLOW_UP' | 'GATEKEEPER' | 'BUSY_CALLBACK' | 'NOT_ICP' | 'WRONG_NUMBER';
@@ -139,11 +140,13 @@ Return ONLY a valid JSON object matching this schema:
   }
 
   // 3. Persist AI Auto-Disposition into TelephonyCallSession
+  const sanitizedTranscription = redactSensitiveTranscriptText(result.transcription);
+  result.transcription = sanitizedTranscription;
   try {
     await (prisma.telephonyCallSession as any).update({
       where: { id: sessionId },
       data: {
-        transcription: result.transcription,
+        transcription: sanitizedTranscription,
         aiSummary: result.aiSummary,
         detectedOutcome: result.detectedOutcome,
         suggestedFollowUp: result.suggestedFollowUp,

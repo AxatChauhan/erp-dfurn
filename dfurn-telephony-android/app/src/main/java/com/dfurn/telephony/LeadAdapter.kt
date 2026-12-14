@@ -54,7 +54,7 @@ class LeadAdapter(
     }
 
     fun setLeads(leads: List<LeadItem>) {
-        submitList(leads)
+        submitList(leads.toList())
     }
 
     inner class LeadViewHolder(private val binding: ItemLeadCardBinding) :
@@ -84,11 +84,15 @@ class LeadAdapter(
             val tierClean = item.leadTier.ifBlank { "B" }.uppercase()
             binding.tvTierBadge.text = "$tierClean · ${item.qualityScore}"
 
-            // Code · City · Sector sub-line
-            val code = item.leadCode.ifBlank { "DF-LEAD" }
+            // City · Sector · Office Sq.Ft (leadCode shown only inside detail card)
             val segClean = (item.segment ?: item.category).replace("_", " ").lowercase()
                 .replaceFirstChar { it.uppercase() }
-            binding.tvLeadMetaLine.text = "$code · ${item.city} · $segClean"
+            val sqFtLabel = LeadRules.formatOfficeSqFt(item.officeSqFt)
+            binding.tvLeadMetaLine.text = if (sqFtLabel != null) {
+                "${item.city} · $segClean · $sqFtLabel"
+            } else {
+                "${item.city} · $segClean"
+            }
 
             // Contact Person (non-bold #333333) + Monospace Phone
             val rawPerson = item.contactPerson.trim()
@@ -100,7 +104,9 @@ class LeadAdapter(
             } else {
                 item.category.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
             }
-            binding.tvLeadPhone.text = item.phone.ifBlank { "No phone" }
+            binding.tvLeadPhone.text = item.phone.ifBlank {
+                if (item.doNotCall) "Do Not Call (Erased)" else "No phone"
+            }
 
             // Compact Map Pill
             binding.tvLeadAddress.text = MapsHelper.formatLeadLocation(item)
@@ -174,6 +180,11 @@ class LeadAdapter(
             } else {
                 binding.tvConvertedEnquiryBadge.visibility = View.GONE
             }
+
+            binding.btnCallLead.isEnabled = !item.doNotCall
+            binding.btnCallLead.alpha = if (item.doNotCall) 0.4f else 1.0f
+            binding.btnWhatsAppLead.isEnabled = !item.doNotCall
+            binding.btnWhatsAppLead.alpha = if (item.doNotCall) 0.4f else 1.0f
 
             binding.root.setOnClickListener { onItemClicked(item) }
             binding.btnCallLead.setOnClickListener { onCallClicked(item) }

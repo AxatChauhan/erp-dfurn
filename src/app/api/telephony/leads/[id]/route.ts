@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import {
+  toSecureMediaUrl,
+  parseSecureMediaRef,
+  createSignedStorageUrl,
+} from '@/lib/telephony/supabase-storage';
 
 export async function GET(
   req: Request,
@@ -94,9 +99,50 @@ export async function GET(
       return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
     }
 
+    const signMedia = new URL(req.url).searchParams.get('signMedia') === '1';
+    const resolveMobileUrl = async (raw: string | null | undefined): Promise<string | null> => {
+      const proxy = toSecureMediaUrl(raw);
+      if (!proxy) return null;
+      if (!signMedia) return proxy;
+      const ref = parseSecureMediaRef(proxy);
+      if (!ref) return proxy;
+      return (await createSignedStorageUrl(ref.bucket, ref.storagePath, 3600)) || proxy;
+    };
+
+    const [callSessions, attachments, siteVisits] = await Promise.all([
+      Promise.all(
+        (lead.callSessions || []).map(async (cs) => ({
+          ...cs,
+          recordingUrl: await resolveMobileUrl(cs.recordingUrl),
+        }))
+      ),
+      Promise.all(
+        (lead.attachments || []).map(async (att) => ({
+          ...att,
+          url: (await resolveMobileUrl(att.url)) || att.url,
+        }))
+      ),
+      Promise.all(
+        (lead.siteVisits || []).map(async (sv) => ({
+          ...sv,
+          photos: await Promise.all(
+            (sv.photos || []).map(async (ph) => ({
+              ...ph,
+              url: (await resolveMobileUrl(ph.url)) || ph.url,
+            }))
+          ),
+        }))
+      ),
+    ]);
+
     return NextResponse.json({
       success: true,
-      lead,
+      lead: {
+        ...lead,
+        callSessions,
+        attachments,
+        siteVisits,
+      },
     });
   } catch (err: any) {
     console.error('Telephony lead [id] GET error:', err);

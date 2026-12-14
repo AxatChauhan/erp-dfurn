@@ -27,6 +27,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import QRCode from 'qrcode';
 import {
   buildEffectivePermissionMap,
   hasPermission,
@@ -122,6 +123,7 @@ export default function Sidebar({
   const [isHovered, setIsHovered] = useState(false);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
   const permMap = permissions || buildEffectivePermissionMap(userRole);
@@ -144,6 +146,18 @@ export default function Sidebar({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!showQrModal || typeof window === 'undefined') return;
+    const targetUrl = `${window.location.origin}/download-app`;
+    QRCode.toDataURL(targetUrl, {
+      width: 180,
+      margin: 1,
+      color: { dark: '#000000', light: '#FAF9F5' },
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => setQrDataUrl(null));
+  }, [showQrModal]);
 
   // Clear optimistic active state whenever the route change commits
   useEffect(() => {
@@ -651,13 +665,19 @@ export default function Sidebar({
                 </p>
 
                 <div className="bg-[#FAF9F5] p-4 rounded-xl border border-gray-200 inline-block mb-4 shadow-inner">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(downloadAppUrl)}`}
-                    alt="QR Code to download D'furn Field App"
-                    width={180}
-                    height={180}
-                    className="w-[180px] h-[180px] mx-auto rounded"
-                  />
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt="QR Code to download D'furn Field App"
+                      width={180}
+                      height={180}
+                      className="w-[180px] h-[180px] mx-auto rounded"
+                    />
+                  ) : (
+                    <div className="w-[180px] h-[180px] flex items-center justify-center text-xs text-gray-500">
+                      Generating QR...
+                    </div>
+                  )}
                 </div>
 
                 <div className="text-[11px] text-gray-500 mb-4 bg-gray-50 py-1.5 px-2 rounded font-mono truncate">

@@ -5,6 +5,7 @@ import { findCountry, DEFAULT_COUNTRY_ISO2 } from '@/lib/countries';
 import { fiscalYearOf, currentFiscalYearKey, todayCodeDate } from '@/lib/dates';
 import { generateNextClientCode } from '@/app/api/clients/route';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
 
 /**
  * Generate sequential daily enquiry code: DF_ENQ_DDMMYYYY_NN
@@ -201,7 +202,10 @@ export async function GET(req: NextRequest) {
         items: e.items || [],
         lineItems: e.items || [],
         logs: e.communicationLogs || [],
-        files: e.files || [],
+        files: (e.files || []).map((f: any) => ({
+          ...f,
+          url: toSecureMediaUrl(f.url) || f.url,
+        })),
         quote: latestQuote ? {
           id: latestQuote.id,
           quotationNumber: latestQuote.quotationNumber,

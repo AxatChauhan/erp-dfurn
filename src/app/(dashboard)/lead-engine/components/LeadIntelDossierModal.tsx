@@ -29,6 +29,7 @@ import {
   canConvertToEnquiry,
   canTransitionLeadStatus,
   formatDateTimeIST,
+  formatOfficeSqFt,
   formatPhoneForDisplay,
   getAllNumbersForLead,
   getLeadContactChannels,
@@ -56,6 +57,8 @@ interface LeadIntelDossierModalProps {
   onAddNote: (leadId: string, note: string) => Promise<void>;
   onConvertLead: (lead: LeadItem) => Promise<void>;
   onDeleteLead: (lead: LeadItem) => Promise<void>;
+  onToggleDnc?: (leadId: string, nextDoNotCall: boolean) => Promise<void>;
+  onErasePii?: (leadId: string) => Promise<void>;
   onPreviewPhoto: (photo: LeadSiteVisitPhoto) => void;
   convertingId: string | null;
 }
@@ -82,6 +85,8 @@ export default function LeadIntelDossierModal({
   onAddNote,
   onConvertLead,
   onDeleteLead,
+  onToggleDnc,
+  onErasePii,
   onPreviewPhoto,
   convertingId,
 }: LeadIntelDossierModalProps) {
@@ -90,6 +95,7 @@ export default function LeadIntelDossierModal({
   const [noteInput, setNoteInput] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmErase, setConfirmErase] = useState(false);
   const [askContactChannel, setAskContactChannel] = useState(false);
 
   useEffect(() => {
@@ -190,6 +196,11 @@ export default function LeadIntelDossierModal({
               <span className="text-[11px] text-[#666258] bg-[#FAF8F5] px-2 py-0.5 rounded border border-[#EAE4D8]">
                 {segLabel}
               </span>
+              {lead.doNotCall && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]">
+                  DNC / Opt-Out
+                </span>
+              )}
               {contactChannels.mode !== 'NONE' && (
                 <span
                   className="text-[11px] font-bold px-2 py-0.5 rounded border"
@@ -220,6 +231,30 @@ export default function LeadIntelDossierModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            {(canEditLead || isManagerOrAdmin) && onToggleDnc && (
+              <button
+                type="button"
+                onClick={() => onToggleDnc(lead.id, !lead.doNotCall)}
+                className={`px-2.5 py-1.5 rounded-lg border text-[11.5px] font-bold cursor-pointer ${
+                  lead.doNotCall
+                    ? 'border-[#DC2626] bg-[#DC2626] text-white'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                }`}
+                title={lead.doNotCall ? 'Clear Do Not Call status' : 'Mark Do Not Call / Opt-Out'}
+              >
+                {lead.doNotCall ? 'DNC Active' : 'Mark DNC'}
+              </button>
+            )}
+            {isManagerOrAdmin && onErasePii && !lead.erasedAt && (
+              <button
+                type="button"
+                onClick={() => setConfirmErase(true)}
+                className="px-2.5 py-1.5 rounded-lg border border-[#DCD5C4] bg-[#FAF8F5] text-[#B91C1C] text-[11.5px] font-bold cursor-pointer"
+                title="Erase personal data per DPDP Sec. 12"
+              >
+                Erase PII
+              </button>
+            )}
             {isManagerOrAdmin && (
               <>
                 <button
@@ -332,6 +367,34 @@ export default function LeadIntelDossierModal({
                 className="px-2 py-1 text-[11.5px] text-[#666258] cursor-pointer bg-transparent border-none"
               >
                 Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* DPDP PII Erasure Confirmation Prompt */}
+        {confirmErase && isManagerOrAdmin && onErasePii && (
+          <div className="mt-4 p-3 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] flex items-center justify-between gap-3 flex-wrap">
+            <div className="text-[12px] text-[#991B1B] font-semibold">
+              Erase personal contact details, recordings, and transcripts for {lead.companyName} per DPDP Sec. 12?
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmErase(false)}
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#DCD5C4] text-[11.5px] font-bold text-[#333333] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await onErasePii(lead.id);
+                  setConfirmErase(false);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-[11.5px] font-bold cursor-pointer"
+              >
+                Confirm Erase PII
               </button>
             </div>
           </div>
@@ -564,6 +627,12 @@ export default function LeadIntelDossierModal({
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-2 text-[11.5px]">
                     <div>
+                      <span className="text-[#8B8778]">Office Area: </span>
+                      <span className="font-semibold text-[#111111]">
+                        {formatOfficeSqFt(lead.officeSqFt) || '–'}
+                      </span>
+                    </div>
+                    <div>
                       <span className="text-[#8B8778]">Scale: </span>
                       <span className="font-semibold text-[#111111]">{lead.scaleSummary || '–'}</span>
                     </div>
@@ -630,26 +699,32 @@ export default function LeadIntelDossierModal({
                               <div className="text-[10.5px] text-[#8B8778]">{item.label}</div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => onCopyPhone(item.number)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] text-white text-[11px] font-bold cursor-pointer border-none"
-                                title={`Copy ${formatPhoneForDisplay(item.number, item.type)}`}
-                              >
-                                <PhoneCall size={11} />
-                                Call
-                              </button>
-                              {waHref && item.type !== 'LANDLINE' && (
-                                <a
-                                  href={waHref}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={() => onLogOutreach?.(lead, item.number, 'WHATSAPP')}
-                                  className="p-1.5 rounded-md bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
-                                  title="Open WhatsApp"
-                                >
-                                  <Send size={11} />
-                                </a>
+                              {!lead.doNotCall ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => onCopyPhone(item.number)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#000000] text-white text-[11px] font-bold cursor-pointer border-none"
+                                    title={`Copy ${formatPhoneForDisplay(item.number, item.type)}`}
+                                  >
+                                    <PhoneCall size={11} />
+                                    Call
+                                  </button>
+                                  {waHref && item.type !== 'LANDLINE' && (
+                                    <a
+                                      href={waHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => onLogOutreach?.(lead, item.number, 'WHATSAPP')}
+                                      className="p-1.5 rounded-md bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
+                                      title="Open WhatsApp"
+                                    >
+                                      <Send size={11} />
+                                    </a>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-[10.5px] font-bold text-[#B91C1C]">DNC Blocked</span>
                               )}
                             </div>
                           </div>

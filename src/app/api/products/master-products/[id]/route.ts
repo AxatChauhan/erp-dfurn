@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, connection } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { requireAnyPermissionApi } from '@/lib/rbac/server-access';
 import { computeCbm, dimensionsInInches, isPositiveDimensions } from '@/lib/products/measures';
 import { processStatusOf, bomStatusOf, packingStatusOf } from '@/lib/products/status';
 
@@ -18,6 +19,16 @@ interface RouteContext {
 export async function GET(req: NextRequest, context: RouteContext) {
   await connection();
   try {
+    const { errorResponse } = await requireAnyPermissionApi(req, [
+      'products.catalogue',
+      'products.edit',
+      'enquiries.view',
+      'enquiries.edit',
+      'quotations.view',
+      'quotations.edit',
+    ]);
+    if (errorResponse) return errorResponse;
+
     const { id } = await context.params;
     const product = await prisma.masterProduct.findUnique({
       where: { id },

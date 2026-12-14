@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Smartphone,
   Download,
@@ -23,6 +24,68 @@ interface ApkMeta {
   version: string;
   cloudUrl?: string | null;
 }
+
+const INSTALL_STEPS = [
+  {
+    title: 'Download the APK in Chrome',
+    body: (
+      <>
+        Tap <strong className="font-semibold text-[#000000]">Download Android APK</strong> above in Chrome on your phone. If Chrome shows a file warning, tap <strong className="font-semibold text-[#000000]">Download anyway</strong>.
+      </>
+    ),
+  },
+  {
+    title: 'Allow Installation & Install',
+    body: (
+      <>
+        Open{' '}
+        <code className="inline-block whitespace-nowrap rounded-md border border-[#E5DFD3] bg-[#F4F3ED] px-1.5 py-0.5 font-mono text-[11.5px] text-[#000000]">
+          dfurn-field-crm.apk
+        </code>{' '}
+        from downloads. If prompted, tap <strong className="font-semibold text-[#000000]">Settings</strong>, enable <strong className="font-semibold text-[#000000]">Allow from this source</strong>, then tap <strong className="font-semibold text-[#000000]">Install</strong>.
+      </>
+    ),
+  },
+  {
+    title: 'Sign In with ERP Credentials',
+    body: (
+      <>
+        Open <strong className="font-semibold text-[#000000]">d&apos;furn</strong>, sign in with your ERP username and password, and allow Location, Phone, and Notifications permissions.
+      </>
+    ),
+  },
+];
+
+const FEATURE_HIGHLIGHTS = [
+  {
+    icon: Users,
+    iconColor: 'text-[#FF7700]',
+    title: 'Call & Text Tracking + Stage Lock',
+    description:
+      'Displays By Call, By Text, and Call & Text badges on every lead, advances Dial Queue on WhatsApp outreach, and keeps stages forward-only.',
+  },
+  {
+    icon: Mic,
+    iconColor: 'text-[#FF7700]',
+    title: 'Standalone AI Call Transcripts',
+    description:
+      'Auto-captures call recordings, uploads securely to cloud storage, extracts AI insights, and logs clear plain-language outcomes.',
+  },
+  {
+    icon: MapPin,
+    iconColor: 'text-[#16A34A]',
+    title: 'Live GPS & Quick Field Controls',
+    description:
+      '1-tap Google Maps navigation on lead cards, manual lead capture for managers, Manager Notes, and crisp status labels.',
+  },
+  {
+    icon: CheckCircle2,
+    iconColor: 'text-[#16A34A]',
+    title: 'Site Visit Specs & WhatsApp Sync',
+    description:
+      'Capture catalogue product specs and site measurements during visits, with WhatsApp greeting dispatch logged straight to lead history.',
+  },
+];
 
 export default function DownloadAppPage() {
   const [meta, setMeta] = useState<ApkMeta | null>(null);
@@ -52,229 +115,205 @@ export default function DownloadAppPage() {
   };
 
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
-    `Install D'furn Field CRM on your Android phone:\n${shareUrl}\n\nOpen the link in Chrome, tap Download APK, allow installation, and sign in with your ERP username & password.`
+    `Install d'furn on your Android phone:\n${shareUrl}\n\nOpen the link in Chrome, tap Download Android APK, allow installation, and sign in with your ERP username & password.`
   )}`;
+
+  const resolvedVersion = meta?.version || '3.0.1';
 
   return (
     <div
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#F8F9FA',
-        color: '#000000',
-        padding: '32px 16px',
-        fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
+      data-testid="download-app-shell"
+      className="min-h-screen bg-[#FAF8F5] px-3.5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#333333] font-sans antialiased sm:px-6 sm:py-10"
     >
-      <div style={{ maxWidth: 680, margin: '0 auto' }}>
+      <div className="mx-auto max-w-[720px] space-y-3.5 sm:space-y-5">
+        {/* Top Header Row (compact single row on 360px+ phones) */}
         <div
-          style={{
-            backgroundColor: '#000000',
-            color: '#FFFFFF',
-            borderRadius: 20,
-            padding: '28px 24px',
-            marginBottom: 20,
-            boxShadow: '0 10px 30px rgba(0,0,0,0.08)',
-          }}
+          data-testid="download-top-bar"
+          className="flex items-center justify-between gap-2"
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 14,
-                backgroundColor: '#FF7700',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Smartphone size={28} color="#FFFFFF" />
+          <span className="text-xs font-bold uppercase tracking-wider text-[#666258]">
+            d&apos;furn
+          </span>
+
+          <span className="inline-flex min-h-[32px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E5DFD3] bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-[#666258] shadow-xs">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
+            <span>
+              <span className="hidden sm:inline">Direct </span>Android APK · v{resolvedVersion}
+            </span>
+          </span>
+        </div>
+
+        {/* Hero Floating Island */}
+        <section className="rounded-2xl border border-[#1F1F1F] bg-[#000000] p-5 text-white shadow-sm sm:rounded-3xl sm:p-8">
+          <div className="mb-3.5 flex items-center gap-3 sm:mb-4 sm:gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FF7700] text-white shadow-xs sm:h-13 sm:w-13">
+              <Smartphone className="h-6 w-6 sm:h-7 sm:w-7" />
             </div>
-            <div>
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  color: '#FF7700',
-                }}
-              >
+            <div className="min-w-0">
+              <p className="truncate text-[10.5px] font-bold uppercase tracking-[0.11em] text-[#FF7700] sm:text-[11px]">
                 D&apos;furn Modular Systems ERP
-              </div>
-              <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
-                D&apos;furn Field CRM
+              </p>
+              <h1 className="text-xl font-bold tracking-tight text-white sm:text-[26px]">
+                d&apos;furn
               </h1>
             </div>
           </div>
 
-          <p style={{ fontSize: 14, color: '#D1D5DB', lineHeight: 1.5, margin: '0 0 20px 0' }}>
+          <p className="mb-4 text-[13.5px] leading-relaxed text-[#D6D2C9] sm:mb-5 sm:text-sm">
             Standalone Android Field App for Sales Reps &amp; Managers. Works anywhere on 4G/5G/Wi-Fi syncing leads, calls, recordings, WhatsApp outreach, and site visits directly with the cloud database.
           </p>
 
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 10,
-              marginBottom: 22,
-              fontSize: 12,
-              fontWeight: 600,
-            }}
-          >
-            <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
-              Version {meta?.version || '2.5.0'}
-            </span>
-            <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
-              {meta?.sizeMb ? `${meta.sizeMb} MB Signed APK` : 'Signed Release APK'}
-            </span>
-            <span style={{ backgroundColor: '#1F2937', padding: '6px 12px', borderRadius: 999 }}>
-              Android 8.0+
-            </span>
+          {/* Compact 3-Column Spec Strip (fits 1 clean row on mobile) */}
+          <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/[0.06] p-2.5 sm:mb-6 sm:gap-3 sm:p-3">
+            <div className="text-center sm:text-left">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Version
+              </div>
+              <div className="mt-0.5 font-mono text-xs font-bold text-white sm:text-[13px]">
+                v{resolvedVersion}
+              </div>
+            </div>
+            <div className="border-x border-white/10 px-1 text-center sm:px-3 sm:text-left">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Package
+              </div>
+              <div className="mt-0.5 truncate font-mono text-xs font-bold text-white sm:text-[13px]">
+                {meta?.sizeMb ? `${meta.sizeMb} MB` : 'Signed APK'}
+              </div>
+            </div>
+            <div className="text-center sm:text-left">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Platform
+              </div>
+              <div className="mt-0.5 font-mono text-xs font-bold text-white sm:text-[13px]">
+                Android 8+
+              </div>
+            </div>
           </div>
 
+          {/* Primary Download CTA (48px+ mobile tap target, single-line) */}
           <a
             href="/api/mobile/download"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              width: '100%',
-              backgroundColor: '#FF7700',
-              color: '#FFFFFF',
-              fontWeight: 700,
-              fontSize: 16,
-              padding: '15px 20px',
-              borderRadius: 12,
-              textDecoration: 'none',
-            }}
+            className="flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#FF7700] px-4 py-3 text-[15px] font-bold text-white shadow-xs transition-all active:scale-[0.98] hover:bg-[#E66B00] sm:py-3.5 sm:text-base"
           >
-            <Download size={20} />
-            Download Android App (.apk)
+            <Download className="h-5 w-5 shrink-0" />
+            <span>Download Android APK</span>
           </a>
 
-          <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+          {/* Secondary Actions (2-up side-by-side on mobile, 44px+ touch targets) */}
+          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-3 sm:gap-3">
             <button
               type="button"
               onClick={handleCopyLink}
-              style={{
-                flex: 1,
-                minWidth: 160,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                backgroundColor: '#1F2937',
-                color: '#FFFFFF',
-                border: '1px solid #374151',
-                borderRadius: 10,
-                padding: '10px 14px',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className="flex min-h-[44px] touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-white/15 sm:gap-2 sm:px-4 sm:text-sm"
             >
-              {copied ? <Check size={16} color="#16A34A" /> : <Copy size={16} />}
-              {copied ? 'Install Link Copied' : 'Copy Install Link'}
+              {copied ? (
+                <Check className="h-4 w-4 shrink-0 text-[#16A34A]" />
+              ) : (
+                <Copy className="h-4 w-4 shrink-0" />
+              )}
+              <span>
+                {copied ? (
+                  'Copied'
+                ) : (
+                  <>
+                    Copy <span className="hidden sm:inline">Install </span>Link
+                  </>
+                )}
+              </span>
             </button>
 
             <a
               href={whatsappShareHref}
               target="_blank"
               rel="noreferrer"
-              style={{
-                flex: 1,
-                minWidth: 160,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                backgroundColor: '#16A34A',
-                color: '#FFFFFF',
-                borderRadius: 10,
-                padding: '10px 14px',
-                fontSize: 13,
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
+              className="flex min-h-[44px] touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#16A34A] px-3 py-2.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#15803D] sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Share2 size={16} />
-              Send Link on WhatsApp
+              <Share2 className="h-4 w-4 shrink-0" />
+              <span>
+                <span className="hidden sm:inline">Send Link on </span>WhatsApp
+              </span>
             </a>
           </div>
-        </div>
+        </section>
 
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 18,
-            padding: 22,
-            marginBottom: 18,
-            border: '1px solid #E5E7EB',
-          }}
-        >
-          <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 14px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={18} color="#16A34A" />
-            Quick 3-Step Installation on Any Android Phone
-          </h2>
-
-          <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: '#374151', lineHeight: 1.7 }}>
-            <li>
-              Tap <strong>Download Android App (.apk)</strong> above in Chrome on the target phone. If Chrome shows a file warning, tap <strong>Download anyway</strong>.
-            </li>
-            <li>
-              Open the downloaded <code>dfurn-field-crm.apk</code> file. If prompted, tap <strong>Settings</strong> and toggle <strong>Allow from this source</strong>, then tap <strong>Install</strong>.
-            </li>
-            <li>
-              Open <strong>D&apos;furn Field CRM</strong>, sign in with your ERP username and password, and accept Location, Phone, and Contacts permissions.
-            </li>
-          </ol>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 18,
-            padding: 22,
-            border: '1px solid #E5E7EB',
-          }}
-        >
-          <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 14px 0' }}>
-            What&apos;s Included in v{meta?.version || '2.4.1'}
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <Users size={18} color="#FF7700" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Call &amp; Text Tracking + Stage Lock</strong>
-                <div>Shows By Call / By Text / Call &amp; Text contact badges on every lead, auto-advances Dial Queue on WhatsApp outreach, and locks completed stages forward-only.</div>
-              </div>
+        {/* 3-Step Installation Floating Card */}
+        <section className="rounded-2xl border border-[#E5DFD3] bg-white p-4 shadow-xs sm:p-6">
+          <div className="mb-3.5 flex items-center gap-3 sm:mb-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <Mic size={18} color="#FF7700" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Standalone AI Call Transcripts</strong>
-                <div>Auto-captures phone recordings, uploads directly, extracts Gemini AI insights, and displays clear plain-language call outcomes.</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <MapPin size={18} color="#16A34A" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Live GPS &amp; Simplified Controls</strong>
-                <div>1-tap Google Maps navigation on every lead card, manual lead creation for managers, Manager Notes, and clear status labels like Not a Fit.</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <CheckCircle2 size={18} color="#16A34A" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: 13, color: '#374151' }}>
-                <strong>Site Visit Product Capture &amp; WhatsApp</strong>
-                <div>Full catalogue product specs &amp; site measurements inside visits, plus WhatsApp greeting dispatch logged directly to lead history.</div>
-              </div>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-bold text-[#000000] sm:text-base">
+                Quick 3-Step Installation
+              </h2>
+              <p className="text-xs text-[#666258]">
+                Verified direct APK release for d&apos;furn Android devices
+              </p>
             </div>
           </div>
-        </div>
+
+          <ol className="space-y-2.5 sm:space-y-3">
+            {INSTALL_STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex items-start gap-3 rounded-xl border border-[#E5DFD3] bg-[#FAF8F5] p-3 sm:gap-3.5 sm:p-3.5"
+              >
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#000000] font-mono text-xs font-bold text-white">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 text-[13px] leading-relaxed text-[#333333] sm:text-[13.5px]">
+                  <div className="mb-0.5 font-semibold text-[#000000]">
+                    {step.title}
+                  </div>
+                  <div>{step.body}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Feature Summary Floating Card */}
+        <section className="rounded-2xl border border-[#E5DFD3] bg-white p-4 shadow-xs sm:p-6">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+            <h2 className="text-[15px] font-bold text-[#000000] sm:text-base">
+              What&apos;s Included in v{resolvedVersion}
+            </h2>
+            <span className="rounded-full border border-[#E5DFD3] bg-[#FAF8F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#666258]">
+              Field CRM Release
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5">
+            {FEATURE_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="flex items-start gap-3 rounded-xl border border-[#E5DFD3] bg-[#FAF8F5] p-3.5 sm:p-4"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5DFD3] bg-white">
+                    <Icon className={`h-4 w-4 ${item.iconColor}`} />
+                  </div>
+                  <div className="min-w-0 text-[13px] leading-relaxed text-[#333333]">
+                    <div className="mb-0.5 font-bold text-[#000000]">
+                      {item.title}
+                    </div>
+                    <div className="text-[#666258]">{item.description}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Footer Note */}
+        <p className="pb-1 text-center text-xs text-[#666258]">
+          D&apos;furn Modular Systems ERP · Internal Field Team Distribution ·{' '}
+          <Link href="/privacy" className="underline hover:text-[#000000]">
+            Privacy Notice &amp; Grievance Officer
+          </Link>
+        </p>
       </div>
     </div>
   );

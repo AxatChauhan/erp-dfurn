@@ -51,7 +51,7 @@
             android:text="AI Summary: Spoke with Hardik Soni. Requested modular storage &amp; 4 executive desks for their new Prahlad Nagar floor."
             android:textSize="12sp"
             android:textColor="@color/dfurn_text_primary"
-            android:background="#F9F8F5"
+            android:background="@color/dfurn_bg"
             android:padding="8dp"
             android:layout_marginBottom="8dp" />
 
@@ -61,7 +61,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#F3F4F6"
+            android:background="@color/dfurn_moonshell"
             android:padding="8dp"
             android:layout_marginBottom="8dp"
             android:visibility="gone">
@@ -80,7 +80,7 @@
                     android:text="FULL VERBATIM TRANSCRIPT"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
-                    android:textColor="#4B5563" />
+                    android:textColor="@color/dfurn_text_secondary" />
 
                 <TextView
                     android:id="@+id/btnCopyTranscript"
@@ -99,7 +99,7 @@
                 android:layout_height="wrap_content"
                 android:text="Complete dialogue..."
                 android:textSize="11.5sp"
-                android:textColor="#1F2937"
+                android:textColor="@color/dfurn_text_ink"
                 android:lineSpacingExtra="2dp" />
         </LinearLayout>
 
@@ -115,7 +115,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="▼ View Full Transcript"
+                android:text="View Full Transcript"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_orange" />
@@ -124,13 +124,14 @@
                 android:id="@+id/btnPlayAudio"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:text="▶ Play Audio"
-                android:textSize="11sp"
+                android:layout_height="40dp"
+                android:text="Play Audio"
+                android:textAllCaps="false"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/dfurn_black"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:visibility="gone" />

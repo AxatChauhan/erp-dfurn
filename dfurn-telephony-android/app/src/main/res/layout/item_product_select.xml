@@ -22,7 +22,7 @@
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:scaleType="centerCrop"
-            android:background="#F3F4F6"
+            android:background="@color/dfurn_moonshell"
             android:layout_marginEnd="12dp"
             android:contentDescription="Product image" />
 
@@ -71,7 +71,7 @@
             android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/dfurn_orange"
-            android:backgroundTint="#FFF8F0"
+            android:backgroundTint="@color/dfurn_orange_bg"
             app:cornerRadius="8dp"
             android:insetTop="0dp"
             android:insetBottom="0dp" />

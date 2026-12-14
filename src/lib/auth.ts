@@ -18,9 +18,15 @@ export async function getAuthenticatedSession(req?: Request): Promise<SessionPay
   let token: string | undefined;
 
   if (req) {
-    const cookieHeader = req.headers.get('cookie') || '';
-    const match = cookieHeader.match(/(?:^|;\s*)auth_token=([^;]+)/);
-    if (match) token = match[1];
+    const authHeader = req.headers.get('authorization') || '';
+    if (authHeader.toLowerCase().startsWith('bearer ')) {
+      token = authHeader.slice(7).trim();
+    }
+    if (!token) {
+      const cookieHeader = req.headers.get('cookie') || '';
+      const match = cookieHeader.match(/(?:^|;\s*)auth_token=([^;]+)/);
+      if (match) token = match[1];
+    }
   }
 
   if (!token) {

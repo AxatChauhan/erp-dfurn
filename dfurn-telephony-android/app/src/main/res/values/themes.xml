@@ -8,7 +8,8 @@
         <item name="colorSecondaryVariant">@color/dfurn_orange_dark</item>
         <item name="colorOnSecondary">@color/dfurn_card</item>
         <item name="android:windowBackground">@color/dfurn_bg</item>
-        <item name="android:statusBarColor">@color/dfurn_black</item>
+        <item name="android:statusBarColor">@color/dfurn_card</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:fontFamily">@font/google_sans</item>
         <item name="fontFamily">@font/google_sans</item>
         <item name="editTextColor">@color/dfurn_text_ink</item>
@@ -45,5 +46,14 @@
 
     <style name="Widget.Dfurn.BottomSheet.Modal" parent="Widget.MaterialComponents.BottomSheet.Modal">
         <item name="backgroundTint">@color/dfurn_bg</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Dfurn.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.Dfurn.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">18dp</item>
+        <item name="cornerSizeTopRight">18dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 </resources>

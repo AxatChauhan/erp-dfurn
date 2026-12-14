@@ -90,9 +90,12 @@ data class FullLeadProfile(
     val isStarredByBoss: Boolean,
     val bossNotes: String?,
     val scaleSummary: String?,
+    val officeSqFt: Int? = null,
     val businessOverview: String?,
     val icpVerdictReason: String? = null,
     val doNotCall: Boolean,
+    val doNotCallReason: String? = null,
+    val erasedAt: String? = null,
     val assignedToId: String? = null,
     val assignedToName: String? = null,
     val convertedEnquiryId: String? = null,
@@ -106,7 +109,60 @@ data class FullLeadProfile(
     val siteVisits: List<SiteVisitDetail> = emptyList(),
     val outreachLogs: List<OutreachMessageDetail> = emptyList(),
     val photos: List<SitePhotoDetail> = emptyList()
-)
+) {
+    fun toLeadItem(): LeadItem {
+        val latest = siteVisits.firstOrNull()?.let { v ->
+            LeadLatestVisit(
+                id = v.id,
+                visitCode = v.visitCode,
+                status = v.status,
+                scheduledAt = v.scheduledAt,
+                isGeofenceVerified = v.isGeofenceVerified,
+                distanceToSiteMeters = v.distanceToSiteMeters
+            )
+        }
+        return LeadItem(
+            id = id,
+            leadCode = leadCode,
+            companyName = companyName,
+            contactPerson = contactPerson ?: "Decision Maker",
+            phone = phone ?: "",
+            whatsappPhone = whatsappPhone,
+            email = email,
+            website = website,
+            address = address,
+            mapsUrl = mapsUrl,
+            category = category,
+            segment = segment,
+            scaleSummary = scaleSummary,
+            officeSqFt = officeSqFt,
+            leadTier = leadTier,
+            qualityScore = qualityScore,
+            city = city,
+            status = status,
+            doNotCall = doNotCall,
+            doNotCallReason = doNotCallReason,
+            erasedAt = erasedAt,
+            bossPriority = bossPriority,
+            isStarredByBoss = isStarredByBoss,
+            bossNotes = bossNotes,
+            assignedToId = assignedToId,
+            assignedToName = assignedToName,
+            convertedEnquiryId = convertedEnquiryId,
+            convertedEnquiryNumber = convertedEnquiryNumber,
+            contactedAt = contactedAt,
+            rawContactChannels = rawContactChannels,
+            auditLog = auditLog,
+            counts = LeadCounts(
+                visits = siteVisits.size,
+                calls = calls.size,
+                photos = photos.size,
+                outreach = outreachLogs.size
+            ),
+            latestVisit = latest
+        )
+    }
+}
 
 data class LeadManagerSummary(
     val employeeId: String,
@@ -115,6 +171,10 @@ data class LeadManagerSummary(
     val designation: String,
     val phone: String,
     val assignedCategories: List<String> = emptyList(),
+    val isOnDuty: Boolean = false,
+    val dutyStartedAt: String? = null,
+    val dutyEndedAt: String? = null,
+    val lastDutyDurationMins: Int? = null,
     val lastActiveAt: String? = null,
     val lastKnownLat: Double? = null,
     val lastKnownLng: Double? = null,

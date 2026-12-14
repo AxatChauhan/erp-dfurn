@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/dfurn_bg"
+    android:background="@drawable/bg_bottom_sheet"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:paddingTop="12dp"
@@ -15,7 +15,7 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:background="#D1D5DB"
+        android:background="@drawable/bg_grab_handle"
         android:layout_marginBottom="12dp" />
 
     <!-- Header Row -->
@@ -53,8 +53,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnVisitClose"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:text="✕"
             android:textSize="18sp"
             android:textColor="@color/dfurn_black"
@@ -106,7 +106,7 @@
                         android:id="@+id/tvVisitAddress"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="📍 S.G. Highway, Ahmedabad"
+                        android:text="S.G. Highway, Ahmedabad"
                         android:textSize="12sp"
                         android:textColor="@color/dfurn_black"
                         android:layout_marginBottom="8dp" />
@@ -120,29 +120,34 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnGeofenceCheckIn"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1.3"
-                            android:text="📍 Check In GPS"
+                            android:text="Check In GPS"
+                            android:textAllCaps="false"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_card"
                             android:backgroundTint="@color/dfurn_black"
-                            app:cornerRadius="8dp"
+                            app:icon="@drawable/ic_map_pin"
+                            app:iconSize="16dp"
+                            app:iconTint="@color/dfurn_card"
+                            app:cornerRadius="10dp"
                             android:layout_marginEnd="6dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnVisitOpenMaps"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:text="🗺 Maps"
+                            android:text="Open Maps"
+                            android:textAllCaps="false"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_orange"
                             app:strokeColor="@color/dfurn_orange"
                             app:strokeWidth="1dp"
-                            app:cornerRadius="8dp" />
+                            app:cornerRadius="10dp" />
                     </LinearLayout>
 
                     <TextView
@@ -382,9 +387,10 @@
                             android:id="@+id/btnSnapPhoto"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:text="📷 Snap Photo"
-                            android:textSize="11sp"
+                            android:layout_height="40dp"
+                            android:text="+ Snap Photo"
+                            android:textAllCaps="false"
+                            android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/dfurn_orange"
                             android:insetTop="0dp"
@@ -401,6 +407,174 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 6. LOGISTICS & READINESS CHECKLIST -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/dfurn_border"
+                app:cardBackgroundColor="@color/dfurn_card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="6. LOGISTICS &amp; READINESS CHECKLIST"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginBottom="8dp" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchLiftAvailable"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="Service Lift Available"
+                        android:textSize="13sp"
+                        android:textColor="@color/dfurn_black" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchLoadingBay"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="Loading Bay / Unloading Access"
+                        android:textSize="13sp"
+                        android:textColor="@color/dfurn_black" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchPowerReady"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="Power Supply &amp; Lighting Ready"
+                        android:textSize="13sp"
+                        android:textColor="@color/dfurn_black" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchFloorPlan"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="Approved Floor Plan Received"
+                        android:textSize="13sp"
+                        android:textColor="@color/dfurn_black" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 7. SITE CONTACT, NEXT ACTION & NOTES -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/dfurn_border"
+                app:cardBackgroundColor="@color/dfurn_card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="7. SITE CONTACT &amp; NEXT ACTION"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginBottom="8dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Person Met Onsite"
+                        app:boxCornerRadiusTopStart="10dp"
+                        app:boxCornerRadiusTopEnd="10dp"
+                        app:boxCornerRadiusBottomStart="10dp"
+                        app:boxCornerRadiusBottomEnd="10dp"
+                        android:layout_marginBottom="8dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etVisitContactName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPersonName"
+                            android:textSize="13sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Onsite Contact Phone"
+                        app:boxCornerRadiusTopStart="10dp"
+                        app:boxCornerRadiusTopEnd="10dp"
+                        app:boxCornerRadiusBottomStart="10dp"
+                        app:boxCornerRadiusBottomEnd="10dp"
+                        android:layout_marginBottom="8dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etVisitContactPhone"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="phone"
+                            android:textSize="13sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Recommended Next Action"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_text_secondary"
+                        android:layout_marginBottom="4dp" />
+
+                    <Spinner
+                        android:id="@+id/spinnerVisitNextAction"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input_outline"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:layout_marginBottom="8dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Inspection Notes &amp; Access Observations"
+                        app:boxCornerRadiusTopStart="10dp"
+                        app:boxCornerRadiusTopEnd="10dp"
+                        app:boxCornerRadiusBottomStart="10dp"
+                        app:boxCornerRadiusBottomEnd="10dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etVisitNotes"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minLines="2"
+                            android:gravity="top|start"
+                            android:inputType="textMultiLine"
+                            android:textSize="13sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
@@ -409,11 +583,12 @@
         android:id="@+id/btnSaveInspectionReport"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:text="SAVE SITE INSPECTION REPORT"
-        android:textSize="13sp"
+        android:text="Save Site Inspection Report"
+        android:textAllCaps="false"
+        android:textSize="13.5sp"
         android:textStyle="bold"
         android:textColor="@color/dfurn_card"
-        android:backgroundTint="@color/dfurn_green"
+        android:backgroundTint="@color/dfurn_orange"
         app:cornerRadius="10dp"
         android:layout_marginTop="8dp" />
 </LinearLayout>

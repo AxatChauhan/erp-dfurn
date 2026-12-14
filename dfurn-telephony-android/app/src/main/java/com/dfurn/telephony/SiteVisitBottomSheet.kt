@@ -7,6 +7,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import coil.load
@@ -35,10 +36,28 @@ class SiteVisitBottomSheet(
     private val onVisitCompleted: () -> Unit
 ) {
 
-    private var activeVisitId: String? = lead.latestVisit?.id
-    private var isGeofenceVerified: Boolean = lead.latestVisit?.isGeofenceVerified ?: false
-    private var geofenceDistanceMeters: Int? = lead.latestVisit?.distanceToSiteMeters
+    private val reusableVisit = lead.latestVisit?.takeIf { LeadRules.shouldReuseExistingVisit(it.status) }
+    private var activeVisitId: String? = reusableVisit?.id
+    private var isGeofenceVerified: Boolean = reusableVisit?.isGeofenceVerified ?: false
+    private var geofenceDistanceMeters: Int? = reusableVisit?.distanceToSiteMeters
     private var uploadedPhotoCount: Int = 0
+
+    companion object {
+        private val NEXT_ACTION_CODES = listOf(
+            "SEND_DETAILED_QUOTATION",
+            "SCHEDULE_DESIGN_CONSULTATION",
+            "PREPARE_BOQ_REVISION",
+            "FOLLOW_UP_CALL",
+            "CLOSE_WON"
+        )
+        private val NEXT_ACTION_LABELS = listOf(
+            "Send Detailed Quotation",
+            "Schedule Design Consultation",
+            "Prepare BOQ Revision",
+            "Follow-Up Call",
+            "Ready to Close / Order"
+        )
+    }
 
     // In-memory catalog cache
     private var cachedCategories: List<DfurnProductCategory>? = null
@@ -85,15 +104,26 @@ class SiteVisitBottomSheet(
         }
 
         binding.tvVisitCompanyName.text = lead.companyName
-        binding.tvVisitAddress.text = "📍 ${MapsHelper.formatLeadLocation(lead)}"
+        binding.tvVisitAddress.text = MapsHelper.formatLeadLocation(lead)
         binding.btnVisitClose.setOnClickListener { dialog.dismiss() }
         binding.btnVisitOpenMaps.setOnClickListener {
             MapsHelper.openLeadInGoogleMaps(context, lead)
         }
 
+        // Pre-fill contact fields & next-action spinner
+        binding.etVisitContactName.setText(lead.contactPerson ?: "")
+        binding.etVisitContactPhone.setText(lead.phone ?: "")
+        val nextActionAdapter = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_dropdown_item,
+            NEXT_ACTION_LABELS
+        )
+        binding.spinnerVisitNextAction.adapter = nextActionAdapter
+
         // Initial Geofence state
         if (isGeofenceVerified) {
-            binding.btnGeofenceCheckIn.text = "✓ Geofence Verified ($geofenceDistanceMeters m)"
+            val distText = geofenceDistanceMeters?.let { "$it m" } ?: "on-site"
+            binding.btnGeofenceCheckIn.text = "Verified ($distText)"
             binding.btnGeofenceCheckIn.setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_green))
             binding.tvGeofenceStatus.text = "On-site GPS validation completed."
         }
@@ -139,7 +169,7 @@ class SiteVisitBottomSheet(
             return
         }
 
-        binding.btnGeofenceCheckIn.text = "📍 Acquiring GPS Coordinates..."
+        binding.btnGeofenceCheckIn.text = "Acquiring GPS..."
         binding.btnGeofenceCheckIn.isEnabled = false
 
         try {
@@ -154,7 +184,7 @@ class SiteVisitBottomSheet(
             }
 
             if (bestLoc == null) {
-                binding.btnGeofenceCheckIn.text = "📍 Check In On-Site (Acquire GPS)"
+                binding.btnGeofenceCheckIn.text = "Check In GPS"
                 binding.btnGeofenceCheckIn.isEnabled = true
                 Toast.makeText(context, "Could not acquire current location. Ensure GPS is enabled.", Toast.LENGTH_LONG).show()
                 return
@@ -174,17 +204,16 @@ class SiteVisitBottomSheet(
                 )
 
                 withContext(Dispatchers.Main) {
+                    if (!binding.root.isAttachedToWindow) return@withContext
                     binding.btnGeofenceCheckIn.isEnabled = true
-                    result.onSuccess { resJson ->
-                        val verified = resJson.optBoolean("isGeofenceVerified", false)
-                        val blocked = resJson.optBoolean("blocked", false) || !verified
-                        val dist = resJson.optInt("distanceMeters", 0)
+                    result.onSuccess { checkIn ->
+                        val dist = checkIn.distanceMeters
                         val distLabel = if (dist >= 1000) String.format(Locale.US, "%.1f km", dist / 1000.0) else "$dist m"
 
-                        if (blocked) {
+                        if (checkIn.blocked || !checkIn.isGeofenceVerified) {
                             isGeofenceVerified = false
                             geofenceDistanceMeters = dist
-                            binding.btnGeofenceCheckIn.text = "✕ Outside Site Zone ($distLabel away)"
+                            binding.btnGeofenceCheckIn.text = "Outside Zone ($distLabel)"
                             binding.btnGeofenceCheckIn.setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_red))
                             binding.tvGeofenceStatus.text = "Check-in blocked: $distLabel from site (must be within 200 m)."
                             Toast.makeText(context, "Check-in blocked: $distLabel away from site (max 200 m).", Toast.LENGTH_LONG).show()
@@ -196,8 +225,9 @@ class SiteVisitBottomSheet(
                                 leadName = lead.companyName
                             )
                         } else {
-                            val visitObj = resJson.optJSONObject("visit") ?: resJson.optJSONObject("siteVisit")
-                            activeVisitId = visitObj?.optString("id")?.takeIf { it.isNotBlank() } ?: activeVisitId
+                            if (!checkIn.visitId.isNullOrBlank()) {
+                                activeVisitId = checkIn.visitId
+                            }
                             isGeofenceVerified = true
                             geofenceDistanceMeters = dist
 
@@ -209,19 +239,19 @@ class SiteVisitBottomSheet(
                                 leadName = lead.companyName
                             )
 
-                            binding.btnGeofenceCheckIn.text = "✓ Geofence Verified ($dist m from site)"
+                            binding.btnGeofenceCheckIn.text = "Verified ($dist m)"
                             binding.btnGeofenceCheckIn.setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_green))
                             binding.tvGeofenceStatus.text = "Verified on-site: $dist m from client coordinates."
-                            Toast.makeText(context, "✓ Check-in Verified! ($dist m)", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Check-in verified ($dist m).", Toast.LENGTH_SHORT).show()
                         }
                     }.onFailure { err ->
-                        binding.btnGeofenceCheckIn.text = "📍 Check In On-Site (Acquire GPS)"
+                        binding.btnGeofenceCheckIn.text = "Check In GPS"
                         Toast.makeText(context, "Check-in failed: ${err.message}", Toast.LENGTH_LONG).show()
                     }
                 }
             }
         } catch (e: Exception) {
-            binding.btnGeofenceCheckIn.text = "📍 Check In On-Site (Acquire GPS)"
+            binding.btnGeofenceCheckIn.text = "Check In GPS"
             binding.btnGeofenceCheckIn.isEnabled = true
             Toast.makeText(context, "Location error: ${e.message}", Toast.LENGTH_SHORT).show()
         }
@@ -322,19 +352,29 @@ class SiteVisitBottomSheet(
     }
 
     private fun uploadCapturedPhoto(photoFile: File, binding: DialogSiteVisitBinding) {
-        binding.tvPhotosCount.text = "⏳ Uploading photo..."
+        binding.tvPhotosCount.text = "Compressing & uploading photo..."
         scope.launch {
+            val compressedFile = withContext(Dispatchers.IO) {
+                ImageCompressor.compressForUpload(context, photoFile)
+            }
             val agentName = AuthSessionManager.getSession(context)?.name ?: "Field Agent"
-            val result = ApiClient.uploadSitePhoto(
-                photoFile = photoFile,
-                leadId = lead.id,
-                siteVisitId = activeVisitId,
-                category = "SITE_PHOTO",
-                caption = "Mobile Site Inspection Photo",
-                agentName = agentName
-            )
+            val result = try {
+                ApiClient.uploadSitePhoto(
+                    photoFile = compressedFile,
+                    leadId = lead.id,
+                    siteVisitId = activeVisitId,
+                    category = "SITE_PHOTO",
+                    caption = "Mobile Site Inspection Photo",
+                    agentName = agentName
+                )
+            } finally {
+                if (compressedFile.absolutePath != photoFile.absolutePath) {
+                    compressedFile.delete()
+                }
+            }
 
             withContext(Dispatchers.Main) {
+                if (!binding.root.isAttachedToWindow) return@withContext
                 result.onSuccess {
                     uploadedPhotoCount++
                     binding.tvPhotosCount.text = "$uploadedPhotoCount photos uploaded for this visit."
@@ -345,7 +385,7 @@ class SiteVisitBottomSheet(
                         leadId = lead.id,
                         leadName = lead.companyName
                     )
-                    Toast.makeText(context, "Photo uploaded successfully!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Photo uploaded successfully.", Toast.LENGTH_SHORT).show()
                 }.onFailure { err ->
                     binding.tvPhotosCount.text = "$uploadedPhotoCount photos uploaded. (Last upload failed)"
                     Toast.makeText(context, "Upload error: ${err.message}", Toast.LENGTH_LONG).show()
@@ -406,6 +446,22 @@ class SiteVisitBottomSheet(
             }
         }
 
+        val contactName = binding.etVisitContactName.text?.toString()?.trim()?.takeIf { it.isNotBlank() } ?: lead.contactPerson
+        val contactPhone = binding.etVisitContactPhone.text?.toString()?.trim()?.takeIf { it.isNotBlank() } ?: lead.phone
+        val selectedNextIndex = binding.spinnerVisitNextAction.selectedItemPosition.coerceIn(0, NEXT_ACTION_CODES.lastIndex)
+        val nextActionCode = NEXT_ACTION_CODES[selectedNextIndex]
+        val customNotes = binding.etVisitNotes.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
+            ?: "Mobile site inspection completed with $uploadedPhotoCount photos and ${productsArray.length()} product line items."
+
+        val checklistJson = JSONObject().apply {
+            put("liftAvailable", binding.switchLiftAvailable.isChecked)
+            put("loadingBay", binding.switchLoadingBay.isChecked)
+            put("powerReady", binding.switchPowerReady.isChecked)
+            put("floorPlan", binding.switchFloorPlan.isChecked)
+            put("photosUploaded", uploadedPhotoCount)
+            put("geofenceVerified", isGeofenceVerified)
+        }
+
         binding.btnSaveInspectionReport.text = "Saving Inspection Report..."
         binding.btnSaveInspectionReport.isEnabled = false
 
@@ -415,19 +471,17 @@ class SiteVisitBottomSheet(
                 siteReadiness = readiness,
                 productRequirements = productsArray,
                 measurements = measurementsArray,
-                checklist = JSONObject().apply {
-                    put("photosUploaded", uploadedPhotoCount)
-                    put("geofenceVerified", isGeofenceVerified)
-                },
-                metContactName = lead.contactPerson,
+                checklist = checklistJson,
+                metContactName = contactName,
                 metContactRole = "Site Contact",
-                metContactPhone = lead.phone,
-                visitNotes = "Mobile site inspection completed with $uploadedPhotoCount photos and ${productsArray.length()} product line items.",
-                nextAction = "SEND_DETAILED_QUOTATION",
+                metContactPhone = contactPhone,
+                visitNotes = customNotes,
+                nextAction = nextActionCode,
                 nextFollowUpAt = TimeFormatHelper.toUtcIso(Date(System.currentTimeMillis() + 86400000L * 2))
             )
 
             withContext(Dispatchers.Main) {
+                if (!dialog.isShowing) return@withContext
                 binding.btnSaveInspectionReport.isEnabled = true
                 result.onSuccess {
                     ActivityLogger.logEvent(
@@ -437,11 +491,11 @@ class SiteVisitBottomSheet(
                         leadId = lead.id,
                         leadName = lead.companyName
                     )
-                    Toast.makeText(context, "Site inspection report saved successfully!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Site inspection report saved successfully.", Toast.LENGTH_LONG).show()
                     dialog.dismiss()
                     onVisitCompleted()
                 }.onFailure { err ->
-                    binding.btnSaveInspectionReport.text = "SAVE SITE INSPECTION REPORT"
+                    binding.btnSaveInspectionReport.text = "Save Site Inspection Report"
                     Toast.makeText(context, "Failed to save report: ${err.message}", Toast.LENGTH_LONG).show()
                 }
             }

@@ -222,7 +222,9 @@ class OverlayManager(
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else
                 @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
@@ -313,13 +315,15 @@ class OverlayManager(
             tvStatusFeedback.visibility = View.GONE
             tvConfirmPrompt.text = promptText
             btnConfirmProceed.text = confirmLabel
+            btnConfirmProceed.isEnabled = true
             btnConfirmProceed.background = makeRoundedBg(confirmColorHex, radiusDp = 8f)
             pendingConfirmAction = onConfirmed
             btnConfirmProceed.setOnClickListener {
-                confirmBox.visibility = View.GONE
-                val act = pendingConfirmAction
+                val act = pendingConfirmAction ?: return@setOnClickListener
                 pendingConfirmAction = null
-                act?.invoke()
+                btnConfirmProceed.isEnabled = false
+                confirmBox.visibility = View.GONE
+                act.invoke()
             }
             confirmBox.visibility = View.VISIBLE
         }
@@ -448,11 +452,16 @@ class OverlayManager(
                         confirmLabel = "Send SMS",
                         confirmColorHex = "#FF7700"
                     ) {
-                        val sent = AutoSmsManager.sendMissedCallSms(context, phoneNumber, manualOverride = true)
-                        if (sent) {
-                            showStatusFeedback("✓ Missed-call SMS sent to $phoneNumber")
+                        val opened = AutoSmsManager.sendMissedCallSms(
+                            context = context,
+                            rawPhone = phoneNumber,
+                            manualOverride = true,
+                            targetName = targetName
+                        )
+                        if (opened) {
+                            showStatusFeedback("Opening Messages for $phoneNumber")
                         } else {
-                            showStatusFeedback("Could not send SMS (check SIM / SMS permission)", isError = true)
+                            showStatusFeedback("Could not open Messages app", isError = true)
                         }
                     }
                 }
@@ -572,12 +581,14 @@ class OverlayManager(
             )
             scope.launch(Dispatchers.Main) {
                 if (res.isSuccess) {
-                    Toast.makeText(context, "✓ Outcome saved: $label", Toast.LENGTH_SHORT).show()
+                    val queued = res.getOrNull() == "QUEUED_OFFLINE"
+                    val msg = if (queued) "✓ Outcome queued offline (will sync): $label" else "✓ Outcome saved: $label"
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Outcome sync note: ${res.exceptionOrNull()?.message ?: "Saved locally"}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Could not save outcome: ${res.exceptionOrNull()?.message ?: "Server error"}", Toast.LENGTH_LONG).show()
                 }
                 dismissPostCallHud()
-                TelephonyService.log("Outcome [$outcome] saved directly to Cloud DB.")
+                TelephonyService.log("Outcome [$outcome] ${if (res.isSuccess) "synced." else "failed: ${res.exceptionOrNull()?.message}"}")
             }
         }
     }

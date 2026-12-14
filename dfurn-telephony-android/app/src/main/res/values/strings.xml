@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">D\'furn Field CRM</string>
-    <string name="service_running">D\'furn Field CRM Active</string>
-    <string name="service_desc">Monitoring field activity, calls, and GPS location sync</string>
+    <string name="app_name">d\'furn</string>
+    <string name="service_running">d\'furn Active</string>
+    <string name="service_desc">Monitoring field activity, calls, and shift status</string>
 </resources>

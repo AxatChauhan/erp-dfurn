@@ -9,27 +9,35 @@ import {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow static assets, images, manifest, auth APIs, mobile APK distribution, device-secret telephony hooks, and agent monitor
+  // Allow static assets, images, manifest, auth APIs, public privacy notice, mobile APK distribution, and device-secret telephony hooks
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/auth') ||
     pathname === '/api/telephony/call-log' ||
     pathname === '/api/telephony/recording' ||
     pathname === '/api/telephony/site-photos' ||
+    pathname === '/api/telephony/app-version' ||
+    pathname === '/api/telephony/daily-digest' ||
+    pathname === '/api/telephony/ai-verified-notify' ||
     pathname.startsWith('/api/mobile/download') ||
     pathname.startsWith('/download-app') ||
     pathname.startsWith('/downloads/') ||
-    pathname.startsWith('/api/agent-monitor') ||
-    pathname.startsWith('/agent-monitor') ||
+    pathname.startsWith('/privacy') ||
     pathname === '/favicon.ico' ||
     pathname === '/manifest.json' ||
     pathname === '/sw.js' ||
-    /\.(png|jpg|jpeg|svg|webp|ico|gif|css|js|json|apk)$/i.test(pathname)
+    (!pathname.startsWith('/uploads/') &&
+      !pathname.startsWith('/data/') &&
+      /\.(png|jpg|jpeg|svg|webp|ico|gif|css|js|json|apk)$/i.test(pathname))
   ) {
     return NextResponse.next();
   }
 
-  const token = request.cookies.get('auth_token')?.value;
+  const authHeader = request.headers.get('authorization') || '';
+  const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : undefined;
+  const token = bearerToken || request.cookies.get('auth_token')?.value;
   const session = token ? await verifySessionToken(token) : null;
   const isLoginPage = pathname.startsWith('/login');
 

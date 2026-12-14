@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
 import EnquiriesClient from './EnquiriesClient';
 import { fiscalYearOf, currentFiscalYearKey } from '@/lib/dates';
 import { requirePagePermission } from '@/lib/rbac/server-access';
@@ -181,6 +182,7 @@ async function EnquiriesDataLoader({
       })),
       files: e.files.map(f => ({
         ...f,
+        url: toSecureMediaUrl(f.url) || f.url,
         createdAt: f.createdAt.toISOString(),
       })),
       quote: latestQuote ? {

@@ -12,6 +12,11 @@ import { queryMcaRegistry } from './mca-registry';
 import { analyzeLeadDossier } from './agentic-analyzer';
 import { generateNextLeadCode, invalidateLeadKpiCache } from './lead-service';
 import { unregisterActiveRun } from './mutex';
+import {
+  defaultLeadRetentionDate,
+  hashPhoneForSuppression,
+  isForeignPersonalPhone,
+} from './compliance';
 
 export function resolveCityForArea(area?: string | null): string {
   if (area && /gift\s*city|infocity|gandhinagar/i.test(area)) {
@@ -50,20 +55,28 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
 
     if (signal?.aborted) throw new Error('ABORTED_BY_USER');
 
-    // 2. Load Exclusion Memory (Fast O(1) Sets)
-    const [existingAccepted, existingRejected] = await Promise.all([
+    // 2. Load Exclusion Memory (Fast O(1) Sets) + DNC Suppression Memory
+    const [existingAccepted, existingRejected, suppressedEntries] = await Promise.all([
       prisma.leadEngineItem.findMany({ select: { companyName: true } }),
       prisma.rejectedLead.findMany({ select: { normalizedName: true } }),
+      prisma.dncSuppression.findMany({ select: { phoneHash: true, normalizedCompany: true } }).catch(() => []),
     ]);
 
     const knownExclusionSet = new Set<string>();
+    const suppressedPhoneHashes = new Set<string>();
     for (const item of existingAccepted) {
       knownExclusionSet.add(normalizeFuzzyName(item.companyName));
     }
     for (const item of existingRejected) {
       knownExclusionSet.add(item.normalizedName);
     }
-    console.log(`[SCOUT_RUNNER] Exclusion memory: ${knownExclusionSet.size} known entities loaded.`);
+    for (const sup of suppressedEntries) {
+      suppressedPhoneHashes.add(sup.phoneHash);
+      if (sup.normalizedCompany) {
+        knownExclusionSet.add(sup.normalizedCompany);
+      }
+    }
+    console.log(`[SCOUT_RUNNER] Exclusion memory: ${knownExclusionSet.size} entities (${suppressedPhoneHashes.size} suppressed hashes) loaded.`);
 
     await prisma.leadGenerationJob.update({
       where: { id: jobId },
@@ -104,8 +117,9 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
       const candidate = candidates[i];
       const normName = normalizeFuzzyName(candidate.companyName);
 
-      // Fast Memory Check
-      if (knownExclusionSet.has(normName)) {
+      // Fast Memory Check (Duplicates + Opted-out/Erased Suppression)
+      const candidatePhoneHash = hashPhoneForSuppression(candidate.phone);
+      if (knownExclusionSet.has(normName) || (candidatePhoneHash && suppressedPhoneHashes.has(candidatePhoneHash))) {
         skippedCount++;
         continue;
       }
@@ -144,6 +158,33 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
 
       // Step 4: Multi-Touch Cross-Comparison & Reconciliation
       const analyzed = analyzeLeadDossier(dossier, category, area);
+
+      // Step 4b: Check post-crawl phone hashes against DncSuppression & filter non-Indian phones
+      const allowIntl = process.env.ALLOW_INTERNATIONAL_LEADS === 'true';
+      if (!allowIntl) {
+        if (isForeignPersonalPhone(analyzed.phone)) analyzed.phone = null;
+        if (isForeignPersonalPhone(analyzed.whatsappPhone)) analyzed.whatsappPhone = null;
+        analyzed.allLabeledPhones = (analyzed.allLabeledPhones || []).filter(
+          (p) => !isForeignPersonalPhone(p.number)
+        );
+        if (!analyzed.phone && analyzed.allLabeledPhones.length > 0) {
+          analyzed.phone = analyzed.allLabeledPhones[0].number;
+        }
+      }
+
+      const analyzedPhoneHashes = [
+        analyzed.phone,
+        analyzed.whatsappPhone,
+        ...(analyzed.allLabeledPhones || []).map((p) => p.number),
+      ]
+        .map((p) => hashPhoneForSuppression(p))
+        .filter((h): h is string => Boolean(h));
+
+      if (analyzedPhoneHashes.some((h) => suppressedPhoneHashes.has(h))) {
+        console.log(`[SCOUT_RUNNER] -> SKIPPED (DNC Suppression): ${candidate.companyName}`);
+        skippedCount++;
+        continue;
+      }
 
       // Pacing delay for rate safety and live UI observability
       await new Promise((resolve) => setTimeout(resolve, 800));
@@ -194,6 +235,7 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
           leadTier: analyzed.leadTier,
           segment: analyzed.segment || 'COMM-WKSP',
           scaleSummary: analyzed.scaleSummary || null,
+          officeSqFt: analyzed.officeSqFt ?? null,
           notableProjects: analyzed.notableProjects || [],
           businessOverview: analyzed.businessOverview || null,
           bossPriority: 'NORMAL',
@@ -223,6 +265,8 @@ export async function executeScoutMission(input: ScoutMissionInput): Promise<voi
             multiTouchAudit: analyzed.multiTouchAudit,
           } as any,
           status: 'NEW',
+          sourceCollectedAt: new Date(),
+          retentionExpiresAt: defaultLeadRetentionDate(),
           assignedToId: assignedToId || null,
         },
       });

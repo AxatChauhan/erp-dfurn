@@ -188,6 +188,14 @@ export default function LoginPage() {
             </div>
           </div>
           )}
+          <div className="mt-6 pt-4 border-t border-slate-200/70 text-center">
+            <a
+              href="/privacy"
+              className="text-[11px] font-medium text-slate-500 hover:text-orange-600 transition-colors"
+            >
+              DPDP Privacy Notice &amp; Grievance Officer
+            </a>
+          </div>
         </div>
       </div>
     </div>

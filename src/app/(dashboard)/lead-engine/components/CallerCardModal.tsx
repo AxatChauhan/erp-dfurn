@@ -27,6 +27,7 @@ import {
   canTransitionLeadStatus,
   formatPhoneForDisplay,
   formatDateTimeIST,
+  formatOfficeSqFt,
   getAllNumbersForLead,
   getLeadContactChannels,
   getStatusBadge,
@@ -52,6 +53,7 @@ interface CallerCardModalProps {
   convertingId: string | null;
   onHydrateLead: (fullLead: LeadItem) => void;
   onPreviewPhoto: (photo: LeadSiteVisitPhoto) => void;
+  onToggleDnc?: (leadId: string, nextDoNotCall: boolean) => Promise<void>;
 }
 
 const CALLER_STAGE_BUTTONS = [
@@ -80,6 +82,7 @@ export default function CallerCardModal({
   convertingId,
   onHydrateLead,
   onPreviewPhoto,
+  onToggleDnc,
 }: CallerCardModalProps) {
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
@@ -191,6 +194,11 @@ export default function CallerCardModal({
                   {segInfo.name}
                 </span>
               )}
+              {lead.doNotCall && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]">
+                  DNC / Opt-Out
+                </span>
+              )}
             </div>
             <h2 className="text-[18px] font-extrabold text-[#000000] mt-2 leading-tight">
               {lead.companyName}
@@ -202,6 +210,12 @@ export default function CallerCardModal({
                 <MapPin size={12} />
                 {lead.city || 'Ahmedabad'}
               </span>
+              {formatOfficeSqFt(lead.officeSqFt) && (
+                <>
+                  <span>·</span>
+                  <span className="font-semibold text-[#111111]">{formatOfficeSqFt(lead.officeSqFt)}</span>
+                </>
+              )}
               {lead.scaleSummary && (
                 <>
                   <span>·</span>
@@ -212,6 +226,20 @@ export default function CallerCardModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {canEditLead && onToggleDnc && (
+              <button
+                type="button"
+                onClick={() => onToggleDnc(lead.id, !lead.doNotCall)}
+                className={`px-2 py-1 rounded-md border text-[11px] font-bold cursor-pointer ${
+                  lead.doNotCall
+                    ? 'border-[#DC2626] bg-[#DC2626] text-white'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                }`}
+                title={lead.doNotCall ? 'Clear Do Not Call' : 'Mark Do Not Call / Opt-Out'}
+              >
+                {lead.doNotCall ? 'DNC Active' : 'Mark DNC'}
+              </button>
+            )}
             <button
               type="button"
               disabled={!canStepPrev}
@@ -276,26 +304,32 @@ export default function CallerCardModal({
                       <div className="text-[10.5px] text-[#8B8778] truncate">{item.label}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onCopyPhone(item.number)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] text-[11px] font-bold cursor-pointer hover:bg-[#222222] border-none"
-                        title={`Copy ${formatPhoneForDisplay(item.number, item.type)}`}
-                      >
-                        <PhoneCall size={12} />
-                        <span>Call</span>
-                      </button>
-                      {canEditLead && waHref && item.type !== 'LANDLINE' && (
-                        <a
-                          href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => onLogOutreach?.(lead, item.number, 'WHATSAPP')}
-                          className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
-                          title="Open WhatsApp Chat"
-                        >
-                          <Send size={12} />
-                        </a>
+                      {!lead.doNotCall ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onCopyPhone(item.number)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#000000] text-[#FFFFFF] text-[11px] font-bold cursor-pointer hover:bg-[#222222] border-none"
+                            title={`Copy ${formatPhoneForDisplay(item.number, item.type)}`}
+                          >
+                            <PhoneCall size={12} />
+                            <span>Call</span>
+                          </button>
+                          {canEditLead && waHref && item.type !== 'LANDLINE' && (
+                            <a
+                              href={waHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => onLogOutreach?.(lead, item.number, 'WHATSAPP')}
+                              className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#EAF7EF] text-[#15803D] border border-[#BBF7D0]"
+                              title="Open WhatsApp Chat"
+                            >
+                              <Send size={12} />
+                            </a>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-[10.5px] font-bold text-[#B91C1C]">DNC</span>
                       )}
                       <button
                         type="button"

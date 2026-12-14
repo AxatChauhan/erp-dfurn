@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 import { normalizeSiteVisitProducts } from '@/lib/lead-engine/lead-rules';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
 
 export async function GET(
   req: Request,
@@ -159,8 +160,16 @@ export async function GET(
 
   const enrichedLead = {
     ...lead,
+    callSessions: (lead.callSessions || []).map((cs) => ({
+      ...cs,
+      recordingUrl: toSecureMediaUrl(cs.recordingUrl),
+    })),
     siteVisits: (lead.siteVisits || []).map((visit) => ({
       ...visit,
+      photos: (visit.photos || []).map((ph) => ({
+        ...ph,
+        url: toSecureMediaUrl(ph.url) || ph.url,
+      })),
       productRequirements: Array.isArray(visit.productRequirements)
         ? (visit.productRequirements as any[]).map((rawProd: any) => {
             if (!rawProd || typeof rawProd !== 'object') return rawProd;

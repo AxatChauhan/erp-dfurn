@@ -1,125 +1,256 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="20dp"
     android:background="@color/dfurn_bg">
 
-    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="16dp">
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
 
-        <TextView
-            android:layout_width="0dp"
+        <!-- Top Grab Handle -->
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_grab_handle"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Permissions &amp; System Setup"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:textColor="@color/dfurn_black" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Settings &amp; Permissions"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="@color/dfurn_black" />
+
+            <TextView
+                android:id="@+id/btnSheetClose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:text="✕"
+                android:textSize="18sp"
+                android:textColor="@color/dfurn_text_secondary"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Diagnostics Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/dfurn_border"
+            app:cardBackgroundColor="@color/dfurn_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/tvAppDiagnostics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="d'furn v3.0.0"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_black" />
+
+                <TextView
+                    android:id="@+id/tvPendingSyncStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="All changes synced"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
-            android:id="@+id/btnSheetClose"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="✕"
-            android:textSize="18sp"
+            android:text="CORE PERMISSIONS"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:textColor="@color/dfurn_text_secondary"
-            android:padding="6dp" />
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetPermissions"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Required Permissions Granted"
+            android:textColor="@color/dfurn_green"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetOverlay"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Floating Overlay Enabled"
+            android:textColor="@color/dfurn_green"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetStorage"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="All-Files Storage (Recordings Sync)"
+            android:textColor="@color/dfurn_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetBattery"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Battery Exemption (Background Keep-Alive)"
+            android:textColor="@color/dfurn_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PREFERENCES &amp; COMPLIANCE"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="6dp" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchRecordingNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Call recording notice announced to client"
+            android:textSize="12.5sp"
+            android:textColor="@color/dfurn_text_primary"
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAdminNotificationsMenu"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Notifications Menu (Admin)"
+            android:textAllCaps="false"
+            android:textColor="@color/dfurn_black"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_orange"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditAutoSmsTemplate"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:text="Edit Missed-Call Auto-SMS Template"
+            android:textColor="@color/dfurn_black"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCheckUpdates"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:text="Check for App Updates"
+            android:textColor="@color/dfurn_black"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetPrivacy"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:text="Privacy Notice &amp; Grievance Officer"
+            android:textColor="@color/dfurn_orange_text"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp"
+            android:layout_marginBottom="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetLogout"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Sign Out"
+            android:textColor="@color/dfurn_red"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:backgroundTint="@color/dfurn_card"
+            app:strokeColor="@color/dfurn_red"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp" />
+
     </LinearLayout>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="CORE PERMISSIONS"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:textColor="@color/dfurn_text_secondary"
-        android:layout_marginBottom="8dp" />
-
-    <!-- 1. Telephony & SMS Permissions Button -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSheetPermissions"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:text="Required Permissions Granted"
-        android:textColor="@color/dfurn_green"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:backgroundTint="@color/dfurn_card"
-        app:strokeColor="@color/dfurn_border"
-        app:strokeWidth="1dp"
-        app:cornerRadius="10dp"
-        android:layout_marginBottom="8dp" />
-
-    <!-- 2. Floating Overlay Button -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSheetOverlay"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:text="Floating Overlay Enabled"
-        android:textColor="@color/dfurn_green"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:backgroundTint="@color/dfurn_card"
-        app:strokeColor="@color/dfurn_border"
-        app:strokeWidth="1dp"
-        app:cornerRadius="10dp"
-        android:layout_marginBottom="8dp" />
-
-    <!-- 3. All Files Storage Access -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSheetStorage"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:text="All-Files Storage (Recordings Sync)"
-        android:textColor="@color/dfurn_text_primary"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:backgroundTint="@color/dfurn_card"
-        app:strokeColor="@color/dfurn_border"
-        app:strokeWidth="1dp"
-        app:cornerRadius="10dp"
-        android:layout_marginBottom="8dp" />
-
-    <!-- 4. Battery Optimization Exemption -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSheetBattery"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:text="Battery Exemption (Background Keep-Alive)"
-        android:textColor="@color/dfurn_text_primary"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:backgroundTint="@color/dfurn_card"
-        app:strokeColor="@color/dfurn_border"
-        app:strokeWidth="1dp"
-        app:cornerRadius="10dp"
-        android:layout_marginBottom="16dp" />
-
-    <!-- 5. Sign Out -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSheetLogout"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="🚪 Sign Out"
-        android:textColor="@color/dfurn_red"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:backgroundTint="@color/dfurn_card"
-        app:strokeColor="@color/dfurn_red"
-        app:strokeWidth="1dp"
-        app:cornerRadius="10dp" />
-
-</LinearLayout>
+</ScrollView>

@@ -16,6 +16,7 @@ import type {
   MultiTouchAuditRecord,
 } from './types';
 import { getSegmentForCategory, getCategoryConfig } from './config';
+import { extractVerifiedOfficeSqFt } from './sqft-extractor';
 
 function extractScaleSummary(text: string, _category: string): string | null {
   const scaleMatches: string[] = [];
@@ -652,6 +653,7 @@ export function analyzeLeadDossier(
   const primaryEmail = Array.from(allEmailsMap.values())[0]?.email || null;
 
   const scaleSummary = extractScaleSummary(combinedText, categoryKey);
+  const officeSqFt = extractVerifiedOfficeSqFt(combinedText);
   const notableProjects = extractNotableProjects(websitePages);
   const businessOverview = extractBusinessOverview(websitePages, candidate.companyName);
 
@@ -685,6 +687,7 @@ export function analyzeLeadDossier(
     multiTouchAudit,
     pitchHook,
     scaleSummary: scaleSummary || undefined,
+    officeSqFt,
     notableProjects,
     businessOverview: businessOverview || undefined,
     segment,

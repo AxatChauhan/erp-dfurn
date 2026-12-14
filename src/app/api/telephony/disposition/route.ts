@@ -1,39 +1,87 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { getIstDayWindow } from '@/lib/dates';
 import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
 import { OUTCOME_LABELS, resolveDispositionLeadUpdate } from '@/lib/telephony/disposition-mapper';
 import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
+import { hashPhoneForSuppression, normalizeCompanySuppressionKey } from '@/lib/lead-engine/compliance';
 
 export async function POST(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.edit');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
 
     const body = await req.json().catch(() => ({}));
-    const sessionId = body.sessionId;
+    let sessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+    const phoneNumber = typeof body.phoneNumber === 'string' ? body.phoneNumber.trim() : '';
     const outcome = body.outcome || body.disposition;
     const quickNotes = body.quickNotes || body.notes;
     const nextFollowUpAt = body.nextFollowUpAt || body.followUpDate;
-
-    if (!sessionId) {
-      return NextResponse.json({ error: 'sessionId is required' }, { status: 400 });
-    }
 
     if (!outcome) {
       return NextResponse.json({ error: 'outcome is required' }, { status: 400 });
     }
 
-    const callSession = await prisma.telephonyCallSession.findUnique({
-      where: { id: sessionId },
-      include: { lead: true, enquiry: true },
-    });
+    let callSession: any = null;
+    if (sessionId && !sessionId.startsWith('MOBILE-') && !sessionId.startsWith('DIRECT-')) {
+      callSession = await prisma.telephonyCallSession.findUnique({
+        where: { id: sessionId },
+        include: { lead: true, enquiry: true },
+      });
+    }
+
+    const last10 = phoneNumber.replace(/\D/g, '').slice(-10);
+    if (!callSession && last10) {
+      callSession = await prisma.telephonyCallSession.findFirst({
+        where: { phoneNumber: { contains: last10 } },
+        orderBy: { createdAt: 'desc' },
+        include: { lead: true, enquiry: true },
+      });
+    }
+
+    if (!callSession && last10) {
+      const lead = await prisma.leadEngineItem.findFirst({
+        where: {
+          ...(session.role === 'SALES' || session.role === 'USER'
+            ? { assignedToId: session.employeeId || 'unassigned_blocked' }
+            : {}),
+          OR: [
+            { phone: { contains: last10 } },
+            { whatsappPhone: { contains: last10 } },
+          ],
+        },
+      });
+      if (lead) {
+        callSession = await prisma.telephonyCallSession.create({
+          data: {
+            sessionCode: `DF-MOB-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`,
+            repId: session.employeeId || null,
+            userId: session.userId,
+            leadId: lead.id,
+            companyName: lead.companyName,
+            contactPerson: lead.contactPerson,
+            phoneNumber: lead.phone || phoneNumber,
+            status: 'ENDED',
+            endedAt: new Date(),
+          },
+          include: { lead: true, enquiry: true },
+        });
+      }
+    }
 
     if (!callSession) {
       return NextResponse.json({ error: 'Call session not found' }, { status: 404 });
     }
+    if (
+      (session.role === 'SALES' || session.role === 'USER') &&
+      callSession.lead &&
+      callSession.lead.assignedToId !== session.employeeId
+    ) {
+      return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
+    }
+    sessionId = callSession.id;
 
     const parsedFollowUp = nextFollowUpAt ? new Date(nextFollowUpAt) : null;
     const validFollowUp = parsedFollowUp && !isNaN(parsedFollowUp.getTime()) ? parsedFollowUp : null;
@@ -87,13 +135,44 @@ export async function POST(req: Request) {
         where: { id: callSession.lead.id },
         data: leadUpdate,
       });
+
+      if (leadUpdate.doNotCall) {
+        const hashes = Array.from(
+          new Set(
+            [callSession.lead.phone, callSession.lead.whatsappPhone, callSession.phoneNumber]
+              .map((p) => hashPhoneForSuppression(p))
+              .filter((h): h is string => Boolean(h))
+          )
+        );
+        const normalizedCompany = normalizeCompanySuppressionKey(callSession.lead.companyName);
+        for (const phoneHash of hashes) {
+          await prisma.dncSuppression
+            .upsert({
+              where: { phoneHash },
+              update: {
+                reason: leadUpdate.doNotCallReason || outcome,
+                normalizedCompany,
+                sourceLeadCode: callSession.lead.leadCode,
+              },
+              create: {
+                phoneHash,
+                normalizedCompany,
+                reason: leadUpdate.doNotCallReason || outcome,
+                sourceLeadCode: callSession.lead.leadCode,
+                createdById: session.userId,
+              },
+            })
+            .catch(() => {});
+        }
+      }
+
       invalidateLeadKpiCache();
     }
 
     // 3. Enquiry & CommunicationLog Updates
     const targetEnquiryId = callSession.enquiryId || callSession.lead?.convertedEnquiryId;
     if (targetEnquiryId) {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getIstDayWindow().isoDateIst;
 
       if (validFollowUp) {
         await prisma.enquiry.update({

@@ -35,7 +35,16 @@ export async function GET(req: Request) {
 
     const employees = await prisma.employee.findMany({
       where: whereEmployee,
-      include: {
+      select: {
+        id: true,
+        employeeCode: true,
+        name: true,
+        phone: true,
+        designation: true,
+        payType: true,
+        baseRate: true,
+        departmentId: true,
+        isActive: true,
         department: true,
         punches: {
           where: { date },

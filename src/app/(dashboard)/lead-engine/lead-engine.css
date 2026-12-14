@@ -36,7 +36,7 @@
   background: #FFFFFF;
   border: 1px solid #E5DFD3;
   border-radius: 12px;
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   overflow-y: visible;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
@@ -547,14 +547,16 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 18px;
+  height: 36px;
+  padding: 0 16px;
   border-radius: 8px;
   background: #FF7700;
   border: none;
   color: #FFFFFF;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(255, 119, 0, 0.22);
   transition: background 0.15s ease, transform 0.1s ease;
@@ -667,10 +669,148 @@
   }
 }
 
+.le-row-card {
+  transition: box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+
 .le-row-card.open {
   box-shadow: inset 4px 0 0 #000000;
 }
 
 .le-row-card.open .le-row-trigger {
   background: #FAF8F5;
+}
+
+@keyframes leViewFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.le-view-enter {
+  animation: leViewFadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.le-table-content {
+  transition: opacity 0.16s ease;
+}
+
+.le-table-content.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@keyframes leDrawerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.le-drawer-reveal {
+  animation: leDrawerReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+@keyframes lePickerPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.le-toolbar-actions {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.le-chevron-rot {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.le-chevron-rot.open {
+  transform: rotate(180deg);
+}
+
+/* View Mode Segmented Toggle (List vs Batch) */
+.le-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #FAF8F5;
+  border: 1px solid #DCD5C4;
+  height: 36px;
+}
+
+.le-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #555555;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.le-view-toggle-btn.active {
+  background: #000000;
+  color: #FFFFFF;
+}
+
+/* Batch Summary Header Card */
+.le-batch-header {
+  padding: 16px 20px;
+  background: #FAF8F5;
+  border-bottom: 1px solid #E5DFD3;
+}
+
+.le-batch-funnel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1px solid #E5DFD3;
+  font-size: 11px;
+  font-weight: 700;
+  color: #333333;
+}
+
+.le-batch-picker-pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: min(380px, 88vw);
+  max-height: 320px;
+  background: #FFFFFF;
+  border: 1px solid #DCD5C4;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: lePickerPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

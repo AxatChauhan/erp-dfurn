@@ -45,11 +45,16 @@ data class LeadItem(
     val mapsUrl: String? = null,
     val category: String = "Commercial Enterprise",
     val segment: String? = null,
+    val scaleSummary: String? = null,
+    val officeSqFt: Int? = null,
     val aiStatus: String = "PENDING",
     val leadTier: String = "B",
     val qualityScore: Int = 0,
     val city: String = "Ahmedabad",
     val status: String = "NEW",
+    val doNotCall: Boolean = false,
+    val doNotCallReason: String? = null,
+    val erasedAt: String? = null,
     val bossPriority: String = "NORMAL",
     val isStarredByBoss: Boolean = false,
     val bossNotes: String? = null,
@@ -84,4 +89,60 @@ data class TodayActivitySummary(
     val assignedCount: Int = 0,
     val totalTalkSeconds: Int = 0,
     val timeline: List<TodayActivityEventItem> = emptyList()
+)
+
+data class LeadKpiSummary(
+    val totalLeads: Int = 0,
+    val tierHighCount: Int = 0,
+    val dueTodayCount: Int = 0,
+    val priorityCount: Int = 0
+)
+
+data class LeadPageResult(
+    val leads: List<LeadItem>,
+    val nextCursor: String? = null,
+    val hasMore: Boolean = false,
+    val kpis: LeadKpiSummary? = null
+)
+
+data class SiteCheckInResult(
+    val visitId: String?,
+    val isGeofenceVerified: Boolean,
+    val blocked: Boolean,
+    val distanceMeters: Int
+)
+
+data class TeamCallingMetrics(
+    val totalCalls: Int = 0,
+    val connectedCalls: Int = 0,
+    val totalTalkSeconds: Int = 0,
+    val transcriptsCount: Int = 0
+)
+
+data class AppVersionInfo(
+    val latestVersionCode: Int,
+    val latestVersionName: String,
+    val minSupportedVersionCode: Int,
+    val downloadPath: String,
+    val releaseNotes: String
+)
+
+data class AdminNotificationSettings(
+    val noteReviewEnabled: Boolean = true,
+    val leadConvertedEnabled: Boolean = true,
+    val siteVisitCompletedEnabled: Boolean = true,
+    val aiLeadsVerifiedEnabled: Boolean = true,
+    val dailyDigestEnabled: Boolean = true,
+    val dailyDigestTime: String = "18:15",
+    val lastDigestSentDate: String? = null
+)
+
+data class DailyDigestPreview(
+    val dateStr: String,
+    val callsCount: Int,
+    val connectedCount: Int,
+    val visitsCompletedCount: Int,
+    val conversionsCount: Int,
+    val pendingAiCount: Int,
+    val summary: String
 )

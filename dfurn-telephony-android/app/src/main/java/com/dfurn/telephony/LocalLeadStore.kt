@@ -1,6 +1,7 @@
 package com.dfurn.telephony
 
 import android.content.Context
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,11 +31,16 @@ object LocalLeadStore {
                 if (l.mapsUrl != null) put("mapsUrl", l.mapsUrl)
                 put("category", l.category)
                 if (l.segment != null) put("segment", l.segment)
+                if (l.scaleSummary != null) put("scaleSummary", l.scaleSummary)
+                if (l.officeSqFt != null) put("officeSqFt", l.officeSqFt)
                 put("aiStatus", l.aiStatus)
                 put("leadTier", l.leadTier)
                 put("qualityScore", l.qualityScore)
                 put("city", l.city)
                 put("status", l.status)
+                put("doNotCall", l.doNotCall)
+                if (l.doNotCallReason != null) put("doNotCallReason", l.doNotCallReason)
+                if (l.erasedAt != null) put("erasedAt", l.erasedAt)
                 put("bossPriority", l.bossPriority)
                 put("isStarredByBoss", l.isStarredByBoss)
                 if (l.bossNotes != null) put("bossNotes", l.bossNotes)
@@ -45,6 +51,31 @@ object LocalLeadStore {
                 if (l.convertedEnquiryId != null) put("convertedEnquiryId", l.convertedEnquiryId)
                 if (l.convertedEnquiryNumber != null) put("convertedEnquiryNumber", l.convertedEnquiryNumber)
                 if (l.contactedAt != null) put("contactedAt", l.contactedAt)
+                if (l.rawContactChannels.isNotEmpty()) {
+                    put("rawContactChannels", JSONArray(l.rawContactChannels))
+                }
+                put("counts", JSONObject().apply {
+                    put("visits", l.counts.visits)
+                    put("calls", l.counts.calls)
+                    put("photos", l.counts.photos)
+                    put("outreach", l.counts.outreach)
+                })
+                if (l.lastCall != null) {
+                    put("lastCall", JSONObject().apply {
+                        put("durationSeconds", l.lastCall.durationSeconds)
+                        put("durationFormatted", l.lastCall.durationFormatted)
+                        if (l.lastCall.outcome != null) put("outcome", l.lastCall.outcome)
+                        if (l.lastCall.calledAt != null) put("calledAt", l.lastCall.calledAt)
+                    })
+                }
+                if (l.lastOutreach != null) {
+                    put("lastOutreach", JSONObject().apply {
+                        put("channel", l.lastOutreach.channel)
+                        put("dispatchedAt", l.lastOutreach.dispatchedAt)
+                        if (l.lastOutreach.templateType != null) put("templateType", l.lastOutreach.templateType)
+                        if (l.lastOutreach.snippet != null) put("snippet", l.lastOutreach.snippet)
+                    })
+                }
                 if (l.latestVisit != null) {
                     put("latestVisit", JSONObject().apply {
                         put("id", l.latestVisit.id)
@@ -84,6 +115,16 @@ object LocalLeadStore {
                         distanceToSiteMeters = if (vObj.has("distanceToSiteMeters")) vObj.optInt("distanceToSiteMeters") else null
                     )
                 } else null
+                val cObj = o.optJSONObject("counts")
+                val lcObj = o.optJSONObject("lastCall")
+                val loObj = o.optJSONObject("lastOutreach")
+                val rawChans = mutableListOf<String>()
+                val rcArr = o.optJSONArray("rawContactChannels")
+                if (rcArr != null) {
+                    for (j in 0 until rcArr.length()) {
+                        rcArr.optString(j, "").trim().takeIf { it.isNotBlank() }?.let { rawChans.add(it) }
+                    }
+                }
 
                 list.add(
                     LeadItem(
@@ -99,11 +140,16 @@ object LocalLeadStore {
                         mapsUrl = o.optString("mapsUrl", "").takeIf { it.isNotBlank() && it != "null" },
                         category = o.optString("category", "Commercial Enterprise"),
                         segment = o.optString("segment", "").takeIf { it.isNotBlank() && it != "null" },
+                        scaleSummary = o.optString("scaleSummary", "").takeIf { it.isNotBlank() && it != "null" },
+                        officeSqFt = if (o.has("officeSqFt") && !o.isNull("officeSqFt")) o.optInt("officeSqFt") else null,
                         aiStatus = o.optString("aiStatus", "PENDING"),
                         leadTier = o.optString("leadTier", "B"),
                         qualityScore = o.optInt("qualityScore", 0),
                         city = o.optString("city", "Ahmedabad"),
                         status = o.optString("status", "NEW"),
+                        doNotCall = o.optBoolean("doNotCall", false),
+                        doNotCallReason = o.optString("doNotCallReason", "").takeIf { it.isNotBlank() && it != "null" },
+                        erasedAt = o.optString("erasedAt", "").takeIf { it.isNotBlank() && it != "null" },
                         bossPriority = o.optString("bossPriority", "NORMAL"),
                         isStarredByBoss = o.optBoolean("isStarredByBoss", false),
                         bossNotes = o.optString("bossNotes", "").takeIf { it.isNotBlank() && it != "null" },
@@ -114,7 +160,30 @@ object LocalLeadStore {
                         convertedEnquiryId = o.optString("convertedEnquiryId", "").takeIf { it.isNotBlank() && it != "null" },
                         convertedEnquiryNumber = o.optString("convertedEnquiryNumber", "").takeIf { it.isNotBlank() && it != "null" },
                         contactedAt = o.optString("contactedAt", "").takeIf { it.isNotBlank() && it != "null" },
-                        latestVisit = latestVisit
+                        rawContactChannels = rawChans,
+                        counts = LeadCounts(
+                            visits = cObj?.optInt("visits", 0) ?: 0,
+                            calls = cObj?.optInt("calls", 0) ?: 0,
+                            photos = cObj?.optInt("photos", 0) ?: 0,
+                            outreach = cObj?.optInt("outreach", 0) ?: 0
+                        ),
+                        latestVisit = latestVisit,
+                        lastCall = lcObj?.let {
+                            LeadLastCall(
+                                durationSeconds = it.optInt("durationSeconds", 0),
+                                durationFormatted = it.optString("durationFormatted", "0s"),
+                                outcome = it.optString("outcome", "").takeIf { s -> s.isNotBlank() && s != "null" },
+                                calledAt = it.optString("calledAt", "").takeIf { s -> s.isNotBlank() && s != "null" }
+                            )
+                        },
+                        lastOutreach = loObj?.let {
+                            LeadLastOutreach(
+                                channel = it.optString("channel", "WHATSAPP"),
+                                dispatchedAt = it.optString("dispatchedAt", ""),
+                                templateType = it.optString("templateType", "").takeIf { s -> s.isNotBlank() && s != "null" },
+                                snippet = it.optString("snippet", "").takeIf { s -> s.isNotBlank() && s != "null" }
+                            )
+                        }
                     )
                 )
             }
@@ -255,5 +324,18 @@ object LocalLeadStore {
         } catch (_: Exception) {
             emptyList()
         }
+    }
+
+    fun clearAll(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+        try {
+            val db = com.dfurn.telephony.data.local.DfurnDatabase.getInstance(context)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                try {
+                    db.leadDao().clearAll()
+                    db.pendingMutationDao().clearAll()
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
     }
 }

@@ -45,6 +45,14 @@ export async function POST(req: Request) {
   // Derive default search query if custom not provided
   const catConfig = LEAD_CATEGORIES[category] || LEAD_CATEGORIES.CORPORATE_OFFICE;
   const searchKeyword = catConfig.searchKeyword || catConfig.label.replace(/\(.*?\)/g, '').trim();
+  const rawBatchName = typeof body.batchName === 'string' ? body.batchName.trim() : '';
+  const dateLabel = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+  const shortCatLabel = catConfig.label.replace(/\(.*?\)/g, '').trim();
+  const batchName = rawBatchName || `${zone} · ${shortCatLabel} · ${dateLabel}`;
   const rawQuery = body.query?.trim() || body.customQuery?.trim();
   const cleanedRaw = rawQuery ? rawQuery.replace(/\((?:priority|b2b)\)/gi, '').trim() : '';
   const defaultCity = resolveCityForArea(zone);
@@ -90,6 +98,7 @@ export async function POST(req: Request) {
   // 2. Create Job in Database
   const job = await prisma.leadGenerationJob.create({
     data: {
+      batchName,
       category,
       zone,
       query,

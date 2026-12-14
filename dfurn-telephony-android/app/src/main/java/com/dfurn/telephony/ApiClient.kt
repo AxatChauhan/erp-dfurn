@@ -17,6 +17,16 @@ object ApiClient {
 
     fun init(context: Context) {
         appContext = context.applicationContext
+        SupabaseCloudClient.init(context.applicationContext)
+    }
+
+    suspend fun toggleDutyStatus(
+        context: Context,
+        onDuty: Boolean,
+        lat: Double? = null,
+        lng: Double? = null
+    ): Result<Boolean> {
+        return SupabaseCloudClient.toggleDutyStatus(context, onDuty, lat, lng)
     }
 
     suspend fun postCallLog(
@@ -99,25 +109,25 @@ object ApiClient {
             val cached = LocalLeadStore.getCachedLeads(ctx).find {
                 it.phone.replace("\\D".toRegex(), "").takeLast(10) == cleanDigits
             }
+            val remote = SupabaseCloudClient.lookupLeadRemote(phoneNumber)
+            if (remote.found || remote.doNotCall) {
+                return@withContext LeadLookupResult(
+                    found = remote.found,
+                    companyName = remote.companyName ?: cached?.companyName,
+                    businessTitle = remote.businessTitle ?: cached?.category,
+                    contactPerson = remote.contactPerson ?: cached?.contactPerson,
+                    tier = remote.tier ?: cached?.leadTier,
+                    doNotCall = remote.doNotCall || (cached?.doNotCall == true)
+                )
+            }
             if (cached != null) {
                 return@withContext LeadLookupResult(
                     found = true,
                     companyName = cached.companyName,
                     businessTitle = cached.category,
                     contactPerson = cached.contactPerson,
-                    tier = cached.leadTier
-                )
-            }
-
-            val res = SupabaseCloudClient.fetchLeads(ctx, search = cleanDigits, filter = "ALL", limit = 1)
-            val match = res.getOrNull()?.firstOrNull()
-            if (match != null) {
-                return@withContext LeadLookupResult(
-                    found = true,
-                    companyName = match.companyName,
-                    businessTitle = match.category,
-                    contactPerson = match.contactPerson,
-                    tier = match.leadTier
+                    tier = cached.leadTier,
+                    doNotCall = cached.doNotCall
                 )
             }
         }
@@ -130,32 +140,77 @@ object ApiClient {
         outcome: String,
         quickNotes: String? = null
     ): Result<String> {
-        return SupabaseCloudClient.submitCallDispositionDirect(sessionId, phoneNumber, outcome, quickNotes)
+        val res = SupabaseCloudClient.submitCallDispositionDirect(sessionId, phoneNumber, outcome, quickNotes)
+        if (res.isFailure && res.exceptionOrNull() is java.io.IOException) {
+            appContext?.let { ctx ->
+                val payload = JSONObject().apply {
+                    if (!sessionId.isNullOrBlank()) put("sessionId", sessionId)
+                    if (!phoneNumber.isNullOrBlank()) put("phoneNumber", phoneNumber)
+                    put("outcome", outcome)
+                    if (!quickNotes.isNullOrBlank()) put("quickNotes", quickNotes)
+                }
+                val leadKey = sessionId?.takeIf { it.isNotBlank() } ?: (phoneNumber ?: "unknown")
+                com.dfurn.telephony.data.sync.MutationSyncWorker.enqueueMutation(ctx, "SUBMIT_DISPOSITION", leadKey, payload)
+                return Result.success("QUEUED_OFFLINE")
+            }
+        }
+        return res
     }
 
-    suspend fun fetchLeads(
+    suspend fun fetchLeadsPage(
         search: String = "",
         filter: String = "ALL",
-        limit: Int = 60,
+        limit: Int = 30,
+        cursor: String? = null,
         session: LoggedInUserSession? = null,
         adminFilterEmployeeId: String? = null,
-        categoryFilter: String? = null
-    ): Result<List<LeadItem>> = withContext(Dispatchers.IO) {
+        categoryFilter: String? = null,
+        forceLive: Boolean = false
+    ): Result<LeadPageResult> = withContext(Dispatchers.IO) {
         val ctx = appContext ?: return@withContext Result.failure(Exception("App context uninitialized"))
-        val cloudRes = SupabaseCloudClient.fetchLeads(
+        val cloudRes = SupabaseCloudClient.fetchLeadsPage(
             context = ctx,
             search = search,
             filter = filter,
             limit = limit,
+            cursor = cursor,
             session = session,
             adminFilterEmployeeId = adminFilterEmployeeId,
             categoryFilter = categoryFilter
         )
         if (cloudRes.isSuccess) return@withContext cloudRes
 
+        val errMsg = cloudRes.exceptionOrNull()?.message ?: ""
+        if (forceLive || !cursor.isNullOrBlank() || errMsg.contains("UNAUTHORIZED_401")) {
+            return@withContext cloudRes
+        }
+
         val cached = LocalLeadStore.getCachedLeads(ctx)
-        if (cached.isNotEmpty()) return@withContext Result.success(cached)
+        if (cached.isNotEmpty() && search.isBlank() && filter == "ALL") {
+            return@withContext Result.success(LeadPageResult(leads = cached, nextCursor = null, hasMore = false))
+        }
         cloudRes
+    }
+
+    suspend fun fetchLeads(
+        search: String = "",
+        filter: String = "ALL",
+        limit: Int = 200,
+        session: LoggedInUserSession? = null,
+        adminFilterEmployeeId: String? = null,
+        categoryFilter: String? = null,
+        forceLive: Boolean = false
+    ): Result<List<LeadItem>> {
+        return fetchLeadsPage(
+            search = search,
+            filter = filter,
+            limit = limit,
+            cursor = null,
+            session = session,
+            adminFilterEmployeeId = adminFilterEmployeeId,
+            categoryFilter = categoryFilter,
+            forceLive = forceLive
+        ).map { it.leads }
     }
 
     suspend fun createFullLead(
@@ -174,6 +229,7 @@ object ApiClient {
         city: String,
         mapsUrl: String?,
         scaleSummary: String?,
+        officeSqFt: Int? = null,
         employeeCount: String?,
         bossPriority: String,
         isStarredByBoss: Boolean,
@@ -196,6 +252,7 @@ object ApiClient {
             city = city,
             mapsUrl = mapsUrl,
             scaleSummary = scaleSummary,
+            officeSqFt = officeSqFt,
             employeeCount = employeeCount,
             bossPriority = bossPriority,
             isStarredByBoss = isStarredByBoss,
@@ -226,7 +283,7 @@ object ApiClient {
         lng: Double,
         address: String? = null,
         leadMapsUrl: String? = null
-    ): Result<JSONObject> {
+    ): Result<SiteCheckInResult> {
         return SupabaseCloudClient.checkInSiteVisit(visitId, leadId, lat, lng, address, leadMapsUrl)
     }
 
@@ -268,7 +325,21 @@ object ApiClient {
         templateType: String = "CUSTOM",
         repName: String = "Field Sales Rep"
     ): Result<String> {
-        return SupabaseCloudClient.logOutreach(leadId, channel, recipientPhone, messageContent, templateType, repName)
+        val res = SupabaseCloudClient.logOutreach(leadId, channel, recipientPhone, messageContent, templateType, repName)
+        if (res.isFailure && res.exceptionOrNull() is java.io.IOException) {
+            appContext?.let { ctx ->
+                val payload = JSONObject().apply {
+                    put("channel", channel)
+                    put("recipientPhone", recipientPhone)
+                    put("messageContent", messageContent)
+                    put("templateType", templateType)
+                    put("repName", repName)
+                }
+                com.dfurn.telephony.data.sync.MutationSyncWorker.enqueueMutation(ctx, "LOG_OUTREACH", leadId, payload)
+                return Result.success("QUEUED_OFFLINE")
+            }
+        }
+        return res
     }
 
     suspend fun updateLeadStatus(
@@ -280,7 +351,7 @@ object ApiClient {
         nextFollowUpAt: String? = null,
         contactChannel: String? = null
     ): Result<String> {
-        return SupabaseCloudClient.updateLeadStatus(
+        val res = SupabaseCloudClient.updateLeadStatus(
             leadId,
             newStatus,
             changedBy,
@@ -289,6 +360,21 @@ object ApiClient {
             nextFollowUpAt,
             contactChannel
         )
+        if (res.isFailure && res.exceptionOrNull() is java.io.IOException) {
+            appContext?.let { ctx ->
+                val payload = JSONObject().apply {
+                    put("status", newStatus)
+                    put("changedBy", changedBy)
+                    put("userRole", userRole)
+                    if (!note.isNullOrBlank()) put("note", note)
+                    if (!nextFollowUpAt.isNullOrBlank()) put("nextFollowUpAt", nextFollowUpAt)
+                    if (!contactChannel.isNullOrBlank()) put("contactChannel", contactChannel)
+                }
+                com.dfurn.telephony.data.sync.MutationSyncWorker.enqueueMutation(ctx, "STATUS_UPDATE", leadId, payload)
+                return Result.success(newStatus)
+            }
+        }
+        return res
     }
 
     suspend fun addPersistentNote(
@@ -297,7 +383,29 @@ object ApiClient {
         changedBy: String,
         userRole: String
     ): Result<List<LeadAuditEntry>> {
-        return SupabaseCloudClient.addPersistentNote(leadId, note, changedBy, userRole)
+        val res = SupabaseCloudClient.addPersistentNote(leadId, note, changedBy, userRole)
+        if (res.isFailure && res.exceptionOrNull() is java.io.IOException) {
+            appContext?.let { ctx ->
+                val payload = JSONObject().apply {
+                    put("note", note)
+                    put("changedBy", changedBy)
+                    put("userRole", userRole)
+                }
+                com.dfurn.telephony.data.sync.MutationSyncWorker.enqueueMutation(ctx, "ADD_NOTE", leadId, payload)
+                return Result.success(
+                    listOf(
+                        LeadAuditEntry(
+                            timestamp = "",
+                            action = "NOTE",
+                            note = "$note (Queued offline)",
+                            changedBy = changedBy,
+                            userRole = userRole
+                        )
+                    )
+                )
+            }
+        }
+        return res
     }
 
     suspend fun assignOrUnassignLead(
@@ -323,6 +431,38 @@ object ApiClient {
         return SupabaseCloudClient.deleteLead(leadId, userRole)
     }
 
+    suspend fun toggleDoNotCall(
+        leadId: String,
+        doNotCall: Boolean,
+        reason: String? = "USER_OPT_OUT",
+        changedBy: String = "Field Agent",
+        userRole: String = "SALES"
+    ): Result<Boolean> {
+        val res = SupabaseCloudClient.toggleDoNotCall(leadId, doNotCall, reason, changedBy, userRole)
+        if (res.isFailure && res.exceptionOrNull() is java.io.IOException) {
+            appContext?.let { ctx ->
+                val payload = JSONObject().apply {
+                    put("doNotCall", doNotCall)
+                    put("reason", reason ?: "USER_OPT_OUT")
+                    put("changedBy", changedBy)
+                    put("userRole", userRole)
+                }
+                com.dfurn.telephony.data.sync.MutationSyncWorker.enqueueMutation(ctx, "TOGGLE_DNC", leadId, payload)
+                return Result.success(doNotCall)
+            }
+        }
+        return res
+    }
+
+    suspend fun eraseLeadPii(
+        leadId: String,
+        reason: String = "DPDP_ERASURE",
+        changedBy: String = "Admin",
+        userRole: String = "SUPER_ADMIN"
+    ): Result<String> {
+        return SupabaseCloudClient.eraseLeadPii(leadId, reason, changedBy, userRole)
+    }
+
     suspend fun convertToEnquiry(
         leadId: String,
         repName: String = "Mobile Sales Rep",
@@ -346,6 +486,30 @@ object ApiClient {
     suspend fun fetchTodayActivitySummary(userId: String, employeeId: String?): Result<TodayActivitySummary> {
         return SupabaseCloudClient.fetchTodayActivitySummary(userId, employeeId)
     }
+
+    suspend fun fetchTeamMetrics(): Result<TeamCallingMetrics> {
+        return SupabaseCloudClient.fetchTeamMetrics()
+    }
+
+    suspend fun fetchAppVersion(): Result<AppVersionInfo> {
+        return SupabaseCloudClient.fetchAppVersion()
+    }
+
+    suspend fun fetchAdminNotificationSettings(): Result<AdminNotificationSettings> {
+        return SupabaseCloudClient.fetchAdminNotificationSettings()
+    }
+
+    suspend fun updateAdminNotificationSettings(settings: AdminNotificationSettings): Result<AdminNotificationSettings> {
+        return SupabaseCloudClient.updateAdminNotificationSettings(settings)
+    }
+
+    suspend fun previewDailyDigest(): Result<DailyDigestPreview> {
+        return SupabaseCloudClient.previewDailyDigest()
+    }
+
+    suspend fun triggerDailyDigestNow(): Result<String> {
+        return SupabaseCloudClient.triggerDailyDigestNow()
+    }
 }
 
 data class LeadLookupResult(
@@ -353,5 +517,6 @@ data class LeadLookupResult(
     val companyName: String? = null,
     val businessTitle: String? = null,
     val contactPerson: String? = null,
-    val tier: String? = null
+    val tier: String? = null,
+    val doNotCall: Boolean = false
 )

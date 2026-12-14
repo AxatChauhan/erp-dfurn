@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isManagerOrAdminRole } from '@/lib/lead-engine/lead-rules';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
 
 function formatDuration(seconds: number): string {
   if (!seconds || seconds <= 0) return '0s';
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
       visitWhere.repId = 'unassigned_blocked';
     }
 
-    const [sessions, assignedLeads, siteVisits] = await Promise.all([
+    const [sessions, assignedLeads, siteVisits, activeReps, dutyLogs] = await Promise.all([
       prisma.telephonyCallSession.findMany({
         where: sessionWhere,
         orderBy: { createdAt: 'desc' },
@@ -133,6 +134,52 @@ export async function GET(req: Request) {
               createdAt: true,
             },
           },
+        },
+      }),
+      prisma.employee.findMany({
+        where: {
+          isActive: true,
+          user: { role: { in: ['SALES', 'MANAGER', 'LEAD_ANALYST'] } },
+        },
+        select: {
+          id: true,
+          employeeCode: true,
+          name: true,
+          isOnDuty: true,
+          dutyStartedAt: true,
+          dutyEndedAt: true,
+          lastDutyDurationMins: true,
+          lastActiveAt: true,
+          lastKnownLat: true,
+          lastKnownLng: true,
+          user: {
+            select: { id: true, username: true, role: true },
+          },
+        },
+      }),
+      prisma.agentActivityLog.findMany({
+        where: {
+          eventType: { in: ['DUTY_STARTED', 'DUTY_ENDED', 'LOGIN', 'LOGOUT', 'DNC_BLOCKED_AUTO_SMS'] },
+          ...(isAdmin
+            ? {}
+            : {
+                OR: [
+                  { userId: session.userId },
+                  ...(session.employeeId ? [{ employeeId: session.employeeId }] : []),
+                ],
+              }),
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 40,
+        select: {
+          id: true,
+          employeeId: true,
+          employeeName: true,
+          eventType: true,
+          description: true,
+          lat: true,
+          lng: true,
+          createdAt: true,
         },
       }),
     ]);
@@ -358,18 +405,41 @@ export async function GET(req: Request) {
       }
     });
 
+    const repDutyByEmpId = new Map<string, any>();
+    activeReps.forEach(rep => {
+      repDutyByEmpId.set(rep.id, rep);
+      if (rep.user) {
+        empIdToAnalystKey[rep.id] = rep.user.id;
+        ensureAnalyst(rep.user.id, {
+          employeeId: rep.id,
+          employeeCode: rep.employeeCode,
+          name: rep.name,
+          username: rep.user.username,
+          role: rep.user.role,
+        });
+      }
+    });
+
     const analysts = Object.values(analystMap)
-      .map(a => ({
-        ...a,
-        formattedTotalTime: formatDuration(a.totalSeconds),
-        avgDuration: a.totalCalls > 0 ? formatDuration(Math.round(a.totalSeconds / a.totalCalls)) : '0s',
-        connectRate: a.totalCalls > 0 ? Math.round((a.connectedCalls / a.totalCalls) * 100) : 0,
-        topZones: Object.entries(a.zones)
-          .sort((x, y) => y[1] - x[1])
-          .slice(0, 6)
-          .map(([zone, count]) => ({ zone, count })),
-      }))
-      .sort((a, b) => b.totalCalls - a.totalCalls || b.assignedLeadsCount - a.assignedLeadsCount);
+      .map(a => {
+        const repDuty = a.employeeId ? repDutyByEmpId.get(a.employeeId) : null;
+        return {
+          ...a,
+          isOnDuty: Boolean(repDuty?.isOnDuty),
+          dutyStartedAt: repDuty?.dutyStartedAt?.toISOString() ?? null,
+          dutyEndedAt: repDuty?.dutyEndedAt?.toISOString() ?? null,
+          lastDutyDurationMins: repDuty?.lastDutyDurationMins ?? null,
+          lastActiveAt: repDuty?.lastActiveAt?.toISOString() ?? null,
+          formattedTotalTime: formatDuration(a.totalSeconds),
+          avgDuration: a.totalCalls > 0 ? formatDuration(Math.round(a.totalSeconds / a.totalCalls)) : '0s',
+          connectRate: a.totalCalls > 0 ? Math.round((a.connectedCalls / a.totalCalls) * 100) : 0,
+          topZones: Object.entries(a.zones)
+            .sort((x, y) => y[1] - x[1])
+            .slice(0, 6)
+            .map(([zone, count]) => ({ zone, count })),
+        };
+      })
+      .sort((a, b) => Number(b.isOnDuty) - Number(a.isOnDuty) || b.totalCalls - a.totalCalls || b.assignedLeadsCount - a.assignedLeadsCount);
 
     const locationBreakdown = Object.values(locationMap)
       .map(l => ({
@@ -428,6 +498,16 @@ export async function GET(req: Request) {
         dispositionCounts,
       },
       analysts,
+      dutyLogs: dutyLogs.map(d => ({
+        id: d.id,
+        employeeId: d.employeeId,
+        employeeName: d.employeeName,
+        eventType: d.eventType,
+        description: d.description,
+        lat: d.lat,
+        lng: d.lng,
+        createdAt: d.createdAt.toISOString(),
+      })),
       locationBreakdown,
       outcomeBreakdown,
       categoryBreakdown,
@@ -490,7 +570,7 @@ export async function GET(req: Request) {
           latestLeadDurationFormatted: formatDuration(latestSeconds),
           isRecorded: Boolean(s.recordingUrl),
           outcome: s.outcome || s.detectedOutcome || s.status,
-          recordingUrl: s.recordingUrl,
+          recordingUrl: toSecureMediaUrl(s.recordingUrl),
           transcription: s.transcription,
           aiSummary: s.aiSummary,
           quickNotes: s.quickNotes,

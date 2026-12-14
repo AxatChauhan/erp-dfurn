@@ -6,6 +6,8 @@ import { canConvertToEnquiry, invalidateLeadKpiCache } from '@/lib/lead-engine/l
 import { normalizeSiteVisitProducts } from '@/lib/lead-engine/lead-rules';
 import { buildLeadToEnquiryTransfer } from '@/lib/lead-engine/conversion-mapper';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
+import { sendPushToAdmins } from '@/lib/telephony/admin-notifications';
 
 async function generateNextEnquiryCodeTx(tx: any): Promise<string> {
   const dateStr = todayCodeDate();
@@ -308,7 +310,7 @@ export async function POST(req: Request) {
         originalName: att.originalName,
         mimeType: att.mimeType,
         sizeBytes: att.sizeBytes,
-        url: att.url,
+        url: toSecureMediaUrl(att.url) || att.url,
         stage: 'Enquiry',
         uploadedByName: att.uploadedByName,
       }));
@@ -321,7 +323,7 @@ export async function POST(req: Request) {
             originalName: `${cs.sessionCode || 'call-recording'}.m4a`,
             mimeType: 'audio/mp4',
             sizeBytes: 0,
-            url: cs.recordingUrl,
+            url: toSecureMediaUrl(cs.recordingUrl) || cs.recordingUrl,
             stage: 'Enquiry',
             uploadedByName: cs.rep?.name || assignedSalesName || 'Caller',
           });
@@ -373,6 +375,19 @@ export async function POST(req: Request) {
     });
 
     invalidateLeadKpiCache();
+    sendPushToAdmins(
+      'leadConverted',
+      {
+        title: 'Lead Converted to Enquiry',
+        body: `${lead.companyName} -> ${result.enquiry.enquiryNumber} (by ${session.name || 'Rep'})`,
+        data: {
+          type: 'LEAD_CONVERTED',
+          leadId: lead.id,
+          enquiryId: result.enquiry.id,
+        },
+      },
+      session.userId
+    ).catch(() => {});
 
     return NextResponse.json({
       success: true,

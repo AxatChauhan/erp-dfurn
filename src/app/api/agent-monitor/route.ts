@@ -2,13 +2,18 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedSession } from '@/lib/auth';
 import { exec } from 'child_process';
 import util from 'util';
 
 const execPromise = util.promisify(exec);
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const session = await getAuthenticatedSession(req);
+    if (!session || session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
+    }
     const isVercel = Boolean(process.env.VERCEL);
     const jsonPath = path.join(process.cwd(), 'public', 'data', 'agent-conversations.json');
 
@@ -84,8 +89,18 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
+    const session = await getAuthenticatedSession(req);
+    if (!session || session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden: Super Admin access required' }, { status: 403 });
+    }
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json({
+        success: false,
+        message: 'Local telemetry sync script execution is disabled in production.',
+      }, { status: 403 });
+    }
     const scriptPath = path.join(process.cwd(), 'scripts', 'sync-agent-monitor.py');
     const pushPath = path.join(process.cwd(), 'scripts', 'push-to-supabase.ts');
 

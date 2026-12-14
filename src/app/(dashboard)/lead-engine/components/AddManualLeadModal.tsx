@@ -30,6 +30,8 @@ export default function AddManualLeadModal({
   const [companyName, setCompanyName] = useState('');
   const [category, setCategory] = useState('CORPORATE_OFFICE');
   const [city, setCity] = useState('Ahmedabad');
+  const [officeSqFt, setOfficeSqFt] = useState('');
+  const [leadTier, setLeadTier] = useState('AUTO');
 
   const [contactPerson, setContactPerson] = useState('');
   const [contactTitle, setContactTitle] = useState('');
@@ -129,6 +131,8 @@ export default function AddManualLeadModal({
           website: website.trim(),
           city: city.trim() || 'Ahmedabad',
           address: address.trim(),
+          officeSqFt: officeSqFt.trim() ? Number(officeSqFt.replace(/,/g, '')) : undefined,
+          ...(leadTier !== 'AUTO' ? { leadTier } : {}),
           assignedToId: assignedToId || null,
           bossPriority,
           isStarredByBoss: isStarredByBoss || bossPriority === 'HIGH',
@@ -224,6 +228,38 @@ export default function AddManualLeadModal({
                 <option key={z} value={z} />
               ))}
             </datalist>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
+              Office Area (Sq.Ft)
+            </label>
+            <input
+              type="number"
+              min={100}
+              step={100}
+              value={officeSqFt}
+              onChange={(e) => setOfficeSqFt(e.target.value)}
+              placeholder="e.g., 5000"
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] text-[#111111] focus:outline-none focus:border-[#000000]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#666258] mb-1">
+              Initial Lead Tier
+            </label>
+            <select
+              value={leadTier}
+              onChange={(e) => setLeadTier(e.target.value)}
+              className="w-full h-[40px] px-3 rounded-lg border border-[#DCD5C4] text-[13px] font-medium text-[#111111] bg-white focus:outline-none focus:border-[#000000]"
+            >
+              <option value="AUTO">Auto (Smart Score)</option>
+              <option value="A+">Tier A+ (Enterprise)</option>
+              <option value="A">Tier A (High Fit)</option>
+              <option value="B">Tier B (Standard)</option>
+              <option value="C">Tier C (Low Fit)</option>
+            </select>
           </div>
         </div>
       )}

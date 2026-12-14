@@ -12,55 +12,82 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="10dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp"
         android:background="@color/dfurn_card">
 
         <TextView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="@drawable/bg_df_logo"
             android:gravity="center"
             android:text="DF"
             android:textColor="@color/dfurn_card"
-            android:textSize="13sp"
+            android:textSize="12.5sp"
             android:textStyle="bold"
+            android:includeFontPadding="false"
             android:layout_marginEnd="10dp" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:layout_marginEnd="8dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="d'furn Leads"
-                android:textSize="17sp"
+                android:text="d'furn"
+                android:textSize="16.5sp"
                 android:textStyle="bold"
-                android:textColor="@color/dfurn_black" />
+                android:textColor="@color/dfurn_black"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/tvHeaderStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Live DB Sync"
+                android:text="Live Sync"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="@color/dfurn_green"
-                android:layout_marginTop="1dp" />
+                android:textColor="@color/dfurn_text_muted"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_marginTop="3dp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDutyToggle"
+            style="@style/Widget.Dfurn.Button.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:minHeight="32dp"
+            android:text="Off Duty"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_text_secondary"
+            app:strokeColor="@color/dfurn_border"
+            app:cornerRadius="16dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:layout_marginEnd="8dp" />
 
         <ImageButton
             android:id="@+id/btnMenu"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="@drawable/bg_pill_outline"
             android:src="@drawable/ic_sliders"
-            android:padding="9dp"
+            android:padding="8dp"
             android:scaleType="fitCenter"
             android:contentDescription="Permissions and Setup" />
     </LinearLayout>
@@ -70,13 +97,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/dfurn_card"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="36dp"
             android:orientation="horizontal"
             android:background="@drawable/bg_segmented_shell"
             android:padding="3dp">
@@ -151,219 +178,250 @@
         android:layout_weight="1">
 
         <!-- ==================== TAB 1: LEADS ==================== -->
-        <LinearLayout
+        <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:id="@+id/llLeadsTab"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:paddingTop="10dp"
             android:visibility="visible">
 
-            <!-- Compact Clickable KPI Strip (mirrors web 4-card insight strip) -->
-            <LinearLayout
+            <com.google.android.material.appbar.AppBarLayout
+                android:id="@+id/appBarLeads"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
+                android:background="@color/dfurn_bg"
+                app:elevation="0dp">
 
                 <LinearLayout
-                    android:id="@+id/kpiTotalCard"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:orientation="vertical"
-                    android:background="@drawable/bg_kpi_active"
-                    android:padding="9dp"
-                    android:layout_marginEnd="6dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <TextView
-                        android:layout_width="wrap_content"
+                    android:paddingTop="8dp"
+                    app:layout_scrollFlags="scroll|enterAlways|snap">
+
+                    <!-- Compact Clickable KPI Strip (mirrors web 4-card insight strip) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="LEADS"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_text_muted" />
-                    <TextView
-                        android:id="@+id/tvKpiTotalVal"
-                        android:layout_width="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="6dp">
+
+                        <LinearLayout
+                            android:id="@+id/kpiTotalCard"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:background="@drawable/bg_kpi_active"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="6dp"
+                            android:layout_marginEnd="6dp"
+                            android:clickable="true"
+                            android:focusable="true">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="LEADS"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:textColor="@color/dfurn_text_muted" />
+                            <TextView
+                                android:id="@+id/tvKpiTotalVal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="15sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/dfurn_black" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/kpiTierCard"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:background="@drawable/bg_kpi_normal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="6dp"
+                            android:layout_marginEnd="6dp"
+                            android:clickable="true"
+                            android:focusable="true">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="TIER A+/A"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:textColor="@color/dfurn_text_muted" />
+                            <TextView
+                                android:id="@+id/tvKpiTierVal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="15sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/dfurn_black" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/kpiTodayCard"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:background="@drawable/bg_kpi_normal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="6dp"
+                            android:layout_marginEnd="6dp"
+                            android:clickable="true"
+                            android:focusable="true">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="DUE TODAY"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:textColor="@color/dfurn_text_muted" />
+                            <TextView
+                                android:id="@+id/tvKpiTodayVal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="15sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/dfurn_orange" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/kpiPriorityCard"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:background="@drawable/bg_kpi_normal"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="6dp"
+                            android:clickable="true"
+                            android:focusable="true">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="PRIORITY"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:textColor="@color/dfurn_text_muted" />
+                            <TextView
+                                android:id="@+id/tvKpiPriorityVal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="15sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/dfurn_black" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Search Input + Add Lead CTA matching web toolbar -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_black" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="6dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:background="@drawable/bg_kpi_normal"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="8dp"
+                            android:layout_marginEnd="6dp">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:src="@drawable/ic_search"
+                                android:contentDescription="Search"
+                                android:layout_marginEnd="7dp" />
+
+                            <EditText
+                                android:id="@+id/etLeadSearch"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:hint="Search company, phone, area..."
+                                android:textColorHint="@color/dfurn_text_muted"
+                                android:textColor="@color/dfurn_black"
+                                android:textSize="12.5sp"
+                                android:inputType="text"
+                                android:imeOptions="actionSearch"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/btnClearSearch"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="×"
+                                android:textSize="18sp"
+                                android:textColor="@color/dfurn_text_muted"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="4dp"
+                                android:visibility="gone"
+                                android:clickable="true"
+                                android:focusable="true" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAddNewLead"
+                            style="@style/Widget.Dfurn.Button.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:minHeight="38dp"
+                            android:text="Add Lead"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/dfurn_black"
+                            app:icon="@drawable/ic_plus"
+                            app:iconSize="13dp"
+                            app:iconTint="@color/dfurn_orange"
+                            app:iconPadding="4dp"
+                            android:backgroundTint="@color/dfurn_card"
+                            app:strokeColor="@color/dfurn_black"
+                            app:strokeWidth="1dp"
+                            app:cornerRadius="10dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/kpiTierCard"
-                    android:layout_width="0dp"
+                <!-- Pipeline Status Pill Strip (stays visible while KPI + Search collapse on scroll) -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_kpi_normal"
-                    android:padding="9dp"
-                    android:layout_marginEnd="6dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="TIER A+ / A"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_text_muted" />
-                    <TextView
-                        android:id="@+id/tvKpiTierVal"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_black" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/kpiTodayCard"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_kpi_normal"
-                    android:padding="9dp"
-                    android:layout_marginEnd="6dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="DUE TODAY"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_text_muted" />
-                    <TextView
-                        android:id="@+id/tvKpiTodayVal"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_orange" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/kpiPriorityCard"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_kpi_normal"
-                    android:padding="9dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="PRIORITY"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_text_muted" />
-                    <TextView
-                        android:id="@+id/tvKpiPriorityVal"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/dfurn_black" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Search Input + Add Lead CTA matching web toolbar -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="8dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_weight="1"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_kpi_normal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="8dp"
-                    android:layout_marginEnd="6dp">
-
-                    <ImageView
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:src="@drawable/ic_search"
-                        android:contentDescription="Search"
-                        android:layout_marginEnd="8dp" />
-
-                    <EditText
-                        android:id="@+id/etLeadSearch"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:hint="Search company, phone, area..."
-                        android:textColorHint="@color/dfurn_text_muted"
-                        android:textColor="@color/dfurn_black"
-                        android:textSize="12.5sp"
-                        android:inputType="text"
-                        android:imeOptions="actionSearch"
-                        android:maxLines="1" />
-
-                    <TextView
-                        android:id="@+id/btnClearSearch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="×"
-                        android:textSize="18sp"
-                        android:textColor="@color/dfurn_text_muted"
-                        android:paddingStart="6dp"
-                        android:paddingEnd="4dp"
-                        android:visibility="gone"
-                        android:clickable="true"
-                        android:focusable="true" />
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAddNewLead"
-                    style="@style/Widget.Dfurn.Button.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="42dp"
-                    android:text="Add Lead"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/dfurn_black"
-                    app:icon="@drawable/ic_plus"
-                    app:iconSize="14dp"
-                    app:iconTint="@color/dfurn_orange"
-                    app:iconPadding="5dp"
-                    android:backgroundTint="@color/dfurn_card"
-                    app:strokeColor="@color/dfurn_black"
-                    app:strokeWidth="1dp"
-                    app:cornerRadius="10dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <!-- Pipeline Status Pill Strip (matches .segment-chip) -->
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none"
-                android:layout_marginBottom="8dp">
+                    android:scrollbars="none"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="8dp">
 
                 <LinearLayout
                     android:id="@+id/llFilterPills"
@@ -507,12 +565,14 @@
                         android:visibility="gone" />
                 </LinearLayout>
             </HorizontalScrollView>
+            </com.google.android.material.appbar.AppBarLayout>
 
             <!-- Leads List -->
             <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
                 android:id="@+id/swipeRefreshLeads"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
                 <FrameLayout
                     android:layout_width="match_parent"
@@ -523,7 +583,17 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:clipToPadding="false"
-                        android:paddingBottom="24dp" />
+                        android:paddingBottom="40dp" />
+
+                    <ProgressBar
+                        android:id="@+id/pbLoadMoreLeads"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|center_horizontal"
+                        android:layout_marginBottom="10dp"
+                        android:indeterminateTint="@color/dfurn_orange"
+                        android:visibility="gone" />
 
                     <LinearLayout
                         android:id="@+id/llEmptyLeads"
@@ -562,7 +632,7 @@
                     </LinearLayout>
                 </FrameLayout>
             </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-        </LinearLayout>
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
         <!-- ==================== TAB 2: TODAY ACTIVITY / MONITOR ==================== -->
         <ScrollView
@@ -912,6 +982,7 @@
 
                     <!-- Admin App Control -->
                     <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardAdminAppControl"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
@@ -940,7 +1011,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Immediately halt background GPS/call tracking, cancel pending background jobs, and force-close the app process."
+                                android:text="Stop background GPS and call tracking and close this screen cleanly while keeping pending sync tasks intact."
                                 android:textSize="11.5sp"
                                 android:textColor="@color/dfurn_text_secondary"
                                 android:layout_marginBottom="10dp" />
@@ -949,8 +1020,9 @@
                                 android:id="@+id/btnAdminForceStopApp"
                                 style="@style/Widget.Dfurn.Button"
                                 android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:text="Stop &amp; Kill App"
+                                android:layout_height="48dp"
+                                android:text="Stop Background Tracking"
+                                android:textAllCaps="false"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/dfurn_card"

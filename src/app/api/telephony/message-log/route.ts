@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { getIstDayWindow } from '@/lib/dates';
 import { canTransitionLeadStatus } from '@/lib/lead-engine/lead-rules';
 import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
+import { extractPhoneLast10, isSyntheticPhoneLeadId } from '@/lib/telephony/mobile-helpers';
 
 export async function POST(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.edit');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const body = await req.json().catch(() => ({}));
 
     const {
@@ -23,20 +24,44 @@ export async function POST(req: Request) {
       status = 'SENT',
     } = body;
 
-    if (!leadId) {
-      return NextResponse.json({ error: 'leadId is required' }, { status: 400 });
-    }
-
     if (!recipientPhone || !messageContent) {
       return NextResponse.json({ error: 'recipientPhone and messageContent are required' }, { status: 400 });
     }
 
-    const lead = await prisma.leadEngineItem.findUnique({
-      where: { id: leadId },
-    });
+    let lead = null;
+    if (leadId && !isSyntheticPhoneLeadId(leadId)) {
+      lead = await prisma.leadEngineItem.findUnique({
+        where: { id: leadId },
+      });
+    }
+    if (!lead) {
+      const last10 = extractPhoneLast10(isSyntheticPhoneLeadId(leadId) ? leadId : recipientPhone) || extractPhoneLast10(recipientPhone);
+      if (last10.length >= 7) {
+        lead = await prisma.leadEngineItem.findFirst({
+          where: {
+            OR: [
+              { phone: { contains: last10 } },
+              { whatsappPhone: { contains: last10 } },
+            ],
+          },
+          orderBy: { updatedAt: 'desc' },
+        });
+      }
+    }
 
     if (!lead) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+    }
+    if ((session.role === 'SALES' || session.role === 'USER') && lead.assignedToId !== session.employeeId) {
+      return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
+    }
+    const resolvedLeadId = lead.id;
+
+    if (lead.doNotCall) {
+      return NextResponse.json(
+        { error: 'Outreach blocked: Lead is marked Do Not Call / Opt-Out.' },
+        { status: 403 }
+      );
     }
 
     const assignedRepId = repId || session?.employeeId || lead.assignedToId || null;
@@ -45,7 +70,7 @@ export async function POST(req: Request) {
     // 1. Create permanent LeadOutreachLog record
     const outreachLog = await prisma.leadOutreachLog.create({
       data: {
-        leadId,
+        leadId: resolvedLeadId,
         repId: assignedRepId,
         channel: String(channel).toUpperCase(),
         recipientPhone: String(recipientPhone).trim(),
@@ -57,7 +82,7 @@ export async function POST(req: Request) {
 
     // 2. Add entry to Lead's enrichment log, contactChannels, stage dates, and auditLog
     const nowIso = new Date().toISOString();
-    const todayStr = nowIso.split('T')[0];
+    const todayStr = getIstDayWindow().isoDateIst;
     const normalizedChannel = String(channel).toUpperCase();
     const logTag = `[${normalizedChannel} Logged] (${todayStr}): ${templateType} sent to ${recipientPhone}`;
     const existingAudit = Array.isArray(lead.auditLog) ? (lead.auditLog as any[]) : [];
@@ -91,7 +116,7 @@ export async function POST(req: Request) {
       lead.status === 'NEW' && canTransitionLeadStatus(lead, 'CONTACTED').allowed;
 
     const updatedLead = await prisma.leadEngineItem.update({
-      where: { id: leadId },
+      where: { id: resolvedLeadId },
       data: {
         ...(canAdvanceToContacted ? { status: 'CONTACTED' } : {}),
         enrichmentLog: [lead.enrichmentLog, logTag].filter(Boolean).join(' · '),

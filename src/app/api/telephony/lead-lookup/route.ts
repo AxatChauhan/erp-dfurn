@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { hashPhoneForSuppression } from '@/lib/lead-engine/compliance';
 
 export async function GET(req: Request) {
   try {
@@ -16,6 +17,15 @@ export async function GET(req: Request) {
       return NextResponse.json({ found: false, error: 'Valid phone number required' }, { status: 400 });
     }
 
+    // 0. Check DNC suppression table first
+    const phoneHash = hashPhoneForSuppression(rawPhone);
+    const suppressed = phoneHash
+      ? await prisma.dncSuppression.findUnique({
+          where: { phoneHash },
+          select: { id: true, reason: true },
+        })
+      : null;
+
     // 1. Check LeadEngineItem first (Prospects)
     const lead = await prisma.leadEngineItem.findFirst({
       where: {
@@ -27,6 +37,7 @@ export async function GET(req: Request) {
         category: true,
         contactPerson: true,
         leadTier: true,
+        doNotCall: true,
         rawIntelligence: true,
       },
     });
@@ -47,6 +58,15 @@ export async function GET(req: Request) {
         businessTitle,
         contactPerson: lead.contactPerson || null,
         tier: lead.leadTier,
+        doNotCall: Boolean(lead.doNotCall || suppressed),
+      });
+    }
+
+    if (suppressed) {
+      return NextResponse.json({
+        found: false,
+        doNotCall: true,
+        reason: suppressed.reason,
       });
     }
 

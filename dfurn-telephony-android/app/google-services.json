@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "349609482044",
+    "project_id": "dfurn-eb924",
+    "storage_bucket": "dfurn-eb924.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349609482044:android:d79c207375b6768187b039",
+        "android_client_info": {
+          "package_name": "com.dfurn.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXPyTtT9byC8savr6eEyMVXPn7RAizuDs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

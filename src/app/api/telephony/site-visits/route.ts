@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { getIstDayWindow } from '@/lib/dates';
+import { normalizeSiteChecklistInput } from '@/lib/telephony/mobile-helpers';
+import { sendPushToAdmins } from '@/lib/telephony/admin-notifications';
 
 /**
  * Calculates great-circle distance in meters between two GPS coordinates using Haversine formula
@@ -57,14 +61,11 @@ export async function GET(req: Request) {
     if (repId) where.repId = repId;
 
     if (todayOnly) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      const { startUtc, endUtc } = getIstDayWindow();
 
       where.scheduledAt = {
-        gte: today,
-        lt: tomorrow,
+        gte: startUtc,
+        lt: endUtc,
       };
     }
 
@@ -114,12 +115,12 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'leads.edit');
+    if (errorResponse) return errorResponse;
+    const session = ctx.session;
     const body = await req.json().catch(() => ({}));
     const { action = 'SCHEDULE' } = body;
+    const isSalesRestricted = session.role === 'SALES' || session.role === 'USER';
 
     // ==========================================
     // ACTION 1: SCHEDULE A SITE VISIT
@@ -133,8 +134,11 @@ export async function POST(req: Request) {
 
       const lead = await prisma.leadEngineItem.findUnique({ where: { id: leadId } });
       if (!lead) return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
+      if (isSalesRestricted && lead.assignedToId !== session.employeeId) {
+        return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
+      }
 
-      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const dateStr = getIstDayWindow().isoDateIst.replace(/-/g, '');
       const randSuffix = Math.floor(1000 + Math.random() * 9000);
       const visitCode = `DF-VST-${dateStr}-${randSuffix}`;
 
@@ -203,8 +207,11 @@ export async function POST(req: Request) {
         if (!lead) {
           return NextResponse.json({ error: 'Lead not found for site check-in' }, { status: 404 });
         }
+        if (isSalesRestricted && lead.assignedToId !== session.employeeId) {
+          return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
+        }
 
-        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const dateStr = getIstDayWindow().isoDateIst.replace(/-/g, '');
         const randSuffix = Math.floor(1000 + Math.random() * 9000);
         const visitCode = `DF-VST-${dateStr}-${randSuffix}`;
 
@@ -223,6 +230,9 @@ export async function POST(req: Request) {
 
       if (!visit) {
         return NextResponse.json({ error: 'Matching site visit record not found' }, { status: 404 });
+      }
+      if (isSalesRestricted && visit.lead.assignedToId !== session.employeeId) {
+        return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
       }
 
       const agentLat = parseFloat(lat);
@@ -250,8 +260,8 @@ export async function POST(req: Request) {
       const updatedVisit = await prisma.leadSiteVisit.update({
         where: { id: visit.id },
         data: {
-          status: 'IN_PROGRESS',
-          checkedInAt: new Date(),
+          status: isVerified ? 'IN_PROGRESS' : visit.status,
+          ...(isVerified ? { checkedInAt: new Date() } : {}),
           checkInLat: !isNaN(agentLat) ? agentLat : null,
           checkInLng: !isNaN(agentLng) ? agentLng : null,
           checkInAddress: address || null,
@@ -262,9 +272,10 @@ export async function POST(req: Request) {
 
       return NextResponse.json({
         success: true,
+        blocked: !isVerified,
         message: isVerified
           ? `Check-in verified on site (${distanceMeters}m from location)`
-          : `Checked in remotely (${distanceMeters}m away - flagged)`,
+          : `Checked in remotely (${distanceMeters}m away - blocked outside 200m)`,
         visit: updatedVisit,
         siteVisit: updatedVisit,
         isGeofenceVerified: isVerified,
@@ -281,7 +292,6 @@ export async function POST(req: Request) {
         siteReadiness = 'Bare Shell',
         productRequirements = [],
         measurements = [],
-        siteChecklist = {},
         metContactName,
         metContactRole,
         metContactPhone,
@@ -289,6 +299,7 @@ export async function POST(req: Request) {
         nextAction = 'SEND_CATALOG',
         nextFollowUpAt,
       } = body;
+      const normalizedChecklist = normalizeSiteChecklistInput(body);
 
       if (!visitId) {
         return NextResponse.json({ error: 'visitId is required to complete inspection' }, { status: 400 });
@@ -302,6 +313,9 @@ export async function POST(req: Request) {
       if (!existingVisit) {
         return NextResponse.json({ error: 'Site visit record not found' }, { status: 404 });
       }
+      if (isSalesRestricted && existingVisit.lead.assignedToId !== session.employeeId) {
+        return NextResponse.json({ error: 'Forbidden: Lead is not assigned to you' }, { status: 403 });
+      }
 
       const parsedFollowUp = nextFollowUpAt ? new Date(nextFollowUpAt) : null;
 
@@ -313,10 +327,10 @@ export async function POST(req: Request) {
           siteReadiness,
           productRequirements,
           measurements,
-          liftAvailable: Boolean(siteChecklist.liftAvailable ?? true),
-          loadingBayAccess: Boolean(siteChecklist.loadingBayAccess ?? true),
-          powerReady: Boolean(siteChecklist.powerReady ?? false),
-          floorPlanAvailable: Boolean(siteChecklist.floorPlanAvailable ?? false),
+          liftAvailable: normalizedChecklist.liftAvailable,
+          loadingBayAccess: normalizedChecklist.loadingBayAccess,
+          powerReady: normalizedChecklist.powerReady,
+          floorPlanAvailable: normalizedChecklist.floorPlanAvailable,
           metContactName: metContactName || null,
           metContactRole: metContactRole || null,
           metContactPhone: metContactPhone || null,
@@ -349,6 +363,20 @@ export async function POST(req: Request) {
           },
         },
       });
+
+      sendPushToAdmins(
+        'siteVisitCompleted',
+        {
+          title: 'Site Visit Inspection Completed',
+          body: `${existingVisit.lead.companyName} · ${siteReadiness} · ${productRequirements.length} products (by ${session.name || 'Field Agent'})`,
+          data: {
+            type: 'SITE_VISIT_COMPLETED',
+            leadId: existingVisit.leadId,
+            visitId: completedVisit.id,
+          },
+        },
+        session.userId
+      ).catch(() => {});
 
       return NextResponse.json({
         success: true,

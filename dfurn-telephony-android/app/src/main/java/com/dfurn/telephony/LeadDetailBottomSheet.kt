@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 class LeadDetailBottomSheet(
     private val context: Context,
@@ -46,6 +47,7 @@ class LeadDetailBottomSheet(
     private val isAdmin: Boolean = false,
     private val canViewCallRecordings: Boolean = isAdmin,
     private val canConvertLead: Boolean = true,
+    private val canEditLeads: Boolean = true,
     private val canDeleteLead: Boolean = isAdmin,
     private val managers: List<LeadManagerSummary> = emptyList(),
     private val onPickAudioFile: (onAudioReady: (File) -> Unit) -> Unit,
@@ -55,10 +57,15 @@ class LeadDetailBottomSheet(
 ) {
 
     private var mediaPlayer: MediaPlayer? = null
+    private var activePlayButton: MaterialButton? = null
     private var mediaRecorder: MediaRecorder? = null
     private var isRecording: Boolean = false
     private var recordFile: File? = null
     private var recordStartMs: Long = 0L
+    @Volatile private var isSheetShowing: Boolean = false
+
+    private fun dp(value: Float): Int = (value * context.resources.displayMetrics.density).roundToInt()
+    private fun dp(value: Int): Int = dp(value.toFloat())
 
     private var currentStatus: String = lead.status
     private var currentConvertedEnquiryId: String? = lead.convertedEnquiryId
@@ -73,6 +80,9 @@ class LeadDetailBottomSheet(
     private var currentBossPriority: String = lead.bossPriority
     private var currentStarred: Boolean = lead.isStarredByBoss
     private var currentAssignedToId: String? = lead.assignedToId
+    private var currentDoNotCall: Boolean = lead.doNotCall
+    private var currentErasedAt: String? = lead.erasedAt
+    private var currentOfficeSqFt: Int? = lead.officeSqFt
 
     fun show() {
         val dialog = BottomSheetDialog(context)
@@ -103,7 +113,9 @@ class LeadDetailBottomSheet(
             }
         }
 
+        isSheetShowing = true
         dialog.setOnDismissListener {
+            isSheetShowing = false
             releaseMediaPlayer()
             stopActiveRecorderQuietly()
         }
@@ -120,14 +132,54 @@ class LeadDetailBottomSheet(
             rawContact
         }
         binding.tvSheetContact.text = displayContact
-        binding.tvSheetPhone.text = lead.phone
+        binding.tvSheetPhone.text = lead.phone.ifBlank {
+            if (lead.doNotCall) "Do Not Call (Erased)" else "No phone"
+        }
         binding.tvSheetAddress.text = MapsHelper.formatLeadLocation(lead)
 
         renderEmailWebsite(binding, lead.email, lead.website)
+        renderOfficeSqFt(binding, currentOfficeSqFt)
+        renderDncToggle(binding)
         renderBossCard(binding)
         renderStageButtons(binding)
         updateConvertButtonState(binding)
         renderAuditLog(binding, currentAuditLog)
+
+        binding.btnSheetToggleDnc.isEnabled = canEditLeads
+        binding.btnSheetToggleDnc.alpha = if (canEditLeads) 1.0f else 0.5f
+        binding.btnSheetToggleDnc.setOnClickListener {
+            if (!canEditLeads) {
+                Toast.makeText(context, "Lead edit permission required.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val nextDnc = !currentDoNotCall
+            binding.btnSheetToggleDnc.isEnabled = false
+            scope.launch {
+                val res = ApiClient.toggleDoNotCall(
+                    leadId = lead.id,
+                    doNotCall = nextDnc,
+                    reason = if (nextDnc) "USER_OPT_OUT" else null,
+                    changedBy = repName,
+                    userRole = userRole
+                )
+                withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
+                    binding.btnSheetToggleDnc.isEnabled = true
+                    res.onSuccess { updatedDnc ->
+                        currentDoNotCall = updatedDnc
+                        renderDncToggle(binding)
+                        Toast.makeText(
+                            context,
+                            if (updatedDnc) "Marked Do Not Call." else "Do Not Call cleared.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onLeadUpdated()
+                    }.onFailure { err ->
+                        Toast.makeText(context, "DNC error: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
 
         // 2. Call History & Gemini Recordings (Admin / Manager / Lead Analyst)
         val hasAdminAccess = isAdmin || LeadRules.isManagerOrAdminRole(userRole)
@@ -149,10 +201,17 @@ class LeadDetailBottomSheet(
 
         // Sent Messages (WhatsApp & SMS) and full activity history are Admin-only
         binding.llOutreachMessagesSection.visibility = if (hasAdminAccess) View.VISIBLE else View.GONE
-        binding.tvNotesHistoryHeader.text = if (hasAdminAccess) "NOTES & HISTORY" else "LEAD ANALYST NOTES"
+        binding.tvNotesHistoryHeader.text = if (hasAdminAccess) "NOTES & HISTORY" else "NOTES & ANALYST INTEL"
 
         // 3. Persistent Account Notes (Callers + Managers)
+        binding.etAccountNote.isEnabled = canEditLeads
+        binding.btnSaveAccountNote.isEnabled = canEditLeads
+        binding.btnSaveAccountNote.alpha = if (canEditLeads) 1.0f else 0.5f
         binding.btnSaveAccountNote.setOnClickListener {
+            if (!canEditLeads) {
+                Toast.makeText(context, "Lead edit permission required.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val text = binding.etAccountNote.text.toString().trim()
             if (text.isBlank()) {
                 Toast.makeText(context, "Enter a note before saving.", Toast.LENGTH_SHORT).show()
@@ -168,6 +227,7 @@ class LeadDetailBottomSheet(
                     userRole = userRole
                 )
                 withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
                     binding.btnSaveAccountNote.isEnabled = true
                     binding.btnSaveAccountNote.text = "Save"
                     res.onSuccess { updatedAudit ->
@@ -175,9 +235,9 @@ class LeadDetailBottomSheet(
                         currentAuditLog = updatedAudit
                         renderAuditLog(binding, updatedAudit)
                         val noteToast = if (isAdmin || LeadRules.isManagerOrAdminRole(userRole)) {
-                            "✓ Note saved permanently."
+                            "Note saved permanently."
                         } else {
-                            "✓ Note saved for Admin review."
+                            "Note saved for Admin review."
                         }
                         Toast.makeText(context, noteToast, Toast.LENGTH_SHORT).show()
                         onLeadUpdated()
@@ -276,6 +336,28 @@ class LeadDetailBottomSheet(
         }
     }
 
+    private fun renderOfficeSqFt(binding: DialogLeadDetailBinding, officeSqFt: Int?) {
+        val formatted = LeadRules.formatOfficeSqFt(officeSqFt)
+        if (formatted != null) {
+            binding.tvSheetOfficeSqFt.visibility = View.VISIBLE
+            binding.tvSheetOfficeSqFt.text = "Office Area: $formatted"
+        } else {
+            binding.tvSheetOfficeSqFt.visibility = View.GONE
+        }
+    }
+
+    private fun renderDncToggle(binding: DialogLeadDetailBinding) {
+        if (currentDoNotCall) {
+            binding.btnSheetToggleDnc.text = "DNC Active (Tap to Clear)"
+            binding.btnSheetToggleDnc.setTextColor(Color.WHITE)
+            binding.btnSheetToggleDnc.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
+        } else {
+            binding.btnSheetToggleDnc.text = "Mark Do Not Call (Opt-Out)"
+            binding.btnSheetToggleDnc.setTextColor(Color.parseColor("#DC2626"))
+            binding.btnSheetToggleDnc.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+        }
+    }
+
     private fun renderBossCard(binding: DialogLeadDetailBinding) {
         if (currentStarred || currentBossPriority == "HIGH") {
             binding.cardBossNotes.visibility = View.VISIBLE
@@ -334,6 +416,7 @@ class LeadDetailBottomSheet(
                     contactChannel = contactChannel
                 )
                 withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
                     res.onSuccess {
                         currentStatus = stageKey
                         if (stageKey in listOf("CONTACTED", "FOLLOW_UP")) {
@@ -359,7 +442,7 @@ class LeadDetailBottomSheet(
             val active = currentStatus == stageKey
             val transitionCheck = LeadRules.canTransitionLeadStatus(currentStatus, stageKey, currentConvertedEnquiryId)
             val completedEarlier = transitionCheck.isCompletedStep && !active
-            val canTap = transitionCheck.allowed
+            val canTap = canEditLeads && transitionCheck.allowed
 
             val displayText = when {
                 active -> "✓ $label"
@@ -371,41 +454,41 @@ class LeadDetailBottomSheet(
                 text = displayText
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                cornerRadius = 18
+                cornerRadius = dp(8)
                 insetTop = 0
                 insetBottom = 0
                 minWidth = 0
                 minimumWidth = 0
-                setPadding(10, 0, 10, 0)
+                setPadding(dp(8), 0, dp(8), 0)
                 isAllCaps = false
                 isEnabled = canTap
                 maxLines = 1
                 setTextColor(
                     when {
-                        active -> Color.WHITE
-                        completedEarlier -> Color.parseColor("#6B7280")
-                        stageKey == "DISQUALIFIED" && canTap -> Color.parseColor("#DC2626")
-                        !canTap -> Color.parseColor("#9CA3AF")
-                        else -> Color.parseColor("#333333")
+                        active -> ContextCompat.getColor(context, R.color.dfurn_card)
+                        completedEarlier -> ContextCompat.getColor(context, R.color.dfurn_text_secondary)
+                        stageKey == "DISQUALIFIED" && canTap -> ContextCompat.getColor(context, R.color.dfurn_red)
+                        !canTap -> ContextCompat.getColor(context, R.color.dfurn_text_muted)
+                        else -> ContextCompat.getColor(context, R.color.dfurn_text_primary)
                     }
                 )
                 backgroundTintList = ColorStateList.valueOf(
                     when {
-                        active -> Color.BLACK
-                        completedEarlier -> Color.parseColor("#F3F4F6")
-                        !canTap -> Color.parseColor("#F9FAFB")
-                        else -> Color.parseColor("#FAF8F5")
+                        active -> ContextCompat.getColor(context, R.color.dfurn_black)
+                        completedEarlier -> ContextCompat.getColor(context, R.color.dfurn_moonshell)
+                        !canTap -> ContextCompat.getColor(context, R.color.dfurn_moonshell)
+                        else -> ContextCompat.getColor(context, R.color.dfurn_bg)
                     }
                 )
                 strokeColor = ColorStateList.valueOf(
                     when {
-                        active -> Color.BLACK
-                        completedEarlier -> Color.parseColor("#E5E7EB")
-                        stageKey == "DISQUALIFIED" && canTap -> Color.parseColor("#FCA5A5")
-                        else -> Color.parseColor("#DCD5C4")
+                        active -> ContextCompat.getColor(context, R.color.dfurn_black)
+                        completedEarlier -> ContextCompat.getColor(context, R.color.dfurn_border)
+                        stageKey == "DISQUALIFIED" && canTap -> ContextCompat.getColor(context, R.color.dfurn_red_border)
+                        else -> ContextCompat.getColor(context, R.color.dfurn_stroke_subtle)
                     }
                 )
-                strokeWidth = 2
+                strokeWidth = dp(1)
                 setOnClickListener {
                     if (!canTap) return@setOnClickListener
                     if (stageKey == "CONTACTED") {
@@ -533,6 +616,7 @@ class LeadDetailBottomSheet(
                     userRole = userRole
                 )
                 withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
                     binding.btnDetailApplyAssign.isEnabled = true
                     res.onSuccess {
                         currentAssignedToId = targetId
@@ -564,6 +648,7 @@ class LeadDetailBottomSheet(
                     userRole = userRole
                 )
                 withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
                     binding.btnDetailPriorityStar.isEnabled = true
                     res.onSuccess {
                         currentStarred = nextStar
@@ -581,12 +666,14 @@ class LeadDetailBottomSheet(
         binding.btnDetailEditDirective.setOnClickListener {
             val input = EditText(context).apply {
                 setText(currentBossNotes ?: "")
-                hint = "Enter manager note for team member..."
+                hint = "Reply to rep or enter manager directive..."
+                minLines = 2
             }
             AlertDialog.Builder(context)
-                .setTitle("Manager Note")
+                .setTitle("Reply / Manager Note")
+                .setMessage("Saved note appears at the top of the lead card and sends a push notification to the assigned rep.")
                 .setView(input)
-                .setPositiveButton("Save") { _, _ ->
+                .setPositiveButton("Save & Notify Rep") { _, _ ->
                     val newNotes = input.text.toString().trim()
                     scope.launch {
                         val res = ApiClient.updateLeadPriorityAndDirective(
@@ -597,10 +684,11 @@ class LeadDetailBottomSheet(
                             userRole = userRole
                         )
                         withContext(Dispatchers.Main) {
+                            if (!isSheetShowing) return@withContext
                             res.onSuccess {
                                 currentBossNotes = newNotes
                                 renderBossCard(binding)
-                                Toast.makeText(context, "Manager note saved.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Reply saved & rep notified.", Toast.LENGTH_SHORT).show()
                                 onLeadUpdated()
                             }.onFailure { err ->
                                 Toast.makeText(context, "Save error: ${err.message}", Toast.LENGTH_LONG).show()
@@ -630,6 +718,7 @@ class LeadDetailBottomSheet(
                     scope.launch {
                         val res = ApiClient.deleteLead(lead.id, userRole)
                         withContext(Dispatchers.Main) {
+                            if (!isSheetShowing) return@withContext
                             res.onSuccess {
                                 Toast.makeText(context, "Lead deleted.", Toast.LENGTH_SHORT).show()
                                 dialog.dismiss()
@@ -644,6 +733,36 @@ class LeadDetailBottomSheet(
                 .setNegativeButton("Cancel", null)
                 .show()
         }
+
+        binding.btnDetailErasePii.visibility = if (currentErasedAt.isNullOrBlank()) View.VISIBLE else View.GONE
+        binding.btnDetailErasePii.setOnClickListener {
+            AlertDialog.Builder(context)
+                .setTitle("Erase Personal Data (DPDP)")
+                .setMessage("Erase personal contact details, call recordings, and transcripts for ${lead.companyName} while keeping DNC suppression?")
+                .setPositiveButton("Erase PII") { _, _ ->
+                    binding.btnDetailErasePii.isEnabled = false
+                    scope.launch {
+                        val res = ApiClient.eraseLeadPii(lead.id, "DPDP_ERASURE", repName, userRole)
+                        withContext(Dispatchers.Main) {
+                            if (!isSheetShowing) return@withContext
+                            res.onSuccess { erasedAtIso ->
+                                currentDoNotCall = true
+                                currentErasedAt = erasedAtIso
+                                renderDncToggle(binding)
+                                binding.btnDetailErasePii.visibility = View.GONE
+                                Toast.makeText(context, "Personal data erased & suppressed.", Toast.LENGTH_SHORT).show()
+                                refreshLeadProfile(binding)
+                                onLeadUpdated()
+                            }.onFailure { err ->
+                                binding.btnDetailErasePii.isEnabled = true
+                                Toast.makeText(context, "Erase error: ${err.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
     }
 
     private fun refreshLeadProfile(binding: DialogLeadDetailBinding) {
@@ -651,6 +770,7 @@ class LeadDetailBottomSheet(
             val result = ApiClient.fetchLeadProfile(lead.id)
             result.onSuccess { profile ->
                 withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
                     currentStatus = profile.status
                     currentConvertedEnquiryId = profile.convertedEnquiryId
                     currentConvertedEnquiryNumber = profile.convertedEnquiryNumber
@@ -664,8 +784,14 @@ class LeadDetailBottomSheet(
                     currentBossPriority = profile.bossPriority
                     currentStarred = profile.isStarredByBoss
                     currentAssignedToId = profile.assignedToId
+                    currentDoNotCall = profile.doNotCall
+                    currentErasedAt = profile.erasedAt
+                    currentOfficeSqFt = profile.officeSqFt
 
                     renderEmailWebsite(binding, profile.email, profile.website)
+                    renderOfficeSqFt(binding, profile.officeSqFt)
+                    renderDncToggle(binding)
+                    binding.btnDetailErasePii.visibility = if (profile.erasedAt.isNullOrBlank()) View.VISIBLE else View.GONE
                     renderBossCard(binding)
                     renderContactChannels(binding, profile.contactChannels)
                     renderStageButtons(binding)
@@ -681,6 +807,7 @@ class LeadDetailBottomSheet(
                 }
             }.onFailure { err ->
                 withContext(Dispatchers.Main) {
+                    if (!isSheetShowing) return@withContext
                     if (canViewCallRecordings) {
                         val localCalls = LocalLeadStore.getLocalCallTranscripts(context, lead.id)
                         if (localCalls.isNotEmpty()) {
@@ -702,12 +829,12 @@ class LeadDetailBottomSheet(
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(16, 10, 16, 10)
-                setBackgroundColor(Color.parseColor("#FAF8F5"))
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_bg))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 8 }
+                ).apply { bottomMargin = dp(4) }
             }
 
             val textCol = LinearLayout(context).apply {
@@ -718,24 +845,27 @@ class LeadDetailBottomSheet(
                 text = ch.number
                 textSize = 12.5f
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
-                setTextColor(Color.BLACK)
+                setTextColor(ContextCompat.getColor(context, R.color.dfurn_black))
             })
             textCol.addView(TextView(context).apply {
                 text = ch.label
                 textSize = 10.5f
-                setTextColor(Color.parseColor("#8B8778"))
+                setTextColor(ContextCompat.getColor(context, R.color.dfurn_text_muted))
             })
             row.addView(textCol)
 
             val dialBtn = MaterialButton(context).apply {
-                text = "Dial"
+                text = if (currentDoNotCall) "DNC" else "Dial"
+                isEnabled = !currentDoNotCall
                 textSize = 11f
                 isAllCaps = false
                 insetTop = 0
                 insetBottom = 0
-                cornerRadius = 12
-                setTextColor(Color.WHITE)
-                backgroundTintList = ColorStateList.valueOf(Color.BLACK)
+                cornerRadius = dp(8)
+                setTextColor(ContextCompat.getColor(context, R.color.dfurn_card))
+                backgroundTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(context, if (currentDoNotCall) R.color.dfurn_red else R.color.dfurn_black)
+                )
                 setOnClickListener {
                     AlertDialog.Builder(context)
                         .setTitle("Call ${ch.label}?")
@@ -779,34 +909,34 @@ class LeadDetailBottomSheet(
         for (visit in visits) {
             val card = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(24, 20, 24, 20)
-                setBackgroundColor(Color.parseColor("#FAF8F5"))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_bg))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 16 }
+                ).apply { bottomMargin = dp(8) }
             }
 
             card.addView(TextView(context).apply {
-                val verified = if (visit.isGeofenceVerified) " · ✓ Geofence" else ""
-                text = "📍 ${visit.visitCode} · ${visit.status}$verified"
+                val verified = if (visit.isGeofenceVerified) " · Geofence Verified" else ""
+                text = "${visit.visitCode} · ${visit.status}$verified"
                 textSize = 12.5f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.BLACK)
+                setTextColor(ContextCompat.getColor(context, R.color.dfurn_black))
             })
 
             card.addView(TextView(context).apply {
-                text = "Readiness: ${visit.siteReadiness} · Property: ${visit.propertyType ?: "–"}"
+                text = "Readiness: ${visit.siteReadiness} · Property: ${visit.propertyType ?: "-"}"
                 textSize = 11.5f
-                setTextColor(Color.parseColor("#444444"))
-                setPadding(0, 6, 0, 6)
+                setTextColor(ContextCompat.getColor(context, R.color.dfurn_text_primary))
+                setPadding(0, dp(4), 0, dp(4))
             })
 
             card.addView(TextView(context).apply {
                 text = "Lift: ${if (visit.liftAvailable) "Yes" else "No"} · Loading Bay: ${if (visit.loadingBayAccess) "Yes" else "No"} · Power: ${if (visit.powerReady) "Ready" else "Pending"} · Floor Plan: ${if (visit.floorPlanAvailable) "Yes" else "Pending"}"
                 textSize = 10.5f
-                setTextColor(Color.parseColor("#666258"))
-                setPadding(0, 0, 0, 10)
+                setTextColor(ContextCompat.getColor(context, R.color.dfurn_text_secondary))
+                setPadding(0, 0, 0, dp(6))
             })
 
             if (visit.normalizedProducts.isNotEmpty()) {
@@ -814,26 +944,26 @@ class LeadDetailBottomSheet(
                     text = "SCOPED PRODUCTS (${visit.normalizedProducts.size})"
                     textSize = 10.5f
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#FF7700"))
-                    setPadding(0, 6, 0, 6)
+                    setTextColor(ContextCompat.getColor(context, R.color.dfurn_orange))
+                    setPadding(0, dp(4), 0, dp(4))
                 })
 
                 for (prod in visit.normalizedProducts) {
                     val prodRow = LinearLayout(context).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(16, 12, 16, 12)
-                        setBackgroundColor(Color.WHITE)
+                        setPadding(dp(8), dp(6), dp(8), dp(6))
+                        setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_card))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = 8 }
+                        ).apply { bottomMargin = dp(4) }
                     }
 
                     val thumbView = ImageView(context).apply {
-                        layoutParams = LinearLayout.LayoutParams(84, 84).apply { marginEnd = 16 }
+                        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) }
                         scaleType = ImageView.ScaleType.CENTER_CROP
-                        setBackgroundColor(Color.parseColor("#F4F1EC"))
+                        setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_moonshell))
                     }
                     if (!prod.thumbnail.isNullOrBlank()) {
                         ProductImageLoader.loadThumb(thumbView, prod.thumbnail, 8f)
@@ -873,9 +1003,9 @@ class LeadDetailBottomSheet(
                         text = "Qty: ${prod.quantity}"
                         textSize = 11f
                         setTypeface(typeface, Typeface.BOLD)
-                        setTextColor(Color.WHITE)
-                        setBackgroundColor(Color.BLACK)
-                        setPadding(16, 8, 16, 8)
+                        setTextColor(ContextCompat.getColor(context, R.color.dfurn_card))
+                        setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_black))
+                        setPadding(dp(8), dp(4), dp(8), dp(4))
                     })
 
                     card.addView(prodRow)
@@ -887,14 +1017,14 @@ class LeadDetailBottomSheet(
                     text = "ROOM MEASUREMENTS (${visit.normalizedMeasurements.size})"
                     textSize = 10.5f
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#8B8778"))
-                    setPadding(0, 6, 0, 4)
+                    setTextColor(ContextCompat.getColor(context, R.color.dfurn_text_muted))
+                    setPadding(0, dp(4), 0, dp(2))
                 })
                 for (m in visit.normalizedMeasurements) {
                     card.addView(TextView(context).apply {
-                        text = "• ${m.areaName}: ${m.dimensionsLabel ?: "–"}${if (m.quantity > 1) " (Qty ${m.quantity})" else ""}"
+                        text = "• ${m.areaName}: ${m.dimensionsLabel ?: "-"}${if (m.quantity > 1) " (Qty ${m.quantity})" else ""}"
                         textSize = 11.5f
-                        setTextColor(Color.parseColor("#333333"))
+                        setTextColor(ContextCompat.getColor(context, R.color.dfurn_text_primary))
                     })
                 }
             }
@@ -903,22 +1033,22 @@ class LeadDetailBottomSheet(
                 card.addView(TextView(context).apply {
                     text = visit.visitNotes
                     textSize = 11.5f
-                    setTextColor(Color.parseColor("#333333"))
-                    setBackgroundColor(Color.WHITE)
-                    setPadding(14, 10, 14, 10)
+                    setTextColor(ContextCompat.getColor(context, R.color.dfurn_text_primary))
+                    setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_card))
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
                 })
             }
 
             if (visit.photos.isNotEmpty()) {
                 val photoStrip = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    setPadding(0, 10, 0, 0)
+                    setPadding(0, dp(6), 0, 0)
                 }
                 for (photo in visit.photos.take(6)) {
                     val img = ImageView(context).apply {
-                        layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginEnd = 10 }
+                        layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(6) }
                         scaleType = ImageView.ScaleType.CENTER_CROP
-                        setBackgroundColor(Color.parseColor("#E5DFD3"))
+                        setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_border))
                         setOnClickListener {
                             try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(photo.url)))
@@ -951,12 +1081,12 @@ class LeadDetailBottomSheet(
         for (entry in filteredEntries.take(15)) {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(18, 12, 18, 12)
-                setBackgroundColor(Color.parseColor("#FAF8F5"))
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setBackgroundColor(ContextCompat.getColor(context, R.color.dfurn_bg))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 8 }
+                ).apply { bottomMargin = dp(4) }
             }
             row.addView(TextView(context).apply {
                 val friendlyAction = when (entry.action.uppercase()) {
@@ -1039,27 +1169,40 @@ class LeadDetailBottomSheet(
         binding.btnRecordAudioMemo.setTextColor(ContextCompat.getColor(context, R.color.dfurn_black))
 
         if (outFile != null && outFile.exists() && outFile.length() > 512L) {
-            transcribeAndRenderAudio(binding, outFile, durationSec)
+            transcribeAndRenderAudio(binding, outFile, durationSec, deleteTempAfter = true)
         } else {
+            outFile?.delete()
             binding.tvAudioTranscribeStatus.visibility = View.GONE
             Toast.makeText(context, "Recording was too short.", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun transcribeAndRenderAudio(binding: DialogLeadDetailBinding, audioFile: File, durationSec: Int) {
+    private fun transcribeAndRenderAudio(
+        binding: DialogLeadDetailBinding,
+        audioFile: File,
+        durationSec: Int,
+        deleteTempAfter: Boolean = false
+    ) {
         binding.btnRecordAudioMemo.isEnabled = false
         binding.btnPickAudioFile.isEnabled = false
 
         scope.launch {
-            val result = ApiClient.transcribeAudioForLead(
-                context = context,
-                lead = lead,
-                audioFile = audioFile,
-                durationSeconds = durationSec,
-                repName = repName
-            )
+            val result = try {
+                ApiClient.transcribeAudioForLead(
+                    context = context,
+                    lead = lead,
+                    audioFile = audioFile,
+                    durationSeconds = durationSec,
+                    repName = repName
+                )
+            } finally {
+                if (deleteTempAfter && audioFile.exists()) {
+                    audioFile.delete()
+                }
+            }
 
             withContext(Dispatchers.Main) {
+                if (!isSheetShowing) return@withContext
                 binding.btnRecordAudioMemo.isEnabled = true
                 binding.btnPickAudioFile.isEnabled = true
 
@@ -1188,9 +1331,16 @@ class LeadDetailBottomSheet(
     }
 
     private fun playAudioRecording(audioUrl: String, itemBinding: ItemCallTranscriptBlockBinding) {
+        if (activePlayButton === itemBinding.btnPlayAudio && mediaPlayer != null) {
+            releaseMediaPlayer()
+            return
+        }
         try {
             releaseMediaPlayer()
-            itemBinding.btnPlayAudio.text = "⏳ Loading..."
+            val resolvedUrl = SupabaseCloudClient.resolvePlayableMediaUrl(audioUrl) ?: audioUrl
+            val authHeaders = SupabaseCloudClient.buildMediaAuthHeaders()
+            activePlayButton = itemBinding.btnPlayAudio
+            itemBinding.btnPlayAudio.text = "Loading..."
 
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(
@@ -1199,29 +1349,34 @@ class LeadDetailBottomSheet(
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .build()
                 )
-                setDataSource(audioUrl)
+                setDataSource(context, Uri.parse(resolvedUrl), authHeaders)
                 setOnPreparedListener { mp ->
+                    if (!isSheetShowing) {
+                        releaseMediaPlayer()
+                        return@setOnPreparedListener
+                    }
                     mp.start()
-                    itemBinding.btnPlayAudio.text = "⏹ Stop"
+                    itemBinding.btnPlayAudio.text = "Stop"
                 }
                 setOnCompletionListener {
-                    itemBinding.btnPlayAudio.text = "▶ Play Audio"
                     releaseMediaPlayer()
                 }
                 setOnErrorListener { _, _, _ ->
-                    itemBinding.btnPlayAudio.text = "▶ Play Audio"
+                    releaseMediaPlayer()
                     Toast.makeText(context, "Could not stream audio", Toast.LENGTH_SHORT).show()
                     true
                 }
                 prepareAsync()
             }
         } catch (e: Exception) {
-            itemBinding.btnPlayAudio.text = "▶ Play Audio"
+            releaseMediaPlayer()
             Toast.makeText(context, "Audio error: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun releaseMediaPlayer() {
+        activePlayButton?.text = "Play Audio"
+        activePlayButton = null
         mediaPlayer?.let {
             try {
                 if (it.isPlaying) it.stop()

@@ -1,6 +1,7 @@
 package com.dfurn.telephony
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -8,7 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
 import com.dfurn.telephony.databinding.ActivityLoginBinding
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LoginActivity : AppCompatActivity() {
 
@@ -18,22 +21,35 @@ class LoginActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         super.onCreate(savedInstanceState)
 
-        // Instant bypass if user is already logged in
-        val existing = AuthSessionManager.getSession(this)
-        if (existing != null) {
-            goToMain()
-            return
-        }
+        SupabaseCloudClient.init(applicationContext)
 
-        binding = ActivityLoginBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        lifecycleScope.launch {
+            // Read EncryptedSharedPreferences off Main Thread to prevent Keystore stutter on first cold launch
+            val existing = withContext(Dispatchers.IO) {
+                AuthSessionManager.getSession(this@LoginActivity)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            if (existing != null) {
+                goToMain()
+                return@launch
+            }
 
-        binding.btnLoginSubmit.setOnClickListener { attemptLogin() }
-        binding.etLoginPassword.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                attemptLogin()
-                true
-            } else false
+            binding = ActivityLoginBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+
+            binding.btnLoginSubmit.setOnClickListener { attemptLogin() }
+            binding.tvLoginPrivacyLink.setOnClickListener {
+                try {
+                    val base = BuildConfig.ERP_BASE_URL.trimEnd('/')
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$base/privacy")))
+                } catch (_: Exception) {}
+            }
+            binding.etLoginPassword.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    attemptLogin()
+                    true
+                } else false
+            }
         }
     }
 
@@ -53,11 +69,14 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val result = SupabaseCloudClient.authenticateUser(username, password)
             result.onSuccess { session ->
-                AuthSessionManager.saveSession(this@LoginActivity, session)
+                withContext(Dispatchers.IO) {
+                    AuthSessionManager.saveSession(this@LoginActivity, session, markFreshLogin = true)
+                }
+                CrashReporter.syncUser(session)
                 ActivityLogger.logEvent(
                     context = this@LoginActivity,
                     eventType = "LOGIN",
-                    description = "${session.name} (${session.role}) logged into Mobile CRM"
+                    description = "${session.name} (${session.role}) logged into d'furn"
                 )
                 goToMain()
             }.onFailure { err ->

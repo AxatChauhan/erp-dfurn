@@ -26,6 +26,7 @@
     <color name="dfurn_green_light">#EAF7EF</color>
     <color name="dfurn_green_border">#BBF7D0</color>
     <color name="dfurn_green_dark">#166534</color>
+    <color name="dfurn_green_deep">#065F46</color>
 
     <color name="dfurn_blue_bg">#EFF6FF</color>
     <color name="dfurn_blue_border">#BFDBFE</color>
@@ -36,6 +37,7 @@
     <color name="dfurn_purple_text">#7C3AED</color>
 
     <color name="dfurn_red">#B91C1C</color>
+    <color name="dfurn_red_bright">#DC2626</color>
     <color name="dfurn_red_bg">#FEF2F2</color>
     <color name="dfurn_red_border">#FECACA</color>
 </resources>

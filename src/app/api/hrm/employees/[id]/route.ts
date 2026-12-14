@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { maskAadhaarForStorage, maskEmployeeSensitiveFields } from '@/lib/hrm/employee-privacy';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -29,19 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Employee not found' }, { status: 404 });
     }
 
-    if (session.role !== 'SUPER_ADMIN') {
-      return NextResponse.json({
-        ...employee,
-        aadhaarNumber: employee.aadhaarNumber ? `•••• •••• ${employee.aadhaarNumber.slice(-4)}` : null,
-        panNumber: employee.panNumber ? `••••••${employee.panNumber.slice(-4)}` : null,
-        accountNumber: employee.accountNumber ? `••••••••${employee.accountNumber.slice(-4)}` : null,
-        bankName: employee.bankName ? '••••' : null,
-        ifscCode: null,
-        baseRate: null,
-      });
-    }
-
-    return NextResponse.json(employee);
+    return NextResponse.json(maskEmployeeSensitiveFields(employee, session.role));
   } catch (error: any) {
     console.error('Error fetching employee:', error);
     return NextResponse.json({ error: error.message || 'Failed to fetch employee' }, { status: 500 });
@@ -79,7 +68,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if (body.employmentType !== undefined) updateData.employmentType = body.employmentType;
     if (body.payType !== undefined) updateData.payType = body.payType;
     if (body.baseRate !== undefined) updateData.baseRate = parseFloat(body.baseRate) || 0;
-    if (body.aadhaarNumber !== undefined) updateData.aadhaarNumber = body.aadhaarNumber?.trim() || null;
+    if (body.aadhaarNumber !== undefined) updateData.aadhaarNumber = maskAadhaarForStorage(body.aadhaarNumber);
     if (body.panNumber !== undefined) updateData.panNumber = body.panNumber?.trim()?.toUpperCase() || null;
     if (body.bankName !== undefined) updateData.bankName = body.bankName?.trim() || null;
     if (body.accountNumber !== undefined) updateData.accountNumber = body.accountNumber?.trim() || null;
@@ -96,7 +85,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       },
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json(maskEmployeeSensitiveFields(updated, session.role));
   } catch (error: any) {
     console.error('Error updating employee:', error);
     return NextResponse.json({ error: error.message || 'Failed to update employee' }, { status: 500 });

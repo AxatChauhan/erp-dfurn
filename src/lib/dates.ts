@@ -71,9 +71,33 @@ export function listFiscalYears(dates: (string | Date | null | undefined)[]): { 
   return [...keys.values()].sort((a, b) => (a.key < b.key ? 1 : -1));
 }
 
+export function getIstNow(d: Date = new Date()): Date {
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  return new Date(d.getTime() + istOffsetMs);
+}
+
+export function getIstDayWindow(d: Date = new Date()): {
+  startUtc: Date;
+  endUtc: Date;
+  isoDateIst: string;
+} {
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  const istNow = new Date(d.getTime() + istOffsetMs);
+  const year = istNow.getUTCFullYear();
+  const month = istNow.getUTCMonth();
+  const day = istNow.getUTCDate();
+  const startMs = Date.UTC(year, month, day, 0, 0, 0) - istOffsetMs;
+  return {
+    startUtc: new Date(startMs),
+    endUtc: new Date(startMs + 24 * 60 * 60 * 1000),
+    isoDateIst: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+  };
+}
+
 export function todayCodeDate(d: Date = new Date()): string {
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
+  const istNow = getIstNow(d);
+  const dd = String(istNow.getUTCDate()).padStart(2, '0');
+  const mm = String(istNow.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = istNow.getUTCFullYear();
   return `${dd}${mm}${yyyy}`;
 }

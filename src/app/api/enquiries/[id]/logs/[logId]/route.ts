@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
+import { ensureEnquirySessionAccess } from '@/lib/enquiries/access';
 
 const ALLOWED_MODES = ['Call', 'Email', 'WhatsApp', 'Meeting', 'Site Visit'];
 
@@ -8,16 +10,22 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; logId: string }> }
 ) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id, logId } = await params;
     const body = await req.json();
 
     const existing = await prisma.communicationLog.findUnique({
-      where: { id: logId }
+      where: { id: logId },
+      include: { enquiry: { select: { salespersonId: true, enteredById: true } } },
     });
 
     if (!existing || existing.enquiryId !== id) {
       return NextResponse.json({ error: 'Log entry not found' }, { status: 404 });
     }
+    const ownershipError = ensureEnquirySessionAccess(existing.enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
 
     const patch: any = {};
     if (body.date !== undefined) {
@@ -61,15 +69,21 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; logId: string }> }
 ) {
   try {
+    const { ctx, errorResponse } = await requirePermissionApi(req, 'enquiries.edit');
+    if (errorResponse) return errorResponse;
+
     const { id, logId } = await params;
 
     const existing = await prisma.communicationLog.findUnique({
-      where: { id: logId }
+      where: { id: logId },
+      include: { enquiry: { select: { salespersonId: true, enteredById: true } } },
     });
 
     if (!existing || existing.enquiryId !== id) {
       return NextResponse.json({ error: 'Log entry not found' }, { status: 404 });
     }
+    const ownershipError = ensureEnquirySessionAccess(existing.enquiry, ctx.session);
+    if (ownershipError) return ownershipError;
 
     await prisma.communicationLog.delete({ where: { id: logId } });
 

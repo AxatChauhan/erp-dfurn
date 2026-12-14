@@ -362,6 +362,7 @@ object LeadRules {
     val ALL_PERMISSION_KEYS = listOf(
         "dashboard.view",
         "leads.view",
+        "leads.edit",
         "leads.todayActivity",
         "leads.teamActivity",
         "leads.addManual",
@@ -411,8 +412,7 @@ object LeadRules {
                     .forEach { map[it] = true }
             }
             "SALES", "USER" -> {
-                listOf("leads.view", "leads.todayActivity", "leads.convert")
-                    .forEach { map[it] = true }
+                listOf("leads.view").forEach { map[it] = true }
             }
             "INVENTORY" -> {
                 listOf("products.catalogue", "products.hierarchy", "products.edit")
@@ -481,11 +481,50 @@ object LeadRules {
             } else if (isAdmin) {
                 true
             } else {
-                isLeadAnalystRole(entry.userRole) ||
+                actionUpper == "CALLER_NOTE" ||
+                    isLeadAnalystRole(entry.userRole) ||
                     actionUpper.contains("ANALYST") ||
                     actionUpper == "ENRICHMENT" ||
                     actionUpper == "AI_QUALIFIED"
             }
         }
+    }
+
+    fun formatOfficeSqFt(sqft: Int?): String? {
+        if (sqft == null || sqft <= 0) return null
+        val formatted = java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "IN")).format(sqft)
+        return "$formatted sq.ft"
+    }
+
+    fun hashPhoneForSuppression(rawPhone: String?): String? {
+        if (rawPhone.isNullOrBlank()) return null
+        val digits = rawPhone.replace(Regex("\\D"), "")
+        if (digits.length < 7) return null
+        val canonical = if (digits.length >= 10) digits.takeLast(10) else digits
+        val pepper = "dfurn-dpdp-suppression-v1"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("$pepper:$canonical".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun normalizeCompanySuppressionKey(name: String?): String? {
+        if (name.isNullOrBlank()) return null
+        val cleaned = name.lowercase()
+            .replace(Regex("\\b(private\\s+limited|pvt\\.?\\s*ltd\\.?|limited|ltd\\.?|llp|co\\.?|and|ahmedabad|gujarat)\\b"), " ")
+            .replace(Regex("[^a-z0-9]"), "")
+        return if (cleaned.length >= 2) cleaned else null
+    }
+
+    fun shouldReuseExistingVisit(status: String?): Boolean {
+        val upper = status?.trim()?.uppercase() ?: return false
+        return upper == "SCHEDULED" || upper == "IN_PROGRESS"
+    }
+
+    fun redactSensitiveTranscriptText(text: String): String {
+        if (text.isBlank()) return text
+        return text
+            .replace(Regex("\\b[A-Z]{5}\\d{4}[A-Z]\\b"), "[REDACTED_PAN]")
+            .replace(Regex("\\b(?:\\d{4}[\\s-]?){3}\\d{4}\\b"), "[REDACTED_CARD]")
+            .replace(Regex("\\b\\d{4}[\\s-]\\d{4}[\\s-]\\d{4}\\b"), "[REDACTED_AADHAAR]")
     }
 }

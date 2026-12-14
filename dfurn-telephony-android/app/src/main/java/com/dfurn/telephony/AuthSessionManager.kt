@@ -1,6 +1,9 @@
 package com.dfurn.telephony
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -14,7 +17,8 @@ data class LoggedInUserSession(
     val role: String,
     val employeeId: String?,
     val assignedCategories: List<String>,
-    val permissions: Map<String, Boolean> = emptyMap()
+    val permissions: Map<String, Boolean> = emptyMap(),
+    val authToken: String = ""
 ) {
     private val effectivePermissions: Map<String, Boolean>
         get() = if (permissions.isNotEmpty()) permissions else LeadRules.defaultRolePermissions(role)
@@ -31,7 +35,10 @@ data class LoggedInUserSession(
         get() = hasPermission("leads.teamActivity") || LeadRules.canViewTeamTelemetry(role)
 
     val canViewTodayActivity: Boolean
-        get() = hasPermission("leads.todayActivity") || hasPermission("leads.view")
+        get() = hasPermission("leads.todayActivity") || hasPermission("leads.teamActivity") || isAdmin
+
+    val canEditLeads: Boolean
+        get() = hasPermission("leads.edit") || isAdmin
 
     val canAddManualLead: Boolean
         get() = hasPermission("leads.addManual") || isAdmin
@@ -48,6 +55,7 @@ data class LoggedInUserSession(
 
 object AuthSessionManager {
     private const val PREFS_NAME = "dfurn_auth_session"
+    private const val ENCRYPTED_PREFS_NAME = "dfurn_auth_session_secure"
     private const val KEY_USER_ID = "user_id"
     private const val KEY_NAME = "user_name"
     private const val KEY_USERNAME = "username"
@@ -55,14 +63,63 @@ object AuthSessionManager {
     private const val KEY_EMP_ID = "employee_id"
     private const val KEY_CATEGORIES = "assigned_categories"
     private const val KEY_PERMISSIONS = "permissions_json"
+    private const val KEY_AUTH_TOKEN = "auth_token"
+    private const val KEY_ON_DUTY = "is_on_duty"
+    private const val KEY_DUTY_STARTED_AT = "duty_started_at"
+    private const val KEY_DUTY_ENDED_AT = "duty_ended_at"
+    private const val KEY_LAST_FRESH_LOGIN_MS = "last_fresh_login_ms"
 
-    fun saveSession(context: Context, session: LoggedInUserSession) {
+    @Volatile
+    private var cachedSecurePrefs: SharedPreferences? = null
+
+    private fun prefs(context: Context): SharedPreferences {
+        cachedSecurePrefs?.let { return it }
+        synchronized(this) {
+            cachedSecurePrefs?.let { return it }
+            val appCtx = context.applicationContext
+            val resolved = try {
+                val masterKey = MasterKey.Builder(appCtx)
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                    .build()
+                val secure = EncryptedSharedPreferences.create(
+                    appCtx,
+                    ENCRYPTED_PREFS_NAME,
+                    masterKey,
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+                )
+                // One-time migration from legacy plaintext prefs
+                val legacy = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                if (legacy.all.isNotEmpty() && secure.getString(KEY_USER_ID, null).isNullOrBlank()) {
+                    val ed = secure.edit()
+                    legacy.all.forEach { (k, v) ->
+                        when (v) {
+                            is String -> ed.putString(k, v)
+                            is Boolean -> ed.putBoolean(k, v)
+                            is Int -> ed.putInt(k, v)
+                            is Long -> ed.putLong(k, v)
+                        }
+                    }
+                    ed.apply()
+                    legacy.edit().clear().apply()
+                }
+                secure
+            } catch (e: Exception) {
+                CrashReporter.recordNonFatal("encrypted_prefs_fallback", e)
+                appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            }
+            cachedSecurePrefs = resolved
+            return resolved
+        }
+    }
+
+    fun saveSession(context: Context, session: LoggedInUserSession, markFreshLogin: Boolean = false) {
         val catJson = JSONArray()
         session.assignedCategories.forEach { catJson.put(it) }
         val permJson = JSONObject()
         session.permissions.forEach { (k, v) -> permJson.put(k, v) }
 
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = prefs(context)
             .edit()
             .putString(KEY_USER_ID, session.userId)
             .putString(KEY_NAME, session.name)
@@ -71,13 +128,30 @@ object AuthSessionManager {
             .putString(KEY_EMP_ID, session.employeeId ?: "")
             .putString(KEY_CATEGORIES, catJson.toString())
             .putString(KEY_PERMISSIONS, permJson.toString())
-            .apply()
+
+        if (session.authToken.isNotBlank()) {
+            editor.putString(KEY_AUTH_TOKEN, session.authToken)
+        }
+        if (markFreshLogin) {
+            editor.putLong(KEY_LAST_FRESH_LOGIN_MS, System.currentTimeMillis())
+        }
+        editor.apply()
+    }
+
+    fun wasRecentlyAuthenticated(context: Context, withinMs: Long = 90_000L): Boolean {
+        val ts = prefs(context).getLong(KEY_LAST_FRESH_LOGIN_MS, 0L)
+        if (ts <= 0L) return false
+        return (System.currentTimeMillis() - ts) in 0..withinMs
     }
 
     fun getSession(context: Context): LoggedInUserSession? {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = prefs(context)
         val userId = prefs.getString(KEY_USER_ID, null) ?: return null
         if (userId.isBlank()) return null
+
+        val token = prefs.getString(KEY_AUTH_TOKEN, "")?.trim() ?: ""
+        // Upgrade guard: force one-time re-login if migrating from legacy direct-Supabase build
+        if (token.isBlank()) return null
 
         val catRaw = prefs.getString(KEY_CATEGORIES, "[]") ?: "[]"
         val cats = mutableListOf<String>()
@@ -110,21 +184,80 @@ object AuthSessionManager {
             role = role,
             employeeId = empId,
             assignedCategories = cats,
-            permissions = if (permMap.isNotEmpty()) permMap else LeadRules.defaultRolePermissions(role)
+            permissions = if (permMap.isNotEmpty()) permMap else LeadRules.defaultRolePermissions(role),
+            authToken = token
         )
+    }
+
+    fun getAuthToken(context: Context): String? {
+        val token = prefs(context)
+            .getString(KEY_AUTH_TOKEN, null)
+            ?.trim()
+        return token?.takeIf { it.isNotBlank() }
+    }
+
+    fun saveDutyState(
+        context: Context,
+        onDuty: Boolean,
+        dutyStartedAt: String? = null,
+        dutyEndedAt: String? = null
+    ) {
+        val editor = prefs(context)
+            .edit()
+            .putBoolean(KEY_ON_DUTY, onDuty)
+        if (dutyStartedAt != null) editor.putString(KEY_DUTY_STARTED_AT, dutyStartedAt)
+        if (dutyEndedAt != null) editor.putString(KEY_DUTY_ENDED_AT, dutyEndedAt)
+        editor.apply()
+    }
+
+    fun isOnDuty(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_ON_DUTY, false)
+    }
+
+    fun getDutyStartedAt(context: Context): String? {
+        return prefs(context)
+            .getString(KEY_DUTY_STARTED_AT, null)
+            ?.takeIf { it.isNotBlank() }
     }
 
     fun updateAssignedCategories(context: Context, categories: List<String>) {
         val catJson = JSONArray()
         categories.forEach { catJson.put(it) }
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs(context)
             .edit()
             .putString(KEY_CATEGORIES, catJson.toString())
             .apply()
     }
 
     fun clearSession(context: Context) {
+        prefs(context).edit().clear().apply()
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("dfurn_daily_stats", Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
+    fun isRecordingNoticeGiven(context: Context): Boolean {
+        return context.getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
+            .getBoolean("recording_notice_given", false)
+    }
+
+    fun setRecordingNoticeGiven(context: Context, given: Boolean) {
+        context.getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("recording_notice_given", given)
+            .apply()
+    }
+
+    fun getAutoSmsTemplate(context: Context): String {
+        return context.getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
+            .getString("auto_sms_template", AutoSmsManager.DEFAULT_CLEAN_MESSAGE)
+            ?: AutoSmsManager.DEFAULT_CLEAN_MESSAGE
+    }
+
+    fun saveAutoSmsTemplate(context: Context, template: String) {
+        context.getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("auto_sms_template", template.trim().ifBlank { AutoSmsManager.DEFAULT_CLEAN_MESSAGE })
+            .apply()
     }
 
     /**

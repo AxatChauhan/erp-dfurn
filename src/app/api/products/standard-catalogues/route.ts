@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const { errorResponse } = await requireAnyPermissionApi(req, [
+      'products.catalogue',
+      'products.hierarchy',
+      'products.edit',
+      'enquiries.edit',
+      'quotations.edit',
+    ]);
+    if (errorResponse) return errorResponse;
     const catalogues = await prisma.standardCatalogue.findMany({
       orderBy: { name: 'asc' },
       include: {
@@ -21,6 +30,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const { errorResponse } = await requirePermissionApi(req, 'products.edit');
+    if (errorResponse) return errorResponse;
+
     const body = await req.json();
     const { action, catalogueId, name, description, facets, entry } = body;
 

@@ -1,43 +1,47 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
 import { resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
 
 export async function GET(req: Request) {
-  const cookieStore = await cookies();
-  const rawToken = cookieStore.get('auth_token')?.value;
-
-  if (!rawToken) {
+  const session = await getAuthenticatedSession(req);
+  if (!session) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
-  // 1. Verify cryptographic session token
-  const session = await getAuthenticatedSession(req);
-
-  if (session) {
-    const resolved = await resolveUserPermissionsFromDb(session.userId, session.role);
-    return NextResponse.json({
-      authenticated: true,
-      user: {
-        id: session.userId,
-        name: session.name,
-        role: session.role,
-        employeeId: session.employeeId || null,
-        permissions: resolved.permissions,
-      },
-    });
-  }
-
-  // 2. If token is invalid or unverified, NEVER trust unsigned client cookies for elevated roles
-  const name = cookieStore.get('user_name')?.value || null;
-  const id = cookieStore.get('user_id')?.value || null;
+  const [resolved, userRecord] = await Promise.all([
+    resolveUserPermissionsFromDb(session.userId, session.role),
+    prisma.user
+      .findUnique({
+        where: { id: session.userId },
+        select: {
+          employeeId: true,
+          employee: {
+            select: {
+              assignedCategories: true,
+              isOnDuty: true,
+              dutyStartedAt: true,
+              dutyEndedAt: true,
+            },
+          },
+        },
+      })
+      .catch(() => null),
+  ]);
 
   return NextResponse.json({
     authenticated: true,
     user: {
-      id: id,
-      name: name,
-      role: 'USER', // Defend against privilege escalation: never reflect untrusted SUPER_ADMIN cookie
+      id: session.userId,
+      username: session.username,
+      name: session.name,
+      role: session.role,
+      employeeId: userRecord?.employeeId ?? session.employeeId ?? null,
+      assignedCategories: userRecord?.employee?.assignedCategories ?? [],
+      isOnDuty: Boolean(userRecord?.employee?.isOnDuty),
+      dutyStartedAt: userRecord?.employee?.dutyStartedAt?.toISOString() ?? null,
+      dutyEndedAt: userRecord?.employee?.dutyEndedAt?.toISOString() ?? null,
+      permissions: resolved.permissions,
     },
   });
 }

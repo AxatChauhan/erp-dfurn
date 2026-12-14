@@ -2,6 +2,7 @@ package com.dfurn.telephony
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,18 +21,25 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.work.WorkManager
-import kotlin.system.exitProcess
+import androidx.recyclerview.widget.RecyclerView
+import com.dfurn.telephony.data.local.DfurnDatabase
+import com.dfurn.telephony.data.sync.MutationSyncWorker
+import com.dfurn.telephony.ui.MainViewModel
 import com.dfurn.telephony.databinding.ActivityMainBinding
 import com.dfurn.telephony.databinding.DialogAddManagerBinding
+import com.dfurn.telephony.databinding.DialogAdminNotificationsBinding
 import com.dfurn.telephony.databinding.DialogNewLeadBinding
 import com.dfurn.telephony.databinding.DialogPermissionsSheetBinding
 import com.dfurn.telephony.databinding.ItemActivityEventRowBinding
@@ -41,6 +49,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -48,20 +57,48 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    private val viewModel: MainViewModel by lazy {
+        ViewModelProvider(this)[MainViewModel::class.java]
+    }
     private lateinit var binding: ActivityMainBinding
     private lateinit var leadAdapter: LeadAdapter
     private var activeSession: LoggedInUserSession? = null
 
     private var currentFilter: String = "ALL"
     private var searchJob: Job? = null
+    private var lastSyncedToastRequested: Boolean = false
     private var activeSheetDialog: BottomSheetDialog? = null
+    private var activeAddManagerDialog: BottomSheetDialog? = null
+    private var activeNewLeadDialog: BottomSheetDialog? = null
     private var activeManualPromptDialog: AlertDialog? = null
+    private var activeActionDialog: AlertDialog? = null
 
     private var cachedManagers: List<LeadManagerSummary> = emptyList()
     private var cachedBatches: List<LeadBatchSummary> = emptyList()
     private var selectedManagerActivityFilter: String? = null
     private var lastPermissionRefreshAtMs: Long = 0L
     private var isRefreshingPermissions: Boolean = false
+    private var isDutyToggleInFlight: Boolean = false
+    private var lastDutyToggleAtMs: Long = 0L
+    private var isLoggingOut: Boolean = false
+    private val lastClickByKey = mutableMapOf<String, Long>()
+
+    private val logEventListener: (String) -> Unit = { _ ->
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                updateDailyHudMetrics()
+                updateServiceStatusUi()
+            }
+        }
+    }
+
+    private val pendingRecordingListener: (PendingRecordingRequest) -> Unit = { req ->
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                maybePromptForPendingRecording(req)
+            }
+        }
+    }
 
     // Photo capture & audio picker support
     private var photoCaptureCallback: ((File) -> Unit)? = null
@@ -102,7 +139,6 @@ class MainActivity : AppCompatActivity() {
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_PHONE_STATE,
                 Manifest.permission.READ_CALL_LOG,
-                Manifest.permission.SEND_SMS,
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION,
                 Manifest.permission.CAMERA,
@@ -123,7 +159,11 @@ class MainActivity : AppCompatActivity() {
         val allGranted = results.values.all { it }
         if (allGranted) {
             autoStartFieldMonitorIfReady()
+            maybePromptBackgroundLocation()
         } else {
+            if (results[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+                maybePromptBackgroundLocation()
+            }
             Toast.makeText(this, "Some permissions were denied. Calls, GPS, or Audio may be limited.", Toast.LENGTH_SHORT).show()
         }
         updatePermissionsUiInSheet()
@@ -141,6 +181,19 @@ class MainActivity : AppCompatActivity() {
         }
         activeSession = session
         ApiClient.init(applicationContext)
+        CrashReporter.syncUser(session)
+        SupabaseCloudClient.onUnauthorized = {
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && !isLoggingOut) {
+                    Toast.makeText(this@MainActivity, "Session expired. Please sign in again.", Toast.LENGTH_LONG).show()
+                    AuthSessionManager.clearSession(this@MainActivity)
+                    startActivity(Intent(this@MainActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    })
+                    finish()
+                }
+            }
+        }
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -148,6 +201,7 @@ class MainActivity : AppCompatActivity() {
         applyRoleAndUserUi(session)
         updateDailyHudMetrics()
         updateServiceStatusUi()
+        updateDutyToggleUi()
 
         autoStartFieldMonitorIfReady()
         if (!hasRequiredPermissions()) {
@@ -155,6 +209,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnMenu.setOnClickListener { showPermissionsBottomSheet() }
+        binding.btnDutyToggle.setOnClickListener { toggleManualDuty() }
         binding.btnLogoutQuick.setOnClickListener { performLogout() }
         binding.switchAutoSms.isChecked = getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
             .getBoolean("auto_sms_enabled", true)
@@ -165,11 +220,14 @@ class MainActivity : AppCompatActivity() {
 
         setupLeadsQueue()
 
-        // 0ms Offline Cache Pre-Render (filtered by role if non-admin)
+        // 0ms Offline Cache Pre-Render (aligned strictly with backend RBAC isolation)
         val cachedLeads = LocalLeadStore.getCachedLeads(this).let { all ->
-            if (session.canViewTelemetryAndRecordings) all else all.filter { lead ->
-                (session.employeeId != null && lead.assignedToId == session.employeeId) ||
-                    session.assignedCategories.contains(lead.category)
+            if (session.canViewTelemetryAndRecordings || session.isAdmin) {
+                all
+            } else {
+                all.filter { lead ->
+                    session.employeeId != null && lead.assignedToId == session.employeeId
+                }
             }
         }
         if (cachedLeads.isNotEmpty()) {
@@ -181,8 +239,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupTabNavigation()
+        observeViewModel()
+        // Give initial Leads queue uncontended priority over cold Vercel / Postgres connections
         loadLeads()
-        refreshPermissionsFromCloud(force = true)
+
+        val justLoggedIn = AuthSessionManager.wasRecentlyAuthenticated(this, 90_000L)
+        if (justLoggedIn) {
+            lastPermissionRefreshAtMs = System.currentTimeMillis()
+        }
 
         binding.btnRefreshAdminTeam.setOnClickListener {
             if (activeSession?.canViewTelemetryAndRecordings == true) {
@@ -201,22 +265,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (session.canViewTelemetryAndRecordings) {
-            loadAdminMonitorData()
-        }
-
-        TelephonyService.onLogEvent = { _ ->
-            runOnUiThread {
-                updateDailyHudMetrics()
-                updateServiceStatusUi()
+        // Stagger secondary startup requests so OkHttp & PgBouncer aren't saturated on cold launch
+        lifecycleScope.launch {
+            delay(450L)
+            if (isFinishing || isDestroyed) return@launch
+            DfurnFirebaseMessagingService.syncCurrentToken(applicationContext, lifecycleScope)
+            if (!justLoggedIn) {
+                refreshPermissionsFromCloud(force = true)
+            }
+            if (session.canViewTelemetryAndRecordings) {
+                loadAdminMonitorData()
+            } else {
+                loadTodayActivityTab()
+            }
+            delay(300L)
+            if (!isFinishing && !isDestroyed) {
+                checkForAppUpdate(silent = true)
             }
         }
 
-        TelephonyService.onPendingRecordingNeeded = { req ->
-            runOnUiThread {
-                maybePromptForPendingRecording(req)
-            }
-        }
+        TelephonyService.onLogEvent = logEventListener
+        TelephonyService.onPendingRecordingNeeded = pendingRecordingListener
 
         handleIncomingIntent(intent)
     }
@@ -239,7 +308,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshPermissionsFromCloud(force: Boolean = false) {
         val current = activeSession ?: return
         val now = System.currentTimeMillis()
-        if (isRefreshingPermissions || (!force && now - lastPermissionRefreshAtMs < 5_000L)) return
+        if (isRefreshingPermissions || (!force && now - lastPermissionRefreshAtMs < 30_000L)) return
         isRefreshingPermissions = true
         lastPermissionRefreshAtMs = now
         lifecycleScope.launch {
@@ -247,13 +316,18 @@ class MainActivity : AppCompatActivity() {
                 val res = ApiClient.refreshUserSessionPermissions(current)
                 res.onSuccess { updated ->
                     val previous = activeSession
-                    if (updated != previous) {
+                    val recentlyToggledDuty = isDutyToggleInFlight || (System.currentTimeMillis() - lastDutyToggleAtMs < 4_000L)
+                    if (updated != previous || !recentlyToggledDuty) {
                         activeSession = updated
                         AuthSessionManager.saveSession(this@MainActivity, updated)
                         applyRoleAndUserUi(updated)
+                        if (!recentlyToggledDuty) {
+                            updateDutyToggleUi()
+                            updateServiceStatusUi()
+                        }
                         if (previous?.canViewTelemetryAndRecordings != updated.canViewTelemetryAndRecordings ||
-                            previous.assignedCategories != updated.assignedCategories ||
-                            previous.employeeId != updated.employeeId
+                            previous?.assignedCategories != updated.assignedCategories ||
+                            previous?.employeeId != updated.employeeId
                         ) {
                             loadLeads()
                             if (updated.canViewTelemetryAndRecordings) {
@@ -268,6 +342,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun allowClick(key: String, cooldownMs: Long = 450L): Boolean {
+        val now = System.currentTimeMillis()
+        val prev = lastClickByKey[key] ?: 0L
+        if (now - prev < cooldownMs) return false
+        lastClickByKey[key] = now
+        return true
+    }
+
+    private fun shouldShowDutyToggle(session: LoggedInUserSession?): Boolean {
+        if (session == null) return false
+        if (session.role.equals("SUPER_ADMIN", ignoreCase = true)) return false
+        return !session.employeeId.isNullOrBlank()
+    }
+
     private fun applyRoleAndUserUi(session: LoggedInUserSession) {
         binding.tvActiveUserRoleBadge.text = when {
             session.isAdmin -> "MANAGER (${session.role})"
@@ -276,11 +364,14 @@ class MainActivity : AppCompatActivity() {
         }
         binding.tvActiveUserBanner.text = "${session.name} (@${session.username})"
 
+        binding.btnDutyToggle.visibility = if (shouldShowDutyToggle(session)) View.VISIBLE else View.GONE
         binding.btnAddNewLead.visibility = if (session.canAddManualLead) View.VISIBLE else View.GONE
 
         if (session.canViewTelemetryAndRecordings) {
             binding.btnAddLeadManager.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
+            binding.cardAdminAppControl.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
             binding.btnAdminForceStopApp.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
+            binding.btnRefreshTodayActivity.visibility = View.GONE
             binding.pillFilterUnassigned.visibility = View.VISIBLE
             binding.llAdminMonitorSection.visibility = View.VISIBLE
             binding.llRepTodaySection.visibility = View.GONE
@@ -296,6 +387,7 @@ class MainActivity : AppCompatActivity() {
                 "Team Calling Telemetry & Recordings"
             }
         } else {
+            binding.btnRefreshTodayActivity.visibility = View.VISIBLE
             binding.pillFilterUnassigned.visibility = View.GONE
             binding.llAdminMonitorSection.visibility = View.GONE
             binding.llRepTodaySection.visibility = View.VISIBLE
@@ -306,28 +398,143 @@ class MainActivity : AppCompatActivity() {
             binding.llStatSyncedCol.visibility = View.VISIBLE
             binding.tvTabActivityLabel.text = "Today's Activity"
             val catsText = if (session.assignedCategories.isNotEmpty()) {
-                "Categories: ${session.assignedCategories.joinToString(", ")}"
+                "Assigned Leads · Focus: ${session.assignedCategories.joinToString(", ")}"
             } else {
                 "Showing leads assigned directly to you"
             }
             binding.tvAssignedCategoriesLabel.text = catsText
-            loadTodayActivityTab()
         }
     }
 
     private fun performLogout() {
+        if (isLoggingOut) return
+        isLoggingOut = true
+        binding.btnLogoutQuick.isEnabled = false
+        binding.btnLogoutQuick.text = "Signing out..."
+
         val session = activeSession
-        if (session != null) {
-            ActivityLogger.logEvent(
-                context = this,
-                eventType = "LOGOUT",
-                description = "${session.name} signed out of Mobile CRM"
-            )
+        val wasOnDuty = shouldShowDutyToggle(session) && AuthSessionManager.isOnDuty(this)
+        val coords = LocationTracker.lastCoordinates
+        val fcmToken = DfurnFirebaseMessagingService.getSavedToken(this)
+        lifecycleScope.launch {
+            withTimeoutOrNull(2_000L) {
+                if (!fcmToken.isNullOrBlank()) {
+                    SupabaseCloudClient.unregisterDeviceToken(fcmToken)
+                }
+                if (session != null) {
+                    if (wasOnDuty) {
+                        ApiClient.toggleDutyStatus(this@MainActivity, false, coords?.first, coords?.second)
+                    }
+                    SupabaseCloudClient.insertActivityLog(
+                        userId = session.userId,
+                        employeeId = session.employeeId,
+                        employeeName = session.name,
+                        eventType = "LOGOUT",
+                        description = "${session.name} signed out of d'furn",
+                        lat = coords?.first,
+                        lng = coords?.second
+                    )
+                }
+            }
+            TelephonyService.isStopping = true
+            try {
+                stopService(Intent(this@MainActivity, TelephonyService::class.java))
+            } catch (_: Exception) {}
+            LocationTracker.clearLastCoordinates()
+            LocalLeadStore.clearAll(this@MainActivity)
+            AuthSessionManager.clearSession(this@MainActivity)
+            CrashReporter.syncUser(null)
+            SupabaseCloudClient.onUnauthorized = null
+            val loginIntent = Intent(this@MainActivity, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(loginIntent)
+            finish()
         }
-        stopService(Intent(this, TelephonyService::class.java))
-        AuthSessionManager.clearSession(this)
-        startActivity(Intent(this, LoginActivity::class.java))
-        finish()
+    }
+
+    private fun toggleManualDuty() {
+        val session = activeSession
+        if (!shouldShowDutyToggle(session)) {
+            binding.btnDutyToggle.visibility = View.GONE
+            return
+        }
+        if (isDutyToggleInFlight || !allowClick("duty_toggle", 500L)) return
+
+        val previousOnDuty = AuthSessionManager.isOnDuty(this)
+        val nextOnDuty = !previousOnDuty
+        val coords = LocationTracker.lastCoordinates
+
+        isDutyToggleInFlight = true
+        lastDutyToggleAtMs = System.currentTimeMillis()
+
+        // Optimistic instant UI update so there is zero tap lag
+        AuthSessionManager.saveDutyState(this, nextOnDuty)
+        updateDutyToggleUi()
+        updateServiceStatusUi()
+        binding.btnDutyToggle.isEnabled = false
+        binding.btnDutyToggle.alpha = 0.65f
+
+        lifecycleScope.launch {
+            val res = try {
+                ApiClient.toggleDutyStatus(this@MainActivity, nextOnDuty, coords?.first, coords?.second)
+            } finally {
+                isDutyToggleInFlight = false
+                binding.btnDutyToggle.isEnabled = true
+                binding.btnDutyToggle.alpha = 1.0f
+            }
+
+            res.onSuccess { confirmed ->
+                lastDutyToggleAtMs = System.currentTimeMillis()
+                val svcIntent = Intent(this@MainActivity, TelephonyService::class.java).apply {
+                    action = TelephonyService.ACTION_SET_DUTY
+                    putExtra("onDuty", confirmed)
+                }
+                try {
+                    startForegroundService(svcIntent)
+                } catch (_: Exception) {}
+                updateDutyToggleUi()
+                updateServiceStatusUi()
+                Toast.makeText(
+                    this@MainActivity,
+                    if (confirmed) "Clocked IN (On Duty)" else "Clocked OUT (Off Duty)",
+                    Toast.LENGTH_SHORT
+                ).show()
+                if (activeSession?.canViewTelemetryAndRecordings == true) {
+                    loadAdminMonitorData()
+                }
+            }.onFailure { err ->
+                // Revert optimistic state on failure
+                AuthSessionManager.saveDutyState(this@MainActivity, previousOnDuty)
+                updateDutyToggleUi()
+                updateServiceStatusUi()
+                Toast.makeText(this@MainActivity, "Duty error: ${err.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun updateDutyToggleUi() {
+        if (!shouldShowDutyToggle(activeSession)) {
+            binding.btnDutyToggle.visibility = View.GONE
+            return
+        }
+        binding.btnDutyToggle.visibility = View.VISIBLE
+        val onDuty = AuthSessionManager.isOnDuty(this)
+        if (onDuty) {
+            binding.btnDutyToggle.text = "● On Duty"
+            binding.btnDutyToggle.setTextColor(ContextCompat.getColor(this, R.color.dfurn_green))
+            binding.btnDutyToggle.strokeColor = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.dfurn_green)
+            )
+            binding.btnDutyToggle.setBackgroundColor(ContextCompat.getColor(this, R.color.dfurn_green_light))
+        } else {
+            binding.btnDutyToggle.text = "Off Duty"
+            binding.btnDutyToggle.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
+            binding.btnDutyToggle.strokeColor = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.dfurn_border)
+            )
+            binding.btnDutyToggle.setBackgroundColor(ContextCompat.getColor(this, R.color.dfurn_card))
+        }
     }
 
     // ==========================================
@@ -336,6 +543,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+
+        val openLeadId = intent.getStringExtra("openLeadId")
+        if (!openLeadId.isNullOrBlank()) {
+            intent.removeExtra("openLeadId")
+            val match = viewModel.uiState.value.leads.firstOrNull { it.id == openLeadId }
+            if (match != null) {
+                openLeadDetail(match)
+            } else {
+                lifecycleScope.launch {
+                    ApiClient.fetchLeadProfile(openLeadId).onSuccess { profile ->
+                        if (!isFinishing && !isDestroyed) {
+                            openLeadDetail(profile.toLeadItem())
+                        }
+                    }.onFailure {
+                        loadLeads(forceLive = true)
+                    }
+                }
+            }
+            return
+        }
 
         val promptPhone = intent.getStringExtra("promptAttachPhone")
         if (!promptPhone.isNullOrBlank()) {
@@ -469,16 +696,19 @@ class MainActivity : AppCompatActivity() {
     // ==========================================
 
     private fun loadAdminMonitorData() {
+        val session = activeSession
+        viewModel.loadTeamMetrics()
         lifecycleScope.launch {
-            val mgrRes = SupabaseCloudClient.fetchLeadManagers()
-            val batchRes = SupabaseCloudClient.fetchLeadBatches()
+            val isAdmin = session?.isAdmin == true
+            val mgrRes = if (isAdmin) SupabaseCloudClient.fetchLeadManagers() else null
+            val batchRes = if (isAdmin) SupabaseCloudClient.fetchLeadBatches() else null
             val actRes = SupabaseCloudClient.fetchAgentActivities(selectedManagerActivityFilter)
 
-            mgrRes.onSuccess { managers ->
+            mgrRes?.onSuccess { managers ->
                 cachedManagers = managers
                 renderManagersList(managers)
             }
-            batchRes.onSuccess { batches ->
+            batchRes?.onSuccess { batches ->
                 cachedBatches = batches
             }
             actRes.onSuccess { events ->
@@ -494,18 +724,31 @@ class MainActivity : AppCompatActivity() {
             row.tvManagerName.text = "${mgr.name} (${mgr.employeeCode})"
 
             val hasCoords = mgr.lastKnownLat != null && mgr.lastKnownLng != null
-            if (!mgr.lastActiveAt.isNullOrBlank()) {
-                row.tvManagerStatus.text = "● Seen ${formatTimeShort(mgr.lastActiveAt)}"
+            if (mgr.isOnDuty) {
+                val inTime = mgr.dutyStartedAt?.let { formatTimeShort(it) } ?: mgr.lastActiveAt?.let { formatTimeShort(it) }
+                row.tvManagerStatus.text = if (inTime != null) "● ON DUTY (In $inTime)" else "● ON DUTY"
                 row.tvManagerStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_green))
             } else {
-                row.tvManagerStatus.text = "Offline"
+                val outTime = mgr.dutyEndedAt?.let { formatTimeShort(it) }
+                val seenTime = mgr.lastActiveAt?.let { formatTimeShort(it) }
+                row.tvManagerStatus.text = when {
+                    outTime != null -> "Off Duty (Out $outTime)"
+                    seenTime != null -> "Off Duty (Seen $seenTime)"
+                    else -> "Off Duty"
+                }
                 row.tvManagerStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_secondary))
             }
 
             val catLabel = if (mgr.assignedCategories.isNotEmpty()) {
                 mgr.assignedCategories.joinToString(", ")
             } else "No categories"
-            row.tvManagerMeta.text = "${mgr.designation} · Categories: $catLabel"
+            val dutyDetail = buildList {
+                add(mgr.designation)
+                add("Categories: $catLabel")
+                mgr.dutyStartedAt?.let { add("Last In: ${formatTimeShort(it)}") }
+                mgr.dutyEndedAt?.let { add("Last Out: ${formatTimeShort(it)}") }
+            }.joinToString(" · ")
+            row.tvManagerMeta.text = dutyDetail
 
             row.btnManagerAssign.visibility = if (activeSession?.isAdmin == true) View.VISIBLE else View.GONE
             row.btnManagerAssign.setOnClickListener {
@@ -568,7 +811,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAddManagerDialog() {
+        if (activeAddManagerDialog?.isShowing == true || !allowClick("add_manager")) return
         val dialog = BottomSheetDialog(this)
+        activeAddManagerDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeAddManagerDialog === dialog) activeAddManagerDialog = null
+        }
         val sheet = DialogAddManagerBinding.inflate(layoutInflater)
         dialog.setContentView(sheet.root)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -597,7 +845,7 @@ class MainActivity : AppCompatActivity() {
             val phone = sheet.etNewMgrPhone.text.toString().trim().takeIf { it.isNotBlank() }
             val designation = sheet.etNewMgrDesignation.text.toString().trim().ifBlank { "Commercial Sales Executive" }
             val username = sheet.etNewMgrUsername.text.toString().trim()
-            val password = sheet.etNewMgrPassword.text.toString()
+            val password = sheet.etNewMgrPassword.text.toString().trim()
             val selectedRole = roles[sheet.spinnerNewMgrRole.selectedItemPosition].first
             val selectedCats = categoryBoxes.filter { it.second.isChecked }.map { it.first }
 
@@ -616,7 +864,7 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val res = SupabaseCloudClient.createSalesManagerAccount(
                     fullName = fullName,
-                    phone = phone,
+                    phone = phone ?: "",
                     designation = designation,
                     username = username,
                     password = password,
@@ -652,9 +900,14 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "You do not have permission to add leads.", Toast.LENGTH_SHORT).show()
             return
         }
+        if (activeNewLeadDialog?.isShowing == true || !allowClick("new_lead")) return
 
         val sheetBinding = DialogNewLeadBinding.inflate(layoutInflater)
         val dialog = BottomSheetDialog(this)
+        activeNewLeadDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeNewLeadDialog === dialog) activeNewLeadDialog = null
+        }
         dialog.setContentView(sheetBinding.root)
 
         val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
@@ -738,6 +991,7 @@ class MainActivity : AppCompatActivity() {
             val website = sheetBinding.etNewLeadWebsite.text.toString().trim().takeIf { it.isNotBlank() }
             val mapsUrl = sheetBinding.etNewLeadMapsUrl.text.toString().trim().takeIf { it.isNotBlank() }
             val scale = sheetBinding.etNewLeadScale.text.toString().trim().takeIf { it.isNotBlank() }
+            val officeSqFt = sheetBinding.etNewLeadOfficeSqFt.text.toString().trim().toIntOrNull()?.takeIf { it >= 100 }
             val empCount = sheetBinding.etNewLeadEmployeeCount.text.toString().trim().takeIf { it.isNotBlank() }
             val bossNotes = sheetBinding.etNewLeadBossNotes.text.toString().trim().takeIf { it.isNotBlank() }
             val priority = if (sheetBinding.cbNewLeadPriorityHigh.isChecked) "HIGH" else "NORMAL"
@@ -763,6 +1017,7 @@ class MainActivity : AppCompatActivity() {
                     city = city,
                     mapsUrl = mapsUrl,
                     scaleSummary = scale,
+                    officeSqFt = officeSqFt,
                     employeeCount = empCount,
                     bossPriority = priority,
                     isStarredByBoss = starred,
@@ -821,8 +1076,28 @@ class MainActivity : AppCompatActivity() {
 
         binding.rvLeads.layoutManager = LinearLayoutManager(this)
         binding.rvLeads.adapter = leadAdapter
+        binding.rvLeads.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0) return
+                val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                val total = lm.itemCount
+                val lastVisible = lm.findLastVisibleItemPosition()
+                if (total > 0 && lastVisible >= total - 5) {
+                    viewModel.loadMoreLeads(
+                        session = activeSession,
+                        adminFilterEmployeeId = selectedManagerActivityFilter,
+                        categoryFilter = null
+                    )
+                }
+            }
+        })
 
-        binding.swipeRefreshLeads.setOnRefreshListener { loadLeads() }
+        binding.swipeRefreshLeads.setOnChildScrollUpCallback { _, _ ->
+            binding.rvLeads.visibility == View.VISIBLE && binding.rvLeads.canScrollVertically(-1)
+        }
+        binding.swipeRefreshLeads.setOnRefreshListener {
+            loadLeads(forceLive = true, fromPullToRefresh = true)
+        }
         binding.btnAddNewLead.setOnClickListener { showNewLeadDialog() }
         binding.btnRefreshTodayActivity.setOnClickListener {
             if (activeSession?.canViewTelemetryAndRecordings == true) loadAdminMonitorData()
@@ -926,67 +1201,145 @@ class MainActivity : AppCompatActivity() {
         binding.kpiPriorityCard.setBackgroundResource(if (currentFilter == "PRIORITY") R.drawable.bg_kpi_active else R.drawable.bg_kpi_normal)
     }
 
-    private fun updateKpiStrip(leads: List<LeadItem>) {
+    private fun isoToIstDateKey(iso: String?): String? {
+        if (iso.isNullOrBlank()) return null
+        val istTz = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        val outFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = istTz }
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd"
+        )
+        for (p in patterns) {
+            try {
+                val parser = SimpleDateFormat(p, Locale.US).apply {
+                    if (p.endsWith("'Z'")) timeZone = java.util.TimeZone.getTimeZone("UTC")
+                }
+                val parsed = parser.parse(iso.trim())
+                if (parsed != null) return outFmt.format(parsed)
+            } catch (_: Exception) {}
+        }
+        return iso.trim().take(10).takeIf { it.length == 10 }
+    }
+
+    private fun updateKpiStrip(leads: List<LeadItem>, serverKpis: LeadKpiSummary? = null) {
+        if (serverKpis != null) {
+            binding.tvKpiTotalVal.text = serverKpis.totalLeads.toString()
+            binding.tvKpiTierVal.text = serverKpis.tierHighCount.toString()
+            binding.tvKpiTodayVal.text = serverKpis.dueTodayCount.toString()
+            binding.tvKpiPriorityVal.text = serverKpis.priorityCount.toString()
+            return
+        }
         binding.tvKpiTotalVal.text = leads.size.toString()
         val tierHighCount = leads.count {
             val t = it.leadTier.uppercase()
             t.contains("A+") || t == "A" || t.contains("1")
         }
         binding.tvKpiTierVal.text = tierHighCount.toString()
-        val dueTodayCount = leads.count {
-            !it.nextFollowUpAt.isNullOrBlank() && it.status != "CONVERTED" && it.status != "DISQUALIFIED"
+        val todayIstKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }.format(Date())
+        val dueTodayCount = leads.count { lead ->
+            if (lead.status == "CONVERTED" || lead.status == "DISQUALIFIED") return@count false
+            isoToIstDateKey(lead.nextFollowUpAt) == todayIstKey ||
+                isoToIstDateKey(lead.latestVisit?.scheduledAt) == todayIstKey
         }
         binding.tvKpiTodayVal.text = dueTodayCount.toString()
         val priorityCount = leads.count { it.isStarredByBoss || it.bossPriority == "HIGH" }
         binding.tvKpiPriorityVal.text = priorityCount.toString()
     }
 
-    private fun loadLeads(search: String? = null, filter: String? = null) {
-        val query = search ?: binding.etLeadSearch.text.toString().trim()
-        val activeFilter = filter ?: currentFilter
-        val session = activeSession
-
-        binding.swipeRefreshLeads.isRefreshing = true
-
+    private fun observeViewModel() {
         lifecycleScope.launch {
-            val result = ApiClient.fetchLeads(
-                search = query,
-                filter = activeFilter,
-                limit = 60,
-                session = session
-            )
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state ->
+                    val session = activeSession
+                    leadAdapter.setLeads(state.leads)
+                    updateKpiStrip(state.leads, state.kpis)
+                    binding.tvTabLeadsLabel.text = "Leads (${state.leads.size}${if (state.hasMore) "+" else ""})"
+                    binding.pbLoadMoreLeads.visibility = if (state.isLoadingMore) View.VISIBLE else View.GONE
+                    binding.swipeRefreshLeads.isRefreshing = state.isLoading
 
-            binding.swipeRefreshLeads.isRefreshing = false
-
-            result.onSuccess { leads ->
-                leadAdapter.setLeads(leads)
-                updateKpiStrip(leads)
-                binding.tvTabLeadsLabel.text = "Leads (${leads.size})"
-                if (leads.isEmpty()) {
-                    binding.llEmptyLeads.visibility = View.VISIBLE
-                    binding.rvLeads.visibility = View.GONE
-                    binding.tvEmptyTitle.text = "No Leads Matching Filters"
-                    binding.tvEmptySub.text = if (session?.canAddManualLead == true) {
-                        "Tap '+ Add Lead' above to create a lead or clear active filters."
-                    } else {
-                        "Pull down to refresh or ask your Manager to assign leads."
+                    if (state.leads.isEmpty() && !state.isLoading) {
+                        binding.llEmptyLeads.visibility = View.VISIBLE
+                        binding.rvLeads.visibility = View.GONE
+                        binding.tvEmptyTitle.text = "No Leads Matching Filters"
+                        binding.tvEmptySub.text = if (session?.canAddManualLead == true) {
+                            "Tap '+ Add Lead' above to create a lead or clear active filters."
+                        } else {
+                            "Pull down to refresh or ask your Manager to assign leads."
+                        }
+                    } else if (state.leads.isNotEmpty()) {
+                        binding.llEmptyLeads.visibility = View.GONE
+                        binding.rvLeads.visibility = View.VISIBLE
                     }
-                } else {
-                    binding.llEmptyLeads.visibility = View.GONE
-                    binding.rvLeads.visibility = View.VISIBLE
+
+                    if (!state.isLoading && lastSyncedToastRequested) {
+                        lastSyncedToastRequested = false
+                        if (state.errorMessage == null) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Synced ${state.leads.size} live leads",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else if (!state.errorMessage.contains("UNAUTHORIZED_401")) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Lead sync error: ${state.errorMessage}",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } else if (!state.isLoading && state.errorMessage != null && !state.errorMessage.contains("UNAUTHORIZED_401")) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Lead sync error: ${state.errorMessage}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                    if (session?.canViewTelemetryAndRecordings == true && state.teamMetrics != null) {
+                        val tm = state.teamMetrics
+                        binding.tvStatCalls.text = tm.totalCalls.toString()
+                        binding.tvStatConnected.text = tm.connectedCalls.toString()
+                        val mins = tm.totalTalkSeconds / 60
+                        binding.tvStatTalkTime.text = if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m"
+                        binding.tvStatSynced.text = tm.transcriptsCount.toString()
+                        val onDutyReps = cachedManagers.count { it.isOnDuty }
+                        binding.tvRepTodayMetricsLine.text =
+                            "On-Duty Reps: $onDutyReps · Connected Calls: ${tm.connectedCalls}"
+                    }
                 }
-            }.onFailure { err ->
-                Toast.makeText(this@MainActivity, "Lead sync error: ${err.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
+    private fun loadLeads(
+        search: String? = null,
+        filter: String? = null,
+        forceLive: Boolean = false,
+        fromPullToRefresh: Boolean = false
+    ) {
+        val query = search ?: binding.etLeadSearch.text.toString().trim()
+        val activeFilter = filter ?: currentFilter
+        lastSyncedToastRequested = fromPullToRefresh
+        viewModel.setFilterAndSearch(activeFilter, query)
+        viewModel.loadInitialLeads(
+            session = activeSession,
+            adminFilterEmployeeId = selectedManagerActivityFilter,
+            categoryFilter = null,
+            forceLive = forceLive || fromPullToRefresh
+        )
+    }
+
     private fun openLeadDetail(lead: LeadItem) {
+        if (!allowClick("lead_detail_${lead.id}", 500L)) return
         val session = activeSession
         val repName = session?.name ?: "Field Sales Rep"
         val isManagerOrAdmin = session?.canManagePriority == true || session?.isAdmin == true
         val canViewCalls = session?.canViewTelemetryAndRecordings == true
         val canConvert = session?.canConvertLeads ?: true
+        val canEdit = session?.canEditLeads ?: true
         val canDelete = session?.canDeleteLeads ?: false
         LeadDetailBottomSheet(
             context = this,
@@ -997,6 +1350,7 @@ class MainActivity : AppCompatActivity() {
             isAdmin = isManagerOrAdmin,
             canViewCallRecordings = canViewCalls,
             canConvertLead = canConvert,
+            canEditLeads = canEdit,
             canDeleteLead = canDelete,
             managers = cachedManagers,
             onPickAudioFile = { callback ->
@@ -1015,6 +1369,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSiteVisit(lead: LeadItem) {
+        if (!allowClick("site_visit_${lead.id}", 500L)) return
         SiteVisitBottomSheet(
             context = this,
             scope = lifecycleScope,
@@ -1042,7 +1397,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dialLead(lead: LeadItem) {
-        AlertDialog.Builder(this)
+        if (lead.doNotCall) {
+            Toast.makeText(this, "Dialing blocked: Lead is marked Do Not Call.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (activeActionDialog?.isShowing == true || !allowClick("dial_${lead.id}")) return
+        activeActionDialog = AlertDialog.Builder(this)
             .setTitle("Call ${lead.companyName}?")
             .setMessage("Start outbound call to ${lead.phone} and enable post-call logging?")
             .setPositiveButton("Call Now") { _, _ ->
@@ -1067,11 +1427,18 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Cancel", null)
+            .setOnDismissListener { activeActionDialog = null }
             .show()
     }
 
     private fun openWhatsAppLead(lead: LeadItem) {
-        val cleanNumber = lead.phone.replace("[^0-9+]".toRegex(), "").trim()
+        if (lead.doNotCall) {
+            Toast.makeText(this, "WhatsApp blocked: Lead is marked Do Not Call.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (activeActionDialog?.isShowing == true || !allowClick("wa_${lead.id}")) return
+        val rawWaSource = lead.whatsappPhone?.takeIf { it.isNotBlank() } ?: lead.phone
+        val cleanNumber = rawWaSource.replace("[^0-9+]".toRegex(), "").trim()
         val waNumber = if (!cleanNumber.startsWith("+") && cleanNumber.length == 10) "91$cleanNumber" else cleanNumber.removePrefix("+")
 
         val rawPerson = lead.contactPerson.trim()
@@ -1087,7 +1454,7 @@ class MainActivity : AppCompatActivity() {
 
         val greeting = "Hello $recipientGreeting, reaching out from D'furn Modular Systems Ahmedabad regarding commercial modular furniture requirements for ${lead.companyName}. You can view our portfolio at https://dfurn.in."
 
-        AlertDialog.Builder(this)
+        activeActionDialog = AlertDialog.Builder(this)
             .setTitle("Send WhatsApp Greeting?")
             .setMessage("Open WhatsApp for ${lead.companyName} (+$waNumber) and log outreach?")
             .setPositiveButton("Open WhatsApp") { _, _ ->
@@ -1121,6 +1488,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Cancel", null)
+            .setOnDismissListener { activeActionDialog = null }
             .show()
     }
 
@@ -1213,11 +1581,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showPermissionsBottomSheet() {
+    private fun showPermissionsBottomSheet(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            if (activeSheetDialog?.isShowing == true) return
+            if (!allowClick("menu_sheet", 400L)) return
+        }
         val sheetBinding = DialogPermissionsSheetBinding.inflate(layoutInflater)
         val dialog = BottomSheetDialog(this)
         dialog.setContentView(sheetBinding.root)
         activeSheetDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeSheetDialog === dialog) activeSheetDialog = null
+        }
 
         val hasCore = hasRequiredPermissions()
         if (hasCore) {
@@ -1270,6 +1645,69 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        sheetBinding.tvAppDiagnostics.text = "d'furn v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.FLAVOR}"
+        lifecycleScope.launch {
+            val pendingCount = try {
+                DfurnDatabase.getInstance(applicationContext).pendingMutationDao().countPending()
+            } catch (_: Exception) {
+                0
+            }
+            if (dialog.isShowing) {
+                sheetBinding.tvPendingSyncStatus.text = if (pendingCount > 0) {
+                    "$pendingCount offline update(s) queued for sync"
+                } else {
+                    "All changes synced to cloud"
+                }
+            }
+            if (pendingCount > 0) {
+                MutationSyncWorker.scheduleFlush(applicationContext)
+            }
+        }
+
+        sheetBinding.switchRecordingNotice.isChecked = AuthSessionManager.isRecordingNoticeGiven(this)
+        sheetBinding.switchRecordingNotice.setOnCheckedChangeListener { _, isChecked ->
+            AuthSessionManager.setRecordingNoticeGiven(this, isChecked)
+        }
+
+        sheetBinding.btnAdminNotificationsMenu.visibility =
+            if (activeSession?.isAdmin == true) View.VISIBLE else View.GONE
+        sheetBinding.btnAdminNotificationsMenu.setOnClickListener {
+            dialog.dismiss()
+            showAdminNotificationsDialog()
+        }
+
+        sheetBinding.btnEditAutoSmsTemplate.setOnClickListener {
+            val input = EditText(this).apply {
+                setText(AuthSessionManager.getAutoSmsTemplate(this@MainActivity))
+                minLines = 3
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Missed-Call Auto-SMS Template")
+                .setMessage("Use {name} as a placeholder for the client or company name.")
+                .setView(input)
+                .setPositiveButton("Save Template") { _, _ ->
+                    val updated = input.text.toString().trim()
+                    if (updated.isNotBlank()) {
+                        AuthSessionManager.saveAutoSmsTemplate(this, updated)
+                        Toast.makeText(this, "Auto-SMS template saved.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
+        sheetBinding.btnCheckUpdates.setOnClickListener {
+            checkForAppUpdate(silent = false)
+        }
+
+        sheetBinding.btnSheetPrivacy.setOnClickListener {
+            dialog.dismiss()
+            try {
+                val base = BuildConfig.ERP_BASE_URL.trimEnd('/')
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$base/privacy")))
+            } catch (_: Exception) {}
+        }
+
         sheetBinding.btnSheetLogout.setOnClickListener {
             dialog.dismiss()
             performLogout()
@@ -1279,10 +1717,146 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun formatDigestTimeLabel(hhmm: String): String {
+        val parts = hhmm.split(":")
+        val h24 = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 18
+        val min = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 15
+        val amPm = if (h24 >= 12) "PM" else "AM"
+        val h12 = if (h24 % 12 == 0) 12 else h24 % 12
+        return String.format(Locale.US, "%d:%02d %s IST", h12, min, amPm)
+    }
+
+    private fun showAdminNotificationsDialog() {
+        if (activeSession?.isAdmin != true || !allowClick("admin_notif_menu", 400L)) return
+        val notifBinding = DialogAdminNotificationsBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(notifBinding.root)
+        activeSheetDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeSheetDialog === dialog) activeSheetDialog = null
+        }
+
+        var selectedDigestTime = "18:15"
+        notifBinding.tvDigestTimeValue.text = formatDigestTimeLabel(selectedDigestTime)
+        notifBinding.tvAdminNotifStatus.text = "Loading current Admin notification settings..."
+        notifBinding.btnSaveAdminNotifications.isEnabled = false
+
+        notifBinding.btnAdminNotifClose.setOnClickListener { dialog.dismiss() }
+
+        notifBinding.btnChangeDigestTime.setOnClickListener {
+            val parts = selectedDigestTime.split(":")
+            val initHour = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 18
+            val initMinute = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 15
+            TimePickerDialog(
+                this,
+                { _, hourOfDay, minute ->
+                    selectedDigestTime = String.format(Locale.US, "%02d:%02d", hourOfDay, minute)
+                    notifBinding.tvDigestTimeValue.text = formatDigestTimeLabel(selectedDigestTime)
+                },
+                initHour,
+                initMinute,
+                false
+            ).show()
+        }
+
+        notifBinding.btnPreviewDigest.setOnClickListener {
+            notifBinding.btnPreviewDigest.isEnabled = false
+            notifBinding.btnPreviewDigest.text = "Loading Digest..."
+            lifecycleScope.launch {
+                val res = ApiClient.previewDailyDigest()
+                if (!dialog.isShowing) return@launch
+                notifBinding.btnPreviewDigest.isEnabled = true
+                notifBinding.btnPreviewDigest.text = "Preview Today's Digest"
+                res.onSuccess { preview ->
+                    val scheduledLabel = formatDigestTimeLabel(selectedDigestTime)
+                    val details = buildString {
+                        append("Date (IST): ${preview.dateStr}\n")
+                        append("Scheduled Push: $scheduledLabel\n\n")
+                        append("Total Calls Today: ${preview.callsCount} (${preview.connectedCount} connected)\n")
+                        append("Site Visits Completed: ${preview.visitsCompletedCount}\n")
+                        append("Leads Converted: ${preview.conversionsCount}\n")
+                        append("Pending AI Verification: ${preview.pendingAiCount}")
+                    }
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Today's Digest Preview")
+                        .setMessage(details)
+                        .setPositiveButton("Close", null)
+                        .setNeutralButton("Test Push") { _, _ ->
+                            lifecycleScope.launch {
+                                ApiClient.triggerDailyDigestNow().onSuccess {
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        "Test push sent. Scheduled $scheduledLabel digest remains active.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }.onFailure { err ->
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        "Test push failed: ${err.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        }
+                        .show()
+                }.onFailure { err ->
+                    Toast.makeText(this@MainActivity, "Preview failed: ${err.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        notifBinding.btnSaveAdminNotifications.setOnClickListener {
+            notifBinding.btnSaveAdminNotifications.isEnabled = false
+            notifBinding.btnSaveAdminNotifications.text = "Saving..."
+            val updated = AdminNotificationSettings(
+                noteReviewEnabled = notifBinding.switchAdminNoteReview.isChecked,
+                leadConvertedEnabled = notifBinding.switchLeadConverted.isChecked,
+                siteVisitCompletedEnabled = notifBinding.switchSiteVisitCompleted.isChecked,
+                aiLeadsVerifiedEnabled = notifBinding.switchAiVerified.isChecked,
+                dailyDigestEnabled = notifBinding.switchDailyDigest.isChecked,
+                dailyDigestTime = selectedDigestTime
+            )
+            lifecycleScope.launch {
+                val res = ApiClient.updateAdminNotificationSettings(updated)
+                if (!dialog.isShowing) return@launch
+                notifBinding.btnSaveAdminNotifications.isEnabled = true
+                notifBinding.btnSaveAdminNotifications.text = "Save Notification Settings"
+                res.onSuccess {
+                    Toast.makeText(this@MainActivity, "Notification settings saved.", Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                }.onFailure { err ->
+                    Toast.makeText(this@MainActivity, "Save error: ${err.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        dialog.show()
+
+        lifecycleScope.launch {
+            val res = ApiClient.fetchAdminNotificationSettings()
+            if (!dialog.isShowing) return@launch
+            notifBinding.btnSaveAdminNotifications.isEnabled = true
+            res.onSuccess { s ->
+                selectedDigestTime = s.dailyDigestTime
+                notifBinding.switchAdminNoteReview.isChecked = s.noteReviewEnabled
+                notifBinding.switchLeadConverted.isChecked = s.leadConvertedEnabled
+                notifBinding.switchSiteVisitCompleted.isChecked = s.siteVisitCompletedEnabled
+                notifBinding.switchAiVerified.isChecked = s.aiLeadsVerifiedEnabled
+                notifBinding.switchDailyDigest.isChecked = s.dailyDigestEnabled
+                notifBinding.tvDigestTimeValue.text = formatDigestTimeLabel(selectedDigestTime)
+                val lastInfo = s.lastDigestSentDate?.let { " · Last digest: $it" } ?: ""
+                notifBinding.tvAdminNotifStatus.text = "Synced with cloud DB$lastInfo."
+            }.onFailure { err ->
+                notifBinding.tvAdminNotifStatus.text = "Could not load cloud settings (${err.message}). Using defaults."
+            }
+        }
+    }
+
     private fun updatePermissionsUiInSheet() {
         if (activeSheetDialog != null && activeSheetDialog?.isShowing == true) {
             activeSheetDialog?.dismiss()
-            showPermissionsBottomSheet()
+            activeSheetDialog = null
+            showPermissionsBottomSheet(forceRefresh = true)
         }
     }
 
@@ -1292,7 +1866,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun autoStartFieldMonitorIfReady() {
-        if (!TelephonyService.isRunning && hasCallMonitorPermissions()) {
+        if ((!TelephonyService.isRunning || TelephonyService.isStopping) && hasCallMonitorPermissions()) {
             try {
                 val startIntent = Intent(this, TelephonyService::class.java).apply {
                     action = TelephonyService.ACTION_START
@@ -1339,12 +1913,87 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun maybePromptBackgroundLocation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            return
+        }
+        val prefs = getSharedPreferences("dfurn_telephony_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("bg_location_prompted", false)) return
+        prefs.edit().putBoolean("bg_location_prompted", true).apply()
+
+        AlertDialog.Builder(this)
+            .setTitle("Allow Background Location")
+            .setMessage("d'furn tracks field check-ins and on-duty route telemetry only while you are On Duty. Choose 'Allow all the time' on the next screen.")
+            .setPositiveButton("Open Location Setting") { _, _ ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+                } else {
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) {}
+                }
+            }
+            .setNegativeButton("Not Now", null)
+            .show()
+    }
+
+    private fun checkForAppUpdate(silent: Boolean) {
+        lifecycleScope.launch {
+            val res = ApiClient.fetchAppVersion()
+            res.onSuccess { info ->
+                val downloadUrl = if (info.downloadPath.startsWith("http")) {
+                    info.downloadPath
+                } else {
+                    "${BuildConfig.ERP_BASE_URL.trimEnd('/')}${info.downloadPath}"
+                }
+                if (BuildConfig.VERSION_CODE < info.minSupportedVersionCode) {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Update Required (v${info.latestVersionName})")
+                        .setMessage(info.releaseNotes.ifBlank { "A newer version of d'furn is required to continue syncing securely." })
+                        .setCancelable(false)
+                        .setPositiveButton("Download Update") { _, _ ->
+                            if (downloadUrl.isNotBlank()) {
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                                } catch (_: Exception) {}
+                            }
+                        }
+                        .show()
+                } else if (BuildConfig.VERSION_CODE < info.latestVersionCode && !silent) {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Update Available (v${info.latestVersionName})")
+                        .setMessage(info.releaseNotes.ifBlank { "A newer version of d'furn is available." })
+                        .setPositiveButton("Download") { _, _ ->
+                            if (downloadUrl.isNotBlank()) {
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                                } catch (_: Exception) {}
+                            }
+                        }
+                        .setNegativeButton("Later", null)
+                        .show()
+                } else if (!silent) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "d'furn v${BuildConfig.VERSION_NAME} is up to date.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }.onFailure { err ->
+                if (!silent) {
+                    Toast.makeText(this@MainActivity, "Update check failed: ${err.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     private fun confirmAndForceStopApp() {
         if (activeSession?.isAdmin != true) return
         AlertDialog.Builder(this)
-            .setTitle("Stop & Kill App?")
-            .setMessage("This will stop background GPS/call tracking, cancel pending background jobs, remove the active notification, and force-close D'furn Field CRM.")
-            .setPositiveButton("Stop & Kill App") { _, _ ->
+            .setTitle("Stop Background Tracking?")
+            .setMessage("This will stop background GPS and call tracking, remove the active notification, and close d'furn cleanly while preserving pending uploads.")
+            .setPositiveButton("Stop Tracking & Close") { _, _ ->
                 executeForceStopApp()
             }
             .setNeutralButton("Android App Info") { _, _ ->
@@ -1354,7 +2003,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     startActivity(intent)
                 } catch (_: Exception) {
-                    Toast.makeText(this, "Open Android Settings -> Apps -> D'furn Field CRM.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Open Android Settings -> Apps -> d'furn.", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancel", null)
@@ -1362,12 +2011,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun executeForceStopApp() {
+        TelephonyService.isStopping = true
         try {
             TelephonyService.onLogEvent = null
             TelephonyService.onPendingRecordingNeeded = null
             stopService(Intent(this, TelephonyService::class.java))
             (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(TelephonyService.NOTIFICATION_ID)
-            WorkManager.getInstance(applicationContext).cancelAllWork()
         } catch (_: Exception) {
         }
         try {
@@ -1375,8 +2024,6 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             finishAffinity()
         }
-        Process.killProcess(Process.myPid())
-        exitProcess(0)
     }
 
     private fun updateDailyHudMetrics() {
@@ -1393,11 +2040,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateServiceStatusUi() {
-        if (TelephonyService.isRunning) {
-            binding.tvHeaderStatus.text = "Live DB Sync · Calls & GPS Active"
+        if (!shouldShowDutyToggle(activeSession)) {
+            binding.tvHeaderStatus.text = "Admin · Live Sync"
+            binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_green))
+            return
+        }
+        val onDuty = AuthSessionManager.isOnDuty(this)
+        if (onDuty) {
+            binding.tvHeaderStatus.text = "● On Duty"
             binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_green))
         } else {
-            binding.tvHeaderStatus.text = "Cloud DB Sync"
+            binding.tvHeaderStatus.text = "Off Duty"
             binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_muted))
         }
     }
@@ -1408,7 +2061,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        TelephonyService.onLogEvent = null
-        TelephonyService.onPendingRecordingNeeded = null
+        if (TelephonyService.onLogEvent === logEventListener) {
+            TelephonyService.onLogEvent = null
+        }
+        if (TelephonyService.onPendingRecordingNeeded === pendingRecordingListener) {
+            TelephonyService.onPendingRecordingNeeded = null
+        }
     }
 }

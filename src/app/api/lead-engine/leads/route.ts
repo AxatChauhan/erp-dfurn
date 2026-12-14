@@ -8,6 +8,11 @@ import {
   generateNextLeadCode,
   invalidateLeadKpiCache,
 } from '@/lib/lead-engine/lead-service';
+import {
+  defaultLeadRetentionDate,
+  hashPhoneForSuppression,
+} from '@/lib/lead-engine/compliance';
+import { sendPushToEmployee } from '@/lib/telephony/fcm';
 
 function normalizeIndianPhone(raw: unknown): string {
   const str = String(raw || '').trim();
@@ -49,6 +54,19 @@ export async function POST(req: Request) {
   }
 
   const normalizedPhone = normalizeIndianPhone(rawPhone);
+  const supHash = hashPhoneForSuppression(normalizedPhone);
+  if (supHash) {
+    const suppressed = await prisma.dncSuppression
+      .findUnique({ where: { phoneHash: supHash }, select: { reason: true } })
+      .catch(() => null);
+    if (suppressed) {
+      return NextResponse.json(
+        { error: `This phone number is on the Do Not Call / Erasure suppression list (${suppressed.reason}).` },
+        { status: 403 }
+      );
+    }
+  }
+
   const last10 = phoneDigits.slice(-10);
   if (last10.length >= 7) {
     const existing = await prisma.leadEngineItem.findFirst({
@@ -90,6 +108,8 @@ export async function POST(req: Request) {
   const website = String(body.website || '').trim() || null;
   const mapsUrl = String(body.mapsUrl || '').trim() || null;
   const scaleSummary = String(body.scaleSummary || '').trim() || null;
+  const rawOfficeSqFt = body.officeSqFt != null && body.officeSqFt !== '' ? Number(String(body.officeSqFt).replace(/,/g, '')) : NaN;
+  const officeSqFt = Number.isFinite(rawOfficeSqFt) && rawOfficeSqFt >= 100 ? Math.round(rawOfficeSqFt) : null;
   const employeeCount = String(body.employeeCount || '').trim() || null;
   const bossNotes = String(body.bossNotes || '').trim() || null;
   const bossPriorityRaw = String(body.bossPriority || 'NORMAL').trim().toUpperCase();
@@ -102,7 +122,10 @@ export async function POST(req: Request) {
       : bossPriority === 'HIGH';
 
   let assignedToId: string | null = String(body.assignedToId || '').trim() || null;
-  if (assignedToId) {
+  if (session.role === 'SALES' || session.role === 'USER') {
+    // Sales reps creating leads always own the created lead in their queue
+    assignedToId = session.employeeId || null;
+  } else if (assignedToId) {
     const emp = await prisma.employee.findUnique({
       where: { id: assignedToId },
       select: { id: true, isActive: true },
@@ -136,6 +159,14 @@ export async function POST(req: Request) {
     resolvedCategory
   );
 
+  const requestedTierRaw = typeof body.leadTier === 'string' ? body.leadTier.trim().toUpperCase() : '';
+  const finalLeadTier = ['A+', 'A', 'B', 'C'].includes(requestedTierRaw) ? requestedTierRaw : scored.leadTier;
+  const requestedScore = body.qualityScore != null ? Number(body.qualityScore) : NaN;
+  const finalQualityScore =
+    Number.isFinite(requestedScore) && requestedScore >= 0 && requestedScore <= 100
+      ? Math.round(requestedScore)
+      : scored.qualityScore;
+
   const nowIso = new Date().toISOString();
   const leadCode = await generateNextLeadCode();
 
@@ -154,16 +185,19 @@ export async function POST(req: Request) {
       city,
       mapsUrl,
       scaleSummary,
+      officeSqFt,
       employeeCount,
       commercialFit: 'COMMERCIAL_EXCLUSIVE',
-      qualityScore: scored.qualityScore,
-      leadTier: scored.leadTier,
+      qualityScore: finalQualityScore,
+      leadTier: finalLeadTier,
       bossPriority,
       isStarredByBoss,
       bossNotes,
       assignedToId,
       status: 'NEW',
       aiStatus: 'PENDING',
+      sourceCollectedAt: new Date(),
+      retentionExpiresAt: defaultLeadRetentionDate(),
       commercialKeywords: ['Manual Lead Entry'],
       icpVerdictReason: 'Manually added by CRM team.',
       rawIntelligence: {
@@ -196,6 +230,13 @@ export async function POST(req: Request) {
   });
 
   invalidateLeadKpiCache();
+  if (created.assignedToId && created.assignedToId !== session.employeeId) {
+    sendPushToEmployee(created.assignedToId, {
+      title: 'New Lead Assigned',
+      body: `${created.companyName} (${created.leadCode})`,
+      data: { type: 'LEAD_ASSIGNED', leadId: created.id },
+    }).catch(() => {});
+  }
   return NextResponse.json({ success: true, lead: created }, { status: 201 });
 }
 
@@ -222,6 +263,9 @@ export async function GET(req: Request) {
       assignedToId: searchParams.get('assignedToId'),
       page: parseInt(searchParams.get('page') || '1', 10),
       limit: parseInt(searchParams.get('limit') || '50', 10),
+      viewMode: searchParams.get('viewMode'),
+      batchId: searchParams.get('batchId'),
+      batchPage: searchParams.get('batchPage') ? parseInt(searchParams.get('batchPage') || '1', 10) : undefined,
     },
     session
   );
@@ -272,6 +316,22 @@ export async function PATCH(req: Request) {
   });
 
   invalidateLeadKpiCache();
+  if (updated.assignedToId && (assignedToId !== undefined || bossNotes !== undefined || bossPriority === 'HIGH' || isStarredByBoss === true)) {
+    const title =
+      assignedToId !== undefined
+        ? 'New Lead Assigned'
+        : bossNotes !== undefined
+        ? 'Admin Reply / Manager Note'
+        : 'Priority Directive Updated';
+    const bodyText = bossNotes
+      ? `${updated.companyName}: ${String(bossNotes).slice(0, 80)}`
+      : `${updated.companyName} (${updated.leadCode})`;
+    sendPushToEmployee(updated.assignedToId, {
+      title,
+      body: bodyText,
+      data: { type: bossNotes !== undefined && assignedToId === undefined ? 'ADMIN_REPLY' : 'LEAD_ASSIGNED', leadId: updated.id },
+    }).catch(() => {});
+  }
   return NextResponse.json({ success: true, lead: updated });
 }
 
