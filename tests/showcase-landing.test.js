@@ -80,3 +80,34 @@ test('HomeProductsSection renders swatches, Customize trigger, and Bag button', 
   assert.match(content, /onAddToBag/);
   assert.match(content, /Customize/);
 });
+
+test('RigidityMacroSection renders interactive hotspot buttons and detail card', () => {
+  const rigPath = path.join(ROOT, 'src/components/showcase/RigidityMacroSection.tsx');
+  assert.equal(fs.existsSync(rigPath), true, 'Missing RigidityMacroSection.tsx');
+  const content = fs.readFileSync(rigPath, 'utf8');
+  assert.match(content, /\/showcase\/rigidity-macro\.jpg/);
+  assert.match(content, /aria-pressed/);
+  assert.match(content, /outdoor rigidity\./);
+});
+
+test('ShopTheLookSection supports Outdoor and Living looks, all-links toggle, and mobile-safe popovers', () => {
+  const lookPath = path.join(ROOT, 'src/components/showcase/ShopTheLookSection.tsx');
+  assert.equal(fs.existsSync(lookPath), true, 'Missing ShopTheLookSection.tsx');
+  const content = fs.readFileSync(lookPath, 'utf8');
+  assert.match(content, /outdoor/);
+  assert.match(content, /living/);
+  assert.match(content, /Show All Product Links/);
+  assert.match(content, /onSelectProduct/);
+  assert.match(content, /clamp\(/);
+});
+
+test('FloatingFooterSection implements scroll-triggered reveal with reduced-motion fallback', () => {
+  const footerPath = path.join(ROOT, 'src/components/showcase/FloatingFooterSection.tsx');
+  assert.equal(fs.existsSync(footerPath), true, 'Missing FloatingFooterSection.tsx');
+  const content = fs.readFileSync(footerPath, 'utf8');
+  assert.match(content, /IntersectionObserver/);
+  assert.match(content, /prefers-reduced-motion/);
+  assert.match(content, /motion-reduce:/);
+  assert.match(content, /Replay/);
+  assert.match(content, /\/showcase\/shop-look-living\.jpg/);
+});
