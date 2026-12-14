@@ -58,3 +58,25 @@ test('CustomizeModal supports Escape close, swatch selection, and Add to Bag', (
   assert.match(content, /onAddToBag/);
   assert.match(content, /role="dialog"/);
 });
+
+test('HeroSection uses next/image preload, floating pill nav, CTA, and 3-thumb switcher', () => {
+  const heroPath = path.join(ROOT, 'src/components/showcase/HeroSection.tsx');
+  assert.equal(fs.existsSync(heroPath), true, 'Missing HeroSection.tsx');
+  const content = fs.readFileSync(heroPath, 'utf8');
+  assert.match(content, /from ['"]next\/image['"]/);
+  assert.match(content, /\bpreload\b/);
+  assert.doesNotMatch(content, /\bpriority\b/);
+  assert.match(content, /\/logo\.png/);
+  assert.match(content, /Book a Free Design/);
+  assert.match(content, /HERO_ENVIRONMENTS/);
+});
+
+test('HomeProductsSection renders swatches, Customize trigger, and Bag button', () => {
+  const prodPath = path.join(ROOT, 'src/components/showcase/HomeProductsSection.tsx');
+  assert.equal(fs.existsSync(prodPath), true, 'Missing HomeProductsSection.tsx');
+  const content = fs.readFileSync(prodPath, 'utf8');
+  assert.match(content, /onSelectSwatch/);
+  assert.match(content, /onOpenCustomize/);
+  assert.match(content, /onAddToBag/);
+  assert.match(content, /Customize/);
+});
