@@ -18,7 +18,7 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
 
   return (
     <section id="sec-rigidity" className="relative overflow-hidden bg-[#EDEDEB]">
-      <div className="relative min-h-[450px] sm:min-h-[540px]">
+      <div className="relative h-[320px] sm:h-[540px]">
         <Image
           src="/showcase/rigidity-macro.jpg"
           alt="D-furn welded aluminum outdoor frame, braided rope tension weave, and weather-resistant cushion macro"
@@ -28,7 +28,7 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
           className="object-cover object-center"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-10 pt-8 sm:pt-14 pointer-events-none">
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-10 pt-6 sm:pt-14 pointer-events-none">
           <h2 className="text-3xl sm:text-5xl font-medium tracking-tight leading-[1.06] text-[#111111] max-w-md">
             High-grade
             <br />
@@ -56,8 +56,10 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
             </button>
           );
         })}
+      </div>
 
-        <div className="relative sm:absolute sm:left-10 sm:bottom-10 z-20 mx-4 mt-56 mb-5 sm:m-0 max-w-sm bg-white/95 backdrop-blur-md border border-black/10 rounded-xl p-4 shadow-xl space-y-1.5">
+      <div className="p-4 sm:p-0 sm:absolute sm:left-10 sm:bottom-8 z-20 sm:max-w-sm">
+        <div className="bg-white/95 backdrop-blur-md border border-black/10 rounded-xl p-4 shadow-xl space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FF7700]">
               {activePoint.badge}

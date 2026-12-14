@@ -84,7 +84,10 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
           </div>
         </div>
 
-        <div className="relative rounded-xl overflow-hidden bg-[#EAE7E0] shadow-md h-[340px] sm:h-[540px]">
+        <div
+          data-testid="shop-look-stage"
+          className="relative rounded-xl overflow-hidden bg-[#EAE7E0] shadow-md h-[340px] sm:h-[540px]"
+        >
           <Image
             src={scene.image}
             alt={scene.alt}
@@ -116,12 +119,15 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
                 {showPopover && (
                   <button
                     type="button"
+                    data-testid="shop-look-popover"
                     onClick={() => onSelectProduct(item.productId)}
                     style={{
-                      left: `clamp(12px, ${item.cardLeftPercent}%, calc(100% - 232px))`,
+                      left: `clamp(12px, ${item.cardLeftPercent}%, calc(100% - var(--card-clamp)))`,
                       top: `clamp(12px, ${item.cardTopPercent}%, calc(100% - 76px))`,
                     }}
-                    className="absolute z-30 bg-white/95 hover:bg-white text-left rounded-md shadow-xl border border-black/10 p-2 sm:p-2.5 flex items-center gap-2.5 w-[220px] sm:w-[245px] transition hover:scale-[1.02] cursor-pointer"
+                    className={`[--card-clamp:232px] sm:[--card-clamp:257px] absolute z-30 bg-white/95 hover:bg-white text-left rounded-md shadow-xl border border-black/10 p-2 sm:p-2.5 items-center gap-2.5 w-[220px] sm:w-[245px] transition hover:scale-[1.02] cursor-pointer ${
+                      isActive ? 'flex' : 'hidden md:flex'
+                    }`}
                   >
                     <div className="w-10 h-10 sm:w-11 sm:h-11 rounded bg-[#F4F3ED] shrink-0 flex items-center justify-center p-1">
                       <Image

@@ -18,13 +18,12 @@ export function FloatingFooterSection() {
   const [language, setLanguage] = useState<'EN' | 'HI'>('EN');
 
   useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-        !('IntersectionObserver' in window))
-    ) {
-      setIsVisible(true);
-      return;
+    if (typeof window === 'undefined') return;
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      const rafId = window.requestAnimationFrame(() => setIsVisible(true));
+      return () => window.cancelAnimationFrame(rafId);
     }
 
     const node = sectionRef.current;
@@ -50,6 +49,10 @@ export function FloatingFooterSection() {
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!agreed) {
+      toast.error('Please agree to the Terms of service and Privacy policy.');
+      return;
+    }
     if (!email.trim()) return;
     toast.success('Subscribed! Your 10% welcome & catalog code is on the way.');
     setEmail('');
@@ -206,8 +209,14 @@ export function FloatingFooterSection() {
                 className="accent-black"
               />
               <span>
-                I agree to the <span className="underline">Terms of service</span> and{' '}
-                <span className="underline">Privacy policy</span>
+                I agree to the{' '}
+                <a href="/privacy" className="underline hover:text-[#FF7700]">
+                  Terms of service
+                </a>{' '}
+                and{' '}
+                <a href="/privacy" className="underline hover:text-[#FF7700]">
+                  Privacy policy
+                </a>
               </span>
             </label>
           </div>

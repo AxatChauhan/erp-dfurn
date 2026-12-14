@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   RIGIDITY_POINTS,
@@ -33,6 +33,17 @@ export function ShowcaseClient() {
   const [customizeProductId, setCustomizeProductId] = useState<ShowcaseProductId | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [bagDrawerOpen, setBagDrawerOpen] = useState(false);
+  const bagCloseRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!bagDrawerOpen) return;
+    bagCloseRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBagDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [bagDrawerOpen]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -58,6 +69,10 @@ export function ShowcaseClient() {
     setBagItems((prev) => [...prev, { product, swatchName }]);
     setCustomizeProductId(null);
     toast.success(`Added ${product.name} (${swatchName}) to Quote Bag`);
+  };
+
+  const handleRemoveFromBag = (index: number) => {
+    setBagItems((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const handleOpenConsult = () => {
@@ -115,6 +130,7 @@ export function ShowcaseClient() {
               <div className="flex items-center justify-between border-b border-black/10 pb-3">
                 <h2 className="text-base font-semibold">Quote Bag ({bagItems.length})</h2>
                 <button
+                  ref={bagCloseRef}
                   type="button"
                   onClick={() => setBagDrawerOpen(false)}
                   aria-label="Close quote bag"
@@ -135,11 +151,21 @@ export function ShowcaseClient() {
                       key={`${entry.product.id}-${idx}`}
                       className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF8F5] border border-black/5 text-xs"
                     >
-                      <div>
-                        <div className="font-semibold text-[#111111]">{entry.product.name}</div>
-                        <div className="text-[#666666]">{entry.swatchName}</div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#111111] truncate">{entry.product.name}</div>
+                        <div className="text-[#666666] truncate">{entry.swatchName}</div>
                       </div>
-                      <span className="font-semibold">{entry.product.priceLabel}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-semibold">{entry.product.priceLabel}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFromBag(idx)}
+                          aria-label={`Remove ${entry.product.name} from bag`}
+                          className="p-1.5 rounded-full text-[#666666] hover:bg-black/10 hover:text-black transition cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>

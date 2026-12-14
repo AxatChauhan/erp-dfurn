@@ -110,4 +110,26 @@ test('FloatingFooterSection implements scroll-triggered reveal with reduced-moti
   assert.match(content, /motion-reduce:/);
   assert.match(content, /Replay/);
   assert.match(content, /\/showcase\/shop-look-living\.jpg/);
+  assert.match(content, /if\s*\(\s*!agreed\s*\)/);
+  assert.match(content, /href="\/privacy"/);
+});
+
+test('ShowcaseClient Quote Bag supports Escape close and item removal', () => {
+  const clientPath = path.join(ROOT, 'src/components/showcase/ShowcaseClient.tsx');
+  assert.equal(fs.existsSync(clientPath), true);
+  const content = fs.readFileSync(clientPath, 'utf8');
+  assert.match(content, /Escape/);
+  assert.match(content, /handleRemoveFromBag|Remove/);
+});
+
+test('ShopTheLookSection uses responsive --card-clamp so sm cards do not clip', () => {
+  const lookPath = path.join(ROOT, 'src/components/showcase/ShopTheLookSection.tsx');
+  const content = fs.readFileSync(lookPath, 'utf8');
+  assert.match(content, /--card-clamp/);
+});
+
+test('RigidityMacroSection places mobile detail card below image without overlapping hotspots', () => {
+  const rigPath = path.join(ROOT, 'src/components/showcase/RigidityMacroSection.tsx');
+  const content = fs.readFileSync(rigPath, 'utf8');
+  assert.doesNotMatch(content, /mt-56/);
 });

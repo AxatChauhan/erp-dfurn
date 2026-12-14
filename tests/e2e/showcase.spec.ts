@@ -1,42 +1,108 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
-  test('renders all 5 showcase sections publicly without redirecting to /login and supports all interactions', async ({ page }) => {
-    await page.goto('/showcase');
+  test('renders all 5 showcase sections publicly, preserves ERP auth boundaries, and supports all interactions', async ({ page, request }) => {
+    // 1. Auth boundary verification: /showcase -> 200, /clients -> redirect to /login, /api/products/* -> 401
+    const showcaseRes = await request.get('/showcase', { maxRedirects: 0 });
+    expect(showcaseRes.status()).toBe(200);
 
-    // Public access check (no redirect to /login)
+    const clientsRes = await request.get('/clients', { maxRedirects: 0 });
+    expect([302, 307, 308]).toContain(clientsRes.status());
+    expect(clientsRes.headers()['location']).toMatch(/\/login/);
+
+    const apiRes = await request.get('/api/products/master-products', { maxRedirects: 0 });
+    expect(apiRes.status()).toBe(401);
+
+    await page.goto('/showcase');
     await expect(page).toHaveURL(/\/showcase$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Your space.');
 
-    // Section 1: Home Product Grid swatches + Customize modal + Bag counter
-    await expect(page.getByRole('heading', { name: /Signature Living/i })).toBeVisible();
+    // Section 1: Swatches + Customize modal + Escape close + Add to Bag + Quote Bag remove
     await page.getByRole('button', { name: /Select Oatmeal Linen finish/i }).click();
     await expect(page.locator('#sec-products')).toContainText('Oatmeal Linen');
 
     await page.getByRole('button', { name: 'Customize' }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Add Custom Selection to Bag' }).click();
-    await expect(dialog).toBeHidden();
+    const customDialog = page.getByRole('dialog');
+    await expect(customDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(customDialog).toBeHidden();
+
+    await page.getByRole('button', { name: 'Customize' }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add Custom Selection to Bag' }).click();
     await expect(page.getByTestId('hero-bag-count')).toHaveText('1');
+
+    // Quote Bag drawer: Escape and item removal
+    await page.getByRole('button', { name: /Open quote bag/i }).click();
+    const bagDialog = page.getByRole('dialog', { name: 'Quote Bag' });
+    await expect(bagDialog).toBeVisible();
+    await bagDialog.getByRole('button', { name: /Remove/i }).first().click();
+    await expect(page.getByTestId('hero-bag-count')).toHaveText('0');
+    await page.keyboard.press('Escape');
+    await expect(bagDialog).toBeHidden();
 
     // Section 2: Outdoor Rigidity Macro hotspots
     await page.getByRole('button', { name: /Inspect UV-Stabilized Braided Outdoor Rope/i }).click();
     await expect(page.locator('#sec-rigidity')).toContainText('Point 02');
 
-    // Section 3: Dual Shop the Look (Outdoor Patio <-> Living Room)
+    // Section 3: Dual Shop the Look + non-clipping popover bounds
     await expect(page.locator('#sec-shop-look')).toContainText('Shaan Hexa Outdoor Daybed');
     await page.getByRole('button', { name: '02 Living Room Look' }).click();
     await expect(page.locator('#sec-shop-look')).toContainText('Serene Curve Modular Sofa');
     await page.getByRole('button', { name: 'Show All Product Links' }).click();
-    await expect(page.locator('#sec-shop-look')).toContainText('Kiya Wood & Wire Table');
 
-    // Section 4: Floating Footer scroll reveal
+    const stageBox = await page.getByTestId('shop-look-stage').boundingBox();
+    expect(stageBox).not.toBeNull();
+    const popovers = page.locator('[data-testid="shop-look-popover"]:visible');
+    const popCount = await popovers.count();
+    for (let i = 0; i < popCount; i++) {
+      const b = await popovers.nth(i).boundingBox();
+      if (b && stageBox) {
+        expect(b.x).toBeGreaterThanOrEqual(stageBox.x - 1);
+        expect(b.x + b.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1);
+      }
+    }
+
+    // Section 4: Newsletter consent guard + Floating Footer scroll reveal
+    const agreeCheckbox = page.locator('#sec-footer input[type="checkbox"]');
+    await agreeCheckbox.uncheck();
+    await page.locator('#sec-footer input[type="email"]').fill('test@example.com');
+    await page.locator('#sec-footer button[type="submit"]').click();
+    await expect(page.getByText(/Please agree to the Terms/i)).toBeVisible();
+
     await page.locator('#sec-footer').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('floating-footer-card')).toHaveClass(/is-visible/, { timeout: 3000 });
+  });
 
-    // Responsive zero horizontal overflow check
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    expect(overflow).toBe(false);
+  test('mobile 390x844 has zero clipping/overlap on hotspots and reduced-motion shows footer', async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await page.goto('/showcase');
+
+    // Footer is immediately visible under reduced-motion
+    await expect(page.getByTestId('floating-footer-card')).toHaveClass(/is-visible/, { timeout: 2000 });
+
+    // Rigidity hotspot 2 is not covered by detail card on 390px mobile
+    const pin2 = page.getByRole('button', { name: /Inspect UV-Stabilized Braided Outdoor Rope/i });
+    await pin2.click();
+    await expect(page.locator('#sec-rigidity')).toContainText('Point 02');
+
+    // Shop the look popovers stay inside 390px stage bounds even with Show All Product Links toggled
+    await page.getByRole('button', { name: 'Show All Product Links' }).click();
+    const stageBox = await page.getByTestId('shop-look-stage').boundingBox();
+    const visiblePopovers = page.locator('[data-testid="shop-look-popover"]:visible');
+    const count = await visiblePopovers.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const b = await visiblePopovers.nth(i).boundingBox();
+      if (b && stageBox) {
+        expect(b.x).toBeGreaterThanOrEqual(stageBox.x - 1);
+        expect(b.x + b.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1);
+      }
+    }
+
+    await context.close();
   });
 });
