@@ -23,6 +23,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/download-app') ||
     pathname.startsWith('/downloads/') ||
     pathname.startsWith('/privacy') ||
+    pathname.startsWith('/showcase') ||
     pathname === '/favicon.ico' ||
     pathname === '/manifest.json' ||
     pathname === '/sw.js' ||
