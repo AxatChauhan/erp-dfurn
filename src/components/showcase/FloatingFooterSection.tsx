@@ -128,10 +128,14 @@ export function FloatingFooterSection() {
           </div>
 
           <div className="flex justify-start md:justify-center items-center py-2">
-            <svg viewBox="0 0 64 40" className="h-10 w-auto" aria-label="D'furn Geometric Emblem">
-              <path d="M22 4C11 4 4 11.5 4 20s7 16 18 16h10V4H22z" fill="#1E1815" />
-              <polygon points="36,4 60,4 36,36" fill="#FF7700" />
-            </svg>
+            <Image
+              src="/logo.png"
+              alt="d'furn"
+              width={140}
+              height={40}
+              quality={80}
+              className="h-8 sm:h-10 w-auto object-contain"
+            />
           </div>
 
           <div className="md:text-right">

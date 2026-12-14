@@ -110,6 +110,7 @@ test('FloatingFooterSection implements scroll-triggered reveal with reduced-moti
   assert.match(content, /motion-reduce:/);
   assert.match(content, /Replay/);
   assert.match(content, /\/showcase\/shop-look-living\.jpg/);
+  assert.match(content, /\/logo\.png/);
   assert.match(content, /if\s*\(\s*!agreed\s*\)/);
   assert.match(content, /href="\/privacy"/);
 });
