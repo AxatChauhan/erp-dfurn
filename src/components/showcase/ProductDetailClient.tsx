@@ -88,7 +88,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               data-cursor="Inspect"
               className="relative bg-[#EFECE6] border border-black/5 rounded-sm h-[320px] sm:h-[460px] flex items-center justify-center p-6 sm:p-10 overflow-hidden"
             >
-              <span className="relative z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 border border-black/10 text-[10px] font-semibold uppercase tracking-wider text-[#333333] self-start">
+              <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 border border-black/10 text-[10px] font-semibold uppercase tracking-wider text-[#333333] whitespace-nowrap">
                 <span>{product.category} Series</span>
                 <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
                   • Move Cursor to Tilt
