@@ -2,7 +2,8 @@
 
 import React, { useEffect } from 'react';
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, X } from 'lucide-react';
 import type { ShowcaseProduct } from './showcaseData';
 
 export interface CustomizeModalProps {
@@ -67,14 +68,15 @@ export function CustomizeModal({
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="bg-[#F4F3ED] rounded-xl p-4 flex items-center justify-center h-48 relative">
+          <div className="bg-[#F4F3ED] rounded-xl p-4 flex items-center justify-center h-48 relative overflow-hidden">
             <Image
-              src={product.image}
-              alt={product.name}
+              key={activeSwatch.image}
+              src={activeSwatch.image}
+              alt={`${product.name} in ${activeSwatch.name}`}
               width={320}
               height={200}
               quality={80}
-              className="max-h-40 w-auto object-contain"
+              className="max-h-40 w-auto object-contain mix-blend-multiply transition-all duration-300"
             />
           </div>
 
@@ -124,13 +126,22 @@ export function CustomizeModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onAddToBag(product, activeSwatch.name)}
-            className="w-full py-2.5 rounded-full bg-black hover:bg-[#FF7700] text-white text-xs font-semibold transition cursor-pointer"
-          >
-            Add Custom Selection to Bag
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={() => onAddToBag(product, activeSwatch.name)}
+              className="flex-1 py-2.5 rounded-full bg-black hover:bg-[#FF7700] text-white text-xs font-semibold transition cursor-pointer"
+            >
+              Add Custom Selection to Bag
+            </button>
+            <Link
+              href={`/showcase/products/${product.id}`}
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-full border border-black/15 hover:border-black text-xs font-medium text-[#111111] flex items-center justify-center gap-1.5 transition"
+            >
+              Full Specs <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

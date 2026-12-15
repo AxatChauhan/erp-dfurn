@@ -149,3 +149,18 @@ test('CustomCursor renders stemless #FF7700 orange arrow and tip click circle', 
   const clientCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseClient.tsx'), 'utf8');
   assert.match(clientCode, /CustomCursor/);
 });
+
+test('every product swatch defines an existing variant image and specs metadata', () => {
+  const dataPath = path.join(ROOT, 'src/components/showcase/showcaseData.ts');
+  const content = fs.readFileSync(dataPath, 'utf8');
+  assert.match(content, /specs:/);
+  assert.match(content, /leadTime:/);
+  assert.match(content, /warranty:/);
+  assert.match(content, /EN_HI_COPY/);
+
+  const variantRefs = [...content.matchAll(/\/showcase\/variants\/([a-z0-9.-]+\.png)/gi)].map(m => m[1]);
+  assert.equal(variantRefs.length >= 9, true, 'Expected at least 9 variant image paths');
+  for (const file of variantRefs) {
+    assert.equal(fs.existsSync(path.join(ROOT, 'public/showcase/variants', file)), true, `Missing variant ${file}`);
+  }
+});

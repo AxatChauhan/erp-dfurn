@@ -7,17 +7,29 @@ export type ShowcaseProductId =
 export interface ProductSwatch {
   name: string;
   hex: string;
+  image: string;
+}
+
+export interface ProductSpecRow {
+  label: string;
+  value: string;
 }
 
 export interface ShowcaseProduct {
   id: ShowcaseProductId;
   name: string;
+  tagline: string;
   category: 'Living' | 'Outdoor';
   priceLabel: string;
   numericPrice: number;
   image: string;
   dimensions: string;
   materials: string;
+  leadTime: string;
+  warranty: string;
+  weatherRating: string;
+  highlights: string[];
+  specs: ProductSpecRow[];
   swatches: ProductSwatch[];
 }
 
@@ -65,62 +77,126 @@ export const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
   {
     id: 'olive-sofa',
     name: 'Serene Curve Modular Sofa',
+    tagline: 'Sculpted 3-module architectural curve engineered for deep living-room lounging.',
     category: 'Living',
     priceLabel: 'From ₹68,500',
     numericPrice: 68500,
     image: '/showcase/prod-olive-sofa.png',
     dimensions: '295 × 145 × 76 cm (3-Module Curve)',
     materials: 'Kiln-Dried Hardwood Frame • Performance Bouclé',
+    leadTime: '14–18 Business Days',
+    warranty: '5-Year Structural Warranty',
+    weatherRating: 'Indoor Architectural • Stain-Shield Fabric',
+    highlights: [
+      'Modular 3-piece steel alligator-clip lock system for zero drift on stone or wood floors.',
+      'Triple-density high-resilience PU core topped with plush pocketed fiber wrap.',
+      '45,000+ Martindale rub-count upholstery with spill-repellent finish.',
+    ],
+    specs: [
+      { label: 'Overall Footprint', value: '295 × 145 × 76 cm (Seat H: 42 cm)' },
+      { label: 'Chassis', value: 'Kiln-Dried Beech & Pine + Sinuous Spring Suspension' },
+      { label: 'Upholstery', value: '520 GSM Performance Bouclé / Textured Linen' },
+      { label: 'Dispatch Lead Time', value: '14–18 Business Days (White-Glove)' },
+      { label: 'Structural Warranty', value: '5 Years Frame & Suspension' },
+    ],
     swatches: [
-      { name: 'Moss Olive Bouclé', hex: '#737D61' },
-      { name: 'Oatmeal Linen', hex: '#DDD6C9' },
-      { name: 'Warm Terracotta', hex: '#B96449' },
-      { name: 'Charcoal Weave', hex: '#383838' },
+      { name: 'Moss Olive Bouclé', hex: '#737D61', image: '/showcase/prod-olive-sofa.png' },
+      { name: 'Oatmeal Linen', hex: '#DDD6C9', image: '/showcase/variants/olive-sofa-linen.png' },
+      { name: 'Warm Terracotta', hex: '#B96449', image: '/showcase/variants/olive-sofa-terracotta.png' },
+      { name: 'Charcoal Weave', hex: '#383838', image: '/showcase/variants/olive-sofa-charcoal.png' },
     ],
   },
   {
     id: 'terracotta-daybed',
     name: 'Shaan Hexa Outdoor Daybed',
+    tagline: 'All-weather architectural daybed built on a 2.0mm TIG-welded marine aluminum chassis.',
     category: 'Outdoor',
     priceLabel: 'From ₹24,900',
     numericPrice: 24900,
     image: '/showcase/prod-terracotta-daybed.png',
     dimensions: '195 × 140 × 74 cm (Hexa Frame)',
     materials: 'TIG-Welded Powder-Coated Aluminum • Quick-Dry Cushion',
+    leadTime: '10–14 Business Days',
+    warranty: '5-Year Anti-Corrosion Frame Warranty',
+    weatherRating: 'All-Weather Terrace & Coastal UV2000+',
+    highlights: [
+      '2.0mm structural aluminum tube with full 360° TIG welds and AkzoNobel matte powder coat.',
+      'Reticulated open-cell foam drains monsoon rainwater straight through the base.',
+      'Solution-dyed acrylic covers resist UV fading across Indian summers.',
+    ],
+    specs: [
+      { label: 'Dimensions', value: '195 × 140 × 74 cm (Hexagonal Island)' },
+      { label: 'Frame Metallurgy', value: '2.0mm 6063-T5 Architectural Aluminum' },
+      { label: 'Cushion Core', value: 'Reticulated Quick-Dry Outdoor Foam + Zip Covers' },
+      { label: 'Dispatch Lead Time', value: '10–14 Business Days' },
+      { label: 'Weather Rating', value: 'Coastal Rust-Free • UV 2,000+ Hours' },
+    ],
     swatches: [
-      { name: 'Sienna Rust + Matte Black', hex: '#B45D43' },
-      { name: 'Sandstone + Graphite', hex: '#D4C8B8' },
-      { name: 'Sage Outdoor Weave', hex: '#78866B' },
-      { name: 'Slate Grey', hex: '#63686E' },
+      { name: 'Sienna Rust + Matte Black', hex: '#B45D43', image: '/showcase/prod-terracotta-daybed.png' },
+      { name: 'Sandstone + Graphite', hex: '#D4C8B8', image: '/showcase/variants/daybed-sandstone.png' },
+      { name: 'Sage Outdoor Weave', hex: '#78866B', image: '/showcase/variants/daybed-sage.png' },
+      { name: 'Slate Grey', hex: '#63686E', image: '/showcase/variants/daybed-slate.png' },
     ],
   },
   {
     id: 'woven-chair',
     name: 'Kiya Woven Lounge Chair',
+    tagline: 'Hand-tensioned UV-stabilized wicker silhouette paired with crisp powder-coated steel.',
     category: 'Outdoor',
     priceLabel: 'From ₹9,500',
     numericPrice: 9500,
     image: '/showcase/prod-woven-chair.png',
     dimensions: '64 × 62 × 78 cm',
     materials: 'UV-Stabilized Braided Outdoor Wicker • Powder-Coated Legs',
+    leadTime: '7–10 Business Days',
+    warranty: '3-Year Frame & Weave Warranty',
+    weatherRating: 'Covered Patio & Open Balcony Rated',
+    highlights: [
+      'Hand-woven polyolefin cord over a welded mild-steel & aluminum sub-frame.',
+      'Removable weather-repellent seat & backrest pillows with contrast piping.',
+      'Featherlight 7.8 kg footprint with nylon floor glides for deck tiles or marble.',
+    ],
+    specs: [
+      { label: 'Dimensions', value: '64 × 62 × 78 cm (Seat H: 44 cm)' },
+      { label: 'Weave Spec', value: 'UV-Stabilized High-Tensile Braided Outdoor Wicker' },
+      { label: 'Base Finish', value: 'Zinc-Primed Electrostatic Powder Coat' },
+      { label: 'Dispatch Lead Time', value: '7–10 Business Days' },
+      { label: 'Weight Capacity', value: 'Tested to 150 kg Static Load' },
+    ],
     swatches: [
-      { name: 'Natural Cane + Ice Blue', hex: '#C6A378' },
-      { name: 'Forest Rope + Cream', hex: '#445848' },
-      { name: 'Espresso Wicker', hex: '#5A4332' },
+      { name: 'Natural Cane + Ice Blue', hex: '#C6A378', image: '/showcase/prod-woven-chair.png' },
+      { name: 'Forest Rope + Cream', hex: '#445848', image: '/showcase/variants/chair-forest.png' },
+      { name: 'Espresso Wicker', hex: '#5A4332', image: '/showcase/variants/chair-espresso.png' },
     ],
   },
   {
     id: 'round-table',
     name: 'Kiya Wood & Wire Table',
+    tagline: 'Solid kiln-seasoned hardwood grain anchored on a sculptural flared steel-rod drum.',
     category: 'Outdoor',
     priceLabel: 'From ₹16,000',
     numericPrice: 16000,
     image: '/showcase/prod-round-table.png',
     dimensions: '80 cm Dia × 46 cm H',
     materials: 'Treated Solid Acacia Top • Flared Steel Wire Base',
+    leadTime: '7–10 Business Days',
+    warranty: '3-Year Structural Warranty',
+    weatherRating: 'Indoor & Covered Verandah Sealed Top',
+    highlights: [
+      '28mm thick solid acacia or smoked walnut round top sealed with matte polyurethane.',
+      '24-rod tensioned steel wire drum base with full-circle floor ring stability.',
+      'Pairs cleanly beside the Serene Curve Sofa or between Kiya Lounge Chairs.',
+    ],
+    specs: [
+      { label: 'Dimensions', value: '80 cm Diameter × 46 cm Height' },
+      { label: 'Tabletop', value: '28mm Solid Seasoned Acacia / Smoked Walnut' },
+      { label: 'Base Structure', value: '8mm Flared Solid Steel Wire Drum (Matte Black)' },
+      { label: 'Dispatch Lead Time', value: '7–10 Business Days' },
+      { label: 'Finish Protection', value: 'Low-VOC Matte Hardwax & Water Seal' },
+    ],
     swatches: [
-      { name: 'Acacia Wood + Obsidian Wire', hex: '#9C6234' },
-      { name: 'Smoked Walnut + Matte Black', hex: '#593A22' },
+      { name: 'Acacia Wood + Obsidian Wire', hex: '#9C6234', image: '/showcase/prod-round-table.png' },
+      { name: 'Smoked Walnut + Matte Black', hex: '#593A22', image: '/showcase/variants/table-walnut.png' },
     ],
   },
 ];
@@ -271,3 +347,68 @@ export const HERO_ENVIRONMENTS: HeroEnvironment[] = [
     alt: 'Warm plaster living room with D-furn curved modular sofa and accent table',
   },
 ];
+
+export const EN_HI_COPY = {
+  EN: {
+    hours: 'Mon - Sat 9:30 - 19:00 IST',
+    contactForm: 'Contact Form',
+    whatsapp: 'WhatsApp',
+    taglineLine1: 'Your space.',
+    taglineLine2: 'Reinvented.',
+    keepInTouch: "Let's Keep in Touch",
+    newsletterSub:
+      'Sign up and get lookbooks, trade swatches, and 10% off your first modular order.',
+    emailPlaceholder: 'Enter your email',
+    signUp: 'Sign Up',
+    agreePrefix: 'I agree to the',
+    terms: 'Terms of service',
+    andWord: 'and',
+    privacy: 'Privacy policy',
+    linksLeft: [
+      { label: 'About', href: '/showcase#sec-products' },
+      { label: 'Catalogue', href: '/showcase/products' },
+      { label: 'FAQs', href: '/showcase#sec-rigidity' },
+      { label: 'Shipping & Warranty', href: '/showcase#sec-rigidity' },
+      { label: 'Terms of service', href: '/privacy' },
+      { label: 'Privacy policy', href: '/privacy' },
+    ],
+    linksRight: [
+      { label: "D'furn for Business", href: '/login' },
+      { label: 'Hospitality Projects', href: '/showcase#sec-shop-look' },
+      { label: 'Architects & Trade', href: '/showcase#sec-shop-look' },
+      { label: 'Custom Project', href: '/showcase/products' },
+      { label: 'Press Info', href: '/showcase#sec-footer' },
+    ],
+  },
+  HI: {
+    hours: 'सोम - शनि 9:30 - 19:00 IST',
+    contactForm: 'संपर्क फ़ॉर्म',
+    whatsapp: 'व्हाट्सएप',
+    taglineLine1: 'आपका स्थान।',
+    taglineLine2: 'नए रूप में।',
+    keepInTouch: 'संपर्क में रहें',
+    newsletterSub:
+      'लुकबुक, ट्रेड स्वैच और पहले मॉड्यूलर ऑर्डर पर 10% छूट के लिए साइन अप करें।',
+    emailPlaceholder: 'अपना ईमेल दर्ज करें',
+    signUp: 'साइन अप',
+    agreePrefix: 'मैं सहमत हूँ',
+    terms: 'सेवा की शर्तें',
+    andWord: 'और',
+    privacy: 'गोपनीयता नीति',
+    linksLeft: [
+      { label: 'हमारे बारे में', href: '/showcase#sec-products' },
+      { label: 'कैटलॉग', href: '/showcase/products' },
+      { label: 'सामान्य प्रश्न', href: '/showcase#sec-rigidity' },
+      { label: 'शिपिंग व वारंटी', href: '/showcase#sec-rigidity' },
+      { label: 'सेवा की शर्तें', href: '/privacy' },
+      { label: 'गोपनीयता नीति', href: '/privacy' },
+    ],
+    linksRight: [
+      { label: "डी'फ़र्न बिज़नेस", href: '/login' },
+      { label: 'हॉस्पिटैलिटी प्रोजेक्ट्स', href: '/showcase#sec-shop-look' },
+      { label: 'आर्किटेक्ट्स व ट्रेड', href: '/showcase#sec-shop-look' },
+      { label: 'कस्टम प्रोजेक्ट', href: '/showcase/products' },
+      { label: 'प्रेस जानकारी', href: '/showcase#sec-footer' },
+    ],
+  },
+} as const;
