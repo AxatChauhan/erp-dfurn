@@ -43,8 +43,8 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
   };
 
   return (
-    <section id="sec-shop-look" className="bg-white px-5 sm:px-10 py-14 sm:py-20">
-      <div className="max-w-7xl mx-auto space-y-5">
+    <section id="sec-shop-look" className="bg-white px-5 sm:px-10 py-7 sm:py-8">
+      <div className="max-w-7xl mx-auto space-y-3 sm:space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-wrap">
             <h2 className="text-xl sm:text-2xl font-medium tracking-tight text-[#1c1b19]">
@@ -103,7 +103,7 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
 
         <div
           data-testid="shop-look-stage"
-          className="relative rounded-[22px] overflow-hidden bg-[#EAE7E0] shadow-md h-[360px] sm:h-[540px]"
+          className="relative rounded-[22px] overflow-hidden bg-[#EAE7E0] shadow-md h-[340px] sm:h-[clamp(340px,56svh,470px)]"
         >
           <Image
             src={scene.image}
@@ -133,7 +133,7 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {scene.items.map((item, idx) => {
             const isActive = idx === activeItemIndex;
             return (
@@ -144,14 +144,14 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
                   setActiveItemIndex(idx);
                   onSelectProduct(item.productId);
                 }}
-                className={`flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition cursor-pointer ${
+                className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left transition cursor-pointer ${
                   isActive
                     ? 'border-[#1c1b19] bg-[#faf9f6] shadow-xs'
                     : 'border-black/10 bg-[#f2f0eb]/60 hover:bg-[#faf9f6]'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-lg bg-white shrink-0 flex items-center justify-center p-1 border border-black/5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-10 h-10 rounded-lg bg-white shrink-0 flex items-center justify-center p-1 border border-black/5">
                     <Image
                       src={item.image}
                       alt={item.name}

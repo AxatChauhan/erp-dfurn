@@ -97,6 +97,23 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(loader).toHaveCount(0);
   });
 
+  test('every showcase section fits inside a single 1280x720 desktop viewport', async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await page.goto('/showcase');
+
+    for (const selector of ['#sec-hero', '#sec-products', '#sec-rigidity', '#sec-shop-look', '#sec-footer']) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, `Missing boundingBox for ${selector}`).not.toBeNull();
+      expect(box!.height, `${selector} height ${box!.height}px exceeds 720px viewport`).toBeLessThanOrEqual(720);
+    }
+
+    await context.close();
+  });
+
   test('catalog (/showcase/products) and detail (/showcase/products/[id]) preserve Quote Bag & switch color variants', async ({ page }) => {
     await page.goto('/showcase');
 

@@ -31,7 +31,7 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
 
   return (
     <section id="sec-rigidity" className="relative overflow-hidden bg-[#EDEDEB]">
-      <div className="relative h-[430px] sm:h-[540px] lg:h-[600px] xl:h-[660px] max-w-[1680px] mx-auto">
+      <div className="relative h-[430px] sm:h-[clamp(440px,78svh,620px)] max-w-[1680px] mx-auto">
         <Image
           src="/showcase/rigidity-macro.jpg"
           alt="D-furn welded aluminum outdoor frame, braided rope tension weave, and weather-resistant cushion macro"

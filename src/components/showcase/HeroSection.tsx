@@ -24,34 +24,39 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
   const activeEnv = HERO_ENVIRONMENTS[activeEnvIndex] ?? HERO_ENVIRONMENTS[0];
 
   return (
-    <section className="relative min-h-[580px] sm:min-h-[680px] flex flex-col justify-between overflow-hidden bg-[#1D1B18] text-white">
-      <Image
-        src={activeEnv.image}
-        alt={activeEnv.alt}
-        fill
-        preload
-        quality={80}
-        sizes="100vw"
-        className="object-cover object-center transition-opacity duration-500"
-      />
+    <section id="sec-hero" className="relative min-h-[560px] sm:min-h-[min(660px,100svh)] sm:h-[100svh] sm:max-h-[760px] flex flex-col justify-between overflow-hidden bg-[#1D1B18] text-white">
+      <div className="absolute inset-0 max-w-[1760px] mx-auto">
+        <Image
+          src={activeEnv.image}
+          alt={activeEnv.alt}
+          fill
+          preload
+          quality={80}
+          sizes="(max-width: 1760px) 100vw, 1760px"
+          className="object-cover object-center transition-opacity duration-500"
+        />
 
-      <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-black/15 pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/35 pointer-events-none" />
+        <div className="hidden 2xl:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#1D1B18] to-transparent pointer-events-none" />
+        <div className="hidden 2xl:block absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#1D1B18] to-transparent pointer-events-none" />
 
-      {/* Unified hairline callout Info Pop-Up layer across Hero environments */}
-      <StageCraftOverlay
-        key={activeEnv.id}
-        layout="cover"
-        imageAspect={1344 / 756}
-        title={activeEnv.thumbLabel}
-        callouts={activeEnv.callouts}
-        hudClassName="!left-auto right-5 sm:right-10 bottom-24 lg:bottom-28"
-        onCalloutAction={(callout) => {
-          if (callout.productId) {
-            openCustomize(callout.productId);
-          }
-        }}
-      />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-black/15 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/35 pointer-events-none" />
+
+        {/* Unified hairline callout Info Pop-Up layer across Hero environments */}
+        <StageCraftOverlay
+          key={activeEnv.id}
+          layout="cover"
+          imageAspect={1344 / 756}
+          title={activeEnv.thumbLabel}
+          callouts={activeEnv.callouts}
+          hudClassName="!left-auto right-5 sm:right-10 bottom-24 lg:bottom-28"
+          onCalloutAction={(callout) => {
+            if (callout.productId) {
+              openCustomize(callout.productId);
+            }
+          }}
+        />
+      </div>
 
       <button
         type="button"

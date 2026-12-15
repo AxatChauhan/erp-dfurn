@@ -79,7 +79,7 @@ export function FloatingFooterSection() {
       id="sec-footer"
       data-showcase-footer="true"
       ref={sectionRef}
-      className="relative overflow-hidden bg-[#1D1B18] pt-16 sm:pt-28 pb-10 px-4 sm:px-10"
+      className="relative overflow-hidden bg-[#1D1B18] pt-10 sm:pt-14 pb-8 px-4 sm:px-10"
     >
       <Image
         src="/showcase/shop-look-living.jpg"
@@ -112,7 +112,7 @@ export function FloatingFooterSection() {
 
       <footer
         data-testid="floating-footer-card"
-        className={`relative z-10 max-w-6xl mx-auto bg-white text-[#18181B] rounded-sm shadow-2xl p-6 sm:p-12 space-y-10 transition-all duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:translate-y-0 motion-reduce:opacity-100 ${
+        className={`relative z-10 max-w-6xl mx-auto bg-white text-[#18181B] rounded-sm shadow-2xl p-6 sm:p-9 space-y-7 transition-all duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:translate-y-0 motion-reduce:opacity-100 ${
           isVisible ? 'translate-y-0 opacity-100 is-visible' : 'translate-y-28 opacity-0'
         }`}
       >

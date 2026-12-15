@@ -36,10 +36,10 @@ export function HomeProductsSection({
   return (
     <section
       id="sec-products"
-      className="relative px-5 sm:px-10 py-14 sm:py-20 overflow-hidden"
+      className="relative px-5 sm:px-10 py-8 sm:py-10 overflow-hidden"
       style={STONE_BACKDROP_STYLE}
     >
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <h2 className="text-2xl sm:text-4xl font-medium tracking-tight text-[#1c1b19] leading-tight">
             Signature Living &amp;
