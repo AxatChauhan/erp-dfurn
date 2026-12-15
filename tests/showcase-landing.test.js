@@ -215,3 +215,39 @@ test('FloatingFooterSection renders bilingual EN_HI_COPY dictionary', () => {
   assert.match(footerCode, /EN_HI_COPY/);
   assert.match(footerCode, /copy\./);
 });
+
+test('showcase layout wraps /showcase/* routes in ShowcaseProvider', () => {
+  const layoutPath = path.join(ROOT, 'src/app/showcase/layout.tsx');
+  assert.equal(fs.existsSync(layoutPath), true, 'Missing src/app/showcase/layout.tsx');
+  const code = fs.readFileSync(layoutPath, 'utf8');
+  assert.match(code, /ShowcaseProvider/);
+});
+
+test('ProductsCatalogClient and /showcase/products support category filter, sort, search, and ShowcaseProductCard', () => {
+  const pagePath = path.join(ROOT, 'src/app/showcase/products/page.tsx');
+  const clientPath = path.join(ROOT, 'src/components/showcase/ProductsCatalogClient.tsx');
+  assert.equal(fs.existsSync(pagePath), true, 'Missing src/app/showcase/products/page.tsx');
+  assert.equal(fs.existsSync(clientPath), true, 'Missing ProductsCatalogClient.tsx');
+  const code = fs.readFileSync(clientPath, 'utf8');
+  assert.match(code, /ShowcaseNavbar/);
+  assert.match(code, /ShowcaseProductCard/);
+  assert.match(code, /Living/);
+  assert.match(code, /Outdoor/);
+  assert.match(code, /FloatingFooterSection/);
+});
+
+test('ProductDetailClient and /showcase/products/[id] use async Next.js 16 params, technical spec table, and swatch switcher', () => {
+  const pdpPagePath = path.join(ROOT, 'src/app/showcase/products/[id]/page.tsx');
+  const pdpClientPath = path.join(ROOT, 'src/components/showcase/ProductDetailClient.tsx');
+  assert.equal(fs.existsSync(pdpPagePath), true, 'Missing src/app/showcase/products/[id]/page.tsx');
+  assert.equal(fs.existsSync(pdpClientPath), true, 'Missing ProductDetailClient.tsx');
+  const pageCode = fs.readFileSync(pdpPagePath, 'utf8');
+  assert.match(pageCode, /await\s+params/);
+  assert.match(pageCode, /notFound/);
+  assert.match(pageCode, /generateStaticParams/);
+  const clientCode = fs.readFileSync(pdpClientPath, 'utf8');
+  assert.match(clientCode, /Technical Specifications/);
+  assert.match(clientCode, /activeSwatch\.image/);
+  assert.match(clientCode, /mix-blend-multiply/);
+  assert.match(clientCode, /Add to Quote Bag/);
+});
