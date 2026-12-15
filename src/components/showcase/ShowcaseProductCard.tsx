@@ -134,13 +134,13 @@ export function ShowcaseProductCard({
             border: 'var(--glass-border)',
             boxShadow: 'var(--glass-shadow)',
           }}
-          className={`absolute left-4 right-4 bottom-2 z-30 rounded-2xl p-3 transition-all duration-200 ${
+          className={`absolute left-3.5 right-3.5 bottom-1.5 z-30 rounded-xl px-3 py-2 pointer-events-none transition-all duration-200 ${
             mobileInfoOpen
-              ? 'opacity-100 translate-y-0 pointer-events-auto'
-              : 'opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:translate-y-0 group-focus-within:pointer-events-auto'
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0'
           }`}
         >
-          <div className="flex items-start justify-between gap-2 text-[11px] leading-snug">
+          <div className="flex items-center justify-between gap-2 text-[11px] leading-snug">
             <div className="min-w-0 space-y-0.5">
               <div className="font-semibold text-[#1c1b19] truncate">{product.dimensions}</div>
               <div className="text-[#46443f] truncate">{product.materials}</div>
@@ -151,7 +151,7 @@ export function ShowcaseProductCard({
             <Link
               href={`/showcase/products/${product.id}`}
               aria-label={`View full specs for ${product.name}`}
-              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1c1b19] hover:bg-[#ff7700] text-white text-[10px] font-semibold transition"
+              className="pointer-events-auto shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1c1b19] hover:bg-[#ff7700] text-white text-[10px] font-semibold transition"
             >
               Full Specs <ArrowRight className="w-3 h-3" />
             </Link>

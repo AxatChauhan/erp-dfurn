@@ -38,7 +38,7 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
 
     // Hover info pop-up reveals dispatch lead time & Full Specs link
     await page.getByTestId('product-card-olive-sofa').hover();
-    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch:');
+    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch ·');
 
     // Section 2: Outdoor Rigidity Macro StageCraftOverlay hairline callouts
     const pinArm = page.locator('#sec-rigidity [data-testid="sco-node-arm"] button.sco-dot-btn');
@@ -156,7 +156,7 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
     await page.getByRole('button', { name: /Toggle specs popup for Serene Curve Modular Sofa/i }).click();
-    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch:');
+    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch ·');
 
     await context.close();
   });
