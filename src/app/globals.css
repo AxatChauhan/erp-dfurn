@@ -48,3 +48,7 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+[data-dfurn-intro="skip"] [data-factory-loader] {
+  display: none;
+}

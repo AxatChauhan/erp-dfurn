@@ -19,6 +19,10 @@ import {
 import { CustomizeModal } from './CustomizeModal';
 import { CustomCursor } from './CustomCursor';
 
+export const INTRO_STORAGE_KEY = 'dfurn_showcase_intro_seen';
+
+export type ShowcaseIntroState = 'active' | 'revealing' | 'done';
+
 export interface BagEntry {
   product: ShowcaseProduct;
   swatchName: string;
@@ -39,6 +43,11 @@ interface ShowcaseContextValue {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   handleOpenConsult: () => void;
+  introState: ShowcaseIntroState;
+  startIntroReveal: () => void;
+  completeIntro: () => void;
+  skipIntro: () => void;
+  replayIntro: () => void;
 }
 
 const ShowcaseContext = createContext<ShowcaseContextValue | null>(null);
@@ -55,7 +64,58 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   const [bagDrawerOpen, setBagDrawerOpen] = useState(false);
   const [language, setLanguage] = useState<'EN' | 'HI'>('EN');
   const [searchQuery, setSearchQuery] = useState('');
+  const [introState, setIntroState] = useState<ShowcaseIntroState>('active');
   const bagCloseRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const seen = sessionStorage.getItem(INTRO_STORAGE_KEY) === '1';
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const markedSkip = document.documentElement.dataset.dfurnIntro === 'skip';
+      if (seen || reduced || markedSkip) {
+        document.documentElement.dataset.dfurnIntro = 'skip';
+        const rafId = window.requestAnimationFrame(() => setIntroState('done'));
+        return () => window.cancelAnimationFrame(rafId);
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing modes
+    }
+  }, []);
+
+  const persistIntroSeen = useCallback(() => {
+    try {
+      sessionStorage.setItem(INTRO_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage write errors
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.dfurnIntro = 'skip';
+    }
+  }, []);
+
+  const startIntroReveal = useCallback(() => {
+    setIntroState((prev) => (prev === 'active' ? 'revealing' : prev));
+  }, []);
+
+  const completeIntro = useCallback(() => {
+    persistIntroSeen();
+    setIntroState('done');
+  }, [persistIntroSeen]);
+
+  const skipIntro = useCallback(() => {
+    persistIntroSeen();
+    setIntroState('done');
+  }, [persistIntroSeen]);
+
+  const replayIntro = useCallback(() => {
+    if (typeof document !== 'undefined') {
+      delete document.documentElement.dataset.dfurnIntro;
+    }
+    setIntroState('active');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   useEffect(() => {
     if (!bagDrawerOpen) return;
@@ -124,6 +184,11 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       searchQuery,
       setSearchQuery,
       handleOpenConsult,
+      introState,
+      startIntroReveal,
+      completeIntro,
+      skipIntro,
+      replayIntro,
     }),
     [
       selectedSwatches,
@@ -138,6 +203,11 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       language,
       searchQuery,
       handleOpenConsult,
+      introState,
+      startIntroReveal,
+      completeIntro,
+      skipIntro,
+      replayIntro,
     ]
   );
 

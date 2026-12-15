@@ -321,3 +321,21 @@ test('factory montage video assets and 3-beat metadata exist within size budget'
   assert.match(dataCode, /02\s+PRECISION\s+JOINERY/i);
   assert.match(dataCode, /03\s+LIVING\s+FINISH/i);
 });
+
+test('showcase layout pre-paint gate, globals.css skip rule, and ShowcaseContext intro controls exist', () => {
+  const layoutCode = fs.readFileSync(path.join(ROOT, 'src/app/showcase/layout.tsx'), 'utf8');
+  assert.match(layoutCode, /dfurnIntro/);
+  assert.match(layoutCode, /sessionStorage/);
+  assert.match(layoutCode, /prefers-reduced-motion/);
+
+  const cssCode = fs.readFileSync(path.join(ROOT, 'src/app/globals.css'), 'utf8');
+  assert.match(cssCode, /\[data-dfurn-intro=['"]skip['"]\]\s+\[data-factory-loader\]/);
+
+  const ctxCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseContext.tsx'), 'utf8');
+  assert.match(ctxCode, /export\s+const\s+INTRO_STORAGE_KEY\s*=\s*['"]dfurn_showcase_intro_seen['"]/);
+  assert.match(ctxCode, /introState/);
+  assert.match(ctxCode, /startIntroReveal/);
+  assert.match(ctxCode, /completeIntro/);
+  assert.match(ctxCode, /skipIntro/);
+  assert.match(ctxCode, /replayIntro/);
+});
