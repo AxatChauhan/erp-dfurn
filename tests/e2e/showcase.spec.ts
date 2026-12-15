@@ -13,8 +13,17 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     const apiRes = await request.get('/api/products/master-products', { maxRedirects: 0 });
     expect(apiRes.status()).toBe(401);
 
-    await page.goto('/showcase');
+    await page.goto('/showcase', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/showcase$/);
+
+    // First-visit FactoryApertureLoader appears and Skip Intro dismisses it immediately
+    const loader = page.getByTestId('factory-aperture-loader');
+    await expect(loader).toBeVisible();
+    await loader.getByRole('button', { name: /Skip Intro/i }).click();
+    await expect(loader).toHaveCount(0);
+    const seenFlag = await page.evaluate(() => sessionStorage.getItem('dfurn_showcase_intro_seen'));
+    expect(seenFlag).toBe('1');
+
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Your space.');
 
     // Section 1: Swatches + REAL image src swap + Customize modal + Escape close + Add to Bag
@@ -67,6 +76,23 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(page.locator('#sec-footer')).toContainText('संपर्क में रहें');
     await page.locator('#sec-footer').getByRole('button', { name: 'EN', exact: true }).click();
     await expect(page.locator('#sec-footer')).toContainText("Let's Keep in Touch");
+
+    // Replay Factory Intro from footer brings Aperture Loader back and auto-reveals
+    await page.locator('#sec-footer').getByRole('button', { name: /Replay Factory Intro/i }).click();
+    await expect(loader).toBeVisible();
+    await expect(loader).toHaveCount(0, { timeout: 5000 });
+  });
+
+  test('FactoryApertureLoader auto-reveals on first visit and stays hidden on reload', async ({ page }) => {
+    await page.goto('/showcase', { waitUntil: 'domcontentloaded' });
+    const loader = page.getByTestId('factory-aperture-loader');
+    await expect(loader).toBeVisible();
+    await expect(loader).toHaveCount(0, { timeout: 5000 });
+    const seenFlag = await page.evaluate(() => sessionStorage.getItem('dfurn_showcase_intro_seen'));
+    expect(seenFlag).toBe('1');
+
+    await page.reload();
+    await expect(loader).toHaveCount(0);
   });
 
   test('catalog (/showcase/products) and detail (/showcase/products/[id]) preserve Quote Bag & switch color variants', async ({ page }) => {
@@ -131,6 +157,9 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     });
     const page = await context.newPage();
     await page.goto('/showcase');
+
+    // Loader is bypassed immediately under reducedMotion: 'reduce'
+    await expect(page.getByTestId('factory-aperture-loader')).toHaveCount(0);
 
     // Mobile hamburger drawer opens & shows Products link + mobile search + Escape close
     await page.getByRole('button', { name: 'Toggle navigation menu' }).click();

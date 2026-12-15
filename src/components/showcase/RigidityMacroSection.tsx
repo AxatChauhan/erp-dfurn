@@ -95,8 +95,8 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
         />
       </div>
 
-      <div className="p-4 sm:p-0 sm:absolute sm:right-6 sm:bottom-5 z-20 sm:w-64 bg-[#EDEDEB] sm:bg-transparent">
-        <div className="rounded-xl overflow-hidden bg-[#1D1B18] text-[#FAF8F5] border border-black/15 sm:border-white/20 shadow-xl">
+      <div className="p-4 lg:p-0 lg:absolute lg:right-8 lg:top-8 z-20 lg:w-64 bg-[#EDEDEB] lg:bg-transparent">
+        <div className="max-w-xs lg:max-w-none rounded-xl overflow-hidden bg-[#1D1B18] text-[#FAF8F5] border border-black/15 lg:border-white/20 shadow-xl">
           <div className="relative aspect-video bg-[#12110F]">
             <video
               ref={videoRef}
