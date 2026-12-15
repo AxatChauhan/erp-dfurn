@@ -31,18 +31,18 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
 
   return (
     <section id="sec-rigidity" className="relative overflow-hidden bg-[#EDEDEB]">
-      <div className="relative h-[430px] sm:h-auto sm:aspect-video sm:w-full sm:max-w-[calc(min(84svh,640px)*16/9)] mx-auto">
+      <div className="relative h-[430px] sm:h-[clamp(440px,78svh,620px)] max-w-[1680px] mx-auto">
         <Image
           src="/showcase/rigidity-macro.jpg"
           alt="D-furn welded aluminum outdoor frame, braided rope tension weave, and weather-resistant cushion macro"
           fill
           quality={85}
-          sizes="(max-width: 1680px) 100vw, 1280px"
+          sizes="(max-width: 1680px) 100vw, 1680px"
           className="object-cover object-[68%_center] sm:object-center"
         />
 
-        <div className="hidden sm:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#EDEDEB] to-transparent pointer-events-none z-[5]" />
-        <div className="hidden sm:block absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#EDEDEB] to-transparent pointer-events-none z-[5]" />
+        <div className="hidden 2xl:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#EDEDEB] to-transparent pointer-events-none z-[5]" />
+        <div className="hidden 2xl:block absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#EDEDEB] to-transparent pointer-events-none z-[5]" />
         <div className="sm:hidden absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#EDEDEB]/90 via-[#EDEDEB]/55 to-transparent pointer-events-none z-[5]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-10 pt-6 sm:pt-14 pointer-events-none">
