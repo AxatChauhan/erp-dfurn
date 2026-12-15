@@ -21,6 +21,7 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(loader).toBeVisible();
     await loader.getByRole('button', { name: /Skip Intro/i }).click();
     await expect(loader).toHaveCount(0);
+    await expect(page.getByTestId('showcase-navbar-logo')).toHaveCSS('opacity', '1');
     const seenFlag = await page.evaluate(() => sessionStorage.getItem('dfurn_showcase_intro_seen'));
     expect(seenFlag).toBe('1');
 
@@ -88,6 +89,7 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     const loader = page.getByTestId('factory-aperture-loader');
     await expect(loader).toBeVisible();
     await expect(loader).toHaveCount(0, { timeout: 5000 });
+    await expect(page.getByTestId('showcase-navbar-logo')).toHaveCSS('opacity', '1');
     const seenFlag = await page.evaluate(() => sessionStorage.getItem('dfurn_showcase_intro_seen'));
     expect(seenFlag).toBe('1');
 
