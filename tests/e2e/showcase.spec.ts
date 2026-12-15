@@ -110,15 +110,18 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(page).toHaveURL(/\/showcase\/products\/olive-sofa$/, { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Technical Specifications' })).toBeVisible();
 
-    // Switch finish on PDP and test Inspect craft + Drafting wipe overlay
+    // Switch finish on olive-sofa PDP, inspect joinery callout, and add to Quote Bag
     await page.getByRole('button', { name: /Warm Terracotta/i }).first().click();
     await expect(page.locator('main img').first()).toHaveAttribute('src', /olive-sofa-terracotta/);
     await page.getByRole('button', { name: /Inspect craft/i }).click();
-    await expect(page.locator('.sco-node.active .sco-glass')).toBeVisible();
-    await page.getByRole('button', { name: /Drafting wipe/i }).click();
-    await expect(page.locator('.sco-split-tag')).toContainText('Drafting');
+    await expect(page.locator('main .sco-node.active .sco-glass')).toBeVisible();
     await page.getByRole('button', { name: /Add to Quote Bag/i }).click();
     await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('1');
+
+    // Open kumo-sofa PDP and test Drafting wipe slider + aligned architectural sketch
+    await page.goto('/showcase/products/kumo-sofa');
+    await page.getByRole('button', { name: /Drafting wipe/i }).click();
+    await expect(page.locator('.sco-split-tag')).toContainText('Drafting');
   });
 
   test('mobile 390x844 supports mobile nav drawer, search, and non-overlapping rigidity hotspots', async ({ browser }) => {
