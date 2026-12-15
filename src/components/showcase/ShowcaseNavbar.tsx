@@ -19,10 +19,11 @@ const NAV_LINKS = [
 ];
 
 export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
-  const { bagItems, openBag, searchQuery, setSearchQuery } = useShowcase();
+  const { bagItems, openBag, searchQuery, setSearchQuery, introState } = useShowcase();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const hideLogoForIntro = pathname === '/showcase' && introState !== 'done';
 
   useLayoutEffect(() => {
     return () => setMobileMenuOpen(false);
@@ -101,12 +102,15 @@ export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
           aria-label="d'furn home"
         >
           <Image
+            data-testid="showcase-navbar-logo"
             src="/logo.png"
             alt="d'furn"
             width={92}
             height={26}
             quality={80}
-            className="h-5 sm:h-6 w-auto object-contain"
+            className={`h-5 sm:h-6 w-auto object-contain transition-opacity duration-150 ${
+              hideLogoForIntro ? 'opacity-0' : 'opacity-100'
+            }`}
           />
         </Link>
 

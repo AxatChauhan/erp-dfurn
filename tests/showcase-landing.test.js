@@ -384,3 +384,11 @@ test('RigidityMacroSection reuses cached factory video with accessible pause tog
   assert.match(footerCode, /replayIntro/);
   assert.match(footerCode, /copy\.replayIntro/);
 });
+
+test('ShowcaseNavbar exposes showcase-navbar-logo target and coordinates handoff opacity with introState', () => {
+  const navCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseNavbar.tsx'), 'utf8');
+  assert.match(navCode, /data-testid="showcase-navbar-logo"/);
+  assert.match(navCode, /introState/);
+  assert.match(navCode, /opacity-0/);
+  assert.match(navCode, /opacity-100/);
+});

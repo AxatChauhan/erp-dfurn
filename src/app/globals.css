@@ -52,3 +52,7 @@ body {
 [data-dfurn-intro="skip"] [data-factory-loader] {
   display: none;
 }
+
+[data-dfurn-intro="skip"] [data-testid="showcase-navbar-logo"] {
+  opacity: 1 !important;
+}
