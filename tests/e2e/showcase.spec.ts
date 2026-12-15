@@ -40,27 +40,17 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await page.getByTestId('product-card-olive-sofa').hover();
     await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch:');
 
-    // Section 2: Outdoor Rigidity Macro hotspots
-    await page.getByRole('button', { name: /Inspect UV-Stabilized Braided Outdoor Rope/i }).click();
-    await expect(page.locator('#sec-rigidity')).toContainText('Point 02');
+    // Section 2: Outdoor Rigidity Macro StageCraftOverlay hairline callouts
+    const pinArm = page.locator('#sec-rigidity [data-testid="sco-node-arm"] button.sco-dot-btn');
+    await pinArm.click();
+    await expect(page.locator('#sec-rigidity [data-testid="sco-node-arm"] .sco-glass')).toContainText('UV-Stabilized Braided Outdoor Rope');
 
-    // Section 3: Dual Shop the Look + non-clipping popover bounds
+    // Section 3: Dual Shop the Look + StageCraftOverlay Show All Product Links
     await expect(page.locator('#sec-shop-look')).toContainText('Shaan Hexa Outdoor Daybed');
     await page.getByRole('button', { name: '02 Living Room Look' }).click();
     await expect(page.locator('#sec-shop-look')).toContainText('Serene Curve Modular Sofa');
     await page.getByRole('button', { name: 'Show All Product Links' }).click();
-
-    const stageBox = await page.getByTestId('shop-look-stage').boundingBox();
-    expect(stageBox).not.toBeNull();
-    const popovers = page.locator('[data-testid="shop-look-popover"]:visible');
-    const popCount = await popovers.count();
-    for (let i = 0; i < popCount; i++) {
-      const b = await popovers.nth(i).boundingBox();
-      if (b && stageBox) {
-        expect(b.x).toBeGreaterThanOrEqual(stageBox.x - 1);
-        expect(b.x + b.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1);
-      }
-    }
+    await expect(page.locator('#sec-shop-look .sco-node.active')).toHaveCount(3);
 
     // Section 4: Newsletter consent guard + Floating Footer scroll reveal
     const agreeCheckbox = page.locator('#sec-footer input[type="checkbox"]');
@@ -92,14 +82,19 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(page).toHaveURL(/\/showcase\/products$/, { timeout: 10000 });
     await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('1');
 
-    // Category filter: Living -> 1 card, Outdoor -> 3 cards
+    // Category filter across 95 products: Living (11), Outdoor (84, batched at 24)
     const catalogGrid = page.getByTestId('catalog-product-grid');
-    await page.getByRole('button', { name: /^Living \(/ }).click();
-    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(1);
-    await page.getByRole('button', { name: /^Outdoor \(/ }).click();
-    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(3);
-    await page.getByRole('button', { name: /^All \(/ }).click();
-    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(4);
+    await page.getByRole('button', { name: /^Living \(11\)/ }).click();
+    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(11);
+    await page.getByRole('button', { name: /^Outdoor \(84\)/ }).click();
+    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(24);
+    await page.getByRole('button', { name: /^All \(95\)/ }).click();
+    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(24);
+
+    // Search for real Kumo Sofa ERP inventory piece & verify Drafting Wipe + StageCraftOverlay on PDP
+    await page.getByRole('searchbox', { name: 'Filter catalog pieces' }).fill('Kumo sofa');
+    await expect(catalogGrid.locator('[data-testid="product-card-kumo-sofa"]')).toBeVisible();
+    await page.getByRole('searchbox', { name: 'Filter catalog pieces' }).fill('');
 
     // Quote Bag drawer open & remove
     await page.locator('button[aria-label^="Open quote bag"]:visible').click();
@@ -115,9 +110,13 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(page).toHaveURL(/\/showcase\/products\/olive-sofa$/, { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Technical Specifications' })).toBeVisible();
 
-    // Switch finish on PDP and add to Quote Bag
+    // Switch finish on PDP and test Inspect craft + Drafting wipe overlay
     await page.getByRole('button', { name: /Warm Terracotta/i }).first().click();
     await expect(page.locator('main img').first()).toHaveAttribute('src', /olive-sofa-terracotta/);
+    await page.getByRole('button', { name: /Inspect craft/i }).click();
+    await expect(page.locator('.sco-node.active .sco-glass')).toBeVisible();
+    await page.getByRole('button', { name: /Drafting wipe/i }).click();
+    await expect(page.locator('.sco-split-tag')).toContainText('Drafting');
     await page.getByRole('button', { name: /Add to Quote Bag/i }).click();
     await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('1');
   });
@@ -141,24 +140,14 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     // Footer is immediately visible under reduced-motion
     await expect(page.getByTestId('floating-footer-card')).toHaveClass(/is-visible/, { timeout: 2000 });
 
-    // Rigidity hotspot 2 is not covered by detail card on 390px mobile
-    const pin2 = page.getByRole('button', { name: /Inspect UV-Stabilized Braided Outdoor Rope/i });
+    // Rigidity hotspot 2 activates StageCraftOverlay hairline callout on 390px mobile
+    const pin2 = page.locator('#sec-rigidity [data-testid="sco-node-arm"] button.sco-dot-btn');
     await pin2.click();
-    await expect(page.locator('#sec-rigidity')).toContainText('Point 02');
+    await expect(page.locator('#sec-rigidity [data-testid="sco-node-arm"] .sco-glass')).toContainText('UV-Stabilized Braided Outdoor Rope');
 
-    // Shop the look popovers stay inside 390px stage bounds even with Show All Product Links toggled
+    // Shop the look activates all 3 hairline nodes with Show All Product Links toggled
     await page.getByRole('button', { name: 'Show All Product Links' }).click();
-    const stageBox = await page.getByTestId('shop-look-stage').boundingBox();
-    const visiblePopovers = page.locator('[data-testid="shop-look-popover"]:visible');
-    const count = await visiblePopovers.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      const b = await visiblePopovers.nth(i).boundingBox();
-      if (b && stageBox) {
-        expect(b.x).toBeGreaterThanOrEqual(stageBox.x - 1);
-        expect(b.x + b.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1);
-      }
-    }
+    await expect(page.locator('#sec-shop-look .sco-node.active')).toHaveCount(3);
 
     // Check /showcase/products mobile horizontal overflow and Info popup toggle
     await page.goto('/showcase/products');

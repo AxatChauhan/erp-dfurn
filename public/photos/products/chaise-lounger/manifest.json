@@ -1,0 +1,11 @@
+{
+  "slug": "chaise-lounger",
+  "width": 1600,
+  "height": 1000,
+  "fill": 0.669,
+  "colours": {
+    "grey": {
+      "hex": "#838588"
+    }
+  }
+}

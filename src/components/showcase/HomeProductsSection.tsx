@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import {
+  SHOWCASE_PRODUCTS,
   STONE_BACKDROP_STYLE,
   type ShowcaseProduct,
   type ShowcaseProductId,
@@ -19,9 +20,8 @@ export interface HomeProductsSectionProps {
 }
 
 /**
- * Home Page Product Grid inspired by Reference 1 (Oakywood Essentials):
- * diagonal sunlit window shadow background, swatch dots (with real variant swap),
- * 3D parallax hover Info Pop-Up cards, Customize pill, and instant bag button.
+ * Home Page Product Grid featuring Split-Plane Floor Shadow Parallax cards across
+ * both Signature concepts and real photographed inventory pieces.
  */
 export function HomeProductsSection({
   products,
@@ -31,7 +31,7 @@ export function HomeProductsSection({
   onAddToBag,
 }: HomeProductsSectionProps) {
   const [showAll, setShowAll] = useState(false);
-  const visibleProducts = showAll ? products : products.slice(0, 3);
+  const showcaseSlice = products.slice(0, showAll ? 8 : 3);
 
   return (
     <section
@@ -41,7 +41,7 @@ export function HomeProductsSection({
     >
       <div className="max-w-7xl mx-auto space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <h2 className="text-2xl sm:text-4xl font-medium tracking-tight text-[#111111] leading-tight">
+          <h2 className="text-2xl sm:text-4xl font-medium tracking-tight text-[#1c1b19] leading-tight">
             Signature Living &amp;
             <br />
             Outdoor Essentials.
@@ -53,7 +53,7 @@ export function HomeProductsSection({
               aria-pressed={!showAll}
               onClick={() => setShowAll(false)}
               className={`px-3.5 py-1.5 rounded-full font-medium transition cursor-pointer ${
-                !showAll ? 'bg-black text-white' : 'text-[#333333] hover:text-black'
+                !showAll ? 'bg-[#1c1b19] text-white' : 'text-[#46443f] hover:text-black'
               }`}
             >
               Featured (3)
@@ -63,25 +63,25 @@ export function HomeProductsSection({
               aria-pressed={showAll}
               onClick={() => setShowAll(true)}
               className={`px-3.5 py-1.5 rounded-full font-medium transition cursor-pointer ${
-                showAll ? 'bg-black text-white' : 'text-[#333333] hover:text-black'
+                showAll ? 'bg-[#1c1b19] text-white' : 'text-[#46443f] hover:text-black'
               }`}
             >
-              View All ({products.length})
+              View More ({Math.min(8, products.length)})
             </button>
           </div>
         </div>
 
-        {visibleProducts.length === 0 ? (
-          <div className="bg-white/80 border border-black/10 rounded-xl p-8 text-center text-sm text-[#555555]">
+        {showcaseSlice.length === 0 ? (
+          <div className="bg-white/80 border border-black/10 rounded-xl p-8 text-center text-sm text-[#46443f]">
             No showcase pieces match your search filter. Clear the search bar to see all pieces.
           </div>
         ) : (
           <div
             className={`grid grid-cols-1 gap-5 ${
-              showAll && visibleProducts.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'
+              showAll && showcaseSlice.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'
             }`}
           >
-            {visibleProducts.map((product) => (
+            {showcaseSlice.map((product) => (
               <ShowcaseProductCard
                 key={product.id}
                 product={product}
@@ -96,10 +96,10 @@ export function HomeProductsSection({
 
         <div>
           <Link href="/showcase/products" className="inline-flex flex-col items-start gap-2 group">
-            <span className="text-sm sm:text-base font-medium text-[#111111] group-hover:text-[#FF7700] transition">
-              See full collection
+            <span className="text-sm sm:text-base font-medium text-[#1c1b19] group-hover:text-[#FF7700] transition">
+              See full collection ({SHOWCASE_PRODUCTS.length} pieces)
             </span>
-            <span className="w-10 h-6 rounded-full bg-black/10 group-hover:bg-black group-hover:text-white flex items-center justify-center transition">
+            <span className="w-10 h-6 rounded-full bg-black/10 group-hover:bg-[#1c1b19] group-hover:text-white flex items-center justify-center transition">
               <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>

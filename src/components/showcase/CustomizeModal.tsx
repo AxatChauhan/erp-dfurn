@@ -37,6 +37,8 @@ export function CustomizeModal({
 
   const activeSwatch = product.swatches[selectedSwatchIndex] ?? product.swatches[0];
 
+  const isPng = activeSwatch.image.toLowerCase().endsWith('.png');
+
   return (
     <div
       role="dialog"
@@ -51,7 +53,7 @@ export function CustomizeModal({
         <div className="px-5 py-4 border-b border-black/10 flex items-center justify-between gap-4">
           <div>
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FF7700]">
-              Customize Finish • {product.category}
+              Customize Finish · {product.collectionCategory ?? product.category}
             </span>
             <h3 id="customize-modal-title" className="text-base font-semibold text-[#111111]">
               {product.name}
@@ -68,7 +70,7 @@ export function CustomizeModal({
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="bg-[#F4F3ED] rounded-xl p-4 flex items-center justify-center h-48 relative overflow-hidden">
+          <div className="bg-[#f2f0eb] rounded-xl p-4 flex items-center justify-center h-48 relative overflow-hidden">
             <Image
               key={activeSwatch.image}
               src={activeSwatch.image}
@@ -76,7 +78,9 @@ export function CustomizeModal({
               width={320}
               height={200}
               quality={80}
-              className="max-h-40 w-auto object-contain mix-blend-multiply brightness-[1.05] contrast-[1.05] transition-all duration-300"
+              className={`max-h-40 w-auto object-contain transition-all duration-300 ${
+                isPng ? 'mix-blend-multiply brightness-[1.05] contrast-[1.05]' : ''
+              }`}
             />
           </div>
 

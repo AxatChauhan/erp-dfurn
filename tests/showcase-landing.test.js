@@ -82,16 +82,16 @@ test('HomeProductsSection uses ShowcaseProductCard, swatches, Customize trigger,
   assert.match(content, /href="\/showcase\/products"/);
 });
 
-test('RigidityMacroSection renders interactive hotspot buttons and detail card', () => {
+test('RigidityMacroSection uses unified StageCraftOverlay hairline callouts and outdoor rigidity points', () => {
   const rigPath = path.join(ROOT, 'src/components/showcase/RigidityMacroSection.tsx');
   assert.equal(fs.existsSync(rigPath), true, 'Missing RigidityMacroSection.tsx');
   const content = fs.readFileSync(rigPath, 'utf8');
   assert.match(content, /\/showcase\/rigidity-macro\.jpg/);
-  assert.match(content, /aria-pressed/);
+  assert.match(content, /StageCraftOverlay/);
   assert.match(content, /outdoor rigidity\./);
 });
 
-test('ShopTheLookSection supports Outdoor and Living looks, all-links toggle, and mobile-safe popovers', () => {
+test('ShopTheLookSection supports Outdoor and Living looks, all-links toggle, and StageCraftOverlay callouts', () => {
   const lookPath = path.join(ROOT, 'src/components/showcase/ShopTheLookSection.tsx');
   assert.equal(fs.existsSync(lookPath), true, 'Missing ShopTheLookSection.tsx');
   const content = fs.readFileSync(lookPath, 'utf8');
@@ -99,7 +99,7 @@ test('ShopTheLookSection supports Outdoor and Living looks, all-links toggle, an
   assert.match(content, /living/);
   assert.match(content, /Show All Product Links/);
   assert.match(content, /onSelectProduct/);
-  assert.match(content, /clamp\(/);
+  assert.match(content, /StageCraftOverlay/);
 });
 
 test('FloatingFooterSection implements scroll-triggered reveal with reduced-motion fallback', () => {
@@ -128,10 +128,12 @@ test('ShowcaseClient consumes useShowcase context and renders all showcase secti
   assert.match(content, /FloatingFooterSection/);
 });
 
-test('ShopTheLookSection uses responsive --card-clamp so sm cards do not clip', () => {
-  const lookPath = path.join(ROOT, 'src/components/showcase/ShopTheLookSection.tsx');
-  const content = fs.readFileSync(lookPath, 'utf8');
-  assert.match(content, /--card-clamp/);
+test('ShopTheLookSection delegates quadrant clamping to StageCraftOverlay to prevent edge clipping', () => {
+  const lookCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShopTheLookSection.tsx'), 'utf8');
+  assert.match(lookCode, /StageCraftOverlay/);
+  const scoCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/StageCraftOverlay.tsx'), 'utf8');
+  assert.match(scoCode, /px > 0\.52/);
+  assert.match(scoCode, /py < 0\.36/);
 });
 
 test('RigidityMacroSection places mobile detail card below image without overlapping hotspots', () => {
@@ -192,13 +194,15 @@ test('ShowcaseNavbar renders floating pill nav, /showcase/products link, /logo.p
   assert.match(code, /aria-label="Open navigation menu"|aria-label="Toggle navigation menu"/);
 });
 
-test('ShowcaseProductCard supports live activeSwatch.image swap, mix-blend-multiply, usePointerTilt, Info Pop-Up, and PDP link', () => {
+test('ShowcaseProductCard implements Split-Plane Floor Shadow Parallax, live activeSwatch.image swap, Info Pop-Up, and PDP link', () => {
   const cardPath = path.join(ROOT, 'src/components/showcase/ShowcaseProductCard.tsx');
   assert.equal(fs.existsSync(cardPath), true, 'Missing ShowcaseProductCard.tsx');
   const code = fs.readFileSync(cardPath, 'utf8');
   assert.match(code, /activeSwatch\.image/);
-  assert.match(code, /mix-blend-multiply/);
-  assert.match(code, /usePointerTilt/);
+  assert.match(code, /df-fshad/);
+  assert.match(code, /df-ph/);
+  assert.match(code, /--px/);
+  assert.match(code, /--py/);
   assert.match(code, /product\.leadTime/);
   assert.match(code, /\/showcase\/products\/\$\{product\.id\}/);
 });
@@ -247,25 +251,48 @@ test('ProductDetailClient and /showcase/products/[id] use async Next.js 16 param
   const clientCode = fs.readFileSync(pdpClientPath, 'utf8');
   assert.match(clientCode, /Technical Specifications/);
   assert.match(clientCode, /activeSwatch\.image/);
-  assert.match(clientCode, /mix-blend-multiply/);
+  assert.match(clientCode, /StageCraftOverlay/);
+  assert.match(clientCode, /df-fshad/);
   assert.match(clientCode, /Add to Quote Bag/);
 });
 
-test('usePointerTilt, filterShowcaseProducts, sticky clip fix, Activity-safe footer scroll, and mobile Escape drawer work cleanly', () => {
-  const tiltPath = path.join(ROOT, 'src/components/showcase/usePointerTilt.ts');
-  assert.equal(fs.existsSync(tiltPath), true, 'Missing shared usePointerTilt.ts');
-  const tiltCode = fs.readFileSync(tiltPath, 'utf8');
-  assert.match(tiltCode, /!rect\.width\s*\|\|\s*!rect\.height/);
-  assert.match(tiltCode, /requestAnimationFrame/);
+test('ported StageCraftOverlay, Split-Plane Parallax CSS, and all 91 D-furn product photos/sketches exist cleanly', () => {
+  const scoPath = path.join(ROOT, 'src/components/showcase/StageCraftOverlay.tsx');
+  const scoCssPath = path.join(ROOT, 'src/components/showcase/StageCraftOverlay.css');
+  const effectsCssPath = path.join(ROOT, 'src/components/showcase/showcaseEffects.css');
+  const catalogGenPath = path.join(ROOT, 'src/components/showcase/catalogInventory.generated.ts');
+
+  assert.equal(fs.existsSync(scoPath), true, 'Missing StageCraftOverlay.tsx');
+  assert.equal(fs.existsSync(scoCssPath), true, 'Missing StageCraftOverlay.css');
+  assert.equal(fs.existsSync(effectsCssPath), true, 'Missing showcaseEffects.css');
+  assert.equal(fs.existsSync(catalogGenPath), true, 'Missing catalogInventory.generated.ts');
+
+  const scoCode = fs.readFileSync(scoPath, 'utf8');
+  assert.match(scoCode, /Inspect craft/);
+  assert.match(scoCode, /Drafting wipe/);
+  assert.match(scoCode, /projectAnchor/);
+
+  const effectsCss = fs.readFileSync(effectsCssPath, 'utf8');
+  assert.match(effectsCss, /--glass-backdrop/);
+  assert.match(effectsCss, /\.df-fshad/);
+  assert.match(effectsCss, /translate:\s*calc\(var\(--px,\s*0\)\s*\*\s*-11px\)/);
+
+  const heroCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/HeroSection.tsx'), 'utf8');
+  assert.match(heroCode, /StageCraftOverlay/);
+
+  const sketches = fs.readdirSync(path.join(ROOT, 'public/photos/sketches')).filter((f) => f.endsWith('.webp'));
+  const productDirs = fs.readdirSync(path.join(ROOT, 'public/photos/products'));
+  assert.equal(sketches.length >= 91, true, `Expected >= 91 sketches, got ${sketches.length}`);
+  assert.equal(productDirs.length >= 91, true, `Expected >= 91 product photo dirs, got ${productDirs.length}`);
 
   const dataCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/showcaseData.ts'), 'utf8');
+  assert.match(dataCode, /CATALOG_INVENTORY_PRODUCTS/);
   assert.match(dataCode, /export\s+function\s+filterShowcaseProducts/);
   assert.match(dataCode, /export\s+const\s+STONE_BACKDROP_STYLE/);
 
   const pdpCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ProductDetailClient.tsx'), 'utf8');
   assert.match(pdpCode, /overflow-x-clip/);
   assert.doesNotMatch(pdpCode, /overflow-x-hidden/);
-  assert.match(pdpCode, /usePointerTilt/);
 
   const ctxCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseContext.tsx'), 'utf8');
   assert.match(ctxCode, /data-showcase-footer/);

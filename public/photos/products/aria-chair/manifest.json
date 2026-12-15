@@ -1,0 +1,11 @@
+{
+  "slug": "aria-chair",
+  "width": 1600,
+  "height": 1000,
+  "fill": 0.432,
+  "colours": {
+    "grey": {
+      "hex": "#585f6c"
+    }
+  }
+}

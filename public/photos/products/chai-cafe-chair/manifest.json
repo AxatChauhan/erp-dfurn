@@ -1,0 +1,11 @@
+{
+  "slug": "chai-cafe-chair",
+  "width": 1600,
+  "height": 1000,
+  "fill": 0.448,
+  "colours": {
+    "brown": {
+      "hex": "#8a7268"
+    }
+  }
+}

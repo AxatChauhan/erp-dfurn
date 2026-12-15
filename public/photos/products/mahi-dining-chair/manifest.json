@@ -1,0 +1,11 @@
+{
+  "slug": "mahi-dining-chair",
+  "width": 1600,
+  "height": 1000,
+  "fill": 0.4,
+  "colours": {
+    "green": {
+      "hex": "#303430"
+    }
+  }
+}

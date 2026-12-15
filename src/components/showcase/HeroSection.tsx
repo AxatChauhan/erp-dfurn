@@ -7,17 +7,18 @@ import { ArrowRight } from 'lucide-react';
 import { HERO_ENVIRONMENTS } from './showcaseData';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { useShowcase } from './ShowcaseContext';
+import { StageCraftOverlay } from './StageCraftOverlay';
 
 export interface HeroSectionProps {
   onOpenConsult?: () => void;
 }
 
 /**
- * Composite Hero combining Oakywood's sunlit architectural mood & sticky trade tab,
- * Nest & Noir's floating glass pill nav + thumbnail switcher, and Zest Decor's CTA pill.
+ * Composite Hero with StageCraftOverlay hover hairline pinpoints & Apple frosted-glass pop-ups
+ * across all three architectural environments (Pavilion, Outdoor, Living).
  */
 export function HeroSection({ onOpenConsult }: HeroSectionProps) {
-  const { handleOpenConsult } = useShowcase();
+  const { handleOpenConsult, openCustomize } = useShowcase();
   const triggerConsult = onOpenConsult ?? handleOpenConsult;
   const [activeEnvIndex, setActiveEnvIndex] = useState(0);
   const activeEnv = HERO_ENVIRONMENTS[activeEnvIndex] ?? HERO_ENVIRONMENTS[0];
@@ -37,19 +38,33 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
       <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-black/15 pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/35 pointer-events-none" />
 
+      {/* Unified hairline callout Info Pop-Up layer across Hero environments */}
+      <StageCraftOverlay
+        key={activeEnv.id}
+        layout="cover"
+        title={activeEnv.thumbLabel}
+        callouts={activeEnv.callouts}
+        hudClassName="!left-auto right-5 sm:right-10 bottom-24 lg:bottom-28"
+        onCalloutAction={(callout) => {
+          if (callout.productId) {
+            openCustomize(callout.productId);
+          }
+        }}
+      />
+
       <button
         type="button"
         onClick={triggerConsult}
         className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 bg-black/85 hover:bg-[#FF7700] text-white text-xs font-medium px-2.5 py-4 rounded-l-lg tracking-wider transition cursor-pointer"
         style={{ writingMode: 'vertical-rl' }}
       >
-        Book Free Design • 10% Trade
+        Book Free Design · 10% Trade
       </button>
 
       <ShowcaseNavbar variant="overlay" />
 
-      <div className="relative z-20 px-5 sm:px-10 pb-8 sm:pb-12 pt-14 max-w-7xl w-full mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="max-w-xl space-y-4">
+      <div className="relative z-20 px-5 sm:px-10 pb-8 sm:pb-12 pt-14 max-w-7xl w-full mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-6 pointer-events-none">
+        <div className="max-w-xl space-y-4 pointer-events-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-xs tracking-widest uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700]" />
             <span>{activeEnv.eyebrow}</span>
@@ -62,7 +77,8 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
           </h1>
 
           <p className="text-xs sm:text-sm text-white/85 max-w-md leading-relaxed">
-            Modular living sofas, precision powder-coated outdoor lounges, and sculpted solid-wood tables crafted for homes, patios, and hospitality spaces.
+            Modular living sofas, precision powder-coated outdoor lounges, and sculpted solid-wood
+            tables crafted for homes, patios, and hospitality spaces.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -85,7 +101,7 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
           </div>
         </div>
 
-        <div className="flex flex-col items-start lg:items-end gap-2">
+        <div className="flex flex-col items-start lg:items-end gap-2 pointer-events-auto">
           <span className="text-xs text-white/75 font-medium">Switch Hero Environment</span>
           <div className="flex items-center gap-2 bg-black/35 backdrop-blur-md p-1.5 rounded-xl border border-white/15">
             {HERO_ENVIRONMENTS.map((env, idx) => {

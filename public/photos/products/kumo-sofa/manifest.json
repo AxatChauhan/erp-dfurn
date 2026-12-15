@@ -1,0 +1,37 @@
+{
+  "slug": "kumo-sofa",
+  "width": 1600,
+  "height": 1000,
+  "colours": {
+    "brick": {
+      "hex": "#672114"
+    },
+    "crimson": {
+      "hex": "#6c0917"
+    },
+    "forest": {
+      "hex": "#253624"
+    },
+    "mustard": {
+      "hex": "#9d5e1d"
+    },
+    "navy": {
+      "hex": "#1a2137"
+    },
+    "olive": {
+      "hex": "#4c462d"
+    },
+    "sage": {
+      "hex": "#63603e"
+    },
+    "slate": {
+      "hex": "#45474d"
+    },
+    "teal": {
+      "hex": "#124554"
+    },
+    "terracotta": {
+      "hex": "#77321a"
+    }
+  }
+}
