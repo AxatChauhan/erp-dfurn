@@ -339,3 +339,26 @@ test('showcase layout pre-paint gate, globals.css skip rule, and ShowcaseContext
   assert.match(ctxCode, /skipIntro/);
   assert.match(ctxCode, /replayIntro/);
 });
+
+test('FactoryApertureLoader implements muted video aperture, Skip Intro, reduced-motion, and ShowcaseClient mount', () => {
+  const loaderPath = path.join(ROOT, 'src/components/showcase/FactoryApertureLoader.tsx');
+  assert.equal(fs.existsSync(loaderPath), true, 'Missing FactoryApertureLoader.tsx');
+  const code = fs.readFileSync(loaderPath, 'utf8');
+  assert.match(code, /data-factory-loader/);
+  assert.match(code, /data-testid="factory-aperture-loader"/);
+  assert.match(code, /FACTORY_VIDEO_SRC/);
+  assert.match(code, /FACTORY_POSTER_SRC/);
+  assert.match(code, /FACTORY_VIDEO_BEATS/);
+  assert.match(code, /autoPlay/);
+  assert.match(code, /muted/);
+  assert.match(code, /playsInline/);
+  assert.match(code, /Skip Intro/);
+  assert.match(code, /Escape/);
+  assert.match(code, /prefers-reduced-motion/);
+  assert.match(code, /getAnimations/);
+  assert.match(code, /pointer-events-none/);
+  assert.doesNotMatch(code, /\u2014/);
+
+  const clientCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseClient.tsx'), 'utf8');
+  assert.match(clientCode, /FactoryApertureLoader/);
+});

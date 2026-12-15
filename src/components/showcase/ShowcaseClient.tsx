@@ -12,6 +12,7 @@ import { HomeProductsSection } from './HomeProductsSection';
 import { RigidityMacroSection } from './RigidityMacroSection';
 import { ShopTheLookSection } from './ShopTheLookSection';
 import { FloatingFooterSection } from './FloatingFooterSection';
+import { FactoryApertureLoader } from './FactoryApertureLoader';
 import { useShowcase } from './ShowcaseContext';
 
 export function ShowcaseClient() {
@@ -30,6 +31,7 @@ export function ShowcaseClient() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-clip">
+      <FactoryApertureLoader />
       <HeroSection />
 
       <HomeProductsSection
