@@ -373,18 +373,9 @@ test('FactoryApertureLoader implements full-screen video curtain, FLIP logo tran
   assert.match(clientCode, /FactoryApertureLoader/);
 });
 
-test('RigidityMacroSection reuses cached factory video with accessible pause toggle and FloatingFooterSection adds Replay Intro', () => {
+test('RigidityMacroSection omits floating video overlay and FloatingFooterSection adds Replay Intro', () => {
   const rigCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/RigidityMacroSection.tsx'), 'utf8');
-  assert.match(rigCode, /FACTORY_VIDEO_SRC/);
-  assert.match(rigCode, /FACTORY_POSTER_SRC/);
-  assert.match(rigCode, /<video/);
-  assert.match(rigCode, /muted/);
-  assert.match(rigCode, /playsInline/);
-  assert.match(rigCode, /loop/);
-  assert.match(rigCode, /Pause factory preview/);
-  assert.match(rigCode, /Play factory preview/);
-  assert.match(rigCode, /prefers-reduced-motion/);
-  assert.doesNotMatch(rigCode, /aria-pressed/);
+  assert.doesNotMatch(rigCode, /<video/);
 
   const dataCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/showcaseData.ts'), 'utf8');
   assert.match(dataCode, /replayIntro:\s*['"]Replay Factory Intro['"]/);

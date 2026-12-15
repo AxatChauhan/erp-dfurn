@@ -1,15 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
-import { Pause, Play } from 'lucide-react';
-import {
-  FACTORY_POSTER_SRC,
-  FACTORY_VIDEO_SRC,
-  FACTORY_VIDEO_WEBM_SRC,
-  RIGIDITY_CALLOUTS,
-  type RigidityPoint,
-} from './showcaseData';
+import { RIGIDITY_CALLOUTS, type RigidityPoint } from './showcaseData';
 import { StageCraftOverlay } from './StageCraftOverlay';
 
 export interface RigidityMacroSectionProps {
@@ -35,29 +28,6 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
       : RIGIDITY_CALLOUTS;
 
   const [activeId, setActiveId] = useState<string>(callouts[0]?.id ?? 'base');
-  const [isPaused, setIsPaused] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      videoRef.current?.pause();
-      const rafId = window.requestAnimationFrame(() => setIsPaused(true));
-      return () => window.cancelAnimationFrame(rafId);
-    }
-  }, []);
-
-  const togglePlayback = () => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (el.paused) {
-      void el.play().catch(() => {});
-      setIsPaused(false);
-    } else {
-      el.pause();
-      setIsPaused(true);
-    }
-  };
 
   return (
     <section id="sec-rigidity" className="relative overflow-hidden bg-[#EDEDEB]">
@@ -93,40 +63,6 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
           activeCalloutId={activeId}
           onActiveChange={(callout) => setActiveId(callout.id)}
         />
-      </div>
-
-      <div className="p-4 lg:p-0 lg:absolute lg:right-8 lg:top-8 z-20 lg:w-64 bg-[#EDEDEB] lg:bg-transparent">
-        <div className="max-w-xs lg:max-w-none rounded-xl overflow-hidden bg-[#1D1B18] text-[#FAF8F5] border border-black/15 lg:border-white/20 shadow-xl">
-          <div className="relative aspect-video bg-[#12110F]">
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              playsInline
-              loop
-              preload="metadata"
-              poster={FACTORY_POSTER_SRC}
-              className="w-full h-full object-cover"
-            >
-              <source src={FACTORY_VIDEO_WEBM_SRC} type="video/webm" />
-              <source src={FACTORY_VIDEO_SRC} type="video/mp4" />
-            </video>
-            <button
-              type="button"
-              onClick={togglePlayback}
-              aria-label={isPaused ? 'Play factory preview' : 'Pause factory preview'}
-              className="absolute right-2 bottom-2 w-8 h-8 rounded-full bg-black/75 hover:bg-[#FF7700] text-white border border-white/25 flex items-center justify-center transition cursor-pointer"
-            >
-              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            </button>
-          </div>
-          <div className="px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#FAF8F5]/90 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700] shrink-0" />
-              <span>Kheda Campus · 350,000 sq. ft.</span>
-            </span>
-          </div>
-        </div>
       </div>
     </section>
   );
