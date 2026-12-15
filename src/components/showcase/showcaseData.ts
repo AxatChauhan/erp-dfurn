@@ -81,6 +81,42 @@ export interface HeroEnvironment {
   callouts: JoineryCallout[];
 }
 
+export interface FactoryBeat {
+  id: string;
+  step: string;
+  label: string;
+  startSec: number;
+  endSec: number;
+}
+
+export const FACTORY_VIDEO_SRC = '/showcase/factory-montage.mp4';
+export const FACTORY_VIDEO_WEBM_SRC = '/showcase/factory-montage.webm';
+export const FACTORY_POSTER_SRC = '/showcase/factory-poster.jpg';
+
+export const FACTORY_VIDEO_BEATS: FactoryBeat[] = [
+  {
+    id: 'raw-steel',
+    step: '01',
+    label: '01 RAW STEEL',
+    startSec: 0,
+    endSec: 1.0,
+  },
+  {
+    id: 'precision-joinery',
+    step: '02',
+    label: '02 PRECISION JOINERY',
+    startSec: 1.0,
+    endSec: 2.0,
+  },
+  {
+    id: 'living-finish',
+    step: '03',
+    label: '03 LIVING FINISH',
+    startSec: 2.0,
+    endSec: 2.8,
+  },
+];
+
 const SOFA_VARIANT_CALLOUTS: JoineryCallout[] = [
   {
     id: 'back',

@@ -303,3 +303,21 @@ test('ported StageCraftOverlay, Split-Plane Parallax CSS, and all 91 D-furn prod
   assert.match(navCode, /Escape/);
   assert.match(navCode, /aria-controls="mobile-nav-drawer"/);
 });
+
+test('factory montage video assets and 3-beat metadata exist within size budget', () => {
+  const mp4Path = path.join(ROOT, 'public/showcase/factory-montage.mp4');
+  const posterPath = path.join(ROOT, 'public/showcase/factory-poster.jpg');
+  assert.equal(fs.existsSync(mp4Path), true, 'Missing public/showcase/factory-montage.mp4');
+  assert.equal(fs.existsSync(posterPath), true, 'Missing public/showcase/factory-poster.jpg');
+
+  const mp4Bytes = fs.statSync(mp4Path).size;
+  assert.equal(mp4Bytes > 0 && mp4Bytes <= 500 * 1024, true, `factory-montage.mp4 size ${mp4Bytes} out of budget (<= 512000 bytes)`);
+
+  const dataCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/showcaseData.ts'), 'utf8');
+  assert.match(dataCode, /export\s+const\s+FACTORY_VIDEO_SRC\s*=\s*['"]\/showcase\/factory-montage\.mp4['"]/);
+  assert.match(dataCode, /export\s+const\s+FACTORY_POSTER_SRC\s*=\s*['"]\/showcase\/factory-poster\.jpg['"]/);
+  assert.match(dataCode, /export\s+const\s+FACTORY_VIDEO_BEATS/);
+  assert.match(dataCode, /01\s+RAW\s+STEEL/i);
+  assert.match(dataCode, /02\s+PRECISION\s+JOINERY/i);
+  assert.match(dataCode, /03\s+LIVING\s+FINISH/i);
+});
