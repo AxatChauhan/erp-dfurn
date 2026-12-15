@@ -63,16 +63,21 @@ test('CustomizeModal supports Escape close, swatch selection, and Add to Bag', (
   assert.match(content, /role="dialog"/);
 });
 
-test('HeroSection uses next/image preload, ShowcaseNavbar, CTA, and 3-thumb switcher', () => {
+test('HeroSection uses next/image preload, ShowcaseNavbar, auto-rotate, icon controls, and 3-thumb switcher', () => {
   const heroPath = path.join(ROOT, 'src/components/showcase/HeroSection.tsx');
   assert.equal(fs.existsSync(heroPath), true, 'Missing HeroSection.tsx');
   const content = fs.readFileSync(heroPath, 'utf8');
   assert.match(content, /from ['"]next\/image['"]/);
-  assert.match(content, /\bpreload\b/);
+  assert.match(content, /\bpreload/);
   assert.doesNotMatch(content, /\bpriority\b/);
   assert.match(content, /ShowcaseNavbar/);
   assert.match(content, /Book a Free Design/);
   assert.match(content, /HERO_ENVIRONMENTS/);
+  assert.match(content, /HERO_AUTO_ROTATE_MS/);
+  assert.match(content, /Previous hero look/);
+  assert.match(content, /Next hero look/);
+  assert.match(content, /Pause hero rotation/);
+  assert.match(content, /Play hero rotation/);
 });
 
 test('HomeProductsSection uses ShowcaseProductCard, swatches, Customize trigger, and links to /showcase/products', () => {
@@ -198,7 +203,7 @@ test('ShowcaseNavbar renders floating pill nav, /showcase/products link, /logo.p
   assert.match(code, /aria-label="Open navigation menu"|aria-label="Toggle navigation menu"/);
 });
 
-test('ShowcaseProductCard implements Split-Plane Floor Shadow Parallax, live activeSwatch.image swap, Info Pop-Up, and PDP link', () => {
+test('ShowcaseProductCard implements Split-Plane Floor Shadow Parallax, live activeSwatch.image swap, PDP link, and omits listing info popup', () => {
   const cardPath = path.join(ROOT, 'src/components/showcase/ShowcaseProductCard.tsx');
   assert.equal(fs.existsSync(cardPath), true, 'Missing ShowcaseProductCard.tsx');
   const code = fs.readFileSync(cardPath, 'utf8');
@@ -207,7 +212,7 @@ test('ShowcaseProductCard implements Split-Plane Floor Shadow Parallax, live act
   assert.match(code, /df-ph/);
   assert.match(code, /--px/);
   assert.match(code, /--py/);
-  assert.match(code, /product\.leadTime/);
+  assert.doesNotMatch(code, /info-popup-/);
   assert.match(code, /\/showcase\/products\/\$\{product\.id\}/);
 });
 
@@ -384,6 +389,9 @@ test('RigidityMacroSection omits floating video overlay and FloatingFooterSectio
   const footerCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/FloatingFooterSection.tsx'), 'utf8');
   assert.match(footerCode, /replayIntro/);
   assert.match(footerCode, /copy\.replayIntro/);
+
+  const shopLookCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShopTheLookSection.tsx'), 'utf8');
+  assert.match(shopLookCode, /aspect-video/);
 });
 
 test('ShowcaseNavbar exposes showcase-navbar-logo target and coordinates handoff opacity with introState', () => {

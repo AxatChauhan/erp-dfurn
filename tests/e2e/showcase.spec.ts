@@ -27,6 +27,14 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Your space.');
 
+    // Hero manual icon controls rotate between Pavilion, Outdoor, and Living
+    await page.getByRole('button', { name: 'Next hero look' }).click();
+    await expect(page.locator('#sec-hero')).toContainText('Looks · Outdoor');
+    await page.getByRole('button', { name: 'Pause hero rotation' }).click();
+    await expect(page.getByRole('button', { name: 'Play hero rotation' })).toBeVisible();
+    await page.getByRole('button', { name: 'Previous hero look' }).click();
+    await expect(page.locator('#sec-hero')).toContainText('Looks · Pavilion');
+
     // Section 1: Swatches + REAL image src swap + Customize modal + Escape close + Add to Bag
     const sofaImg = page.locator('[data-testid="product-card-olive-sofa"] img');
     await expect(sofaImg).toHaveAttribute('src', /prod-olive-sofa/);
@@ -46,9 +54,9 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Add Custom Selection to Bag' }).click();
     await expect(page.getByTestId('hero-bag-count')).toHaveText('1');
 
-    // Hover info pop-up reveals dispatch lead time & Full Specs link
+    // Hovering product card shows zero obstructing info pop-up overlay
     await page.getByTestId('product-card-olive-sofa').hover();
-    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch ·');
+    await expect(page.locator('[data-testid^="info-popup-"]')).toHaveCount(0);
 
     // Section 2: Outdoor Rigidity Macro StageCraftOverlay hairline callouts
     const pinArm = page.locator('#sec-rigidity [data-testid="sco-node-arm"] button.sco-dot-btn');
@@ -110,6 +118,10 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
       expect(box, `Missing boundingBox for ${selector}`).not.toBeNull();
       expect(box!.height, `${selector} height ${box!.height}px exceeds 720px viewport`).toBeLessThanOrEqual(720);
     }
+
+    const stageBox = await page.getByTestId('shop-look-stage').boundingBox();
+    expect(stageBox).not.toBeNull();
+    expect(Math.abs(stageBox!.width / stageBox!.height - 16 / 9)).toBeLessThan(0.05);
 
     await context.close();
   });
@@ -200,14 +212,13 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await page.getByRole('button', { name: 'Show All Product Links' }).click();
     await expect(page.locator('#sec-shop-look .sco-node.active')).toHaveCount(3);
 
-    // Check /showcase/products mobile horizontal overflow and Info popup toggle
+    // Check /showcase/products mobile horizontal overflow and absence of listing info popups
     await page.goto('/showcase/products');
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(hasHorizontalOverflow).toBe(false);
-    await page.getByRole('button', { name: /Toggle specs popup for Serene Curve Modular Sofa/i }).click();
-    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch ·');
+    await expect(page.locator('[data-testid^="info-popup-"]')).toHaveCount(0);
 
     await context.close();
   });

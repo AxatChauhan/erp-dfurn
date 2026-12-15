@@ -1,9 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import {
+  Armchair,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Landmark,
+  Pause,
+  Play,
+  Sun,
+} from 'lucide-react';
 import { HERO_ENVIRONMENTS } from './showcaseData';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { useShowcase } from './ShowcaseContext';
@@ -13,28 +22,82 @@ export interface HeroSectionProps {
   onOpenConsult?: () => void;
 }
 
+const HERO_AUTO_ROTATE_MS = 5000;
+
+function getEnvironmentIcon(id: string) {
+  switch (id) {
+    case 'pavilion':
+      return Landmark;
+    case 'outdoor':
+      return Sun;
+    case 'living':
+    default:
+      return Armchair;
+  }
+}
+
 /**
- * Composite Hero with StageCraftOverlay hover hairline pinpoints & Apple frosted-glass pop-ups
- * across all three architectural environments (Pavilion, Outdoor, Living).
+ * Composite Hero with auto-rotating environments (Pavilion, Outdoor, Living),
+ * icon-driven manual controls, and StageCraftOverlay hairline pinpoints.
  */
 export function HeroSection({ onOpenConsult }: HeroSectionProps) {
-  const { handleOpenConsult, openCustomize } = useShowcase();
+  const { handleOpenConsult, openCustomize, introState } = useShowcase();
   const triggerConsult = onOpenConsult ?? handleOpenConsult;
   const [activeEnvIndex, setActiveEnvIndex] = useState(0);
+  const [isAutoPaused, setIsAutoPaused] = useState(false);
+  const [isControlsHovered, setIsControlsHovered] = useState(false);
+  const [prefersReduced, setPrefersReduced] = useState(false);
+
   const activeEnv = HERO_ENVIRONMENTS[activeEnvIndex] ?? HERO_ENVIRONMENTS[0];
+  const envCount = HERO_ENVIRONMENTS.length;
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (mq?.matches) {
+      const rafId = window.requestAnimationFrame(() => setPrefersReduced(true));
+      return () => window.cancelAnimationFrame(rafId);
+    }
+  }, []);
+
+  const goToNext = useCallback(() => {
+    setActiveEnvIndex((prev) => (prev + 1) % envCount);
+  }, [envCount]);
+
+  const goToPrev = useCallback(() => {
+    setActiveEnvIndex((prev) => (prev - 1 + envCount) % envCount);
+  }, [envCount]);
+
+  useEffect(() => {
+    if (introState !== 'done' || isAutoPaused || isControlsHovered || prefersReduced) {
+      return;
+    }
+    const timer = window.setInterval(goToNext, HERO_AUTO_ROTATE_MS);
+    return () => window.clearInterval(timer);
+  }, [introState, isAutoPaused, isControlsHovered, prefersReduced, goToNext]);
 
   return (
-    <section id="sec-hero" className="relative min-h-[560px] sm:min-h-[min(660px,100svh)] sm:h-[100svh] sm:max-h-[760px] flex flex-col justify-between overflow-hidden bg-[#1D1B18] text-white">
+    <section
+      id="sec-hero"
+      className="relative min-h-[560px] sm:min-h-[min(660px,100svh)] sm:h-[100svh] sm:max-h-[760px] flex flex-col justify-between overflow-hidden bg-[#1D1B18] text-white"
+    >
       <div className="absolute inset-0 max-w-[1760px] mx-auto">
-        <Image
-          src={activeEnv.image}
-          alt={activeEnv.alt}
-          fill
-          preload
-          quality={80}
-          sizes="(max-width: 1760px) 100vw, 1760px"
-          className="object-cover object-center transition-opacity duration-500"
-        />
+        {HERO_ENVIRONMENTS.map((env, idx) => {
+          const isCurrent = idx === activeEnvIndex;
+          return (
+            <Image
+              key={env.id}
+              src={env.image}
+              alt={env.alt}
+              fill
+              preload={idx === 0}
+              quality={80}
+              sizes="(max-width: 1760px) 100vw, 1760px"
+              className={`object-cover object-center transition-all duration-700 ease-out ${
+                isCurrent ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.03] pointer-events-none'
+              }`}
+            />
+          );
+        })}
 
         <div className="hidden 2xl:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#1D1B18] to-transparent pointer-events-none" />
         <div className="hidden 2xl:block absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#1D1B18] to-transparent pointer-events-none" />
@@ -107,11 +170,45 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
           </div>
         </div>
 
-        <div className="flex flex-col items-start lg:items-end gap-2 pointer-events-auto">
-          <span className="text-xs text-white/75 font-medium">Switch Hero Environment</span>
+        <div
+          className="flex flex-col items-start lg:items-end gap-2 pointer-events-auto"
+          onMouseEnter={() => setIsControlsHovered(true)}
+          onMouseLeave={() => setIsControlsHovered(false)}
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-white/75 font-medium">Looks · {activeEnv.thumbLabel}</span>
+            <div className="inline-flex items-center gap-1 bg-black/40 backdrop-blur-md p-1 rounded-full border border-white/15">
+              <button
+                type="button"
+                onClick={goToPrev}
+                aria-label="Previous hero look"
+                className="w-6 h-6 rounded-full hover:bg-white/15 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAutoPaused((p) => !p)}
+                aria-label={isAutoPaused ? 'Play hero rotation' : 'Pause hero rotation'}
+                className="w-6 h-6 rounded-full hover:bg-[#FF7700] text-white flex items-center justify-center transition cursor-pointer"
+              >
+                {isAutoPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+              </button>
+              <button
+                type="button"
+                onClick={goToNext}
+                aria-label="Next hero look"
+                className="w-6 h-6 rounded-full hover:bg-white/15 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
           <div className="flex items-center gap-2 bg-black/35 backdrop-blur-md p-1.5 rounded-xl border border-white/15">
             {HERO_ENVIRONMENTS.map((env, idx) => {
               const isSelected = idx === activeEnvIndex;
+              const EnvIcon = getEnvironmentIcon(env.id);
               return (
                 <button
                   key={env.id}
@@ -130,8 +227,12 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
                     sizes="80px"
                     className="object-cover"
                   />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 py-0.5 text-left text-[10px] font-medium text-white">
-                    {env.thumbLabel}
+                  <span className="absolute top-1 left-1 w-4 h-4 rounded-full bg-black/55 backdrop-blur-xs flex items-center justify-center text-white">
+                    <EnvIcon className="w-2.5 h-2.5" />
+                  </span>
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 py-0.5 text-left text-[10px] font-medium text-white flex items-center justify-between">
+                    <span>{env.thumbLabel}</span>
+                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#FF7700]" />}
                   </span>
                 </button>
               );

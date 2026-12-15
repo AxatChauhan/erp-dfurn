@@ -101,77 +101,79 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
           </div>
         </div>
 
-        <div
-          data-testid="shop-look-stage"
-          className="relative rounded-[22px] overflow-hidden bg-[#EAE7E0] shadow-md h-[340px] sm:h-[clamp(340px,56svh,470px)]"
-        >
-          <Image
-            src={scene.image}
-            alt={scene.alt}
-            fill
-            quality={85}
-            sizes="100vw"
-            className="object-cover object-center transition-opacity duration-500"
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4 items-center">
+          <div
+            data-testid="shop-look-stage"
+            className="relative rounded-[22px] overflow-hidden bg-[#EAE7E0] shadow-md aspect-[4/3] sm:aspect-video w-full"
+          >
+            <Image
+              src={scene.image}
+              alt={scene.alt}
+              fill
+              quality={85}
+              sizes="(max-width: 1024px) 100vw, 75vw"
+              className="object-cover object-center transition-opacity duration-500"
+            />
 
-          <StageCraftOverlay
-            key={scene.id}
-            layout="cover"
-            imageAspect={1344 / 756}
-            defaultInspect={true}
-            showAllCards={showAllLinks}
-            title={scene.title}
-            callouts={lookCallouts}
-            activeCalloutId={lookCallouts[activeItemIndex]?.id}
-            onActiveChange={(callout) => {
-              const found = lookCallouts.findIndex((c) => c.id === callout.id);
-              if (found >= 0) setActiveItemIndex(found);
-            }}
-            onCalloutAction={(callout) => {
-              if (callout.productId) onSelectProduct(callout.productId);
-            }}
-          />
-        </div>
+            <StageCraftOverlay
+              key={scene.id}
+              layout="cover"
+              imageAspect={1344 / 756}
+              defaultInspect={true}
+              showAllCards={showAllLinks}
+              title={scene.title}
+              callouts={lookCallouts}
+              activeCalloutId={lookCallouts[activeItemIndex]?.id}
+              onActiveChange={(callout) => {
+                const found = lookCallouts.findIndex((c) => c.id === callout.id);
+                if (found >= 0) setActiveItemIndex(found);
+              }}
+              onCalloutAction={(callout) => {
+                if (callout.productId) onSelectProduct(callout.productId);
+              }}
+            />
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {scene.items.map((item, idx) => {
-            const isActive = idx === activeItemIndex;
-            return (
-              <button
-                key={`strip-${item.productId}-${idx}`}
-                type="button"
-                onClick={() => {
-                  setActiveItemIndex(idx);
-                  onSelectProduct(item.productId);
-                }}
-                className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left transition cursor-pointer ${
-                  isActive
-                    ? 'border-[#1c1b19] bg-[#faf9f6] shadow-xs'
-                    : 'border-black/10 bg-[#f2f0eb]/60 hover:bg-[#faf9f6]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-white shrink-0 flex items-center justify-center p-1 border border-black/5">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      width={44}
-                      height={44}
-                      quality={75}
-                      className="w-full h-full object-contain mix-blend-multiply"
-                    />
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
+            {scene.items.map((item, idx) => {
+              const isActive = idx === activeItemIndex;
+              return (
+                <button
+                  key={`strip-${item.productId}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setActiveItemIndex(idx);
+                    onSelectProduct(item.productId);
+                  }}
+                  className={`flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition cursor-pointer ${
+                    isActive
+                      ? 'border-[#1c1b19] bg-[#faf9f6] shadow-xs'
+                      : 'border-black/10 bg-[#f2f0eb]/60 hover:bg-[#faf9f6]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-11 h-11 rounded-lg bg-white shrink-0 flex items-center justify-center p-1 border border-black/5">
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        width={44}
+                        height={44}
+                        quality={85}
+                        className="w-full h-full object-contain mix-blend-multiply"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-[#1c1b19] truncate">{item.name}</div>
+                      <div className="text-xs font-semibold text-[#FF7700]">{item.priceLabel}</div>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#1c1b19] truncate">{item.name}</div>
-                    <div className="text-xs font-semibold text-[#FF7700]">{item.priceLabel}</div>
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-[#1c1b19] text-white text-[11px] font-medium shrink-0 inline-flex items-center gap-1">
-                  View <ChevronRight className="w-3 h-3" />
-                </span>
-              </button>
-            );
-          })}
+                  <span className="px-2.5 py-1 rounded-full bg-[#1c1b19] text-white text-[11px] font-medium shrink-0 inline-flex items-center gap-1">
+                    View <ChevronRight className="w-3 h-3" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
