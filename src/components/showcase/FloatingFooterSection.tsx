@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, RotateCcw } from 'lucide-react';
+import { Mail, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { EN_HI_COPY } from './showcaseData';
 import { useShowcase } from './ShowcaseContext';
@@ -19,7 +19,7 @@ export function FloatingFooterSection() {
   const [isVisible, setIsVisible] = useState(false);
   const [email, setEmail] = useState('');
   const [agreed, setAgreed] = useState(true);
-  const { language, setLanguage } = useShowcase();
+  const { language, setLanguage, replayIntro } = useShowcase();
   const copy = EN_HI_COPY[language];
 
   useEffect(() => {
@@ -91,7 +91,15 @@ export function FloatingFooterSection() {
       />
       <div className="absolute inset-0 bg-black/25 pointer-events-none" />
 
-      <div className="relative z-10 max-w-6xl mx-auto flex justify-end mb-4">
+      <div className="relative z-10 max-w-6xl mx-auto flex flex-wrap justify-end gap-2 mb-4">
+        <button
+          type="button"
+          onClick={replayIntro}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-[#FF7700] text-white text-xs font-medium backdrop-blur-sm border border-white/20 transition cursor-pointer"
+        >
+          <Play className="w-3.5 h-3.5" />
+          <span>{copy.replayIntro}</span>
+        </button>
         <button
           type="button"
           onClick={replayReveal}

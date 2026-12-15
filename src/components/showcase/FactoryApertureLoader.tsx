@@ -52,9 +52,6 @@ export function FactoryApertureLoader() {
   useEffect(() => {
     if (introState !== 'active') return;
 
-    setProgress(0);
-    setPosterFallback(false);
-
     const videoEl = videoRef.current;
     if (videoEl) {
       videoEl.currentTime = 0;
@@ -66,6 +63,7 @@ export function FactoryApertureLoader() {
     const startTime = performance.now();
     let rafId = 0;
     let triggered = false;
+    let initialized = false;
 
     const triggerReveal = () => {
       if (triggered) return;
@@ -75,6 +73,10 @@ export function FactoryApertureLoader() {
     };
 
     const tick = (now: number) => {
+      if (!initialized) {
+        initialized = true;
+        setPosterFallback(false);
+      }
       const elapsed = now - startTime;
       const pct = Math.min(100, Math.round((elapsed / INTRO_DURATION_MS) * 100));
       setProgress(pct);
