@@ -76,7 +76,7 @@ export function CustomizeModal({
               width={320}
               height={200}
               quality={80}
-              className="max-h-40 w-auto object-contain mix-blend-multiply transition-all duration-300"
+              className="max-h-40 w-auto object-contain mix-blend-multiply brightness-[1.05] contrast-[1.05] transition-all duration-300"
             />
           </div>
 

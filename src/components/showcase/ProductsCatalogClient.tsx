@@ -3,7 +3,11 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Search, SlidersHorizontal, X } from 'lucide-react';
-import { SHOWCASE_PRODUCTS } from './showcaseData';
+import {
+  SHOWCASE_PRODUCTS,
+  STONE_BACKDROP_STYLE,
+  filterShowcaseProducts,
+} from './showcaseData';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
 import { FloatingFooterSection } from './FloatingFooterSection';
@@ -40,17 +44,11 @@ export function ProductsCatalogClient() {
   );
 
   const visibleProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const filtered = SHOWCASE_PRODUCTS.filter((p) => {
-      if (category !== 'All' && p.category !== category) return false;
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.materials.toLowerCase().includes(q) ||
-        p.tagline.toLowerCase().includes(q)
-      );
-    });
+    const queryFiltered = filterShowcaseProducts(SHOWCASE_PRODUCTS, searchQuery);
+    const filtered =
+      category === 'All'
+        ? queryFiltered
+        : queryFiltered.filter((p) => p.category === category);
 
     if (sortOrder === 'price-asc') {
       return [...filtered].sort((a, b) => a.numericPrice - b.numericPrice);
@@ -62,28 +60,24 @@ export function ProductsCatalogClient() {
   }, [category, searchQuery, sortOrder]);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-hidden flex flex-col justify-between">
-      <div
-        className="pb-16"
-        style={{
-          background:
-            'radial-gradient(ellipse at 72% 10%, rgba(255,255,255,0.9) 0%, rgba(244,243,237,0.78) 52%, rgba(229,226,219,0.85) 100%), repeating-linear-gradient(128deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 75px, rgba(0,0,0,0.035) 75px, rgba(0,0,0,0.035) 140px)',
-        }}
-      >
+    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-clip flex flex-col justify-between">
+      <div className="pb-16" style={STONE_BACKDROP_STYLE}>
         <ShowcaseNavbar variant="solid" />
 
         <div className="max-w-7xl mx-auto px-5 sm:px-10 pt-8 sm:pt-12 space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-black/10 pb-8">
             <div className="space-y-3 max-w-xl">
-              <Link
-                href="/showcase"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#555555] hover:text-[#FF7700] transition"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Back to Showcase Home
-              </Link>
-              <div className="inline-flex items-center gap-2 ml-3 px-2.5 py-0.5 rounded-full bg-white/80 border border-black/10 text-[11px] font-medium uppercase tracking-wider text-[#FF7700]">
-                Living &amp; Outdoor Collection
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/showcase"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#555555] hover:text-[#FF7700] transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to Showcase Home
+                </Link>
+                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/80 border border-black/10 text-[11px] font-medium uppercase tracking-wider text-[#FF7700]">
+                  Living &amp; Outdoor Collection
+                </div>
               </div>
               <h1 className="text-3xl sm:text-5xl font-medium tracking-tight text-[#111111] leading-[1.06]">
                 Architectural Forms.

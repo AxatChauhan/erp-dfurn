@@ -348,6 +348,26 @@ export const HERO_ENVIRONMENTS: HeroEnvironment[] = [
   },
 ];
 
+export const STONE_BACKDROP_STYLE = {
+  background:
+    'radial-gradient(ellipse at 72% 15%, rgba(255,255,255,0.88) 0%, rgba(244,243,237,0.72) 48%, rgba(229,226,219,0.85) 100%), repeating-linear-gradient(128deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 75px, rgba(0,0,0,0.04) 75px, rgba(0,0,0,0.04) 140px)',
+} as const;
+
+export function filterShowcaseProducts(
+  products: ShowcaseProduct[],
+  query: string
+): ShowcaseProduct[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return products;
+  return products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      p.materials.toLowerCase().includes(q) ||
+      p.tagline.toLowerCase().includes(q)
+  );
+}
+
 export const EN_HI_COPY = {
   EN: {
     hours: 'Mon - Sat 9:30 - 19:00 IST',
@@ -359,6 +379,10 @@ export const EN_HI_COPY = {
     newsletterSub:
       'Sign up and get lookbooks, trade swatches, and 10% off your first modular order.',
     emailPlaceholder: 'Enter your email',
+    newsletterAria: 'Newsletter email address',
+    replayTransition: 'Replay Video Slide-Up Transition',
+    toastAgreeError: 'Please agree to the Terms of service and Privacy policy.',
+    toastSubscribeSuccess: 'Subscribed! Your 10% welcome & catalog code is on the way.',
     signUp: 'Sign Up',
     agreePrefix: 'I agree to the',
     terms: 'Terms of service',
@@ -390,6 +414,10 @@ export const EN_HI_COPY = {
     newsletterSub:
       'लुकबुक, ट्रेड स्वैच और पहले मॉड्यूलर ऑर्डर पर 10% छूट के लिए साइन अप करें।',
     emailPlaceholder: 'अपना ईमेल दर्ज करें',
+    newsletterAria: 'न्यूज़लेटर ईमेल पता',
+    replayTransition: 'स्लाइड-अप ट्रांज़िशन फिर देखें',
+    toastAgreeError: 'कृपया सेवा की शर्तों और गोपनीयता नीति से सहमत हों।',
+    toastSubscribeSuccess: 'सब्सक्राइब हो गया! आपका 10% स्वागत और कैटलॉग कोड भेजा जा रहा है।',
     signUp: 'साइन अप',
     agreePrefix: 'मैं सहमत हूँ',
     terms: 'सेवा की शर्तें',

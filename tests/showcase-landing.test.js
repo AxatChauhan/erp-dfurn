@@ -109,7 +109,7 @@ test('FloatingFooterSection implements scroll-triggered reveal with reduced-moti
   assert.match(content, /IntersectionObserver/);
   assert.match(content, /prefers-reduced-motion/);
   assert.match(content, /motion-reduce:/);
-  assert.match(content, /Replay/);
+  assert.match(content, /replayTransition|Replay/);
   assert.match(content, /\/showcase\/shop-look-living\.jpg/);
   assert.match(content, /\/logo\.png/);
   assert.match(content, /if\s*\(\s*!agreed\s*\)/);
@@ -192,14 +192,13 @@ test('ShowcaseNavbar renders floating pill nav, /showcase/products link, /logo.p
   assert.match(code, /aria-label="Open navigation menu"|aria-label="Toggle navigation menu"/);
 });
 
-test('ShowcaseProductCard supports live activeSwatch.image swap, mix-blend-multiply, 3D parallax, Info Pop-Up, and PDP link', () => {
+test('ShowcaseProductCard supports live activeSwatch.image swap, mix-blend-multiply, usePointerTilt, Info Pop-Up, and PDP link', () => {
   const cardPath = path.join(ROOT, 'src/components/showcase/ShowcaseProductCard.tsx');
   assert.equal(fs.existsSync(cardPath), true, 'Missing ShowcaseProductCard.tsx');
   const code = fs.readFileSync(cardPath, 'utf8');
   assert.match(code, /activeSwatch\.image/);
   assert.match(code, /mix-blend-multiply/);
-  assert.match(code, /requestAnimationFrame/);
-  assert.match(code, /perspective/);
+  assert.match(code, /usePointerTilt/);
   assert.match(code, /product\.leadTime/);
   assert.match(code, /\/showcase\/products\/\$\{product\.id\}/);
 });
@@ -250,4 +249,29 @@ test('ProductDetailClient and /showcase/products/[id] use async Next.js 16 param
   assert.match(clientCode, /activeSwatch\.image/);
   assert.match(clientCode, /mix-blend-multiply/);
   assert.match(clientCode, /Add to Quote Bag/);
+});
+
+test('usePointerTilt, filterShowcaseProducts, sticky clip fix, Activity-safe footer scroll, and mobile Escape drawer work cleanly', () => {
+  const tiltPath = path.join(ROOT, 'src/components/showcase/usePointerTilt.ts');
+  assert.equal(fs.existsSync(tiltPath), true, 'Missing shared usePointerTilt.ts');
+  const tiltCode = fs.readFileSync(tiltPath, 'utf8');
+  assert.match(tiltCode, /!rect\.width\s*\|\|\s*!rect\.height/);
+  assert.match(tiltCode, /requestAnimationFrame/);
+
+  const dataCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/showcaseData.ts'), 'utf8');
+  assert.match(dataCode, /export\s+function\s+filterShowcaseProducts/);
+  assert.match(dataCode, /export\s+const\s+STONE_BACKDROP_STYLE/);
+
+  const pdpCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ProductDetailClient.tsx'), 'utf8');
+  assert.match(pdpCode, /overflow-x-clip/);
+  assert.doesNotMatch(pdpCode, /overflow-x-hidden/);
+  assert.match(pdpCode, /usePointerTilt/);
+
+  const ctxCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseContext.tsx'), 'utf8');
+  assert.match(ctxCode, /data-showcase-footer/);
+  assert.match(ctxCode, /getClientRects/);
+
+  const navCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseNavbar.tsx'), 'utf8');
+  assert.match(navCode, /Escape/);
+  assert.match(navCode, /aria-controls="mobile-nav-drawer"/);
 });

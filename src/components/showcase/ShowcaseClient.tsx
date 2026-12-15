@@ -1,7 +1,12 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { RIGIDITY_POINTS, SHOP_LOOK_SCENES, SHOWCASE_PRODUCTS } from './showcaseData';
+import {
+  RIGIDITY_POINTS,
+  SHOP_LOOK_SCENES,
+  SHOWCASE_PRODUCTS,
+  filterShowcaseProducts,
+} from './showcaseData';
 import { HeroSection } from './HeroSection';
 import { HomeProductsSection } from './HomeProductsSection';
 import { RigidityMacroSection } from './RigidityMacroSection';
@@ -16,23 +21,16 @@ export function ShowcaseClient() {
     addToBag,
     openCustomize,
     searchQuery,
-    handleOpenConsult,
   } = useShowcase();
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return SHOWCASE_PRODUCTS;
-    return SHOWCASE_PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.materials.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
+  const filteredProducts = useMemo(
+    () => filterShowcaseProducts(SHOWCASE_PRODUCTS, searchQuery),
+    [searchQuery]
+  );
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-hidden">
-      <HeroSection onOpenConsult={handleOpenConsult} />
+    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-clip">
+      <HeroSection />
 
       <HomeProductsSection
         products={filteredProducts}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -24,9 +24,24 @@ export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
+  useLayoutEffect(() => {
+    return () => setMobileMenuOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pathname !== '/showcase' && pathname !== '/showcase/products') {
+    if (pathname === '/showcase') {
+      document.getElementById('sec-products')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (pathname !== '/showcase/products') {
       router.push('/showcase/products');
     }
     setMobileMenuOpen(false);
@@ -51,6 +66,7 @@ export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
             className="md:hidden w-8 h-8 rounded-full bg-[#F4F3ED] hover:bg-black hover:text-white flex items-center justify-center transition cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -78,7 +94,12 @@ export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
           </nav>
         </div>
 
-        <Link href="/showcase" className="flex items-center shrink-0" aria-label="d'furn home">
+        <Link
+          href="/showcase"
+          onClick={() => setMobileMenuOpen(false)}
+          className="flex items-center shrink-0"
+          aria-label="d'furn home"
+        >
           <Image
             src="/logo.png"
             alt="d'furn"
@@ -124,6 +145,7 @@ export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
 
       {mobileMenuOpen && (
         <div
+          id="mobile-nav-drawer"
           data-testid="mobile-nav-drawer"
           className="md:hidden mt-2 bg-white/95 backdrop-blur-md text-[#18181B] rounded-2xl p-4 shadow-xl border border-black/10 space-y-3"
         >

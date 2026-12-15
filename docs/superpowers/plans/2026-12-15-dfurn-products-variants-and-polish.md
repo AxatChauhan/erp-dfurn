@@ -1,6 +1,6 @@
 # D'furn D2C Products Page, Color Variants & Complete Features Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or superpowers:subagent-driven-development) to implement this plan task-by-task after user approval. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Execution Status:** Completed. **User Scope Amendment:** During execution, the user specified *"only do the EN | HI footer nothing else"*, so `ConsultationModal.tsx`, `localStorage` persistence, the Quote Request checkout form, and `src/middleware.ts` tightening were intentionally excluded from implementation while keeping shared `ShowcaseContext` state, live variant image switching, `/showcase/products`, `/showcase/products/[id]`, parallax + Info Pop-Up cards, mobile nav/search + rigidity fixes, and sectioned phone-crisp screenshots.
 
 **Goal:** Add the full `/showcase/products` catalog page and `/showcase/products/[id]` Product Detail & Specs page in the exact D'furn architectural format, add 3D hover parallax + floating info pop-ups on product photos, generate real studio color-variant images for every swatch so product photos change color live, fix the `/showcase` mobile layout issues, and complete all remaining interactive features (Consultation modal, Quote Bag checkout request + `localStorage` persistence, `EN | HI` translation, and mobile search/nav).
 

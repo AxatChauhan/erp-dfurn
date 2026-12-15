@@ -15,11 +15,20 @@ const TRUST_BADGES = ['VISA', 'MASTERCARD', 'UPI', 'AMEX', 'B2B GST'];
  */
 export function FloatingFooterSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const replayTimeoutRef = useRef<number | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [email, setEmail] = useState('');
   const [agreed, setAgreed] = useState(true);
   const { language, setLanguage } = useShowcase();
   const copy = EN_HI_COPY[language];
+
+  useEffect(() => {
+    return () => {
+      if (replayTimeoutRef.current !== null) {
+        window.clearTimeout(replayTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -48,23 +57,27 @@ export function FloatingFooterSection() {
 
   const replayReveal = () => {
     setIsVisible(false);
-    window.setTimeout(() => setIsVisible(true), 120);
+    if (replayTimeoutRef.current !== null) {
+      window.clearTimeout(replayTimeoutRef.current);
+    }
+    replayTimeoutRef.current = window.setTimeout(() => setIsVisible(true), 120);
   };
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) {
-      toast.error('Please agree to the Terms of service and Privacy policy.');
+      toast.error(copy.toastAgreeError);
       return;
     }
     if (!email.trim()) return;
-    toast.success('Subscribed! Your 10% welcome & catalog code is on the way.');
+    toast.success(copy.toastSubscribeSuccess);
     setEmail('');
   };
 
   return (
     <section
       id="sec-footer"
+      data-showcase-footer="true"
       ref={sectionRef}
       className="relative overflow-hidden bg-[#1D1B18] pt-16 sm:pt-28 pb-10 px-4 sm:px-10"
     >
@@ -85,7 +98,7 @@ export function FloatingFooterSection() {
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-[#FF7700] text-white text-xs font-medium backdrop-blur-sm border border-white/20 transition cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Replay Video Slide-Up Transition</span>
+          <span>{copy.replayTransition}</span>
         </button>
       </div>
 
@@ -200,7 +213,7 @@ export function FloatingFooterSection() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={copy.emailPlaceholder}
-                aria-label="Newsletter email address"
+                aria-label={copy.newsletterAria}
                 className="flex-1 min-w-0 bg-transparent text-xs outline-none text-[#111111] placeholder:text-[#777777]"
               />
               <button

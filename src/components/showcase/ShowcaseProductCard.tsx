@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Info, ShoppingCart } from 'lucide-react';
 import type { ShowcaseProduct, ShowcaseProductId } from './showcaseData';
+import { usePointerTilt } from './usePointerTilt';
 
 export interface ShowcaseProductCardProps {
   product: ShowcaseProduct;
@@ -27,57 +28,22 @@ export function ShowcaseProductCard({
   onAddToBag,
 }: ShowcaseProductCardProps) {
   const activeSwatch = product.swatches[selectedSwatchIndex] ?? product.swatches[0];
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0, hovered: false });
+  const {
+    stageRef,
+    transformStyle,
+    transitionStyle,
+    handlePointerMove,
+    handlePointerLeave,
+  } = usePointerTilt({
+    perspective: 900,
+    maxRotateX: 6,
+    maxRotateY: 8,
+    maxTranslateX: 8,
+    maxTranslateY: 6,
+    translateZ: 14,
+    hoverScale: 1.05,
+  });
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, []);
-
-  const canTilt = () => {
-    if (typeof window === 'undefined') return false;
-    const fine = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    return Boolean(fine && !reduced);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canTilt() || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-    }
-    rafRef.current = window.requestAnimationFrame(() => {
-      setTilt({
-        rx: Number((-ny * 6).toFixed(2)),
-        ry: Number((nx * 8).toFixed(2)),
-        tx: Number((nx * 8).toFixed(2)),
-        ty: Number((ny * 6).toFixed(2)),
-        hovered: true,
-      });
-    });
-  };
-
-  const handlePointerLeave = () => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    setTilt({ rx: 0, ry: 0, tx: 0, ty: 0, hovered: false });
-  };
-
-  const imageTransform = tilt.hovered
-    ? `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translate3d(${tilt.tx}px, ${tilt.ty}px, 14px) scale(1.05)`
-    : 'perspective(900px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0px) scale(1)';
 
   return (
     <article
@@ -113,7 +79,7 @@ export function ShowcaseProductCard({
             aria-label={`Toggle specs popup for ${product.name}`}
             aria-expanded={mobileInfoOpen}
             onClick={() => setMobileInfoOpen((prev) => !prev)}
-            className="sm:hidden w-6 h-6 rounded-full bg-white text-[#111111] flex items-center justify-center shadow-xs hover:bg-black hover:text-white transition cursor-pointer"
+            className="sm:hidden [@media(hover:none)]:inline-flex w-6 h-6 rounded-full bg-white text-[#111111] flex items-center justify-center shadow-xs hover:bg-black hover:text-white transition cursor-pointer"
           >
             <Info className="w-3.5 h-3.5" />
           </button>
@@ -143,17 +109,15 @@ export function ShowcaseProductCard({
           <div
             data-testid={`parallax-stage-${product.id}`}
             style={{
-              transform: imageTransform,
-              transition: tilt.hovered
-                ? 'transform 90ms ease-out'
-                : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transform: transformStyle,
+              transition: transitionStyle,
             }}
             className="w-full h-full flex items-center justify-center will-change-transform mix-blend-multiply"
           >
             <Image
               key={activeSwatch.image}
               src={activeSwatch.image}
-              alt={`${product.name} — ${activeSwatch.name}`}
+              alt={`${product.name} in ${activeSwatch.name}`}
               width={320}
               height={220}
               quality={80}
@@ -181,6 +145,7 @@ export function ShowcaseProductCard({
             </div>
             <Link
               href={`/showcase/products/${product.id}`}
+              aria-label={`View full specs for ${product.name}`}
               className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#111111] hover:bg-[#FF7700] text-white text-[10px] font-semibold transition"
             >
               Full Specs <ArrowRight className="w-3 h-3" />

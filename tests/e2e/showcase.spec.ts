@@ -108,6 +108,7 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await bagDialog.getByRole('button', { name: /Remove/i }).first().click();
     await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('0');
     await page.keyboard.press('Escape');
+    await expect(bagDialog).toBeHidden();
 
     // Open Serene Curve Modular Sofa PDP
     await page.getByRole('link', { name: /Serene Curve Modular Sofa/i }).first().click();
@@ -129,12 +130,13 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     const page = await context.newPage();
     await page.goto('/showcase');
 
-    // Mobile hamburger drawer opens & shows Products link + mobile search
+    // Mobile hamburger drawer opens & shows Products link + mobile search + Escape close
     await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
     const mobileDrawer = page.getByTestId('mobile-nav-drawer');
     await expect(mobileDrawer).toBeVisible();
     await expect(mobileDrawer.getByRole('link', { name: 'Products' })).toBeVisible();
-    await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
+    await page.keyboard.press('Escape');
+    await expect(mobileDrawer).toBeHidden();
 
     // Footer is immediately visible under reduced-motion
     await expect(page.getByTestId('floating-footer-card')).toHaveClass(/is-visible/, { timeout: 2000 });
@@ -157,6 +159,15 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
         expect(b.x + b.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1);
       }
     }
+
+    // Check /showcase/products mobile horizontal overflow and Info popup toggle
+    await page.goto('/showcase/products');
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+    await page.getByRole('button', { name: /Toggle specs popup for Serene Curve Modular Sofa/i }).click();
+    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch:');
 
     await context.close();
   });

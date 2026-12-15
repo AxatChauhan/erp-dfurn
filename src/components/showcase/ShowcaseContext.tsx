@@ -97,7 +97,10 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     toast.info(
       'Free Design Consultation & Trade Swatch Kit — scroll to footer or reach us at +91 98200 00000.'
     );
-    document.getElementById('sec-footer')?.scrollIntoView({ behavior: 'smooth' });
+    const footers = Array.from(document.querySelectorAll<HTMLElement>('[data-showcase-footer="true"]'));
+    const visibleFooter =
+      footers.find((el) => el.getClientRects().length > 0) ?? footers[0] ?? null;
+    visibleFooter?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
   const customizeProduct = useMemo(

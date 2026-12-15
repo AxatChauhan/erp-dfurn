@@ -3,7 +3,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { ShowcaseProduct, ShowcaseProductId } from './showcaseData';
+import {
+  STONE_BACKDROP_STYLE,
+  type ShowcaseProduct,
+  type ShowcaseProductId,
+} from './showcaseData';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
 
 export interface HomeProductsSectionProps {
@@ -33,10 +37,7 @@ export function HomeProductsSection({
     <section
       id="sec-products"
       className="relative px-5 sm:px-10 py-14 sm:py-20 overflow-hidden"
-      style={{
-        background:
-          'radial-gradient(ellipse at 72% 15%, rgba(255,255,255,0.88) 0%, rgba(244,243,237,0.72) 48%, rgba(229,226,219,0.85) 100%), repeating-linear-gradient(128deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 75px, rgba(0,0,0,0.04) 75px, rgba(0,0,0,0.04) 140px)',
-      }}
+      style={STONE_BACKDROP_STYLE}
     >
       <div className="max-w-7xl mx-auto space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

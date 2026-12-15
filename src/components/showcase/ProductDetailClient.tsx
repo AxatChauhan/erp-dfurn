@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -19,6 +19,7 @@ import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
 import { FloatingFooterSection } from './FloatingFooterSection';
 import { useShowcase } from './ShowcaseContext';
+import { usePointerTilt } from './usePointerTilt';
 
 export interface ProductDetailClientProps {
   product: ShowcaseProduct;
@@ -33,61 +34,26 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const activeSwatchIdx = selectedSwatches[product.id] ?? 0;
   const activeSwatch = product.swatches[activeSwatchIdx] ?? product.swatches[0];
 
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0, active: false });
-
-  useEffect(() => {
-    return () => {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, []);
-
-  const canTilt = () => {
-    if (typeof window === 'undefined') return false;
-    const fine = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    return Boolean(fine && !reduced);
-  };
-
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canTilt() || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-    }
-    rafRef.current = window.requestAnimationFrame(() => {
-      setTilt({
-        rx: Number((-ny * 5).toFixed(2)),
-        ry: Number((nx * 7).toFixed(2)),
-        tx: Number((nx * 8).toFixed(2)),
-        ty: Number((ny * 6).toFixed(2)),
-        active: true,
-      });
-    });
-  };
-
-  const handleStagePointerLeave = () => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    setTilt({ rx: 0, ry: 0, tx: 0, ty: 0, active: false });
-  };
+  const {
+    stageRef,
+    transformStyle,
+    transitionStyle,
+    handlePointerMove: handleStagePointerMove,
+    handlePointerLeave: handleStagePointerLeave,
+  } = usePointerTilt({
+    perspective: 1100,
+    maxRotateX: 5,
+    maxRotateY: 7,
+    maxTranslateX: 8,
+    maxTranslateY: 6,
+    translateZ: 16,
+    hoverScale: 1.03,
+  });
 
   const relatedProducts = SHOWCASE_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
 
-  const stageTransform = tilt.active
-    ? `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translate3d(${tilt.tx}px, ${tilt.ty}px, 16px) scale(1.03)`
-    : 'perspective(1100px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0px) scale(1)';
-
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] overflow-x-clip">
       <ShowcaseNavbar variant="solid" />
 
       <main className="max-w-7xl mx-auto px-5 sm:px-10 pt-6 pb-16 space-y-16">
@@ -122,16 +88,17 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               data-cursor="Inspect"
               className="relative bg-[#EFECE6] border border-black/5 rounded-sm h-[320px] sm:h-[460px] flex items-center justify-center p-6 sm:p-10 overflow-hidden"
             >
-              <span className="absolute top-4 left-4 px-2.5 py-1 rounded-full bg-white/85 border border-black/10 text-[10px] font-semibold uppercase tracking-wider text-[#333333]">
-                {product.category} Series • Move Cursor to Tilt
+              <span className="relative z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 border border-black/10 text-[10px] font-semibold uppercase tracking-wider text-[#333333] self-start">
+                <span>{product.category} Series</span>
+                <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
+                  • Move Cursor to Tilt
+                </span>
               </span>
 
               <div
                 style={{
-                  transform: stageTransform,
-                  transition: tilt.active
-                    ? 'transform 90ms ease-out'
-                    : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  transform: transformStyle,
+                  transition: transitionStyle,
                 }}
                 className="w-full h-full flex items-center justify-center will-change-transform mix-blend-multiply"
               >
@@ -156,7 +123,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div
+              role="group"
+              aria-label={`Variant studio previews for ${product.name}`}
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+            >
               {product.swatches.map((swatch, idx) => {
                 const isSelected = idx === activeSwatchIdx;
                 return (
@@ -172,7 +143,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                     <div className="w-12 h-10 bg-[#EFECE6] rounded-xs flex items-center justify-center shrink-0 overflow-hidden p-1">
                       <Image
                         src={swatch.image}
-                        alt={swatch.name}
+                        alt=""
                         width={64}
                         height={48}
                         quality={75}
@@ -216,7 +187,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 <span className="text-[#555555]">{activeSwatch.name}</span>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label={`Select finish for ${product.name}`}
+                className="flex flex-wrap gap-2"
+              >
                 {product.swatches.map((swatch, idx) => {
                   const isSelected = idx === activeSwatchIdx;
                   return (
@@ -249,7 +224,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 className="w-full py-3.5 rounded-full bg-[#111111] hover:bg-[#FF7700] text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-md"
               >
                 <ShoppingBag className="w-4 h-4" />
-                Add to Quote Bag — {activeSwatch.name}
+                Add to Quote Bag · {activeSwatch.name}
               </button>
 
               <button
