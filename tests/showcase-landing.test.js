@@ -59,26 +59,27 @@ test('CustomizeModal supports Escape close, swatch selection, and Add to Bag', (
   assert.match(content, /role="dialog"/);
 });
 
-test('HeroSection uses next/image preload, floating pill nav, CTA, and 3-thumb switcher', () => {
+test('HeroSection uses next/image preload, ShowcaseNavbar, CTA, and 3-thumb switcher', () => {
   const heroPath = path.join(ROOT, 'src/components/showcase/HeroSection.tsx');
   assert.equal(fs.existsSync(heroPath), true, 'Missing HeroSection.tsx');
   const content = fs.readFileSync(heroPath, 'utf8');
   assert.match(content, /from ['"]next\/image['"]/);
   assert.match(content, /\bpreload\b/);
   assert.doesNotMatch(content, /\bpriority\b/);
-  assert.match(content, /\/logo\.png/);
+  assert.match(content, /ShowcaseNavbar/);
   assert.match(content, /Book a Free Design/);
   assert.match(content, /HERO_ENVIRONMENTS/);
 });
 
-test('HomeProductsSection renders swatches, Customize trigger, and Bag button', () => {
+test('HomeProductsSection uses ShowcaseProductCard, swatches, Customize trigger, and links to /showcase/products', () => {
   const prodPath = path.join(ROOT, 'src/components/showcase/HomeProductsSection.tsx');
   assert.equal(fs.existsSync(prodPath), true, 'Missing HomeProductsSection.tsx');
   const content = fs.readFileSync(prodPath, 'utf8');
   assert.match(content, /onSelectSwatch/);
   assert.match(content, /onOpenCustomize/);
   assert.match(content, /onAddToBag/);
-  assert.match(content, /Customize/);
+  assert.match(content, /ShowcaseProductCard/);
+  assert.match(content, /href="\/showcase\/products"/);
 });
 
 test('RigidityMacroSection renders interactive hotspot buttons and detail card', () => {
@@ -115,12 +116,16 @@ test('FloatingFooterSection implements scroll-triggered reveal with reduced-moti
   assert.match(content, /href="\/privacy"/);
 });
 
-test('ShowcaseClient Quote Bag supports Escape close and item removal', () => {
+test('ShowcaseClient consumes useShowcase context and renders all showcase sections', () => {
   const clientPath = path.join(ROOT, 'src/components/showcase/ShowcaseClient.tsx');
   assert.equal(fs.existsSync(clientPath), true);
   const content = fs.readFileSync(clientPath, 'utf8');
-  assert.match(content, /Escape/);
-  assert.match(content, /handleRemoveFromBag|Remove/);
+  assert.match(content, /useShowcase/);
+  assert.match(content, /HeroSection/);
+  assert.match(content, /HomeProductsSection/);
+  assert.match(content, /RigidityMacroSection/);
+  assert.match(content, /ShopTheLookSection/);
+  assert.match(content, /FloatingFooterSection/);
 });
 
 test('ShopTheLookSection uses responsive --card-clamp so sm cards do not clip', () => {
@@ -146,8 +151,8 @@ test('CustomCursor renders stemless #FF7700 orange arrow and tip click circle', 
   assert.match(cursorCode, /pointerdown/);
   assert.match(cursorCode, /click-ripple|rippleRef/);
 
-  const clientCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseClient.tsx'), 'utf8');
-  assert.match(clientCode, /CustomCursor/);
+  const ctxCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/ShowcaseContext.tsx'), 'utf8');
+  assert.match(ctxCode, /CustomCursor/);
 });
 
 test('every product swatch defines an existing variant image and specs metadata', () => {
@@ -163,4 +168,50 @@ test('every product swatch defines an existing variant image and specs metadata'
   for (const file of variantRefs) {
     assert.equal(fs.existsSync(path.join(ROOT, 'public/showcase/variants', file)), true, `Missing variant ${file}`);
   }
+});
+
+test('ShowcaseContext provides shared swatches, bag, language, search, Escape drawer, and CustomCursor without localStorage', () => {
+  const ctxPath = path.join(ROOT, 'src/components/showcase/ShowcaseContext.tsx');
+  assert.equal(fs.existsSync(ctxPath), true, 'Missing ShowcaseContext.tsx');
+  const code = fs.readFileSync(ctxPath, 'utf8');
+  assert.match(code, /export function ShowcaseProvider/);
+  assert.match(code, /export function useShowcase/);
+  assert.match(code, /Escape/);
+  assert.match(code, /removeFromBag/);
+  assert.match(code, /CustomCursor/);
+  assert.doesNotMatch(code, /localStorage/);
+});
+
+test('ShowcaseNavbar renders floating pill nav, /showcase/products link, /logo.png, and mobile menu/search', () => {
+  const navPath = path.join(ROOT, 'src/components/showcase/ShowcaseNavbar.tsx');
+  assert.equal(fs.existsSync(navPath), true, 'Missing ShowcaseNavbar.tsx');
+  const code = fs.readFileSync(navPath, 'utf8');
+  assert.match(code, /\/logo\.png/);
+  assert.match(code, /['"]\/showcase\/products['"]/);
+  assert.match(code, /mobileMenuOpen/);
+  assert.match(code, /aria-label="Open navigation menu"|aria-label="Toggle navigation menu"/);
+});
+
+test('ShowcaseProductCard supports live activeSwatch.image swap, mix-blend-multiply, 3D parallax, Info Pop-Up, and PDP link', () => {
+  const cardPath = path.join(ROOT, 'src/components/showcase/ShowcaseProductCard.tsx');
+  assert.equal(fs.existsSync(cardPath), true, 'Missing ShowcaseProductCard.tsx');
+  const code = fs.readFileSync(cardPath, 'utf8');
+  assert.match(code, /activeSwatch\.image/);
+  assert.match(code, /mix-blend-multiply/);
+  assert.match(code, /requestAnimationFrame/);
+  assert.match(code, /perspective/);
+  assert.match(code, /product\.leadTime/);
+  assert.match(code, /\/showcase\/products\/\$\{product\.id\}/);
+});
+
+test('RigidityMacroSection uses mobile focal point object-[78%_center] and light gradient legibility scrim', () => {
+  const rigCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/RigidityMacroSection.tsx'), 'utf8');
+  assert.match(rigCode, /object-\[78%_center\]/);
+  assert.match(rigCode, /bg-gradient-to/);
+});
+
+test('FloatingFooterSection renders bilingual EN_HI_COPY dictionary', () => {
+  const footerCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/FloatingFooterSection.tsx'), 'utf8');
+  assert.match(footerCode, /EN_HI_COPY/);
+  assert.match(footerCode, /copy\./);
 });

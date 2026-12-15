@@ -2,8 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Mail, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
+import { EN_HI_COPY } from './showcaseData';
+import { useShowcase } from './ShowcaseContext';
 
 const TRUST_BADGES = ['VISA', 'MASTERCARD', 'UPI', 'AMEX', 'B2B GST'];
 
@@ -15,7 +18,8 @@ export function FloatingFooterSection() {
   const [isVisible, setIsVisible] = useState(false);
   const [email, setEmail] = useState('');
   const [agreed, setAgreed] = useState(true);
-  const [language, setLanguage] = useState<'EN' | 'HI'>('EN');
+  const { language, setLanguage } = useShowcase();
+  const copy = EN_HI_COPY[language];
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -95,17 +99,17 @@ export function FloatingFooterSection() {
           <div className="space-y-3">
             <div className="text-xl font-semibold tracking-tight text-[#111111]">d&apos;furn.</div>
             <div className="text-xs text-[#666666] space-y-1">
-              <div>Mon - Sat 9:30 - 19:00 IST</div>
+              <div>{copy.hours}</div>
               <div>+91 98200 00000</div>
               <div>
-                <a href="#sec-products" className="hover:text-[#FF7700] transition">
-                  Contact Form
-                </a>
+                <Link href="/showcase#sec-products" className="hover:text-[#FF7700] transition">
+                  {copy.contactForm}
+                </Link>
               </div>
               <div>
-                <a href="#sec-products" className="hover:text-[#FF7700] transition">
-                  WhatsApp
-                </a>
+                <Link href="/showcase#sec-products" className="hover:text-[#FF7700] transition">
+                  {copy.whatsapp}
+                </Link>
               </div>
             </div>
             <div className="pt-2 text-xs font-medium flex items-center gap-2">
@@ -140,9 +144,9 @@ export function FloatingFooterSection() {
 
           <div className="md:text-right">
             <div className="text-lg sm:text-xl font-medium tracking-tight leading-snug text-[#111111]">
-              Your space.
+              {copy.taglineLine1}
               <br />
-              Reinvented.
+              {copy.taglineLine2}
             </div>
           </div>
         </div>
@@ -151,19 +155,22 @@ export function FloatingFooterSection() {
           <div className="lg:col-span-6 space-y-6">
             <div className="grid grid-cols-2 gap-6 text-xs text-[#333333]">
               <ul className="space-y-2">
-                <li><a href="#sec-products" className="hover:text-[#FF7700] transition">About</a></li>
-                <li><a href="#sec-products" className="hover:text-[#FF7700] transition">Catalogue</a></li>
-                <li><a href="#sec-rigidity" className="hover:text-[#FF7700] transition">FAQs</a></li>
-                <li><a href="#sec-rigidity" className="hover:text-[#FF7700] transition">Shipping &amp; Warranty</a></li>
-                <li><a href="/privacy" className="hover:text-[#FF7700] transition">Terms of service</a></li>
-                <li><a href="/privacy" className="hover:text-[#FF7700] transition">Privacy policy</a></li>
+                {copy.linksLeft.map((item) => (
+                  <li key={item.label}>
+                    <Link href={item.href} className="hover:text-[#FF7700] transition">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
               <ul className="space-y-2">
-                <li><a href="/login" className="hover:text-[#FF7700] transition">D&apos;furn for Business</a></li>
-                <li><a href="#sec-shop-look" className="hover:text-[#FF7700] transition">Hospitality Projects</a></li>
-                <li><a href="#sec-shop-look" className="hover:text-[#FF7700] transition">Architects &amp; Trade</a></li>
-                <li><a href="#sec-products" className="hover:text-[#FF7700] transition">Custom Project</a></li>
-                <li><a href="#sec-footer" className="hover:text-[#FF7700] transition">Press Info</a></li>
+                {copy.linksRight.map((item) => (
+                  <li key={item.label}>
+                    <Link href={item.href} className="hover:text-[#FF7700] transition">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 
@@ -180,10 +187,8 @@ export function FloatingFooterSection() {
           </div>
 
           <div className="lg:col-span-6 space-y-3">
-            <div className="text-base font-medium text-[#111111]">Let&apos;s Keep in Touch</div>
-            <p className="text-xs text-[#666666]">
-              Sign up and get lookbooks, trade swatches, and 10% off your first modular order.
-            </p>
+            <div className="text-base font-medium text-[#111111]">{copy.keepInTouch}</div>
+            <p className="text-xs text-[#666666]">{copy.newsletterSub}</p>
             <form
               onSubmit={handleSubscribe}
               className="flex items-center bg-[#F4F3ED] rounded-full p-1 border border-black/10"
@@ -194,7 +199,7 @@ export function FloatingFooterSection() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
+                placeholder={copy.emailPlaceholder}
                 aria-label="Newsletter email address"
                 className="flex-1 min-w-0 bg-transparent text-xs outline-none text-[#111111] placeholder:text-[#777777]"
               />
@@ -202,7 +207,7 @@ export function FloatingFooterSection() {
                 type="submit"
                 className="px-5 py-2.5 rounded-full bg-[#111111] hover:bg-[#FF7700] text-white text-xs font-medium transition cursor-pointer shrink-0"
               >
-                Sign Up
+                {copy.signUp}
               </button>
             </form>
             <label className="flex items-center gap-2 text-[11px] text-[#666666] cursor-pointer">
@@ -213,14 +218,14 @@ export function FloatingFooterSection() {
                 className="accent-black"
               />
               <span>
-                I agree to the{' '}
-                <a href="/privacy" className="underline hover:text-[#FF7700]">
-                  Terms of service
-                </a>{' '}
-                and{' '}
-                <a href="/privacy" className="underline hover:text-[#FF7700]">
-                  Privacy policy
-                </a>
+                {copy.agreePrefix}{' '}
+                <Link href="/privacy" className="underline hover:text-[#FF7700]">
+                  {copy.terms}
+                </Link>{' '}
+                {copy.andWord}{' '}
+                <Link href="/privacy" className="underline hover:text-[#FF7700]">
+                  {copy.privacy}
+                </Link>
               </span>
             </label>
           </div>

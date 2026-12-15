@@ -25,14 +25,16 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
           fill
           quality={80}
           sizes="100vw"
-          className="object-cover object-center"
+          className="object-cover object-[78%_center] sm:object-center"
         />
+
+        <div className="sm:hidden absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#EDEDEB]/90 via-[#EDEDEB]/55 to-transparent pointer-events-none z-[5]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-10 pt-6 sm:pt-14 pointer-events-none">
           <h2 className="text-3xl sm:text-5xl font-medium tracking-tight leading-[1.06] text-[#111111] max-w-md">
             High-grade
             <br />
-            <span className="text-[#C27848]">outdoor rigidity.</span>
+            <span className="text-[#B86330] sm:text-[#C27848]">outdoor rigidity.</span>
           </h2>
         </div>
 

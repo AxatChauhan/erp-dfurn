@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
-import { ArrowRight, ShoppingCart } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import type { ShowcaseProduct, ShowcaseProductId } from './showcaseData';
+import { ShowcaseProductCard } from './ShowcaseProductCard';
 
 export interface HomeProductsSectionProps {
   products: ShowcaseProduct[];
@@ -15,7 +16,8 @@ export interface HomeProductsSectionProps {
 
 /**
  * Home Page Product Grid inspired by Reference 1 (Oakywood Essentials):
- * diagonal sunlit window shadow background, swatch dots, Customize pill, and instant bag button.
+ * diagonal sunlit window shadow background, swatch dots (with real variant swap),
+ * 3D parallax hover Info Pop-Up cards, Customize pill, and instant bag button.
  */
 export function HomeProductsSection({
   products,
@@ -78,89 +80,28 @@ export function HomeProductsSection({
               showAll && visibleProducts.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'
             }`}
           >
-            {visibleProducts.map((product) => {
-              const activeSwatchIdx = selectedSwatches[product.id] ?? 0;
-              const activeSwatch = product.swatches[activeSwatchIdx] ?? product.swatches[0];
-
-              return (
-                <article
-                  key={product.id}
-                  className="bg-[#EFECE6]/90 backdrop-blur-xs border border-black/5 rounded-xs overflow-hidden flex flex-col justify-between transition hover:shadow-md"
-                >
-                  <div className="p-4 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5" role="group" aria-label={`Finishes for ${product.name}`}>
-                      {product.swatches.map((sw, idx) => {
-                        const isSelected = idx === activeSwatchIdx;
-                        return (
-                          <button
-                            key={sw.name}
-                            type="button"
-                            title={sw.name}
-                            aria-label={`Select ${sw.name} finish for ${product.name}`}
-                            aria-pressed={isSelected}
-                            onClick={() => onSelectSwatch(product.id, idx)}
-                            className={`w-4 h-4 rounded-full transition cursor-pointer ${
-                              isSelected
-                                ? 'ring-1 ring-offset-2 ring-black scale-110'
-                                : 'opacity-85 hover:opacity-100'
-                            }`}
-                            style={{ backgroundColor: sw.hex }}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenCustomize(product)}
-                      className="px-3 py-1 rounded-full bg-white text-[#111111] text-[11px] font-medium shadow-xs hover:bg-black hover:text-white transition cursor-pointer"
-                    >
-                      Customize
-                    </button>
-                  </div>
-
-                  <div className="px-5 py-3 h-52 flex items-center justify-center" data-cursor="Inspect">
-                    <Image
-                      src={product.image}
-                      alt={product.name}
-                      width={320}
-                      height={220}
-                      quality={80}
-                      className="max-h-44 w-auto object-contain drop-shadow-sm transition-transform duration-300 hover:scale-105"
-                    />
-                  </div>
-
-                  <div className="m-3 bg-white/90 rounded-xs border border-black/5 flex items-stretch justify-between">
-                    <div className="px-3.5 py-2.5 min-w-0">
-                      <h3 className="text-xs font-medium text-[#111111] truncate">{product.name}</h3>
-                      <p className="text-[11px] text-[#666666] mt-0.5 truncate">
-                        {product.priceLabel} <span className="text-[#888888]">• {activeSwatch.name}</span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onAddToBag(product, activeSwatch.name)}
-                      aria-label={`Add ${product.name} to bag`}
-                      className="w-11 shrink-0 border-l border-black/10 flex items-center justify-center text-[#111111] hover:bg-black hover:text-white transition cursor-pointer"
-                    >
-                      <ShoppingCart className="w-4 h-4" />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+            {visibleProducts.map((product) => (
+              <ShowcaseProductCard
+                key={product.id}
+                product={product}
+                selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
+                onSelectSwatch={onSelectSwatch}
+                onOpenCustomize={onOpenCustomize}
+                onAddToBag={onAddToBag}
+              />
+            ))}
           </div>
         )}
 
         <div>
-          <a href="#sec-shop-look" className="inline-flex flex-col items-start gap-2 group">
+          <Link href="/showcase/products" className="inline-flex flex-col items-start gap-2 group">
             <span className="text-sm sm:text-base font-medium text-[#111111] group-hover:text-[#FF7700] transition">
               See full collection
             </span>
             <span className="w-10 h-6 rounded-full bg-black/10 group-hover:bg-black group-hover:text-white flex items-center justify-center transition">
               <ArrowRight className="w-3.5 h-3.5" />
             </span>
-          </a>
+          </Link>
         </div>
       </div>
     </section>
