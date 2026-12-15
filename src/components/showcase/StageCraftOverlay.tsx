@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import './StageCraftOverlay.css';
 
 export interface JoineryCallout {
@@ -9,9 +9,9 @@ export interface JoineryCallout {
   part: string;
   /** Concise verified craft, rigidity, or price detail inside the frosted glass card. */
   detail: string;
-  /** Normalized horizontal coordinate (0..1) inside the target plane. */
+  /** Normalized horizontal coordinate (0..1) inside the natural image frame. */
   x: number;
-  /** Normalized vertical coordinate (0..1) inside the target plane. */
+  /** Normalized vertical coordinate (0..1) inside the natural image frame. */
   y: number;
   /** Preferred horizontal elbow direction before auto-clamping. */
   dx?: -1 | 1;
@@ -28,29 +28,33 @@ export interface StageCraftOverlayProps {
   callouts: JoineryCallout[];
   /** Optional aligned transparent architectural sketch path (/photos/sketches/<slug>.webp). */
   sketchSrc?: string | null;
+  /** Natural image aspect ratio (width / height) for pixel-locked contain/cover alignment. */
+  imageAspect?: number;
   /** Studio cutout scale (--ps) so pinpoint coordinates stay locked across sizes. */
   scale?: number;
   /** Horizontal flip for L-shape mirroring. */
   flip?: boolean;
-  /** 'contain' (16:10 transparent cutouts) or 'cover' (full-bleed hero/macro/scene banners). */
+  /** 'contain' (transparent cutouts) or 'cover' (full-bleed hero/macro/scene banners). */
   layout?: 'contain' | 'cover';
   /** Keep pinpoints toggled on by default (e.g. when a section showcases callouts upfront). */
   defaultInspect?: boolean;
   /** Show every active card simultaneously (e.g. "Show All Product Links"). */
   showAllCards?: boolean;
-  /** Optional controlled active callout id (for synced carousels / thumbs). */
+  /** Optional controlled active callout id. */
   activeCalloutId?: string | null;
   /** Callback when a callout pinpoint is activated. */
   onActiveChange?: (callout: JoineryCallout) => void;
   /** Callback when user clicks the action inside an interactive callout pop-up. */
   onCalloutAction?: (callout: JoineryCallout) => void;
-  /** Custom class overrides for HUD positioning (e.g. Hero avoids covering CTAs). */
+  /** Custom class overrides for HUD positioning. */
   hudClassName?: string;
+  /** Responsive class overrides on .sco-root (e.g. max-sm:[--ox:0.68] for mobile focal point). */
+  rootClassName?: string;
 }
 
 /**
- * Computes displayed percentage coordinates inside the 16:10 studio frame (mirroring L-shape flip
- * and matching scale about FLOOR_Y = 0.88).
+ * Computes displayed percentage coordinates inside the image plane (mirroring L-shape flip
+ * and matching scale about FLOOR_Y = 0.88 for contain stages).
  */
 export function projectAnchor(
   c: Pick<JoineryCallout, 'x' | 'y'>,
@@ -61,28 +65,29 @@ export function projectAnchor(
   const rawX = flip ? 1 - c.x : c.x;
   if (layout === 'cover') {
     return {
-      px: Math.max(0.08, Math.min(0.92, rawX)),
-      py: Math.max(0.12, Math.min(0.88, c.y)),
+      px: Math.max(0.04, Math.min(0.96, rawX)),
+      py: Math.max(0.04, Math.min(0.96, c.y)),
     };
   }
   const px = 0.5 + (rawX - 0.5) * scale;
   const py = 0.88 + (c.y - 0.88) * scale;
   return {
-    px: Math.max(0.08, Math.min(0.92, px)),
-    py: Math.max(0.10, Math.min(0.90, py)),
+    px: Math.max(0.06, Math.min(0.94, px)),
+    py: Math.max(0.08, Math.min(0.92, py)),
   };
 }
 
 /**
  * Interactive Joinery & Craft Hairline Callout Overlay (ported from dfurn-d2c StageCraftOverlay):
- * Silent at rest (or opt-in defaultInspect); reveals pulsing #ff7700 pinpoints, SVG hairline
- * elbow connectors, continuous nearest-part pointer tracking, frosted Apple-glass Info Pop-Ups,
- * and optional Drafting Line -> Cutout Wipe slider.
+ * Locks .sco-plane to the exact natural image rectangle (contain OR cover + object-position),
+ * reveals pulsing #ff7700 pinpoints, SVG hairline elbow connectors, continuous nearest-part
+ * pointer tracking, frosted Apple-glass Info Pop-Ups, and optional Drafting wipe slider.
  */
 export function StageCraftOverlay({
   title,
   callouts,
   sketchSrc,
+  imageAspect,
   scale = 1,
   flip = false,
   layout = 'contain',
@@ -92,7 +97,9 @@ export function StageCraftOverlay({
   onActiveChange,
   onCalloutAction,
   hudClassName = '',
+  rootClassName = '',
 }: StageCraftOverlayProps) {
+  const planeRef = useRef<HTMLDivElement | null>(null);
   const [inspectOn, setInspectOn] = useState(defaultInspect);
   const [stageHover, setStageHover] = useState(false);
   const [internalActiveId, setInternalActiveId] = useState<string | null>(
@@ -104,6 +111,7 @@ export function StageCraftOverlay({
   const visible = inspectOn || stageHover || showAllCards;
   const activeId = activeCalloutId ?? internalActiveId;
   const effectiveActive = visible ? (activeId ?? callouts[0]?.id ?? null) : null;
+  const resolvedAspect = imageAspect ?? (layout === 'cover' ? 1.7778 : 1.6);
 
   const setSelected = (callout: JoineryCallout) => {
     setInternalActiveId(callout.id);
@@ -111,7 +119,8 @@ export function StageCraftOverlay({
   };
 
   const updatePointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
+    const planeEl = planeRef.current ?? e.currentTarget;
+    const r = planeEl.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
     const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
@@ -137,12 +146,18 @@ export function StageCraftOverlay({
 
   return (
     <div
-      className="sco-root"
+      className={`sco-root ${rootClassName}`.trim()}
       data-visible={visible ? '' : undefined}
       data-draft={draftOn ? '' : undefined}
       data-photo={layout === 'contain' ? '' : undefined}
       data-cover={layout === 'cover' ? '' : undefined}
-      style={{ '--ps': scale, '--wipe': `${(wipe * 100).toFixed(2)}%` } as React.CSSProperties}
+      style={
+        {
+          '--ps': scale,
+          '--img-ar': resolvedAspect,
+          '--wipe': `${(wipe * 100).toFixed(2)}%`,
+        } as React.CSSProperties
+      }
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') setStageHover(true);
       }}
@@ -152,7 +167,7 @@ export function StageCraftOverlay({
         if (!inspectOn && !showAllCards) setInternalActiveId(null);
       }}
     >
-      <div className="sco-plane">
+      <div ref={planeRef} className="sco-plane">
         {draftOn && layout === 'contain' && sketchSrc && (
           <div className="sco-draft" aria-hidden="true">
             <div className="sco-draft-grid" />

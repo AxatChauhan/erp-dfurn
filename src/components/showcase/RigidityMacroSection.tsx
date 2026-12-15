@@ -31,14 +31,14 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
 
   return (
     <section id="sec-rigidity" className="relative overflow-hidden bg-[#EDEDEB]">
-      <div className="relative h-[380px] sm:h-[540px]">
+      <div className="relative h-[430px] sm:h-[540px]">
         <Image
           src="/showcase/rigidity-macro.jpg"
           alt="D-furn welded aluminum outdoor frame, braided rope tension weave, and weather-resistant cushion macro"
           fill
           quality={80}
           sizes="100vw"
-          className="object-cover object-[78%_center] sm:object-center"
+          className="object-cover object-[68%_center] sm:object-center"
         />
 
         <div className="sm:hidden absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#EDEDEB]/90 via-[#EDEDEB]/55 to-transparent pointer-events-none z-[5]" />
@@ -53,6 +53,8 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
 
         <StageCraftOverlay
           layout="cover"
+          imageAspect={1344 / 756}
+          rootClassName="max-sm:[--ox:0.68]"
           defaultInspect={true}
           title="outdoor rigidity"
           callouts={callouts}

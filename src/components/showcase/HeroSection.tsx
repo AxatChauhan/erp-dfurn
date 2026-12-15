@@ -42,6 +42,7 @@ export function HeroSection({ onOpenConsult }: HeroSectionProps) {
       <StageCraftOverlay
         key={activeEnv.id}
         layout="cover"
+        imageAspect={1344 / 756}
         title={activeEnv.thumbLabel}
         callouts={activeEnv.callouts}
         hudClassName="!left-auto right-5 sm:right-10 bottom-24 lg:bottom-28"

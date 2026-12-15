@@ -117,6 +117,7 @@ export function ShopTheLookSection({ scenes, onSelectProduct }: ShopTheLookSecti
           <StageCraftOverlay
             key={scene.id}
             layout="cover"
+            imageAspect={1344 / 756}
             defaultInspect={true}
             showAllCards={showAllLinks}
             title={scene.title}

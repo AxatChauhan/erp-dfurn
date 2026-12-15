@@ -207,9 +207,10 @@ test('ShowcaseProductCard implements Split-Plane Floor Shadow Parallax, live act
   assert.match(code, /\/showcase\/products\/\$\{product\.id\}/);
 });
 
-test('RigidityMacroSection uses mobile focal point object-[78%_center] and light gradient legibility scrim', () => {
+test('RigidityMacroSection uses mobile focal point object-[68%_center] and synced StageCraftOverlay offset', () => {
   const rigCode = fs.readFileSync(path.join(ROOT, 'src/components/showcase/RigidityMacroSection.tsx'), 'utf8');
-  assert.match(rigCode, /object-\[78%_center\]/);
+  assert.match(rigCode, /object-\[68%_center\]/);
+  assert.match(rigCode, /\[--ox:0\.68\]/);
   assert.match(rigCode, /bg-gradient-to/);
 });
 

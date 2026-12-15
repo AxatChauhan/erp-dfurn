@@ -36,6 +36,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const activeSwatch = product.swatches[activeSwatchIdx] ?? product.swatches[0];
   const isPngCutout = activeSwatch.image.toLowerCase().endsWith('.png');
   const displayScale = product.photoScale ?? 1;
+  const activeAspect = activeSwatch.aspect ?? product.imageAspect ?? 1.6;
+  const activeCallouts = activeSwatch.callouts ?? product.callouts;
 
   const relatedProducts = SHOWCASE_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
 
@@ -95,8 +97,9 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               {/* Exact hairline callouts + Drafting Line -> Cutout Wipe overlay */}
               <StageCraftOverlay
                 layout="contain"
+                imageAspect={activeAspect}
                 title={product.name}
-                callouts={product.callouts}
+                callouts={activeCallouts}
                 sketchSrc={product.sketchSrc}
                 scale={displayScale}
               />

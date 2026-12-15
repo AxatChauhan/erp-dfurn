@@ -184,7 +184,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Backrest & pitch",
         "detail": "Two-tone leatherette: ivory and brown",
         "x": 0.399,
-        "y": 0.427,
+        "y": 0.43,
         "dx": 1,
         "dy": 1
       },
@@ -193,7 +193,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Cushion core",
         "detail": "High-resilience layered foam over webbing",
         "x": 0.535,
-        "y": 0.626,
+        "y": 0.628,
         "dx": -1,
         "dy": -1
       },
@@ -201,8 +201,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Arm & seam detail",
         "detail": "Curved shell, two-tone",
-        "x": 0.784,
-        "y": 0.577,
+        "x": 0.783,
+        "y": 0.578,
         "dx": -1,
         "dy": 1
       },
@@ -375,8 +375,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Arm & seam detail",
         "detail": "Mid-century, flared arms",
-        "x": 0.777,
-        "y": 0.457,
+        "x": 0.776,
+        "y": 0.451,
         "dx": -1,
         "dy": 1
       },
@@ -467,7 +467,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Arm & seam detail",
         "detail": "Curved back, chaise sectional",
         "x": 0.763,
-        "y": 0.602,
+        "y": 0.601,
         "dx": -1,
         "dy": 1
       },
@@ -475,8 +475,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Base & frame",
         "detail": "Black metal",
-        "x": 0.344,
-        "y": 0.74,
+        "x": 0.343,
+        "y": 0.738,
         "dx": 1,
         "dy": -1
       }
@@ -566,8 +566,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Base & frame",
         "detail": "Dark metal",
-        "x": 0.407,
-        "y": 0.766,
+        "x": 0.406,
+        "y": 0.764,
         "dx": 1,
         "dy": -1
       }
@@ -1017,8 +1017,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Aluminium, powder coated in our own workshop",
-        "x": 0.558,
-        "y": 0.767,
+        "x": 0.556,
+        "y": 0.744,
         "dx": 1,
         "dy": -1
       }
@@ -1112,8 +1112,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Aluminium, powder coated in our own workshop",
-        "x": 0.509,
-        "y": 0.693,
+        "x": 0.521,
+        "y": 0.585,
         "dx": 1,
         "dy": -1
       }
@@ -1306,8 +1306,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Aluminium, powder coated in our own workshop",
-        "x": 0.28,
-        "y": 0.721,
+        "x": 0.288,
+        "y": 0.645,
         "dx": 1,
         "dy": -1
       }
@@ -1400,8 +1400,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.305,
-        "y": 0.786,
+        "x": 0.318,
+        "y": 0.778,
         "dx": 1,
         "dy": -1
       }
@@ -1495,8 +1495,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Aluminium, powder coated in our own workshop, with a recycled teak or Relwood rail",
-        "x": 0.373,
-        "y": 0.762,
+        "x": 0.425,
+        "y": 0.747,
         "dx": 1,
         "dy": -1
       }
@@ -1590,7 +1590,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Aluminium, powder coated in our own workshop, with a recycled teak or Relwood rail",
-        "x": 0.374,
+        "x": 0.405,
         "y": 0.738,
         "dx": 1,
         "dy": -1
@@ -1685,7 +1685,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Aluminium, powder coated in our own workshop",
-        "x": 0.351,
+        "x": 0.391,
         "y": 0.762,
         "dx": 1,
         "dy": -1
@@ -1867,7 +1867,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
         "x": 0.321,
-        "y": 0.762,
+        "y": 0.76,
         "dx": 1,
         "dy": -1
       }
@@ -1930,7 +1930,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Back shell & weave",
         "detail": "Woven, reclined",
         "x": 0.539,
-        "y": 0.241,
+        "y": 0.24,
         "dx": 1,
         "dy": 1
       },
@@ -1938,8 +1938,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "seat",
         "part": "Cushion core",
         "detail": "Woven, no cushion",
-        "x": 0.513,
-        "y": 0.512,
+        "x": 0.512,
+        "y": 0.513,
         "dx": -1,
         "dy": -1
       },
@@ -2042,8 +2042,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
-        "x": 0.407,
-        "y": 0.722,
+        "x": 0.424,
+        "y": 0.706,
         "dx": 1,
         "dy": -1
       }
@@ -2304,8 +2304,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
-        "x": 0.438,
-        "y": 0.782,
+        "x": 0.453,
+        "y": 0.72,
         "dx": 1,
         "dy": -1
       }
@@ -2368,7 +2368,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Back shell & weave",
         "detail": "Woven rope, tapered",
         "x": 0.431,
-        "y": 0.23,
+        "y": 0.229,
         "dx": 1,
         "dy": 1
       },
@@ -2377,7 +2377,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Cushion core",
         "detail": "Woven rope, no cushion",
         "x": 0.491,
-        "y": 0.51,
+        "y": 0.508,
         "dx": -1,
         "dy": -1
       },
@@ -2466,8 +2466,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "seat",
         "part": "Cushion core",
         "detail": "Woven rope, no cushion",
-        "x": 0.513,
-        "y": 0.482,
+        "x": 0.514,
+        "y": 0.481,
         "dx": -1,
         "dy": -1
       },
@@ -2476,7 +2476,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Armrest sweep",
         "detail": "Upright chair",
         "x": 0.606,
-        "y": 0.443,
+        "y": 0.442,
         "dx": -1,
         "dy": 1
       },
@@ -2570,8 +2570,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
-        "x": 0.435,
-        "y": 0.705,
+        "x": 0.461,
+        "y": 0.631,
         "dx": 1,
         "dy": -1
       }
@@ -2633,8 +2633,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Back shell & weave",
         "detail": "Open weave, rounded",
-        "x": 0.559,
-        "y": 0.237,
+        "x": 0.558,
+        "y": 0.235,
         "dx": 1,
         "dy": 1
       },
@@ -2661,7 +2661,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
         "x": 0.401,
-        "y": 0.71,
+        "y": 0.708,
         "dx": 1,
         "dy": -1
       }
@@ -2896,7 +2896,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Back shell & weave",
         "detail": "Strung cord",
         "x": 0.489,
-        "y": 0.242,
+        "y": 0.236,
         "dx": 1,
         "dy": 1
       },
@@ -2923,7 +2923,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
         "x": 0.378,
-        "y": 0.745,
+        "y": 0.743,
         "dx": 1,
         "dy": -1
       }
@@ -3084,8 +3084,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "seat",
         "part": "Cushion core",
         "detail": "Woven, no cushion",
-        "x": 0.508,
-        "y": 0.512,
+        "x": 0.507,
+        "y": 0.513,
         "dx": -1,
         "dy": -1
       },
@@ -3093,8 +3093,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Armrest sweep",
         "detail": "Cafe chair",
-        "x": 0.632,
-        "y": 0.439,
+        "x": 0.631,
+        "y": 0.437,
         "dx": -1,
         "dy": 1
       },
@@ -3102,8 +3102,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
-        "x": 0.3,
-        "y": 0.762,
+        "x": 0.29,
+        "y": 0.765,
         "dx": 1,
         "dy": -1
       }
@@ -3192,8 +3192,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
-        "x": 0.299,
-        "y": 0.762,
+        "x": 0.289,
+        "y": 0.765,
         "dx": 1,
         "dy": -1
       }
@@ -3255,8 +3255,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Back shell & weave",
         "detail": "Woven rope",
-        "x": 0.567,
-        "y": 0.241,
+        "x": 0.566,
+        "y": 0.24,
         "dx": 1,
         "dy": 1
       },
@@ -3283,7 +3283,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Powder-coated metal frame made for sun and rain",
         "x": 0.393,
-        "y": 0.743,
+        "y": 0.741,
         "dx": 1,
         "dy": -1
       }
@@ -3345,8 +3345,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Copper brown wood",
-        "x": 0.485,
-        "y": 0.158,
+        "x": 0.48463999999999996,
+        "y": 0.15760000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -3354,8 +3354,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Square dining table",
-        "x": 0.737,
-        "y": 0.191,
+        "x": 0.721,
+        "y": 0.179,
         "dx": -1,
         "dy": 1
       },
@@ -3363,8 +3363,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Dark legs with an X brace",
-        "x": 0.395,
-        "y": 0.746,
+        "x": 0.364,
+        "y": 0.695,
         "dx": 1,
         "dy": -1
       }
@@ -3426,8 +3426,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Charcoal stone look",
-        "x": 0.483,
-        "y": 0.308,
+        "x": 0.48268000000000005,
+        "y": 0.3078,
         "dx": -1,
         "dy": 1
       },
@@ -3435,8 +3435,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Pair of round coffee tables",
-        "x": 0.769,
-        "y": 0.335,
+        "x": 0.7518,
+        "y": 0.3346,
         "dx": -1,
         "dy": 1
       },
@@ -3444,8 +3444,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Black tapered metal legs",
-        "x": 0.382,
-        "y": 0.777,
+        "x": 0.43222000000000005,
+        "y": 0.7366,
         "dx": 1,
         "dy": -1
       }
@@ -3507,8 +3507,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Wood planks",
-        "x": 0.483,
-        "y": 0.239,
+        "x": 0.48268000000000005,
+        "y": 0.23858000000000001,
         "dx": -1,
         "dy": 1
       },
@@ -3516,8 +3516,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Low square coffee table",
-        "x": 0.769,
-        "y": 0.268,
+        "x": 0.7518,
+        "y": 0.26846000000000003,
         "dx": -1,
         "dy": 1
       },
@@ -3525,8 +3525,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Round dark metal legs",
-        "x": 0.382,
-        "y": 0.761,
+        "x": 0.43222000000000005,
+        "y": 0.7166600000000001,
         "dx": 1,
         "dy": -1
       }
@@ -3588,8 +3588,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Honey wood",
-        "x": 0.484,
-        "y": 0.159,
+        "x": 0.48391999999999996,
+        "y": 0.15874000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -3597,8 +3597,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round drum coffee table",
-        "x": 0.749,
-        "y": 0.192,
+        "x": 0.7332000000000001,
+        "y": 0.19238,
         "dx": -1,
         "dy": 1
       },
@@ -3606,8 +3606,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven rope drum",
-        "x": 0.39,
-        "y": 0.747,
+        "x": 0.43718,
+        "y": 0.69698,
         "dx": 1,
         "dy": -1
       }
@@ -3669,8 +3669,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Honey wood",
-        "x": 0.486,
-        "y": 0.159,
+        "x": 0.4858,
+        "y": 0.15860000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -3678,8 +3678,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round coffee table",
-        "x": 0.727,
-        "y": 0.192,
+        "x": 0.713,
+        "y": 0.1922,
         "dx": -1,
         "dy": 1
       },
@@ -3687,8 +3687,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Open wicker cage",
-        "x": 0.401,
-        "y": 0.747,
+        "x": 0.4431999999999999,
+        "y": 0.6962,
         "dx": 1,
         "dy": -1
       }
@@ -3751,7 +3751,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Table top",
         "detail": "Dark walnut wood",
         "x": 0.483,
-        "y": 0.158,
+        "y": 0.15788000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -3759,8 +3759,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Long dining table",
-        "x": 0.763,
-        "y": 0.192,
+        "x": 0.7470000000000001,
+        "y": 0.19156,
         "dx": -1,
         "dy": 1
       },
@@ -3768,8 +3768,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Angled black metal",
-        "x": 0.384,
-        "y": 0.747,
+        "x": 0.44,
+        "y": 0.64,
         "dx": 1,
         "dy": -1
       }
@@ -3831,8 +3831,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Wood inlay",
-        "x": 0.49,
-        "y": 0.159,
+        "x": 0.48984,
+        "y": 0.15860000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -3840,8 +3840,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round side table",
-        "x": 0.663,
-        "y": 0.192,
+        "x": 0.6524000000000001,
+        "y": 0.1922,
         "dx": -1,
         "dy": 1
       },
@@ -3849,8 +3849,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Hammered bronze metal",
-        "x": 0.429,
-        "y": 0.747,
+        "x": 0.403,
+        "y": 0.68,
         "dx": 1,
         "dy": -1
       }
@@ -3912,8 +3912,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Dark grey",
-        "x": 0.484,
-        "y": 0.158,
+        "x": 0.4844,
+        "y": 0.15774000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -3921,8 +3921,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Low square table",
-        "x": 0.733,
-        "y": 0.191,
+        "x": 0.718,
+        "y": 0.19138,
         "dx": -1,
         "dy": 1
       },
@@ -3930,8 +3930,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Thick black slanted legs",
-        "x": 0.397,
-        "y": 0.746,
+        "x": 0.286,
+        "y": 0.653,
         "dx": 1,
         "dy": -1
       }
@@ -3993,8 +3993,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Black marble look",
-        "x": 0.487,
-        "y": 0.158,
+        "x": 0.48704,
+        "y": 0.15774000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -4002,8 +4002,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round dining table",
-        "x": 0.699,
-        "y": 0.191,
+        "x": 0.6864,
+        "y": 0.19138,
         "dx": -1,
         "dy": 1
       },
@@ -4011,8 +4011,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Curved legs in a rope basket",
-        "x": 0.412,
-        "y": 0.746,
+        "x": 0.452,
+        "y": 0.697,
         "dx": 1,
         "dy": -1
       }
@@ -4074,8 +4074,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Solid wood",
-        "x": 0.488,
-        "y": 0.158,
+        "x": 0.48776,
+        "y": 0.15846000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -4083,8 +4083,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round dining table",
-        "x": 0.696,
-        "y": 0.192,
+        "x": 0.6836000000000001,
+        "y": 0.19202,
         "dx": -1,
         "dy": 1
       },
@@ -4092,8 +4092,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Cone of deep green rope",
-        "x": 0.414,
-        "y": 0.746,
+        "x": 0.45104000000000005,
+        "y": 0.69542,
         "dx": 1,
         "dy": -1
       }
@@ -4155,8 +4155,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Black stone look",
-        "x": 0.486,
-        "y": 0.159,
+        "x": 0.48552,
+        "y": 0.15942,
         "dx": -1,
         "dy": 1
       },
@@ -4164,8 +4164,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round coffee table",
-        "x": 0.732,
-        "y": 0.194,
+        "x": 0.7172000000000001,
+        "y": 0.19354,
         "dx": -1,
         "dy": 1
       },
@@ -4173,8 +4173,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven charcoal rope",
-        "x": 0.399,
-        "y": 0.757,
+        "x": 0.44208,
+        "y": 0.7053400000000001,
         "dx": 1,
         "dy": -1
       }
@@ -4237,7 +4237,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Table top",
         "detail": "Solid walnut wood",
         "x": 0.489,
-        "y": 0.159,
+        "y": 0.15860000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -4245,8 +4245,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round side table with a shelf",
-        "x": 0.659,
-        "y": 0.192,
+        "x": 0.649,
+        "y": 0.1922,
         "dx": -1,
         "dy": 1
       },
@@ -4254,8 +4254,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Bent brown metal, rope shelf",
-        "x": 0.429,
-        "y": 0.747,
+        "x": 0.45899999999999996,
+        "y": 0.6962,
         "dx": 1,
         "dy": -1
       }
@@ -4318,7 +4318,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Table top",
         "detail": "Honey wood",
         "x": 0.491,
-        "y": 0.159,
+        "y": 0.155,
         "dx": -1,
         "dy": 1
       },
@@ -4326,7 +4326,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Tall round side table",
-        "x": 0.646,
+        "x": 0.635,
         "y": 0.193,
         "dx": -1,
         "dy": 1
@@ -4335,8 +4335,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Open wicker cage",
-        "x": 0.437,
-        "y": 0.748,
+        "x": 0.46409999999999996,
+        "y": 0.69776,
         "dx": 1,
         "dy": -1
       }
@@ -4398,7 +4398,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Black marble look",
-        "x": 0.491,
+        "x": 0.49095999999999995,
         "y": 0.159,
         "dx": -1,
         "dy": 1
@@ -4407,7 +4407,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Tall side table",
-        "x": 0.636,
+        "x": 0.6275999999999999,
         "y": 0.193,
         "dx": -1,
         "dy": 1
@@ -4416,8 +4416,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven charcoal rope",
-        "x": 0.44,
-        "y": 0.754,
+        "x": 0.46534,
+        "y": 0.7030000000000001,
         "dx": 1,
         "dy": -1
       }
@@ -4479,8 +4479,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Warm brown wood",
-        "x": 0.488,
-        "y": 0.159,
+        "x": 0.48752000000000006,
+        "y": 0.15860000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -4488,8 +4488,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round dining table",
-        "x": 0.7,
-        "y": 0.192,
+        "x": 0.691,
+        "y": 0.19,
         "dx": -1,
         "dy": 1
       },
@@ -4497,8 +4497,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Dark legs with an X brace",
-        "x": 0.413,
-        "y": 0.747,
+        "x": 0.414,
+        "y": 0.628,
         "dx": 1,
         "dy": -1
       }
@@ -4560,8 +4560,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Grey stone look",
-        "x": 0.502,
-        "y": 0.158,
+        "x": 0.503,
+        "y": 0.17,
         "dx": -1,
         "dy": 1
       },
@@ -4569,8 +4569,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round coffee table",
-        "x": 0.694,
-        "y": 0.191,
+        "x": 0.681,
+        "y": 0.19,
         "dx": -1,
         "dy": 1
       },
@@ -4578,8 +4578,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Black metal hourglass",
-        "x": 0.434,
-        "y": 0.746,
+        "x": 0.46772,
+        "y": 0.69598,
         "dx": 1,
         "dy": -1
       }
@@ -4642,7 +4642,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Table top",
         "detail": "Grey stone look",
         "x": 0.482,
-        "y": 0.356,
+        "y": 0.355,
         "dx": -1,
         "dy": 1
       },
@@ -4650,8 +4650,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Long coffee table",
-        "x": 0.772,
-        "y": 0.38,
+        "x": 0.7548,
+        "y": 0.37998,
         "dx": -1,
         "dy": 1
       },
@@ -4659,8 +4659,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Wide beige metal legs",
-        "x": 0.38,
-        "y": 0.783,
+        "x": 0.329,
+        "y": 0.652,
         "dx": 1,
         "dy": -1
       }
@@ -5341,8 +5341,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Back shell & weave",
         "detail": "Woven flat rope",
-        "x": 0.428,
-        "y": 0.242,
+        "x": 0.427,
+        "y": 0.241,
         "dx": 1,
         "dy": 1
       },
@@ -5471,8 +5471,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.6,
-        "y": 0.735,
+        "x": 0.599,
+        "y": 0.734,
         "dx": 1,
         "dy": -1
       }
@@ -5650,7 +5650,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Back shell & weave",
         "detail": "Rope straps, one loose cushion",
-        "x": 0.445,
+        "x": 0.446,
         "y": 0.243,
         "dx": 1,
         "dy": 1
@@ -5781,7 +5781,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Metal, powder coated in our own workshop",
         "x": 0.539,
-        "y": 0.763,
+        "y": 0.759,
         "dx": 1,
         "dy": -1
       }
@@ -6325,7 +6325,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Basket & weave",
         "detail": "Woven, two loose cushions",
         "x": 0.419,
-        "y": 0.375,
+        "y": 0.376,
         "dx": 1,
         "dy": 1
       },
@@ -6545,7 +6545,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Metal, powder coated in our own workshop",
         "x": 0.406,
-        "y": 0.763,
+        "y": 0.762,
         "dx": 1,
         "dy": -1
       }
@@ -6818,8 +6818,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Back shell & weave",
         "detail": "Woven flat rope",
-        "x": 0.45,
-        "y": 0.242,
+        "x": 0.451,
+        "y": 0.241,
         "dx": 1,
         "dy": 1
       },
@@ -7231,8 +7231,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "seat",
         "part": "Cushion core",
         "detail": "Cushion",
-        "x": 0.477,
-        "y": 0.489,
+        "x": 0.476,
+        "y": 0.487,
         "dx": -1,
         "dy": -1
       },
@@ -7352,8 +7352,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Frame & legs",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.364,
-        "y": 0.725,
+        "x": 0.363,
+        "y": 0.724,
         "dx": 1,
         "dy": -1
       }
@@ -7448,7 +7448,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Frame & legs",
         "detail": "Metal, powder coated in our own workshop",
         "x": 0.42,
-        "y": 0.763,
+        "y": 0.764,
         "dx": 1,
         "dy": -1
       }
@@ -7511,8 +7511,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Woven pot base",
-        "x": 0.484,
-        "y": 0.159,
+        "x": 0.48444,
+        "y": 0.15946000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -7520,8 +7520,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Centre table",
-        "x": 0.749,
-        "y": 0.193,
+        "x": 0.7334,
+        "y": 0.19302,
         "dx": -1,
         "dy": 1
       },
@@ -7529,8 +7529,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven rope",
-        "x": 0.391,
-        "y": 0.747,
+        "x": 0.43776,
+        "y": 0.69642,
         "dx": 1,
         "dy": -1
       }
@@ -7593,8 +7593,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Small woven pot",
-        "x": 0.487,
-        "y": 0.157,
+        "x": 0.4874,
+        "y": 0.15746000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -7602,8 +7602,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Side table",
-        "x": 0.693,
-        "y": 0.191,
+        "x": 0.681,
+        "y": 0.19102,
         "dx": -1,
         "dy": 1
       },
@@ -7611,8 +7611,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven rope",
-        "x": 0.415,
-        "y": 0.745,
+        "x": 0.4511,
+        "y": 0.69442,
         "dx": 1,
         "dy": -1
       }
@@ -7675,8 +7675,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Chunky woven drum",
-        "x": 0.49,
-        "y": 0.158,
+        "x": 0.49004000000000003,
+        "y": 0.15846000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -7684,8 +7684,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Side table",
-        "x": 0.651,
-        "y": 0.192,
+        "x": 0.6414,
+        "y": 0.19202,
         "dx": -1,
         "dy": 1
       },
@@ -7693,8 +7693,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven rope",
-        "x": 0.433,
-        "y": 0.746,
+        "x": 0.46165999999999996,
+        "y": 0.69542,
         "dx": 1,
         "dy": -1
       }
@@ -7754,7 +7754,7 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "part": "Table top",
         "detail": "Black open cage base",
         "x": 0.489,
-        "y": 0.158,
+        "y": 0.15846000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -7762,8 +7762,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Round dining table",
-        "x": 0.667,
-        "y": 0.192,
+        "x": 0.657,
+        "y": 0.19202,
         "dx": -1,
         "dy": 1
       },
@@ -7771,8 +7771,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.426,
-        "y": 0.746,
+        "x": 0.4575,
+        "y": 0.69542,
         "dx": 1,
         "dy": -1
       }
@@ -7835,8 +7835,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "back",
         "part": "Table top",
         "detail": "Open rope lattice sides",
-        "x": 0.483,
-        "y": 0.161,
+        "x": 0.4832,
+        "y": 0.16104000000000002,
         "dx": -1,
         "dy": 1
       },
@@ -7844,8 +7844,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "arm",
         "part": "Edge profile",
         "detail": "Low centre table",
-        "x": 0.769,
-        "y": 0.194,
+        "x": 0.7520000000000001,
+        "y": 0.19448,
         "dx": -1,
         "dy": 1
       },
@@ -7853,8 +7853,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Support base",
         "detail": "Woven rope",
-        "x": 0.382,
-        "y": 0.746,
+        "x": 0.4328,
+        "y": 0.69608,
         "dx": 1,
         "dy": -1
       }
@@ -8033,8 +8033,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Outdoor chassis",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.677,
-        "y": 0.763,
+        "x": 0.678,
+        "y": 0.762,
         "dx": 1,
         "dy": -1
       }
@@ -8123,8 +8123,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Outdoor chassis",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.803,
-        "y": 0.765,
+        "x": 0.804,
+        "y": 0.764,
         "dx": 1,
         "dy": -1
       }
@@ -8217,8 +8217,8 @@ export const CATALOG_INVENTORY_PRODUCTS: ShowcaseProduct[] = [
         "id": "base",
         "part": "Outdoor chassis",
         "detail": "Metal, powder coated in our own workshop",
-        "x": 0.552,
-        "y": 0.735,
+        "x": 0.551,
+        "y": 0.734,
         "dx": 1,
         "dy": -1
       }
