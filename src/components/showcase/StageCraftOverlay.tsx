@@ -173,8 +173,8 @@ export function StageCraftOverlay({
           {callouts.map((c) => {
             const { px, py } = projectAnchor(c, scale, flip, layout);
             const isNodeActive = showAllCards || effectiveActive === c.id;
-            const sideLeft = px > 0.52;
-            const dropDown = py < 0.36;
+            const sideLeft = px > 0.52 || (c.dx === -1 && px > 0.32);
+            const dropDown = py < 0.36 || (c.dy === 1 && py < 0.65);
             const dirX = sideLeft ? -1 : 1;
             const dirY = dropDown ? 1 : -1;
 

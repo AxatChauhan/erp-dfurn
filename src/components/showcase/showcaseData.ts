@@ -362,6 +362,7 @@ export const RIGIDITY_CALLOUTS: JoineryCallout[] = RIGIDITY_POINTS.map((pt, idx)
   detail: pt.description,
   x: pt.xPercent / 100,
   y: pt.yPercent / 100,
+  ...(idx === 0 ? { dy: 1 as const } : {}),
 }));
 
 export const SHOP_LOOK_SCENES: Record<'outdoor' | 'living', ShopLookScene> = {
@@ -467,6 +468,7 @@ export const HERO_ENVIRONMENTS: HeroEnvironment[] = [
         detail: '520 GSM olive boucle · From ₹68,500',
         x: 0.56,
         y: 0.48,
+        dy: 1,
         productId: 'olive-sofa',
         actionLabel: 'Inspect sofa',
       },

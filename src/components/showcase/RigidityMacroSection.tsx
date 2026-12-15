@@ -23,6 +23,7 @@ export function RigidityMacroSection({ points }: RigidityMacroSectionProps) {
           detail: pt.description,
           x: pt.xPercent / 100,
           y: pt.yPercent / 100,
+          ...(idx === 0 ? { dy: 1 as const } : {}),
         }))
       : RIGIDITY_CALLOUTS;
 
