@@ -75,9 +75,9 @@ export function CustomizeModal({
               key={activeSwatch.image}
               src={activeSwatch.image}
               alt={`${product.name} in ${activeSwatch.name}`}
-              width={320}
-              height={200}
-              quality={80}
+              width={480}
+              height={300}
+              quality={85}
               className={`max-h-40 w-auto object-contain transition-all duration-300 ${
                 isPng ? 'mix-blend-multiply brightness-[1.05] contrast-[1.05]' : ''
               }`}

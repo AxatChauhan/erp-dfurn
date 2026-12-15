@@ -25,6 +25,10 @@ test('all showcase image assets exist in public/showcase', () => {
   for (const file of required) {
     assert.equal(fs.existsSync(path.join(ROOT, 'public/showcase', file)), true, `Missing ${file}`);
   }
+  for (const prodPng of ['prod-olive-sofa.png', 'prod-terracotta-daybed.png', 'prod-woven-chair.png', 'prod-round-table.png']) {
+    const bytes = fs.statSync(path.join(ROOT, 'public/showcase', prodPng)).size;
+    assert.equal(bytes >= 150 * 1024, true, `${prodPng} is too small/blurry (${bytes} bytes)`);
+  }
 });
 
 test('showcaseData exports typed catalog with existing assets and 4 prioritized products', () => {

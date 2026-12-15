@@ -118,8 +118,8 @@ export function ShowcaseProductCard({
             src={activeSwatch.image}
             alt={`${product.name} in ${activeSwatch.name}`}
             fill
-            quality={80}
-            sizes="(max-width: 760px) 100vw, 33vw"
+            quality={85}
+            sizes="(max-width: 760px) 100vw, (max-width: 1280px) 50vw, 480px"
             className={`df-ph ${isPngCutout ? 'df-ph-multiply' : ''}`}
           />
         </Link>
