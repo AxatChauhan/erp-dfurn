@@ -133,7 +133,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                     ? 'transform 90ms ease-out'
                     : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
-                className="w-full h-full flex items-center justify-center will-change-transform"
+                className="w-full h-full flex items-center justify-center will-change-transform mix-blend-multiply"
               >
                 <Image
                   key={activeSwatch.image}
@@ -143,7 +143,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                   height={520}
                   preload
                   quality={85}
-                  className="max-h-full w-auto object-contain mix-blend-multiply drop-shadow-md"
+                  className="max-h-full w-auto object-contain brightness-[1.05] contrast-[1.05]"
                 />
               </div>
 
@@ -169,14 +169,14 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                       isSelected ? 'border-black ring-1 ring-black' : 'border-black/10'
                     }`}
                   >
-                    <div className="w-12 h-10 bg-white/75 rounded-xs flex items-center justify-center shrink-0 overflow-hidden p-1">
+                    <div className="w-12 h-10 bg-[#EFECE6] rounded-xs flex items-center justify-center shrink-0 overflow-hidden p-1">
                       <Image
                         src={swatch.image}
                         alt={swatch.name}
                         width={64}
                         height={48}
                         quality={75}
-                        className="max-h-full w-auto object-contain mix-blend-multiply"
+                        className="max-h-full w-auto object-contain mix-blend-multiply brightness-[1.05] contrast-[1.05]"
                       />
                     </div>
                     <div className="min-w-0">

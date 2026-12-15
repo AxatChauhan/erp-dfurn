@@ -148,7 +148,7 @@ export function ShowcaseProductCard({
                 ? 'transform 90ms ease-out'
                 : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
-            className="w-full h-full flex items-center justify-center will-change-transform"
+            className="w-full h-full flex items-center justify-center will-change-transform mix-blend-multiply"
           >
             <Image
               key={activeSwatch.image}
@@ -157,7 +157,7 @@ export function ShowcaseProductCard({
               width={320}
               height={220}
               quality={80}
-              className="max-h-44 w-auto object-contain mix-blend-multiply drop-shadow-sm"
+              className="max-h-44 w-auto object-contain brightness-[1.05] contrast-[1.05]"
             />
           </div>
         </Link>

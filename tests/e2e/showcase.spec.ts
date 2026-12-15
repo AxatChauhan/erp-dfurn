@@ -17,13 +17,18 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await expect(page).toHaveURL(/\/showcase$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Your space.');
 
-    // Section 1: Swatches + Customize modal + Escape close + Add to Bag + Quote Bag remove
+    // Section 1: Swatches + REAL image src swap + Customize modal + Escape close + Add to Bag
+    const sofaImg = page.locator('[data-testid="product-card-olive-sofa"] img');
+    await expect(sofaImg).toHaveAttribute('src', /prod-olive-sofa/);
+
     await page.getByRole('button', { name: /Select Oatmeal Linen finish/i }).click();
     await expect(page.locator('#sec-products')).toContainText('Oatmeal Linen');
+    await expect(sofaImg).toHaveAttribute('src', /olive-sofa-linen/);
 
     await page.getByRole('button', { name: 'Customize' }).first().click();
     const customDialog = page.getByRole('dialog');
     await expect(customDialog).toBeVisible();
+    await expect(customDialog.locator('img')).toHaveAttribute('src', /olive-sofa-linen/);
     await page.keyboard.press('Escape');
     await expect(customDialog).toBeHidden();
 
@@ -31,14 +36,9 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Add Custom Selection to Bag' }).click();
     await expect(page.getByTestId('hero-bag-count')).toHaveText('1');
 
-    // Quote Bag drawer: Escape and item removal
-    await page.getByRole('button', { name: /Open quote bag/i }).click();
-    const bagDialog = page.getByRole('dialog', { name: 'Quote Bag' });
-    await expect(bagDialog).toBeVisible();
-    await bagDialog.getByRole('button', { name: /Remove/i }).first().click();
-    await expect(page.getByTestId('hero-bag-count')).toHaveText('0');
-    await page.keyboard.press('Escape');
-    await expect(bagDialog).toBeHidden();
+    // Hover info pop-up reveals dispatch lead time & Full Specs link
+    await page.getByTestId('product-card-olive-sofa').hover();
+    await expect(page.getByTestId('info-popup-olive-sofa')).toContainText('Dispatch:');
 
     // Section 2: Outdoor Rigidity Macro hotspots
     await page.getByRole('button', { name: /Inspect UV-Stabilized Braided Outdoor Rope/i }).click();
@@ -71,15 +71,70 @@ test.describe('D-furn Public Showcase Landing Page (/showcase)', () => {
 
     await page.locator('#sec-footer').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('floating-footer-card')).toHaveClass(/is-visible/, { timeout: 3000 });
+
+    // EN | HI bilingual footer translation
+    await page.locator('#sec-footer').getByRole('button', { name: 'HI', exact: true }).click();
+    await expect(page.locator('#sec-footer')).toContainText('संपर्क में रहें');
+    await page.locator('#sec-footer').getByRole('button', { name: 'EN', exact: true }).click();
+    await expect(page.locator('#sec-footer')).toContainText("Let's Keep in Touch");
   });
 
-  test('mobile 390x844 has zero clipping/overlap on hotspots and reduced-motion shows footer', async ({ browser }) => {
+  test('catalog (/showcase/products) and detail (/showcase/products/[id]) preserve Quote Bag & switch color variants', async ({ page }) => {
+    await page.goto('/showcase');
+
+    // Add item on showcase home and navigate client-side to /showcase/products
+    await page.getByRole('button', { name: /Add Serene Curve Modular Sofa to bag/i }).click();
+    await expect(page.getByTestId('hero-bag-count')).toHaveText('1');
+
+    const collectionLink = page.getByRole('link', { name: /See full collection/i });
+    await collectionLink.scrollIntoViewIfNeeded();
+    await collectionLink.locator('span').first().click();
+    await expect(page).toHaveURL(/\/showcase\/products$/, { timeout: 10000 });
+    await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('1');
+
+    // Category filter: Living -> 1 card, Outdoor -> 3 cards
+    const catalogGrid = page.getByTestId('catalog-product-grid');
+    await page.getByRole('button', { name: /^Living \(/ }).click();
+    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(1);
+    await page.getByRole('button', { name: /^Outdoor \(/ }).click();
+    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(3);
+    await page.getByRole('button', { name: /^All \(/ }).click();
+    await expect(catalogGrid.locator('[data-testid^="product-card-"]')).toHaveCount(4);
+
+    // Quote Bag drawer open & remove
+    await page.locator('button[aria-label^="Open quote bag"]:visible').click();
+    const bagDialog = page.getByRole('dialog', { name: 'Quote Bag' });
+    await expect(bagDialog).toBeVisible();
+    await bagDialog.getByRole('button', { name: /Remove/i }).first().click();
+    await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('0');
+    await page.keyboard.press('Escape');
+
+    // Open Serene Curve Modular Sofa PDP
+    await page.getByRole('link', { name: /Serene Curve Modular Sofa/i }).first().click();
+    await expect(page).toHaveURL(/\/showcase\/products\/olive-sofa$/, { timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Technical Specifications' })).toBeVisible();
+
+    // Switch finish on PDP and add to Quote Bag
+    await page.getByRole('button', { name: /Warm Terracotta/i }).first().click();
+    await expect(page.locator('main img').first()).toHaveAttribute('src', /olive-sofa-terracotta/);
+    await page.getByRole('button', { name: /Add to Quote Bag/i }).click();
+    await expect(page.locator('[data-testid="hero-bag-count"]:visible')).toHaveText('1');
+  });
+
+  test('mobile 390x844 supports mobile nav drawer, search, and non-overlapping rigidity hotspots', async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       reducedMotion: 'reduce',
     });
     const page = await context.newPage();
     await page.goto('/showcase');
+
+    // Mobile hamburger drawer opens & shows Products link + mobile search
+    await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
+    const mobileDrawer = page.getByTestId('mobile-nav-drawer');
+    await expect(mobileDrawer).toBeVisible();
+    await expect(mobileDrawer.getByRole('link', { name: 'Products' })).toBeVisible();
+    await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
 
     // Footer is immediately visible under reduced-motion
     await expect(page.getByTestId('floating-footer-card')).toHaveClass(/is-visible/, { timeout: 2000 });
