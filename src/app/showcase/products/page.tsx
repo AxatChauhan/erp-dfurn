@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { ProductsCatalogClient } from '@/components/showcase/ProductsCatalogClient';
 
 export const metadata: Metadata = {
-  title: "Collection — D'furn Living & Outdoor Catalogue",
+  title: "Products · D'furn",
   description:
-    'Explore D-furn modular living sofas, TIG-welded outdoor daybeds, braided lounge chairs, and solid acacia tables with live material finish previews.',
+    'Explore D-furn living sofas, beds, all-weather outdoor lounges, desks, and foyer furniture with live finish previews.',
 };
 
 export default function ShowcaseProductsPage() {

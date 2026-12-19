@@ -1,15 +1,15 @@
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { formatDimensionsMm } from './d2cMotionUtils';
-import type { D2CProduct } from './d2cCatalogEnrichment';
+import type { D2CProduct, FabricGalleryItem } from './d2cCatalogEnrichment';
 
-const SHARED_BOUCLE_SWATCHES = (img: string) => [
+const SHARED_BOUCLE_SWATCHES = (img: string): FabricGalleryItem[] => [
   { name: 'Oat Boucle', family: 'Boucle', hex: '#dfd7c8', image: img, macroImage: D2C_MEDIA.custom.weaveDetail },
   { name: 'Warm Sand', family: 'Boucle', hex: '#c8bca7', image: img, macroImage: D2C_MEDIA.custom.swatchesFlatlay },
   { name: 'Deep Olive', family: 'Boucle', hex: '#4f5542', image: img, macroImage: D2C_MEDIA.custom.weaveDetail },
   { name: 'Charcoal Slate', family: 'Boucle', hex: '#2f2d2a', image: img, macroImage: D2C_MEDIA.custom.swatchesFlatlay },
 ];
 
-const SHARED_TIMBER_SWATCHES = (img: string) => [
+const SHARED_TIMBER_SWATCHES = (img: string): FabricGalleryItem[] => [
   { name: 'Natural Teak', family: 'Solid Timber', hex: '#9c744c', image: img, macroImage: D2C_MEDIA.custom.swatchesFlatlay },
   { name: 'Smoked Walnut', family: 'Solid Timber', hex: '#4b382a', image: img, macroImage: D2C_MEDIA.custom.weaveDetail },
   { name: 'Pale Ash', family: 'Solid Timber', hex: '#c8b89f', image: img, macroImage: D2C_MEDIA.custom.swatchesFlatlay },

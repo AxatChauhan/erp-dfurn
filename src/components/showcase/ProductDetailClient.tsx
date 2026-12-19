@@ -1,543 +1,370 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-  SlidersHorizontal,
-  ShoppingBag,
-  Sparkles,
-} from 'lucide-react';
-import {
-  SHOWCASE_PRODUCTS,
-  type ShowcaseProduct,
-} from './showcaseData';
-import { computeQuoteBreakdown } from './quotePricing';
+import { ChevronDown, Info } from 'lucide-react';
+import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
-import { ShowcaseProductCard } from './ShowcaseProductCard';
-import { FloatingFooterSection } from './FloatingFooterSection';
+import { D2cFooter } from './D2cFooter';
+import { InfiniteLoopShell } from './InfiniteLoopShell';
+import { CipherText } from './CipherText';
+import { CountUpPrice } from './CountUpValue';
 import { useShowcase } from './ShowcaseContext';
-import { StageCraftOverlay } from './StageCraftOverlay';
-import {
-  CrossfadeProductImage,
-  MorphIcon,
-  RollingNumber,
-  computeClampedOriginVars,
-  usePulseConfirm,
-} from './ShowcaseMicroUI';
-import { getCategorySlugByName } from './showcaseCategories';
 
-export interface ProductDetailClientProps {
-  product: ShowcaseProduct;
-}
-
-/**
- * Editorial Product Detail & Configurator Page (/showcase/products/[id]) using
- * StageCraftOverlay, smooth finish crossfades, rolling prices, origin-anchored
- * transitions, mobile sticky action bar, and recently viewed persistence.
- */
-export function ProductDetailClient({ product }: ProductDetailClientProps) {
+export function ProductDetailClient({ product }: { product: D2CProduct }) {
   const {
     selectedSwatches,
     selectSwatch,
     addToBag,
-    openCustomize,
-    recentlyViewedIds,
-    trackProductView,
-    navOrigin,
-    captureNavOrigin,
+    saveSwatchSample,
+    navigateWithOrigin,
+    openBag,
   } = useShowcase();
 
-  const { confirmed, triggerConfirm } = usePulseConfirm(1050);
+  const activeIdx = selectedSwatches[product.id] ?? 0;
+  const activeFabric = product.fabricGallery[activeIdx] ?? product.fabricGallery[0];
+  const [stageMode, setStageMode] = useState<'product' | 'fabric'>('product');
+  const [openAccordion, setOpenAccordion] = useState<string | null>('dimensions');
 
-  useEffect(() => {
-    trackProductView(product.id);
-  }, [product.id, trackProductView]);
+  const pairsWellWith = useMemo(() => {
+    const ids = product.pairsWithIds ?? [];
+    const matched = ids
+      .map((id) => D2C_PRODUCTS.find((p) => p.id === id))
+      .filter((p): p is D2CProduct => Boolean(p && p.id !== product.id));
+    if (matched.length > 0) return matched;
+    return D2C_PRODUCTS.filter((p) => p.id !== product.id && p.rangeSlug !== product.rangeSlug).slice(0, 2);
+  }, [product]);
 
-  const entryStyle = useMemo(() => {
-    if (!navOrigin) return undefined;
-    const vp =
-      typeof window !== 'undefined'
-        ? { width: window.innerWidth, height: window.innerHeight }
-        : { width: 1280, height: 720 };
-    return computeClampedOriginVars(navOrigin, vp, 'page') as React.CSSProperties;
-  }, [navOrigin]);
-
-  const activeSwatchIdx = selectedSwatches[product.id] ?? 0;
-  const activeSwatch = product.swatches[activeSwatchIdx] ?? product.swatches[0];
-  const isPngCutout = activeSwatch.image.toLowerCase().endsWith('.png');
-  const displayScale = product.photoScale ?? 1;
-  const activeAspect = activeSwatch.aspect ?? product.imageAspect ?? 1.6;
-  const activeCallouts = activeSwatch.callouts ?? product.callouts;
-  const categorySlug = getCategorySlugByName(product.collectionCategory);
-
-  const priceBreakdown = useMemo(
-    () =>
-      computeQuoteBreakdown([
-        { numericPrice: product.numericPrice, quantity: 1 },
-      ]),
-    [product.numericPrice]
+  const topMirror = (
+    <div className="grid grid-cols-3 h-[56svh] gap-1 bg-[#fbf7ef]">
+      <div className="relative bg-[#f3eee4]">
+        <Image src={product.image} alt="" fill sizes="33vw" className="object-contain p-8" />
+      </div>
+      <div className="relative bg-[#e8e1d5]">
+        <Image src={product.lifestyleImage} alt="" fill sizes="33vw" className="object-cover" />
+      </div>
+      <div className="relative bg-[#e8e1d5]">
+        <Image src={product.swatchMacroImage} alt="" fill sizes="33vw" className="object-cover" />
+      </div>
+    </div>
   );
 
-  const relatedProducts = SHOWCASE_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
-
-  const recentlyViewedOthers = useMemo(() => {
-    const byId = new Map(SHOWCASE_PRODUCTS.map((p) => [p.id, p]));
-    return recentlyViewedIds
-      .filter((id) => id !== product.id)
-      .map((id) => byId.get(id))
-      .filter((p): p is ShowcaseProduct => Boolean(p));
-  }, [recentlyViewedIds, product.id]);
-
-  const handleAdd = () => {
-    addToBag(product, activeSwatch.name);
-    triggerConfirm();
-  };
+  const accordions = [
+    {
+      id: 'dimensions',
+      title: 'Dimensions',
+      body: `${product.dimensions}. Custom room-specific sizing is available on request.`,
+    },
+    {
+      id: 'materials',
+      title: 'Materials & care',
+      body: `${product.materials}. Wipe frames with a damp soft cloth; brush woven surfaces gently.`,
+    },
+    {
+      id: 'warranty',
+      title: 'Warranty & lead time',
+      body: `${product.warranty} · Typical dispatch in ${product.leadTime}.`,
+    },
+    {
+      id: 'delivery',
+      title: 'Delivery',
+      body: `Complimentary pan-India white-glove delivery on orders above ₹50,000 (₹2,500 standard below).`,
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1c1b19] overflow-x-clip">
-      <ShowcaseNavbar variant="solid" />
+    <div className="min-h-screen bg-[#fbf7ef] text-[#141311]">
+      <ShowcaseNavbar />
 
-      <main
-        style={entryStyle}
-        className={`max-w-7xl mx-auto px-5 sm:px-10 pt-6 pb-24 lg:pb-16 space-y-16 ${
-          navOrigin ? 'df-origin-page-enter' : ''
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgb(28_27_25_/_0.10)] pb-4 text-xs">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[#67645d]">
-            <Link
-              href="/showcase"
-              prefetch={true}
-              onClick={(e) => captureNavOrigin(e.currentTarget)}
-              className="hover:text-[#FF7700] transition"
-            >
-              Showcase
-            </Link>
-            <span>/</span>
-            <Link
-              href="/showcase/products"
-              prefetch={true}
-              onClick={(e) => captureNavOrigin(e.currentTarget)}
-              className="hover:text-[#FF7700] transition"
-            >
-              Products
-            </Link>
-            <span>/</span>
-            {product.collectionCategory && (
-              <>
-                <Link
-                  href={`/showcase/categories/${categorySlug}`}
-                  prefetch={true}
-                  onClick={(e) => captureNavOrigin(e.currentTarget)}
-                  className="hover:text-[#FF7700] transition"
-                >
-                  {product.collectionCategory}
-                </Link>
-                <span>/</span>
-              </>
-            )}
-            <span className="text-[#1c1b19] font-medium">{product.name}</span>
-          </nav>
-
-          <Link
-            href="/showcase/products"
-            prefetch={true}
-            onClick={(e) => captureNavOrigin(e.currentTarget)}
-            className="inline-flex items-center gap-1.5 font-medium text-[#46443f] hover:text-[#FF7700] transition"
+      <InfiniteLoopShell topBand={topMirror} footer={<D2cFooter />}>
+        <div className="pt-16">
+          {/* Top 3-Column Full-Bleed Photo Strip (Lujo PDP frame) */}
+          <section
+            aria-label={`${product.name} gallery`}
+            className="grid grid-cols-1 md:grid-cols-3 gap-1 bg-[#fbf7ef]"
           >
-            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
-            All Products ({SHOWCASE_PRODUCTS.length})
-          </Link>
-        </div>
-
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <div className="lg:col-span-7 space-y-4">
-            <div
-              data-cursor="Inspect"
-              className="df-stage df-photo relative border border-[rgb(28_27_25_/_0.07)] bg-[#f2f0eb] w-full rounded-[16px]"
-              style={{ '--ps': displayScale } as React.CSSProperties}
-            >
-              <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 border border-[rgb(28_27_25_/_0.10)] text-[10px] font-semibold uppercase tracking-wider text-[#46443f] whitespace-nowrap">
-                <span>{product.collectionCategory ?? product.category}</span>
-                <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
-                  · Hover to inspect joinery
-                </span>
-              </span>
-
-              <span className="df-fshad" aria-hidden="true" />
-              <CrossfadeProductImage
-                src={activeSwatch.image}
-                alt={`${product.name} in ${activeSwatch.name}`}
-                preload
-                quality={85}
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                className={`df-ph ${isPngCutout ? 'df-ph-multiply' : ''}`}
+            <div className="relative aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#f3eee4] overflow-hidden">
+              <Image
+                src={activeFabric.image || product.image}
+                alt={product.name}
+                fill
+                priority
+                sizes="(min-width: 768px) 34vw, 100vw"
+                className="object-contain p-8 sm:p-12"
               />
-
-              {/* Exact hairline callouts + Drafting Line -> Cutout Wipe overlay */}
-              <StageCraftOverlay
-                layout="contain"
-                imageAspect={activeAspect}
-                title={product.name}
-                callouts={activeCallouts}
-                sketchSrc={product.sketchSrc}
-                scale={displayScale}
+            </div>
+            <div className="relative aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#e9e2d6] overflow-hidden">
+              <Image
+                src={product.lifestyleImage}
+                alt={`${product.name} styled in a room`}
+                fill
+                priority
+                sizes="(min-width: 768px) 34vw, 100vw"
+                className="object-cover"
               />
-
-              <div className="hidden sm:flex items-center gap-1.5 absolute bottom-4 right-4 z-10 px-3 py-1 rounded-full bg-white/85 backdrop-blur-sm border border-[rgb(28_27_25_/_0.10)] text-[11px] font-medium text-[#1c1b19] pointer-events-none">
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-[rgb(28_27_25_/_0.20)] transition-colors duration-200"
-                  style={{ backgroundColor: activeSwatch.hex }}
-                />
-                <span key={activeSwatch.name} className="df-finish-swap">
-                  {activeSwatch.name}
-                </span>
-              </div>
             </div>
-
-            {/* Concentric radii: outer p-2 (8px) rounded-[16px] -> inner rounded-[8px] */}
-            <div
-              role="group"
-              aria-label={`Variant studio previews for ${product.name}`}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
-            >
-              {product.swatches.slice(0, 8).map((swatch, idx) => {
-                const isSelected = idx === activeSwatchIdx;
-                const swatchPng = swatch.image.toLowerCase().endsWith('.png');
-                return (
-                  <button
-                    key={swatch.name}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => selectSwatch(product.id, idx)}
-                    className={`p-2 rounded-[16px] border text-left transition-all duration-200 cursor-pointer flex items-center gap-2.5 bg-[#f2f0eb]/80 hover:bg-[#faf9f6] ${
-                      isSelected
-                        ? 'border-[#1c1b19] ring-1 ring-[#1c1b19]'
-                        : 'border-[rgb(28_27_25_/_0.10)]'
-                    }`}
-                  >
-                    <div className="w-12 h-10 bg-[#f2f0eb] rounded-[8px] flex items-center justify-center shrink-0 overflow-hidden p-1">
-                      <Image
-                        src={swatch.image}
-                        alt=""
-                        width={64}
-                        height={48}
-                        quality={75}
-                        className={`max-h-full w-auto object-contain ${
-                          swatchPng ? 'mix-blend-multiply brightness-[1.05] contrast-[1.05]' : ''
-                        }`}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full inline-block mb-0.5"
-                        style={{ backgroundColor: swatch.hex }}
-                      />
-                      <div className="text-[11px] font-medium text-[#1c1b19] truncate">
-                        {swatch.name}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="relative aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#e9e2d6] overflow-hidden hidden md:block">
+              <Image
+                src={activeFabric.macroImage || product.swatchMacroImage}
+                alt={`${activeFabric.name} weave detail`}
+                fill
+                sizes="34vw"
+                className="object-cover"
+              />
             </div>
-          </div>
+          </section>
 
-          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8">
-            <div className="space-y-2 border-b border-[rgb(28_27_25_/_0.10)] pb-5">
-              <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-widest text-[#FF7700] font-semibold">
-                <span>D&apos;furn Atelier · {product.collectionCategory ?? product.category}</span>
-                <span>{product.leadTime}</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-[#1c1b19] leading-tight">
+          {/* Sticky Purchase Bar (Title · Swatch Switcher · Black Pill ADD TO CART · ₹) */}
+          <div
+            data-testid="d2c-pdp-sticky-bar"
+            className="sticky top-0 z-30 bg-[#fbf7ef]/96 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12"
+          >
+            <div className="max-w-[1440px] mx-auto h-16 sm:h-[72px] flex items-center justify-between gap-4">
+              <h1
+                tabIndex={-1}
+                data-d2c-page-heading="true"
+                className="text-[18px] sm:text-[22px] font-normal tracking-[-0.025em] truncate focus:outline-none"
+              >
                 {product.name}
               </h1>
-              <p className="text-xs sm:text-sm text-[#46443f] leading-relaxed">{product.tagline}</p>
 
-              {/* Upfront Total Price Breakdown + Rolling Numbers */}
-              <div className="pt-2 space-y-2">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-semibold text-[#1c1b19] tabular-nums">
-                    {product.numericPrice > 0 ? (
-                      <RollingNumber value={product.numericPrice} format="inr" prefix="From " />
-                    ) : (
-                      product.priceLabel
-                    )}
-                  </span>
-                  <span className="text-[11px] text-[#67645d]">{product.warranty}</span>
-                </div>
-                {priceBreakdown.subtotal > 0 && (
-                  <div className="rounded-[12px] bg-white/85 border border-[rgb(28_27_25_/_0.08)] px-3 py-2 text-[11px] text-[#46443f] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <span>
-                      Delivery:{' '}
-                      <strong className="text-[#1c1b19]">
-                        {priceBreakdown.deliveryFee === 0 ? (
-                          'Free'
-                        ) : (
-                          <RollingNumber value={priceBreakdown.deliveryFee} format="inr" />
-                        )}
-                      </strong>{' '}
-                      · 18% GST:{' '}
-                      <strong className="text-[#1c1b19]">
-                        <RollingNumber value={priceBreakdown.gstAmount} format="inr" />
-                      </strong>
-                    </span>
-                    <span className="font-semibold text-[#1c1b19] tabular-nums">
-                      Est. Total: <RollingNumber value={priceBreakdown.grandTotal} format="inr" />
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#1c1b19]">Selected Finish</span>
-                <span key={activeSwatch.name} className="df-finish-swap text-[#46443f]">
-                  {activeSwatch.name}
-                </span>
-              </div>
-
-              <div
-                role="group"
-                aria-label={`Select finish for ${product.name}`}
-                className="flex flex-wrap gap-2"
-              >
-                {product.swatches.map((swatch, idx) => {
-                  const isSelected = idx === activeSwatchIdx;
-                  return (
-                    <button
-                      key={swatch.name}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => selectSwatch(product.id, idx)}
-                      className={`px-3 py-1.5 rounded-full border text-xs flex items-center gap-2 transition-all duration-200 cursor-pointer ${
-                        isSelected
-                          ? 'border-[#1c1b19] bg-[#1c1b19] text-white'
-                          : 'border-[rgb(28_27_25_/_0.14)] bg-white text-[#46443f] hover:border-black/40'
-                      }`}
-                    >
-                      <span
-                        className="w-3 h-3 rounded-full border border-white/40 shrink-0"
-                        style={{ backgroundColor: swatch.hex }}
-                      />
-                      <span>{swatch.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2.5 pt-2">
-              <button
-                type="button"
-                onClick={handleAdd}
-                className={`w-full py-3.5 rounded-full text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-md ${
-                  confirmed
-                    ? 'bg-[#27AE60] df-pulse-confirm'
-                    : 'bg-[#1c1b19] hover:bg-[#FF7700]'
-                }`}
-              >
-                <MorphIcon
-                  swapped={confirmed}
-                  className="w-4 h-4"
-                  primary={<ShoppingBag className="w-4 h-4" strokeWidth={1.6} />}
-                  secondary={<Check className="w-4 h-4" strokeWidth={2} />}
+              {/* Center swatch quick-select */}
+              <div className="hidden md:flex items-center gap-2.5 text-[13px] text-[#141311]">
+                <span
+                  aria-hidden="true"
+                  className="w-4 h-4 rounded-sm border border-black/15 shrink-0"
+                  style={{ backgroundColor: activeFabric.hex }}
                 />
-                <span>
-                  {confirmed
-                    ? `Added ${product.name} to Bag`
-                    : `Add to Quote Bag · ${activeSwatch.name}`}
-                </span>
-              </button>
+                <label htmlFor="d2c-pdp-swatch-select" className="sr-only">
+                  Select material finish
+                </label>
+                <div className="relative">
+                  <select
+                    id="d2c-pdp-swatch-select"
+                    value={activeIdx}
+                    onChange={(e) => selectSwatch(product.id, Number(e.target.value))}
+                    className="appearance-none bg-transparent pr-6 py-1 text-[13px] cursor-pointer focus:outline-none"
+                  >
+                    {product.fabricGallery.map((f, idx) => (
+                      <option key={f.name} value={idx}>
+                        {f.family} · {f.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[#5a564f]" aria-hidden="true" />
+                </div>
+              </div>
 
               <button
                 type="button"
-                onClick={(e) => openCustomize(product.id, e.currentTarget)}
-                className="w-full py-3 rounded-full bg-white hover:bg-[#f2f0eb] border border-[rgb(28_27_25_/_0.14)] text-[#1c1b19] text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+                data-testid="d2c-pdp-add-to-cart"
+                onClick={(e) => {
+                  addToBag(product, activeFabric.name);
+                  openBag(e.currentTarget);
+                }}
+                className="h-11 sm:h-12 px-6 sm:px-9 rounded-full bg-[#141311] text-[#fbf7ef] text-[12px] sm:text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer hover:opacity-90 transition-opacity shrink-0 whitespace-nowrap"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Open Quick Finish Modal
+                Add to cart · <CountUpPrice value={product.numericPrice} tone="light" />
               </button>
             </div>
+          </div>
 
-            <div className="bg-white/90 border border-[rgb(28_27_25_/_0.10)] rounded-[14px] p-4 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#1c1b19]">
-                <ShieldCheck className="w-4 h-4 text-[#FF7700]" strokeWidth={1.6} />
-                <span>Structural &amp; Weather Assurance</span>
+          {/* Lower 3-Column Lujo PDP Body */}
+          <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Left column: details, price, bullets, pairs well with */}
+            <div className="lg:col-span-3 space-y-8">
+              <div className="space-y-4">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+                  {product.rangeLabel} · {product.materialFamily}
+                </p>
+                <p className="text-[15px] leading-relaxed text-[#141311]/90">{product.tagline}</p>
+                <p className="text-[22px] font-normal tracking-[-0.02em]">
+                  <CountUpPrice value={product.numericPrice} />
+                </p>
+                <ul className="space-y-2 text-[14px] text-[#5a564f] list-disc pl-4">
+                  {product.highlights.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+                <p className="text-[13px] text-[#5a564f] pt-1">{product.dimensions}</p>
               </div>
-              <p className="text-[11px] text-[#46443f]">{product.weatherRating}</p>
-              <ul className="space-y-2 pt-1">
-                {product.highlights.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-xs text-[#46443f]">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#FF7700] shrink-0 mt-0.5" strokeWidth={1.6} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
 
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 border-t border-[rgb(28_27_25_/_0.10)] pt-10">
-          <div className="lg:col-span-4 space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#FF7700]">
-              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.6} />
-              Architectural Data Sheet
-            </span>
-            <h2 className="text-2xl font-medium tracking-tight text-[#1c1b19]">
-              Technical Specifications
-            </h2>
-            <p className="text-xs text-[#67645d] leading-relaxed">
-              Engineered for high-traffic residential living, coastal terraces, and hospitality
-              specifications across India.
-            </p>
-          </div>
-
-          <div className="lg:col-span-8">
-            <dl className="divide-y divide-[rgb(28_27_25_/_0.10)] border-t border-b border-[rgb(28_27_25_/_0.10)] bg-white/65 px-5 rounded-[14px]">
-              {product.specs.map((row) => (
-                <div
-                  key={row.label}
-                  className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 text-xs"
-                >
-                  <dt className="sm:col-span-4 uppercase tracking-wider font-semibold text-[#67645d]">
-                    {row.label}
-                  </dt>
-                  <dd className="sm:col-span-8 font-medium text-[#1c1b19]">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        {recentlyViewedOthers.length > 0 && (
-          <section className="space-y-4 border-t border-[rgb(28_27_25_/_0.10)] pt-8">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#46443f]">
-              <Clock className="w-4 h-4 text-[#FF7700]" strokeWidth={1.6} />
-              <span>Recently Viewed</span>
-            </div>
-            <div className="df-mask-x -mx-4 px-4 overflow-x-auto">
-              <div className="flex items-center gap-3 w-max pb-1">
-                {recentlyViewedOthers.map((item) => {
-                  const thumb = item.swatches[selectedSwatches[item.id] ?? 0]?.image ?? item.image;
-                  const isPng = thumb.toLowerCase().endsWith('.png');
-                  return (
+              <div className="space-y-3 pt-4 border-t border-[#e5dfd4]">
+                <p className="text-[14px] font-medium">Pairs well with</p>
+                <div className="space-y-2.5">
+                  {pairsWellWith.map((item) => (
                     <Link
-                      key={`pdp-recent-${item.id}`}
+                      key={item.id}
                       href={`/showcase/products/${item.id}`}
-                      prefetch={true}
-                      onClick={(e) => captureNavOrigin(e.currentTarget, item.id)}
-                      className="flex items-center gap-2.5 p-1.5 pr-4 rounded-full bg-white/60 hover:bg-white transition shrink-0"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateWithOrigin(`/showcase/products/${item.id}`, e.currentTarget, item.id);
+                      }}
+                      className="flex items-center gap-3.5 p-2.5 bg-[#f3eee4] hover:bg-[#ebe4d7] transition-colors"
                     >
-                      <div className="w-11 h-11 rounded-full bg-[#f2f0eb]/70 flex items-center justify-center p-1 overflow-hidden">
-                        <Image
-                          src={thumb}
-                          alt={item.name}
-                          width={44}
-                          height={44}
-                          className={`max-h-full w-auto object-contain ${
-                            isPng ? 'mix-blend-multiply' : ''
-                          }`}
-                        />
+                      <div className="relative w-14 h-14 shrink-0 bg-[#fbf7ef]/60">
+                        <Image src={item.image} alt={item.name} fill sizes="56px" className="object-contain p-1.5" />
                       </div>
-                      <div>
-                        <div className="text-xs font-medium text-[#1c1b19] max-w-[150px] truncate">
-                          {item.name}
-                        </div>
-                        <div className="text-[11px] text-[#67645d] tabular-nums">
-                          {item.priceLabel}
-                        </div>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium truncate">{item.name}</p>
+                        <CountUpPrice value={item.numericPrice} className="text-[12px]" />
                       </div>
                     </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Center column: tall PRODUCT / FABRIC toggle frame */}
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[4/4.8] w-full bg-[#f3eee4] overflow-hidden">
+                <div className="absolute top-4 left-4 z-10 inline-flex items-center bg-[#fbf7ef] p-0.5 rounded-sm border border-[#e5dfd4]">
+                  <button
+                    type="button"
+                    data-testid="d2c-pdp-toggle-product"
+                    aria-pressed={stageMode === 'product'}
+                    onClick={() => setStageMode('product')}
+                    className={`px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
+                      stageMode === 'product'
+                        ? 'bg-[#e5dfd4] text-[#141311] font-medium'
+                        : 'text-[#5a564f] hover:text-[#141311]'
+                    }`}
+                  >
+                    Product
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="d2c-pdp-toggle-fabric"
+                    aria-pressed={stageMode === 'fabric'}
+                    onClick={() => setStageMode('fabric')}
+                    className={`px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
+                      stageMode === 'fabric'
+                        ? 'bg-[#e5dfd4] text-[#141311] font-medium'
+                        : 'text-[#5a564f] hover:text-[#141311]'
+                    }`}
+                  >
+                    Fabric
+                  </button>
+                </div>
+
+                <Image
+                  src={activeFabric.image || product.image}
+                  alt={product.name}
+                  fill
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  className={`object-contain p-10 transition-opacity duration-300 ${
+                    stageMode === 'product' ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+                <Image
+                  src={activeFabric.macroImage || product.swatchMacroImage}
+                  alt={`${activeFabric.name} macro texture`}
+                  fill
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  className={`object-cover transition-opacity duration-300 ${
+                    stageMode === 'fabric' ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </div>
+            </div>
+
+            {/* Right column: material family swatch matrix + sample request + accordions */}
+            <div className="lg:col-span-4 space-y-6">
+              <div className="bg-[#f3eee4] p-5 sm:p-6 space-y-5">
+                <div className="flex items-center justify-between gap-2 border-b border-[#e5dfd4] pb-2.5">
+                  <span className="text-[13px] font-medium underline underline-offset-[11px] decoration-[#141311]">
+                    {product.materialFamily}
+                  </span>
+                  <span title="All materials are crafted to order" className="text-[#5a564f]">
+                    <Info className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2" role="group" aria-label="Color and weave swatches">
+                  {product.fabricGallery.map((sw, idx) => {
+                    const selected = idx === activeIdx;
+                    return (
+                      <button
+                        key={sw.name}
+                        type="button"
+                        aria-label={`Select ${sw.name}`}
+                        aria-pressed={selected}
+                        onClick={() => selectSwatch(product.id, idx)}
+                        className="relative aspect-square overflow-hidden cursor-pointer border border-black/10"
+                        style={{ backgroundColor: sw.hex }}
+                      >
+                        {selected ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0 flex items-center justify-center"
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full bg-[#fbf7ef] shadow-sm" />
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-3">
+                  <p className="text-[13px] text-[#141311]">
+                    <CipherText
+                      text={activeFabric.name}
+                      triggerKey={`${product.id}-${activeIdx}`}
+                      durationMs={220}
+                    />
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="d2c-request-sample"
+                    onClick={() =>
+                      saveSwatchSample({
+                        productId: product.id,
+                        productName: product.name,
+                        swatchName: activeFabric.name,
+                        hex: activeFabric.hex,
+                        macroImage: activeFabric.macroImage,
+                      })
+                    }
+                    className="text-[11px] uppercase tracking-[0.12em] font-medium hover:opacity-70 cursor-pointer"
+                  >
+                    Request a sample &gt;
+                  </button>
+                </div>
+              </div>
+
+              {/* Specs accordions */}
+              <div className="border-t border-[#e5dfd4] divide-y divide-[#e5dfd4]">
+                {accordions.map((acc) => {
+                  const isOpen = openAccordion === acc.id;
+                  return (
+                    <div key={acc.id}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenAccordion(isOpen ? null : acc.id)}
+                        className="w-full py-4 flex items-center justify-between text-[14px] text-[#141311] cursor-pointer"
+                      >
+                        <span>{acc.title}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#5a564f] transition-transform duration-200 ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {isOpen ? (
+                        <p className="pb-4 text-[13px] leading-relaxed text-[#5a564f]">{acc.body}</p>
+                      ) : null}
+                    </div>
                   );
                 })}
               </div>
             </div>
           </section>
-        )}
-
-        <section className="space-y-6 border-t border-[rgb(28_27_25_/_0.10)] pt-10">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className="text-[11px] uppercase tracking-widest font-semibold text-[#FF7700]">
-                Complete the Architecture
-              </span>
-              <h2 className="text-2xl font-medium tracking-tight text-[#1c1b19]">
-                Other Signature Pieces
-              </h2>
-            </div>
-            <Link
-              href="/showcase/products"
-              prefetch={true}
-              onClick={(e) => captureNavOrigin(e.currentTarget)}
-              className="text-xs font-semibold text-[#1c1b19] hover:text-[#FF7700] transition"
-            >
-              View All ({SHOWCASE_PRODUCTS.length}) →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-8">
-            {relatedProducts.map((rel, idx) => (
-              <ShowcaseProductCard
-                key={rel.id}
-                product={rel}
-                staggerIndex={idx}
-                selectedSwatchIndex={selectedSwatches[rel.id] ?? 0}
-                onSelectSwatch={selectSwatch}
-                onOpenCustomize={(p, el) => openCustomize(p.id, el)}
-                onAddToBag={addToBag}
-                onNavigate={captureNavOrigin}
-              />
-            ))}
-          </div>
-        </section>
-      </main>
-
-      {/* Mobile Sticky Action Bar */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[rgb(28_27_25_/_0.10)] px-4 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(28_27_25_/_0.08)]">
-        <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#1c1b19] truncate">{product.name}</div>
-            <div className="text-[11px] text-[#67645d] tabular-nums truncate">
-              {priceBreakdown.grandTotal > 0 ? (
-                <>
-                  <RollingNumber value={priceBreakdown.grandTotal} format="inr" /> incl. GST
-                </>
-              ) : (
-                product.priceLabel
-              )}{' '}
-              ·{' '}
-              <span key={activeSwatch.name} className="df-finish-swap">
-                {activeSwatch.name}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleAdd}
-            className={`min-h-[42px] px-4 py-2 rounded-full text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition cursor-pointer ${
-              confirmed ? 'bg-[#27AE60] df-pulse-confirm' : 'bg-[#FF7700] hover:bg-[#e86c00]'
-            }`}
-          >
-            <MorphIcon
-              swapped={confirmed}
-              className="w-3.5 h-3.5"
-              primary={<ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.7} />}
-              secondary={<Check className="w-3.5 h-3.5" strokeWidth={2} />}
-            />
-            <span>{confirmed ? 'Added' : 'Add to Bag'}</span>
-          </button>
         </div>
-      </div>
-
-      <FloatingFooterSection />
+      </InfiniteLoopShell>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SHOWCASE_PRODUCTS } from '@/components/showcase/showcaseData';
+import { D2C_PRODUCTS, getD2CProductById } from '@/components/showcase/d2cCatalogEnrichment';
 import { ProductDetailClient } from '@/components/showcase/ProductDetailClient';
 
 export function generateStaticParams() {
-  return SHOWCASE_PRODUCTS.map((product) => ({ id: product.id }));
+  return D2C_PRODUCTS.map((product) => ({ id: product.id }));
 }
 
 export async function generateMetadata({
@@ -13,12 +13,12 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const product = SHOWCASE_PRODUCTS.find((p) => p.id === id);
+  const product = getD2CProductById(id);
   if (!product) {
-    return { title: "Product Not Found — D'furn" };
+    return { title: "Product Not Found · D'furn" };
   }
   return {
-    title: `${product.name} — D'furn Showcase`,
+    title: `${product.name} · D'furn`,
     description: `${product.tagline} ${product.dimensions}. ${product.materials}.`,
   };
 }
@@ -29,7 +29,7 @@ export default async function ShowcaseProductDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = SHOWCASE_PRODUCTS.find((p) => p.id === id);
+  const product = getD2CProductById(id);
 
   if (!product) {
     notFound();

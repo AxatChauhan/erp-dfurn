@@ -122,7 +122,7 @@ export function InfiniteLoopShell({
         aria-hidden="true"
         data-d2c-loop-clone="true"
         className="pointer-events-none select-none overflow-hidden"
-        {...({ inert: '' } as React.HTMLAttributes<HTMLDivElement>)}
+        inert
       >
         {topBand}
       </div>
