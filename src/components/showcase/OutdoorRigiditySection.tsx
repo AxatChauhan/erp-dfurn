@@ -1,0 +1,201 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import Image from 'next/image';
+import { Pause, Play } from 'lucide-react';
+import { D2C_MEDIA } from './d2cMediaManifest';
+import { FACTORY_POSTER_SRC, FACTORY_VIDEO_SRC, FACTORY_VIDEO_WEBM_SRC } from './showcaseData';
+import { CipherText } from './CipherText';
+import { CountUpNumber } from './CountUpValue';
+
+interface ProofTab {
+  id: string;
+  label: string;
+  title: string;
+  detail: string;
+  metric: number;
+  suffix: string;
+  metricLabel: string;
+  decimals?: number;
+  image: string;
+}
+
+const PROOF_TABS: ProofTab[] = [
+  {
+    id: 'monsoon',
+    label: 'Monsoon Ready',
+    title: 'Quick-dry core drains in minutes.',
+    detail:
+      'Open-cell reticulated cushions shed heavy monsoon rain and return to crisp lounge comfort far faster than conventional indoor foam.',
+    metric: 45,
+    suffix: ' min',
+    metricLabel: 'Average drain & dry time',
+    image: D2C_MEDIA.rigidity.waterBeading,
+  },
+  {
+    id: 'frame',
+    label: 'TIG Aluminum',
+    title: 'Marine-grade frames built for salt air.',
+    detail:
+      'Every outdoor chassis uses 2.0 mm 6063-T5 aluminum with 360-degree TIG welds and matte powder coating built to resist coastal humidity.',
+    metric: 2.0,
+    decimals: 1,
+    suffix: ' mm',
+    metricLabel: 'Structural wall thickness',
+    image: D2C_MEDIA.rigidity.aluminumWeld,
+  },
+  {
+    id: 'liveliness',
+    label: 'UV & Liveliness',
+    title: 'Color-fast rope that stays taut outdoors.',
+    detail:
+      'Solution-dyed acrylic cords resist fading under harsh Indian summers while keeping relaxed bounce and crisp architectural lines.',
+    metric: 2000,
+    suffix: '+',
+    metricLabel: 'UV resistance hours',
+    image: D2C_MEDIA.rigidity.livelinessSun,
+  },
+];
+
+export function OutdoorRigiditySection() {
+  const [activeId, setActiveId] = useState(PROOF_TABS[0].id);
+  const [videoPaused, setVideoPaused] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const active = PROOF_TABS.find((t) => t.id === activeId) ?? PROOF_TABS[0];
+
+  const toggleVideo = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().catch(() => {});
+      setVideoPaused(false);
+    } else {
+      vid.pause();
+      setVideoPaused(true);
+    }
+  };
+
+  return (
+    <section
+      id="sec-rigidity"
+      data-testid="d2c-rigidity-section"
+      aria-label="Outdoor rigidity and liveliness proof"
+      className="bg-[#f3eee4] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 border-y border-[#e5dfd4]"
+    >
+      <div className="max-w-[1440px] mx-auto space-y-12">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+              Built for rain, sun &amp; everyday life
+            </p>
+            <CipherText
+              text="Engineered rigidity. Effortless liveliness."
+              as="h2"
+              inView
+              className="text-[clamp(1.85rem,3.4vw,3rem)] font-medium tracking-[-0.035em] leading-[1.06]"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Durability proofs">
+            {PROOF_TABS.map((tab) => {
+              const selected = tab.id === activeId;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveId(tab.id)}
+                  className={`h-9 px-4 rounded-full text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors ${
+                    selected
+                      ? 'bg-[#141311] text-[#fbf7ef]'
+                      : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Active proof visual */}
+          <div className="lg:col-span-7 relative aspect-[16/10] bg-[#141311] overflow-hidden">
+            {PROOF_TABS.map((tab) => (
+              <Image
+                key={tab.id}
+                src={tab.image}
+                alt={tab.title}
+                fill
+                sizes="(min-width: 1024px) 58vw, 100vw"
+                className={`object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  tab.id === activeId ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
+                }`}
+              />
+            ))}
+          </div>
+
+          {/* Metrics + factory loop */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-6">
+            <div className="space-y-4">
+              <div className="text-[clamp(3rem,5vw,4.5rem)] font-medium tracking-[-0.04em] leading-none">
+                <CountUpNumber
+                  value={active.metric}
+                  decimals={active.decimals ?? 0}
+                  suffix={active.suffix}
+                  indianGrouping={!active.decimals}
+                  durationMs={520}
+                />
+              </div>
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#7c766d]">
+                {active.metricLabel}
+              </p>
+              <CipherText
+                text={active.title}
+                triggerKey={active.id}
+                as="h3"
+                className="text-[22px] font-medium tracking-[-0.025em]"
+              />
+              <p className="text-[15px] leading-relaxed text-[#5a564f]">
+                {active.detail}
+              </p>
+            </div>
+
+            {/* Subtle workshop loop */}
+            <div className="relative aspect-[16/9] bg-[#141311] overflow-hidden">
+              <video
+                ref={videoRef}
+                autoPlay
+                loop
+                muted
+                playsInline
+                poster={FACTORY_POSTER_SRC}
+                className="w-full h-full object-cover"
+              >
+                <source src={FACTORY_VIDEO_WEBM_SRC} type="video/webm" />
+                <source src={FACTORY_VIDEO_SRC} type="video/mp4" />
+              </video>
+              <button
+                type="button"
+                onClick={toggleVideo}
+                aria-label={videoPaused ? 'Play workshop film' : 'Pause workshop film'}
+                className="absolute bottom-3 right-3 h-9 w-9 rounded-full bg-[#fbf7ef]/90 text-[#141311] flex items-center justify-center cursor-pointer"
+              >
+                {videoPaused ? (
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+              <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#141311]/75 text-[#fbf7ef] text-[10px] uppercase tracking-[0.1em]">
+                Inside the workshop
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

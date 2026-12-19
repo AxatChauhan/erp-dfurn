@@ -1,0 +1,272 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { D2C_PRIMARY_CATEGORIES } from './showcaseCategories';
+import { computeRoomWipeState } from './d2cMotionUtils';
+import { CipherText } from './CipherText';
+import { CountUpNumber } from './CountUpValue';
+import { useShowcase } from './ShowcaseContext';
+
+/**
+ * Sticky scroll-driven home hero: walks through Living, Bedroom, Outdoor,
+ * Work from Home, and Foyers. Each room transitions from empty to furnished
+ * via a crisp horizontal clip-path over-wipe + subtle morph scale settle.
+ * Zero middle arched doorway and zero prices inside hero overlays.
+ */
+export function RoomWipeHero() {
+  const { navigateWithOrigin } = useShowcase();
+  const trackRef = useRef<HTMLElement | null>(null);
+  const [state, setState] = useState({ roomIndex: 0, wipeProgress: 0, roomTransitionProgress: 0 });
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const rooms = D2C_PRIMARY_CATEGORIES;
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const sync = () => setReducedMotion(Boolean(mq?.matches));
+    sync();
+    mq?.addEventListener?.('change', sync);
+    return () => mq?.removeEventListener?.('change', sync);
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+
+    const update = () => {
+      raf = 0;
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const totalScrollable = Math.max(1, rect.height - window.innerHeight);
+      const passed = Math.max(0, Math.min(totalScrollable, -rect.top));
+      const p = passed / totalScrollable;
+      setState(computeRoomWipeState(p, rooms.length));
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [rooms.length]);
+
+  const jumpToRoom = (index: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+    const trackTop = track.getBoundingClientRect().top + window.scrollY;
+    const targetP = (index + 0.65) / rooms.length;
+    window.scrollTo({
+      top: trackTop + targetP * totalScrollable,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  };
+
+  const activeRoom = rooms[state.roomIndex] ?? rooms[0];
+  const wipePercent = reducedMotion ? 100 : Math.round(state.wipeProgress * 1000) / 10;
+  const clipRight = Math.max(0, 100 - wipePercent);
+
+  return (
+    <section
+      ref={trackRef}
+      data-testid="d2c-room-wipe-hero"
+      aria-label="Walk through empty to furnished rooms"
+      className="relative w-full bg-[#141311]"
+      style={{ height: `${rooms.length * 105 + 100}svh` }}
+    >
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#141311]">
+        {/* Stacked room layers */}
+        {rooms.map((room, idx) => {
+          const isCurrent = idx === state.roomIndex;
+          const isNext = idx === state.roomIndex + 1 && state.roomTransitionProgress > 0.001;
+          const visible = isCurrent || isNext;
+          const layerOpacity = isCurrent
+            ? 1 - state.roomTransitionProgress * 0.25
+            : isNext
+              ? state.roomTransitionProgress
+              : 0;
+          const wipeClip = isCurrent ? `inset(0 ${clipRight.toFixed(1)}% 0 0)` : 'inset(0 100% 0 0)';
+          const morphScale = isCurrent ? 1.03 - state.wipeProgress * 0.03 : 1.02;
+
+          return (
+            <div
+              key={room.slug}
+              aria-hidden={!isCurrent}
+              className="absolute inset-0 transition-opacity duration-150"
+              style={{
+                opacity: visible ? layerOpacity : 0,
+                zIndex: isNext ? 2 : isCurrent ? 1 : 0,
+                pointerEvents: isCurrent ? 'auto' : 'none',
+              }}
+            >
+              {/* Base EMPTY room */}
+              <Image
+                src={room.heroEmptyImage}
+                alt={`Empty ${room.title.toLowerCase()} space`}
+                fill
+                priority={idx === 0}
+                sizes="100vw"
+                className="object-cover"
+              />
+
+              {/* Over-wiped FURNISHED room */}
+              <div
+                data-testid={isCurrent ? 'd2c-hero-wipe-layer' : undefined}
+                className="absolute inset-0 overflow-hidden will-change-[clip-path,transform]"
+                style={{
+                  clipPath: wipeClip,
+                  transform: reducedMotion ? 'none' : `scale(${morphScale.toFixed(4)})`,
+                }}
+              >
+                <Image
+                  src={room.heroFurnishedImage}
+                  alt={`Furnished ${room.title.toLowerCase()} with D'furn collection`}
+                  fill
+                  priority={idx === 0}
+                  sizes="100vw"
+                  className="object-cover"
+                />
+              </div>
+
+              {/* Subtle wipe edge hairline while wiping */}
+              {isCurrent && !reducedMotion && state.wipeProgress > 0.02 && state.wipeProgress < 0.98 ? (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-y-0 w-px bg-[#fbf7ef]/80 shadow-[0_0_16px_rgba(251,247,239,0.7)] pointer-events-none z-10"
+                  style={{ left: `${wipePercent}%` }}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+
+        {/* Editorial legibility scrim */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-r from-black/58 via-black/22 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-black/48 via-transparent to-black/28"
+        />
+
+        {/* Top-left Editorial Copy (no prices!) */}
+        <div className="relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-between pt-24 pb-10">
+          <div className="max-w-lg space-y-4 text-[#fbf7ef]">
+            <p className="text-[12px] uppercase tracking-[0.14em] text-[#fbf7ef]/75 flex items-center gap-2">
+              <span>
+                <CountUpNumber value={state.roomIndex + 1} padStart={2} durationMs={260} /> / 05
+              </span>
+              <span aria-hidden="true">·</span>
+              <CipherText
+                text={state.wipeProgress > 0.45 ? 'Furnished' : 'Empty space'}
+                triggerKey={state.wipeProgress > 0.45 ? 'f' : 'e'}
+                durationMs={220}
+              />
+            </p>
+
+            <h1
+              tabIndex={-1}
+              data-d2c-page-heading="true"
+              className="text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] focus:outline-none"
+            >
+              <CipherText text={activeRoom.title} triggerKey={activeRoom.slug} durationMs={320} />
+            </h1>
+
+            <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#fbf7ef]/84 max-w-md">
+              {activeRoom.description}
+            </p>
+
+            <div className="pt-2">
+              <Link
+                href={`/showcase/categories/${activeRoom.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateWithOrigin(`/showcase/categories/${activeRoom.slug}`, e.currentTarget);
+                }}
+                className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#fbf7ef] text-[#141311] text-[13px] font-medium uppercase tracking-[0.08em] hover:opacity-92 transition-opacity"
+              >
+                <span>Explore {activeRoom.title}</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex items-end justify-between text-[#fbf7ef]/78 text-[12px] tracking-[0.08em] uppercase">
+            <span>Scroll to furnish each room</span>
+            <span className="tabular-nums">{Math.round(wipePercent)}% furnished</span>
+          </div>
+        </div>
+
+        {/* Right-edge Room Index Rail */}
+        <ul
+          aria-label="Room index"
+          className="hidden md:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 top-1/2 -translate-y-1/2 z-30"
+        >
+          {rooms.map((room, idx) => {
+            const active = idx === state.roomIndex;
+            const fill =
+              idx < state.roomIndex
+                ? 1
+                : idx === state.roomIndex
+                  ? state.wipeProgress
+                  : 0;
+            return (
+              <li key={room.slug}>
+                <button
+                  type="button"
+                  onClick={() => jumpToRoom(idx)}
+                  aria-current={active ? 'true' : undefined}
+                  className={`flex items-center gap-3 py-1.5 text-[12px] tracking-[0.04em] cursor-pointer transition-colors ${
+                    active ? 'text-[#fbf7ef] font-medium' : 'text-[#fbf7ef]/62 hover:text-[#fbf7ef]'
+                  }`}
+                >
+                  <span>{room.shortLabel}</span>
+                  <span className="relative block h-px w-8 bg-[#fbf7ef]/35 overflow-hidden">
+                    <span
+                      className="block h-full bg-[#fbf7ef] origin-left"
+                      style={{ transform: `scaleX(${fill.toFixed(3)})` }}
+                    />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Static non-sticky visual clone of Room 1 used inside InfiniteLoopShell
+ * so scrolling past the footer smoothly loops back into the hero frame.
+ */
+export function RoomWipeHeroTopMirror() {
+  const first = D2C_PRIMARY_CATEGORIES[0];
+  return (
+    <div className="relative h-[100svh] w-full overflow-hidden bg-[#141311]">
+      <Image src={first.heroEmptyImage} alt="" fill sizes="100vw" className="object-cover" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-r from-black/58 via-black/22 to-transparent"
+      />
+      <div className="relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 text-[#fbf7ef]">
+        <p className="text-[12px] uppercase tracking-[0.14em] text-[#fbf7ef]/75">01 / 05 · Empty space</p>
+        <p className="mt-4 text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em]">
+          {first.title}
+        </p>
+      </div>
+    </div>
+  );
+}
