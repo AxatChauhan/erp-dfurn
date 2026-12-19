@@ -101,4 +101,11 @@ test('D2C_PRODUCTS enriches all 91 inventory SKUs + 16 preview SKUs with prices,
   const outdoorSwings = getProductsByCategoryAndRange(D2C_PRODUCTS, 'outdoor', 'swings');
   assert.ok(livingSwings.length >= 1, 'living swings must be cross-listed');
   assert.ok(outdoorSwings.length >= 1, 'outdoor swings must be listed');
+
+  // Featured bestsellers include real Outdoor SKUs
+  const { getBestsellerProducts } = require(path.join(ROOT, 'src/components/showcase/d2cCatalogEnrichment.ts'));
+  const best = getBestsellerProducts(8);
+  assert.ok(best.some((p) => p.primaryCategories.includes('outdoor')), 'bestsellers must include outdoor SKUs');
+  assert.ok(best.some((p) => p.id === 'pool-lounger'), 'expected real pool-lounger in bestsellers');
+  assert.ok(best.some((p) => p.id === 'tara-star-weave-sofa'), 'expected real tara-star-weave-sofa in bestsellers');
 });

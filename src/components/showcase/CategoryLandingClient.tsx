@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Columns2, Columns3, LayoutGrid, SlidersHorizontal, X } from 'lucide-react';
 import { D2C_PRODUCTS, type MaterialFamily } from './d2cCatalogEnrichment';
@@ -36,6 +36,15 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
   const [density, setDensity] = useState<GridDensity>(3);
   const [filterOpen, setFilterOpen] = useState(false);
   const [material, setMaterial] = useState<'All' | MaterialFamily>('All');
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFilterOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [filterOpen]);
 
   const activeRange = category.ranges.some((r) => r.slug === rangeParam) ? rangeParam : 'all';
 
@@ -99,7 +108,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
         </section>
 
         {/* Sub-range horizontal uppercase tabs + FILTER + VIEW */}
-        <div className="sticky top-0 z-30 bg-[#fbf7ef]/95 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12">
+        <div className="sticky top-16 z-30 bg-[#fbf7ef]/95 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
             <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
               <button
@@ -146,7 +155,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                   aria-label="2 columns"
                   aria-pressed={density === 2}
                   onClick={() => setDensity(2)}
-                  className={`p-1 cursor-pointer ${density === 2 ? 'text-[#141311]' : 'text-[#a8a196]'}`}
+                  className={`p-1 cursor-pointer ${density === 2 ? 'text-[#141311]' : 'text-[#7c766d]'}`}
                 >
                   <Columns2 className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -155,7 +164,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                   aria-label="3 columns"
                   aria-pressed={density === 3}
                   onClick={() => setDensity(3)}
-                  className={`p-1 cursor-pointer ${density === 3 ? 'text-[#141311]' : 'text-[#a8a196]'}`}
+                  className={`p-1 cursor-pointer ${density === 3 ? 'text-[#141311]' : 'text-[#7c766d]'}`}
                 >
                   <Columns3 className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -164,7 +173,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                   aria-label="4 columns"
                   aria-pressed={density === 4}
                   onClick={() => setDensity(4)}
-                  className={`p-1 cursor-pointer ${density === 4 ? 'text-[#141311]' : 'text-[#a8a196]'}`}
+                  className={`p-1 cursor-pointer ${density === 4 ? 'text-[#141311]' : 'text-[#7c766d]'}`}
                 >
                   <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -211,7 +220,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
       {filterOpen ? (
         <div role="dialog" aria-modal="true" aria-label="Filter category" className="fixed inset-0 z-[70] flex justify-end">
           <div className="absolute inset-0 bg-[#141311]/35" onClick={() => setFilterOpen(false)} aria-hidden="true" />
-          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-[#fbf7ef] h-full border-l border-[#e5dfd4] p-6 sm:p-8 flex flex-col justify-between">
+          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-[#fbf7ef] h-full border-l border-[#e5dfd4] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-8">
               <div className="flex items-center justify-between border-b border-[#e5dfd4] pb-4">
                 <h2 className="text-[18px] font-medium">Filter {category.title}</h2>

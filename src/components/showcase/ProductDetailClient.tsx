@@ -82,34 +82,34 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
           {/* Top 3-Column Full-Bleed Photo Strip (Lujo PDP frame) */}
           <section
             aria-label={`${product.name} gallery`}
-            className="grid grid-cols-1 md:grid-cols-3 gap-1 bg-[#fbf7ef]"
+            className="flex overflow-x-auto snap-x snap-mandatory md:grid md:grid-cols-3 gap-1 bg-[#fbf7ef] df-no-scrollbar"
           >
-            <div className="relative aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#f3eee4] overflow-hidden">
+            <div className="relative min-w-[88vw] md:min-w-0 snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#f3eee4] overflow-hidden">
               <Image
                 src={activeFabric.image || product.image}
                 alt={product.name}
                 fill
                 priority
-                sizes="(min-width: 768px) 34vw, 100vw"
+                sizes="(min-width: 768px) 34vw, 88vw"
                 className="object-contain p-8 sm:p-12"
               />
             </div>
-            <div className="relative aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#e9e2d6] overflow-hidden">
+            <div className="relative min-w-[88vw] md:min-w-0 snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#e9e2d6] overflow-hidden">
               <Image
                 src={product.lifestyleImage}
                 alt={`${product.name} styled in a room`}
                 fill
                 priority
-                sizes="(min-width: 768px) 34vw, 100vw"
+                sizes="(min-width: 768px) 34vw, 88vw"
                 className="object-cover"
               />
             </div>
-            <div className="relative aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#e9e2d6] overflow-hidden hidden md:block">
+            <div className="relative min-w-[88vw] md:min-w-0 snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#e9e2d6] overflow-hidden">
               <Image
                 src={activeFabric.macroImage || product.swatchMacroImage}
                 alt={`${activeFabric.name} weave detail`}
                 fill
-                sizes="34vw"
+                sizes="(min-width: 768px) 34vw, 88vw"
                 className="object-cover"
               />
             </div>
@@ -118,7 +118,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
           {/* Sticky Purchase Bar (Title · Swatch Switcher · Black Pill ADD TO CART · ₹) */}
           <div
             data-testid="d2c-pdp-sticky-bar"
-            className="sticky top-0 z-30 bg-[#fbf7ef]/96 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12"
+            className="sticky top-16 z-30 bg-[#fbf7ef]/96 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12"
           >
             <div className="max-w-[1440px] mx-auto h-16 sm:h-[72px] flex items-center justify-between gap-4">
               <h1
@@ -299,7 +299,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                             aria-hidden="true"
                             className="absolute inset-0 flex items-center justify-center"
                           >
-                            <span className="w-3.5 h-3.5 rounded-full bg-[#fbf7ef] shadow-sm" />
+                            <span className="w-3.5 h-3.5 rounded-full bg-[#fbf7ef] ring-1 ring-[#141311]/75 shadow-sm" />
                           </span>
                         ) : null}
                       </button>

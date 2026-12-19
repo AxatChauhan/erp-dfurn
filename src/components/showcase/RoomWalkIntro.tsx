@@ -37,6 +37,15 @@ export function RoomWalkIntro() {
 
   useEffect(() => {
     if (introState !== 'active') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') skipIntro();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [introState, skipIntro]);
+
+  useEffect(() => {
+    if (introState !== 'active') return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

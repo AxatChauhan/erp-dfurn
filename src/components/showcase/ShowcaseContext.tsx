@@ -9,7 +9,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
 import type { ShowcaseProductId } from './showcaseData';
@@ -96,6 +96,7 @@ function safeReadJson<T>(storage: Storage, key: string, fallback: T): T {
 
 export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [selectedSwatches, setSelectedSwatches] = useState<Record<string, number>>({});
   const [bagItems, setBagItems] = useState<BagEntry[]>([]);
   const [savedSwatches, setSavedSwatches] = useState<SavedSwatchSample[]>([]);
@@ -107,6 +108,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   const [bagOpen, setBagOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [introState, setIntroState] = useState<D2CIntroState>('active');
+  const pendingFocusRef = useRef<boolean>(false);
 
   const [navOrigin, setNavOrigin] = useState<TriggerOrigin | null>(null);
   const [activeBeacon, setActiveBeacon] = useState<TriggerOrigin | null>(null);
@@ -197,43 +199,23 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     [emitBeacon]
   );
 
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    const raf = window.requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>('[data-d2c-page-heading]');
+      heading?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname]);
+
   const navigateWithOrigin = useCallback(
     (href: string, triggerEl?: HTMLElement | null, productId?: string) => {
       captureNavOrigin(triggerEl, productId);
       setSearchOpen(false);
       setAccountOpen(false);
-
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-      const doPush = () => {
-        router.push(href);
-        window.setTimeout(() => {
-          const heading = document.querySelector<HTMLElement>('[data-d2c-page-heading]');
-          if (heading) {
-            heading.focus({ preventScroll: true });
-          }
-        }, 120);
-      };
-
-      const doc = document as Document & {
-        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-      };
-
-      if (!reduced && typeof doc.startViewTransition === 'function') {
-        const vt = doc.startViewTransition(() => {
-          doPush();
-        });
-        vt.finished.finally(() => {
-          document.querySelectorAll<HTMLElement>('[data-vt-temp]').forEach((el) => {
-            el.style.viewTransitionName = '';
-            el.removeAttribute('data-vt-temp');
-          });
-        });
-      } else {
-        doPush();
-      }
+      pendingFocusRef.current = true;
+      router.push(href);
     },
     [captureNavOrigin, router]
   );
@@ -378,16 +360,21 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
-    window.scrollTo({ top: 0, behavior: 'instant' });
     setIntroState('active');
-  }, []);
+    if (pathname !== '/showcase') {
+      router.push('/showcase');
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [pathname, router]);
 
   const bagCount = useMemo(
     () => bagItems.reduce((sum, entry) => sum + entry.quantity, 0),
     [bagItems]
   );
 
-  const isOverlayOpen = searchOpen || accountOpen || bagOpen || introState === 'active';
+  const isOverlayOpen =
+    searchOpen || accountOpen || bagOpen || (pathname === '/showcase' && introState === 'active');
 
   const value = useMemo<ShowcaseContextValue>(
     () => ({

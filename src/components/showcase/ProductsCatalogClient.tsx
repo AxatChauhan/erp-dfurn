@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LayoutGrid, SlidersHorizontal, Columns2, Columns3, X } from 'lucide-react';
 import {
@@ -50,6 +50,15 @@ function ProductsCatalogInner() {
   const [material, setMaterial] = useState<'All' | MaterialFamily>('All');
   const [priceBucket, setPriceBucket] = useState<string>('all');
   const [query, setQuery] = useState(initialQ);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFilterOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [filterOpen]);
 
   const filtered = useMemo(() => {
     const base = getProductsByCategoryAndRange(D2C_PRODUCTS, activeCat);
@@ -107,7 +116,7 @@ function ProductsCatalogInner() {
         </section>
 
         {/* Horizontal uppercase category tabs + FILTER + VIEW */}
-        <div className="sticky top-0 z-30 bg-[#fbf7ef]/95 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12">
+        <div className="sticky top-16 z-30 bg-[#fbf7ef]/95 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
             <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
               <button
@@ -155,7 +164,7 @@ function ProductsCatalogInner() {
                   aria-label="2 columns"
                   aria-pressed={density === 2}
                   onClick={() => setDensity(2)}
-                  className={`p-1 cursor-pointer ${density === 2 ? 'text-[#141311]' : 'text-[#a8a196]'}`}
+                  className={`p-1 cursor-pointer ${density === 2 ? 'text-[#141311]' : 'text-[#7c766d]'}`}
                 >
                   <Columns2 className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -164,7 +173,7 @@ function ProductsCatalogInner() {
                   aria-label="3 columns"
                   aria-pressed={density === 3}
                   onClick={() => setDensity(3)}
-                  className={`p-1 cursor-pointer ${density === 3 ? 'text-[#141311]' : 'text-[#a8a196]'}`}
+                  className={`p-1 cursor-pointer ${density === 3 ? 'text-[#141311]' : 'text-[#7c766d]'}`}
                 >
                   <Columns3 className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -173,7 +182,7 @@ function ProductsCatalogInner() {
                   aria-label="4 columns"
                   aria-pressed={density === 4}
                   onClick={() => setDensity(4)}
-                  className={`p-1 cursor-pointer ${density === 4 ? 'text-[#141311]' : 'text-[#a8a196]'}`}
+                  className={`p-1 cursor-pointer ${density === 4 ? 'text-[#141311]' : 'text-[#7c766d]'}`}
                 >
                   <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                 </button>

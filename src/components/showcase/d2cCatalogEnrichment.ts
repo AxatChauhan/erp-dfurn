@@ -170,17 +170,17 @@ const COMPLEMENT_SHADES: Record<MaterialFamily, Array<{ name: string; hex: strin
 const FEATURED_BESTSELLER_IDS = new Set([
   'kumo-sofa',
   'lehar-sofa',
-  'urvi-2-seater-sofa',
-  'tara-star-weave-lounge-chair',
-  'shanaya-lounger',
+  'tara-star-weave-sofa',
+  'tara-woven-armchair',
+  'pool-lounger',
 ]);
 
 const BESPOKE_LIFESTYLE_MAP: Record<string, string> = {
   'kumo-sofa': D2C_MEDIA.lifestyle.living,
   'lehar-sofa': D2C_MEDIA.lifestyle.living,
-  'urvi-2-seater-sofa': D2C_MEDIA.lifestyle.terrace,
-  'tara-star-weave-lounge-chair': D2C_MEDIA.lifestyle.outdoor,
-  'shanaya-lounger': D2C_MEDIA.lifestyle.pool,
+  'tara-star-weave-sofa': D2C_MEDIA.lifestyle.terrace,
+  'tara-woven-armchair': D2C_MEDIA.lifestyle.outdoor,
+  'pool-lounger': D2C_MEDIA.lifestyle.pool,
   'round-single-swing': D2C_MEDIA.lifestyle.balconyLounge,
 };
 

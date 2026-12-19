@@ -26,7 +26,7 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await expect(nav).toHaveAttribute('data-hidden', 'false');
 
     // Hover Products opens mega-menu
-    await nav.getByRole('button', { name: 'Products' }).hover();
+    await nav.getByRole('button', { name: 'Products', exact: true }).hover();
     await expect(page.getByTestId('d2c-mega-menu')).toBeVisible();
     await expect(nav).toHaveAttribute('data-hidden', 'false');
     await page.keyboard.press('Escape');
@@ -59,6 +59,7 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
 
     const clone = page.locator('[data-d2c-loop-clone="true"]');
     await expect(clone).toHaveAttribute('aria-hidden', 'true');
+    await expect(clone).toHaveAttribute('inert', '');
   });
 
   test('products page density toggle, filter drawer, and category redirects work', async ({ page }) => {
@@ -71,8 +72,10 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await expect(grid).toHaveAttribute('data-density', '4');
 
     await page.getByTestId('d2c-filter-toggle').click();
-    await expect(page.getByRole('dialog', { name: 'Filter products' })).toBeVisible();
+    const filterDialog = page.getByRole('dialog', { name: 'Filter products' });
+    await expect(filterDialog).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(filterDialog).toBeHidden();
 
     // Legacy redirect
     await page.goto(`${BASE}/showcase/categories/outdoor-chairs`);
@@ -106,7 +109,7 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.getByTestId('d2c-login-submit').click();
 
     await expect(page).toHaveURL(/\/showcase$/);
-    await page.getByTestId('d2c-nav-account').click();
+    await page.getByTestId('d2c-nav-account').filter({ visible: true }).click();
     await expect(page.getByTestId('d2c-account-sheet')).toContainText('studio@dfurn.in');
   });
 });

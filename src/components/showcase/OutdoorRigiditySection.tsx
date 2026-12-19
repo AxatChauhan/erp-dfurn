@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Pause, Play } from 'lucide-react';
 import { D2C_MEDIA } from './d2cMediaManifest';
@@ -62,7 +62,28 @@ export function OutdoorRigiditySection() {
   const [videoPaused, setVideoPaused] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced && videoRef.current) {
+      videoRef.current.pause();
+      const id = window.requestAnimationFrame(() => setVideoPaused(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, []);
+
   const active = PROOF_TABS.find((t) => t.id === activeId) ?? PROOF_TABS[0];
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveId(PROOF_TABS[(idx + 1) % PROOF_TABS.length].id);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveId(PROOF_TABS[(idx - 1 + PROOF_TABS.length) % PROOF_TABS.length].id);
+    }
+  };
 
   const toggleVideo = () => {
     const vid = videoRef.current;
@@ -98,14 +119,18 @@ export function OutdoorRigiditySection() {
           </div>
 
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Durability proofs">
-            {PROOF_TABS.map((tab) => {
+            {PROOF_TABS.map((tab, idx) => {
               const selected = tab.id === activeId;
               return (
                 <button
                   key={tab.id}
+                  id={`rigidity-tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  aria-controls={`rigidity-panel-${tab.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   onClick={() => setActiveId(tab.id)}
                   className={`h-9 px-4 rounded-full text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors ${
                     selected
@@ -120,7 +145,12 @@ export function OutdoorRigiditySection() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <div
+          id={`rigidity-panel-${active.id}`}
+          role="tabpanel"
+          aria-labelledby={`rigidity-tab-${active.id}`}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch"
+        >
           {/* Active proof visual */}
           <div className="lg:col-span-7 relative aspect-[16/10] bg-[#141311] overflow-hidden">
             {PROOF_TABS.map((tab) => (

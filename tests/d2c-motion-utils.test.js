@@ -63,7 +63,7 @@ test('computeNavbarHidden hides on scroll down past 80px and stays pinned for ov
   );
 });
 
-test('shouldTriggerLoopWrap respects threshold, cooldown, locks, hash navigation, and reduced motion', () => {
+test('shouldTriggerLoopWrap respects threshold, cooldown, locks, hash navigation, downward scroll, and reduced motion', () => {
   const { shouldTriggerLoopWrap } = require(utilsPath);
   const base = {
     scrollY: 4200,
@@ -73,8 +73,10 @@ test('shouldTriggerLoopWrap respects threshold, cooldown, locks, hash navigation
     locked: false,
     hashActive: false,
     reducedMotion: false,
+    scrollingDown: true,
   };
   assert.equal(shouldTriggerLoopWrap(base), true);
+  assert.equal(shouldTriggerLoopWrap({ ...base, scrollingDown: false }), false);
   assert.equal(shouldTriggerLoopWrap({ ...base, scrollY: 3900 }), false);
   assert.equal(shouldTriggerLoopWrap({ ...base, now: 1200 }), false);
   assert.equal(shouldTriggerLoopWrap({ ...base, locked: true }), false);

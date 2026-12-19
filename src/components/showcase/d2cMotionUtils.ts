@@ -88,14 +88,16 @@ export interface LoopWrapInput {
   locked: boolean;
   hashActive: boolean;
   reducedMotion: boolean;
+  scrollingDown: boolean;
 }
 
 /**
- * Guards seamless endless-loop page wrapping against cooldown ping-pong,
- * open modals/drawers, hash navigation, and reduced-motion preferences.
+ * Guards seamless endless-loop page wrapping against upward reversals,
+ * cooldown ping-pong, open modals/drawers, hash navigation, and reduced motion.
  */
 export function shouldTriggerLoopWrap(state: LoopWrapInput): boolean {
   if (state.locked || state.hashActive || state.reducedMotion) return false;
+  if (!state.scrollingDown) return false;
   if (state.now - state.lastWrapAt < 400) return false;
   return state.scrollY >= state.wrapLineY;
 }

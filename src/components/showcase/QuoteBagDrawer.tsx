@@ -420,6 +420,16 @@ export function QuoteBagDrawer({
                     ))}
                   </div>
                 ) : null}
+                {touched.pincode && !validateQuoteField('pincode', form.pincode).valid ? (
+                  <p className="text-[11px] text-[#9e3f2d] mt-1">
+                    {validateQuoteField('pincode', form.pincode).message}
+                  </p>
+                ) : null}
+                {touched.city && !validateQuoteField('city', form.city).valid ? (
+                  <p className="text-[11px] text-[#9e3f2d] mt-1">
+                    {validateQuoteField('city', form.city).message}
+                  </p>
+                ) : null}
                 {selectedLocationMeta ? (
                   <p className="text-[11px] text-[#5a564f] mt-1">
                     Estimated transit: {selectedLocationMeta.deliveryEta}
@@ -435,10 +445,20 @@ export function QuoteBagDrawer({
                   rows={2}
                   value={form.address}
                   placeholder="Flat, building, street"
+                  aria-invalid={touched.address && !validateQuoteField('address', form.address).valid}
                   onBlur={() => setTouched((p) => ({ ...p, address: true }))}
                   onChange={(e) => setField('address', e.target.value)}
-                  className="w-full p-3 bg-white border border-[#e5dfd4] focus:border-[#141311] focus:outline-none text-[14px] resize-none"
+                  className={`w-full p-3 bg-white border focus:border-[#141311] focus:outline-none text-[14px] resize-none ${
+                    touched.address && !validateQuoteField('address', form.address).valid
+                      ? 'border-[#9e3f2d]'
+                      : 'border-[#e5dfd4]'
+                  }`}
                 />
+                {touched.address && !validateQuoteField('address', form.address).valid ? (
+                  <p className="text-[11px] text-[#9e3f2d] mt-1">
+                    {validateQuoteField('address', form.address).message}
+                  </p>
+                ) : null}
               </div>
 
               <label className="flex items-center gap-2.5 text-[13px] text-[#5a564f] cursor-pointer">

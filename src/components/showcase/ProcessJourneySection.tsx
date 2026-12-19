@@ -60,6 +60,15 @@ export function ProcessJourneySection() {
   const trackRef = useRef<HTMLElement | null>(null);
   const [progressPct, setProgressPct] = useState(0);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const sync = () => setReducedMotion(Boolean(mq?.matches));
+    sync();
+    mq?.addEventListener?.('change', sync);
+    return () => mq?.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -139,7 +148,7 @@ export function ProcessJourneySection() {
                         ? 'text-[#141311] font-medium'
                         : i < activeIdx
                           ? 'text-[#5a564f]'
-                          : 'text-[#a8a196]'
+                          : 'text-[#7c766d]'
                     }
                   >
                     {m.label}
@@ -173,8 +182,8 @@ export function ProcessJourneySection() {
                   className="absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   style={{
                     opacity: active ? 1 : 0,
-                    clipPath: active ? 'inset(0 0% 0 0)' : 'inset(0 8% 0 0)',
-                    transform: active ? 'scale(1)' : 'scale(1.05)',
+                    clipPath: reducedMotion ? 'none' : active ? 'inset(0 0% 0 0)' : 'inset(0 8% 0 0)',
+                    transform: reducedMotion ? 'none' : active ? 'scale(1)' : 'scale(1.05)',
                   }}
                 >
                   <Image

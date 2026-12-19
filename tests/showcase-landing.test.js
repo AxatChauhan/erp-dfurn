@@ -130,3 +130,29 @@ test('ShowcaseNavbar implements exact Lujo link set (Products, About, Search, Ac
   assert.ok(!src.includes('Material Library'), 'unexpected extra Lujo link');
   assert.ok(!src.includes('United States: USD'), 'unexpected currency switcher');
 });
+
+test('review regressions stay fixed: checkout inline errors, filter Escape, swatch hover scope, reduced-motion video, ARIA tabpanels', () => {
+  const bag = read('src/components/showcase/QuoteBagDrawer.tsx');
+  assert.match(bag, /touched\.pincode/);
+  assert.match(bag, /touched\.city/);
+  assert.match(bag, /touched\.address/);
+
+  const catalog = read('src/components/showcase/ProductsCatalogClient.tsx');
+  assert.match(catalog, /e\.key === 'Escape'/);
+  const category = read('src/components/showcase/CategoryLandingClient.tsx');
+  assert.match(category, /e\.key === 'Escape'/);
+
+  const card = read('src/components/showcase/ShowcaseProductCard.tsx');
+  assert.match(card, /group\/media/);
+
+  const rig = read('src/components/showcase/OutdoorRigiditySection.tsx');
+  assert.match(rig, /role="tabpanel"/);
+  assert.match(rig, /aria-controls=/);
+  assert.match(rig, /prefers-reduced-motion/);
+
+  const about = read('src/components/showcase/AboutClient.tsx');
+  assert.match(about, /prefers-reduced-motion/);
+
+  const ctx = read('src/components/showcase/ShowcaseContext.tsx');
+  assert.match(ctx, /usePathname/);
+});

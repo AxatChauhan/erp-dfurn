@@ -63,20 +63,20 @@ export function ShowcaseProductCard({
       data-testid={`product-card-${product.id}`}
       className="group flex flex-col justify-between"
     >
-      {/* Plinth Image Stage: cutout <-> in-use lifestyle swap */}
+      {/* Plinth Image Stage: cutout <-> in-use lifestyle swap scoped strictly to link */}
       <Link
         href={href}
         onClick={handleLinkClick}
         onMouseEnter={() => prefetchUrl(product.lifestyleImage)}
         onFocus={() => prefetchUrl(product.lifestyleImage)}
-        className="relative block aspect-[4/4.35] w-full bg-[#f3eee4] overflow-hidden"
+        className="group/media relative block aspect-[4/4.35] w-full bg-[#f3eee4] overflow-hidden"
       >
         <Image
           src={activeSwatch.image || product.image}
           alt={product.name}
           fill
           sizes="(min-width: 1280px) 24vw, (min-width: 768px) 33vw, 50vw"
-          className="object-contain p-6 sm:p-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-0 group-hover:scale-[1.03] group-focus-within:opacity-0"
+          className="object-contain p-6 sm:p-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-0 group-hover/media:scale-[1.03] group-focus-visible/media:opacity-0"
         />
 
         <Image
@@ -85,12 +85,12 @@ export function ShowcaseProductCard({
           fill
           sizes="(min-width: 1280px) 24vw, (min-width: 768px) 33vw, 50vw"
           data-testid={`product-lifestyle-${product.id}`}
-          className="object-cover opacity-0 scale-[1.02] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:scale-100"
+          className="object-cover opacity-0 scale-[1.02] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-100 group-hover/media:scale-100 group-focus-visible/media:opacity-100 group-focus-visible/media:scale-100"
         />
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#fbf7ef]/88 text-[#141311] text-[10px] uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0"
+          className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#fbf7ef]/88 text-[#141311] text-[10px] uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover/media:opacity-100 group-hover/media:translate-y-0"
         >
           In a room
         </span>

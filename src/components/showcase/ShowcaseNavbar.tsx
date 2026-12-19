@@ -35,6 +35,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement | null>(null);
   const megaTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const prevScrollRef = useRef<number>(0);
   const closeTimerRef = useRef<number | null>(null);
 
@@ -74,14 +75,20 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
     if (!megaOpen && !mobileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMegaOpen(false);
-        setMobileOpen(false);
-        megaTriggerRef.current?.focus();
+        if (mobileOpen) {
+          setMobileOpen(false);
+          mobileTriggerRef.current?.focus();
+        }
+        if (megaOpen) {
+          setMegaOpen(false);
+          megaTriggerRef.current?.focus();
+        }
       }
     };
     const onPointerDown = (e: PointerEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setMegaOpen(false);
+        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -139,6 +146,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       onBlur={(e) => {
         if (!headerRef.current?.contains(e.relatedTarget as Node | null)) {
           setHeaderFocused(false);
+          setMegaOpen(false);
         }
       }}
       className={`fixed inset-x-0 top-0 z-50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -260,6 +268,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
           </button>
 
           <button
+            ref={mobileTriggerRef}
             type="button"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}

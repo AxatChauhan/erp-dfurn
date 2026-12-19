@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Pause, Play } from 'lucide-react';
@@ -42,6 +42,17 @@ export function AboutClient() {
   const { navigateWithOrigin } = useShowcase();
   const [videoPaused, setVideoPaused] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced && videoRef.current) {
+      videoRef.current.pause();
+      const id = window.requestAnimationFrame(() => setVideoPaused(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, []);
 
   const toggleVideo = () => {
     const vid = videoRef.current;
