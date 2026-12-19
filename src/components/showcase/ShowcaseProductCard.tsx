@@ -1,28 +1,25 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Check, ShoppingCart } from 'lucide-react';
-import type { ShowcaseProduct, ShowcaseProductId } from './showcaseData';
-import {
-  CrossfadeProductImage,
-  MorphIcon,
-  usePulseConfirm,
-} from './ShowcaseMicroUI';
+import { Check, Plus } from 'lucide-react';
+import type { D2CProduct } from './d2cCatalogEnrichment';
+import { CipherText } from './CipherText';
+import { CountUpPrice } from './CountUpValue';
 
 export interface ShowcaseProductCardProps {
-  product: ShowcaseProduct;
+  product: D2CProduct;
   selectedSwatchIndex: number;
   staggerIndex?: number;
-  onSelectSwatch: (productId: ShowcaseProductId, swatchIndex: number) => void;
-  onOpenCustomize: (product: ShowcaseProduct, triggerEl?: HTMLElement | null) => void;
-  onAddToBag: (product: ShowcaseProduct, swatchName: string) => void;
-  onNavigate?: (triggerEl?: HTMLElement | null, productId?: ShowcaseProductId) => void;
+  onSelectSwatch: (productId: string, swatchIndex: number) => void;
+  onAddToBag: (product: D2CProduct, swatchName: string) => void;
+  onNavigate?: (href: string, triggerEl?: HTMLElement | null, productId?: string) => void;
 }
 
 const prefetchedUrls = new Set<string>();
 
-function prefetchImageUrl(url: string) {
+function prefetchUrl(url: string) {
   if (typeof window === 'undefined' || !url || prefetchedUrls.has(url)) return;
   prefetchedUrls.add(url);
   const img = new window.Image();
@@ -30,159 +27,163 @@ function prefetchImageUrl(url: string) {
 }
 
 /**
- * Frameless product listing component: furniture cutouts float directly on the
- * canvas via mix-blend-multiply and Split-Plane Floor Shadow Parallax, with
- * Fitts-friendly 28px swatch hit targets, crossfading finish swaps, and
- * pulse-to-confirm bag actions.
+ * Frameless Lujo-style product card:
+ * - Soft #f3eee4 architectural plinth on #fbf7ef canvas
+ * - Hover / focus-within crossfades from cutout photo to in-use lifestyle photo
+ * - Shimmering Indian ₹ price via CountUpPrice
+ * - Swatch selector + pulse-confirm quick Add button
  */
 export function ShowcaseProductCard({
   product,
   selectedSwatchIndex,
-  staggerIndex,
   onSelectSwatch,
-  onOpenCustomize,
   onAddToBag,
   onNavigate,
 }: ShowcaseProductCardProps) {
+  const [addedPulse, setAddedPulse] = useState(false);
   const activeSwatch = product.swatches[selectedSwatchIndex] ?? product.swatches[0];
-  const isPngCutout = activeSwatch.image.toLowerCase().endsWith('.png');
-  const displayScale = product.photoScale ?? 1;
-  const { confirmed, triggerConfirm } = usePulseConfirm(1050);
+  const href = `/showcase/products/${product.id}`;
 
-  const onMove = (e: React.MouseEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
-    e.currentTarget.style.setProperty('--px', (nx - 0.5).toFixed(3));
-    e.currentTarget.style.setProperty('--py', (ny - 0.5).toFixed(3));
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !onNavigate) return;
+    e.preventDefault();
+    onNavigate(href, e.currentTarget, product.id);
   };
 
-  const onLeave = (e: React.MouseEvent<HTMLElement>) => {
-    e.currentTarget.style.setProperty('--px', '0');
-    e.currentTarget.style.setProperty('--py', '0');
-  };
-
-  const handleBagClick = () => {
+  const handleAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
     onAddToBag(product, activeSwatch.name);
-    triggerConfirm();
+    setAddedPulse(true);
+    window.setTimeout(() => setAddedPulse(false), 950);
   };
 
   return (
     <article
       data-testid={`product-card-${product.id}`}
-      onMouseMove={onMove}
-      onMouseLeave={onLeave}
-      style={
-        typeof staggerIndex === 'number'
-          ? ({ '--stagger-idx': staggerIndex } as React.CSSProperties)
-          : undefined
-      }
-      className={`df-pc group relative flex flex-col justify-between transition ${
-        typeof staggerIndex === 'number' ? 'df-stagger-item' : ''
-      }`}
+      className="group flex flex-col justify-between"
     >
-      <div className="px-1 pb-1.5 flex items-center justify-between gap-2 relative z-20">
-        <div
-          className="flex items-center gap-0.5 flex-wrap"
-          role="group"
-          aria-label={`Finishes for ${product.name}`}
+      {/* Plinth Image Stage: cutout <-> in-use lifestyle swap */}
+      <Link
+        href={href}
+        onClick={handleLinkClick}
+        onMouseEnter={() => prefetchUrl(product.lifestyleImage)}
+        onFocus={() => prefetchUrl(product.lifestyleImage)}
+        className="relative block aspect-[4/4.35] w-full bg-[#f3eee4] overflow-hidden"
+      >
+        <Image
+          src={activeSwatch.image || product.image}
+          alt={product.name}
+          fill
+          sizes="(min-width: 1280px) 24vw, (min-width: 768px) 33vw, 50vw"
+          className="object-contain p-6 sm:p-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-0 group-hover:scale-[1.03] group-focus-within:opacity-0"
+        />
+
+        <Image
+          src={product.lifestyleImage}
+          alt={`${product.name} in a room`}
+          fill
+          sizes="(min-width: 1280px) 24vw, (min-width: 768px) 33vw, 50vw"
+          data-testid={`product-lifestyle-${product.id}`}
+          className="object-cover opacity-0 scale-[1.02] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:scale-100"
+        />
+
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#fbf7ef]/88 text-[#141311] text-[10px] uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0"
         >
-          {product.swatches.slice(0, 6).map((sw, idx) => {
-            const isSelected = idx === selectedSwatchIndex;
-            return (
-              <button
-                key={sw.name}
-                type="button"
-                title={sw.name}
-                aria-label={`Select ${sw.name} finish for ${product.name}`}
-                aria-pressed={isSelected}
-                onMouseEnter={() => prefetchImageUrl(sw.image)}
-                onFocus={() => prefetchImageUrl(sw.image)}
-                onClick={() => onSelectSwatch(product.id, idx)}
-                className="w-7 h-7 rounded-full flex items-center justify-center transition cursor-pointer hover:bg-black/[0.04]"
-              >
-                <span
-                  className={`w-4 h-4 rounded-full transition-all duration-200 ${
-                    isSelected
-                      ? 'ring-1 ring-offset-2 ring-black scale-110'
-                      : 'opacity-85 group-hover:opacity-100'
-                  }`}
-                  style={{ backgroundColor: sw.hex }}
-                />
-              </button>
-            );
-          })}
-          {product.swatches.length > 6 && (
-            <span className="text-[10px] font-medium text-[#67645d] pl-1">
-              +{product.swatches.length - 6}
-            </span>
-          )}
+          In a room
+        </span>
+      </Link>
+
+      {/* Frameless meta footer */}
+      <div className="pt-3.5 space-y-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Link
+              href={href}
+              onClick={handleLinkClick}
+              className="block text-[15px] font-medium tracking-[-0.015em] text-[#141311] truncate hover:opacity-70 transition-opacity"
+            >
+              {product.name}
+            </Link>
+            <p className="text-[12px] text-[#5a564f] truncate mt-0.5">
+              <CipherText
+                text={activeSwatch.name}
+                triggerKey={`${product.id}-${selectedSwatchIndex}`}
+                durationMs={220}
+              />
+              {' · '}
+              <span>{product.rangeLabel}</span>
+            </p>
+          </div>
+
+          <CountUpPrice
+            value={product.numericPrice}
+            className="text-[14px] font-medium shrink-0 pt-0.5"
+          />
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => onOpenCustomize(product, e.currentTarget)}
-          className="px-3 py-1 rounded-full bg-white/80 hover:bg-[#1c1b19] hover:text-white text-[#1c1b19] text-[11px] font-medium border border-[rgb(28_27_25_/_0.10)] transition cursor-pointer shrink-0"
-        >
-          Customize
-        </button>
-      </div>
+        <div className="flex items-center justify-between gap-2">
+          {/* Swatch dots (28px hit target) */}
+          <div
+            className="flex items-center flex-wrap -ml-1"
+            role="group"
+            aria-label={`Finishes for ${product.name}`}
+          >
+            {product.swatches.slice(0, 5).map((sw, idx) => {
+              const selected = idx === selectedSwatchIndex;
+              return (
+                <button
+                  key={sw.name}
+                  type="button"
+                  title={sw.name}
+                  aria-label={`Select ${sw.name}`}
+                  aria-pressed={selected}
+                  onMouseEnter={() => prefetchUrl(sw.image)}
+                  onFocus={() => prefetchUrl(sw.image)}
+                  onClick={() => onSelectSwatch(product.id, idx)}
+                  className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 transition-colors"
+                >
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full border border-black/15 transition-transform duration-200 ${
+                      selected ? 'ring-1 ring-offset-2 ring-[#141311] scale-105' : 'opacity-85'
+                    }`}
+                    style={{ backgroundColor: sw.hex }}
+                  />
+                </button>
+              );
+            })}
+            {product.swatches.length > 5 ? (
+              <span className="text-[11px] text-[#7c766d] pl-1 tabular-nums">
+                +{product.swatches.length - 5}
+              </span>
+            ) : null}
+          </div>
 
-      {/* Frameless Split-Plane Floor Shadow Parallax stage with smooth swatch crossfade */}
-      <div className="relative" data-cursor="Inspect">
-        <Link
-          href={`/showcase/products/${product.id}`}
-          onClick={(e) => onNavigate?.(e.currentTarget, product.id)}
-          aria-label={`Inspect ${product.name} in ${activeSwatch.name}`}
-          className="df-stage df-photo block w-full"
-          style={{ '--ps': displayScale } as React.CSSProperties}
-        >
-          <span className="df-fshad" aria-hidden="true" />
-          <CrossfadeProductImage
-            src={activeSwatch.image}
-            alt={`${product.name} in ${activeSwatch.name}`}
-            quality={85}
-            sizes="(max-width: 760px) 100vw, (max-width: 1280px) 50vw, 480px"
-            className={`df-ph ${isPngCutout ? 'df-ph-multiply' : ''}`}
-          />
-        </Link>
-      </div>
-
-      {/* Frameless editorial metadata row */}
-      <div className="df-meta pt-2.5 px-1 flex items-center justify-between gap-3 relative z-20">
-        <Link
-          href={`/showcase/products/${product.id}`}
-          onClick={(e) => onNavigate?.(e.currentTarget, product.id)}
-          className="min-w-0 flex-1 group/title"
-        >
-          <h3 className="text-xs sm:text-[13px] font-medium text-[#1c1b19] group-hover/title:text-[#FF7700] transition truncate">
-            {product.name}
-          </h3>
-          <p className="text-[11px] text-[#67645d] mt-0.5 truncate tabular-nums">
-            {product.priceLabel}{' '}
-            <span key={activeSwatch.name} className="df-finish-swap text-[#888888]">
-              · {activeSwatch.name}
-            </span>
-          </p>
-        </Link>
-        <button
-          type="button"
-          onClick={handleBagClick}
-          aria-label={`Add ${product.name} to bag`}
-          className={`px-3 py-1.5 rounded-full border shrink-0 flex items-center justify-center gap-1 text-[11px] font-medium transition cursor-pointer ${
-            confirmed
-              ? 'bg-[#27AE60] border-[#27AE60] text-white df-pulse-confirm'
-              : 'bg-white/80 border-[rgb(28_27_25_/_0.12)] text-[#1c1b19] hover:bg-[#1c1b19] hover:border-[#1c1b19] hover:text-white'
-          }`}
-        >
-          <MorphIcon
-            swapped={confirmed}
-            className="w-3.5 h-3.5"
-            primary={<ShoppingCart className="w-3.5 h-3.5" strokeWidth={1.6} />}
-            secondary={<Check className="w-3.5 h-3.5" strokeWidth={2} />}
-          />
-          <span>{confirmed ? 'Added' : 'Add'}</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleAdd}
+            aria-label={`Add ${product.name} to cart`}
+            className={`h-8 px-3 rounded-full text-[11px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 ${
+              addedPulse
+                ? 'bg-[#141311] text-[#fbf7ef]'
+                : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311] hover:bg-[#141311] hover:text-[#fbf7ef]'
+            }`}
+          >
+            {addedPulse ? (
+              <>
+                <Check className="w-3 h-3" aria-hidden="true" />
+                <span>Added</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3 h-3" aria-hidden="true" />
+                <span>Add</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </article>
   );
