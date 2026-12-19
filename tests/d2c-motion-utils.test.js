@@ -1,0 +1,108 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const utilsPath = path.join(ROOT, 'src/components/showcase/d2cMotionUtils.ts');
+
+test('computeCipherFrame scrambles at progress 0, preserves spaces, and settles cleanly at 1', () => {
+  const { computeCipherFrame } = require(utilsPath);
+  const start = computeCipherFrame('Living room', 0, 7);
+  assert.equal(start.length, 'Living room'.length);
+  assert.equal(start[6], ' ');
+  assert.notEqual(start, 'Living room');
+
+  const mid = computeCipherFrame('Living room', 0.55, 7);
+  assert.equal(mid.slice(0, 4), 'Livi');
+  assert.equal(mid[6], ' ');
+
+  const done = computeCipherFrame('Living room', 1, 7);
+  assert.equal(done, 'Living room');
+});
+
+test('interpolateCountValue eases out monotonically from start to target', () => {
+  const { interpolateCountValue } = require(utilsPath);
+  assert.equal(interpolateCountValue(10000, 42900, 0), 10000);
+  assert.equal(interpolateCountValue(10000, 42900, 1), 42900);
+  const mid = interpolateCountValue(10000, 42900, 0.5);
+  assert.ok(mid > 26450 && mid < 42900, `expected ease-out > midpoint, got ${mid}`);
+  assert.equal(interpolateCountValue(50000, 20000, 1), 20000);
+});
+
+test('computeNavbarHidden hides on scroll down past 80px and stays pinned for overlays/focus/scroll-up', () => {
+  const { computeNavbarHidden } = require(utilsPath);
+  assert.equal(
+    computeNavbarHidden({ scrollY: 160, prevScrollY: 140, currentlyHidden: false, overlayOpen: false, headerFocused: false }),
+    true
+  );
+  assert.equal(
+    computeNavbarHidden({ scrollY: 130, prevScrollY: 160, currentlyHidden: true, overlayOpen: false, headerFocused: false }),
+    false
+  );
+  assert.equal(
+    computeNavbarHidden({ scrollY: 40, prevScrollY: 100, currentlyHidden: true, overlayOpen: false, headerFocused: false }),
+    false
+  );
+  // Small bounce (< 6px) preserves previous state
+  assert.equal(
+    computeNavbarHidden({ scrollY: 144, prevScrollY: 140, currentlyHidden: false, overlayOpen: false, headerFocused: false }),
+    false
+  );
+  assert.equal(
+    computeNavbarHidden({ scrollY: 138, prevScrollY: 140, currentlyHidden: true, overlayOpen: false, headerFocused: false }),
+    true
+  );
+  // Pinned when overlay open or focused
+  assert.equal(
+    computeNavbarHidden({ scrollY: 300, prevScrollY: 220, currentlyHidden: true, overlayOpen: true, headerFocused: false }),
+    false
+  );
+  assert.equal(
+    computeNavbarHidden({ scrollY: 300, prevScrollY: 220, currentlyHidden: true, overlayOpen: false, headerFocused: true }),
+    false
+  );
+});
+
+test('shouldTriggerLoopWrap respects threshold, cooldown, locks, hash navigation, and reduced motion', () => {
+  const { shouldTriggerLoopWrap } = require(utilsPath);
+  const base = {
+    scrollY: 4200,
+    wrapLineY: 4000,
+    lastWrapAt: 1000,
+    now: 1600,
+    locked: false,
+    hashActive: false,
+    reducedMotion: false,
+  };
+  assert.equal(shouldTriggerLoopWrap(base), true);
+  assert.equal(shouldTriggerLoopWrap({ ...base, scrollY: 3900 }), false);
+  assert.equal(shouldTriggerLoopWrap({ ...base, now: 1200 }), false);
+  assert.equal(shouldTriggerLoopWrap({ ...base, locked: true }), false);
+  assert.equal(shouldTriggerLoopWrap({ ...base, hashActive: true }), false);
+  assert.equal(shouldTriggerLoopWrap({ ...base, reducedMotion: true }), false);
+});
+
+test('computeRoomWipeState clamps indices and ramps empty-to-furnished wipe inside each room', () => {
+  const { computeRoomWipeState } = require(utilsPath);
+  const start = computeRoomWipeState(0, 5);
+  assert.equal(start.roomIndex, 0);
+  assert.equal(start.wipeProgress, 0);
+
+  const midRoom0 = computeRoomWipeState(0.1, 5);
+  assert.equal(midRoom0.roomIndex, 0);
+  assert.ok(midRoom0.wipeProgress > 0.4 && midRoom0.wipeProgress < 1);
+
+  const room2 = computeRoomWipeState(0.45, 5);
+  assert.equal(room2.roomIndex, 2);
+  assert.ok(room2.wipeProgress >= 0 && room2.wipeProgress <= 1);
+
+  const end = computeRoomWipeState(1.2, 5);
+  assert.equal(end.roomIndex, 4);
+  assert.equal(end.wipeProgress, 1);
+});
+
+test('formatDimensionsMm formats L × B × H mm with Breadth label', () => {
+  const { formatDimensionsMm } = require(utilsPath);
+  assert.equal(formatDimensionsMm(1400, 700, 750), 'L 1400 × B 700 × H 750 mm');
+  assert.equal(formatDimensionsMm(2250.4, 960.2, 740.8), 'L 2250 × B 960 × H 741 mm');
+});

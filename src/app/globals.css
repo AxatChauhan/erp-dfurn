@@ -49,10 +49,10 @@ body {
   display: none;
 }
 
-[data-dfurn-intro="skip"] [data-factory-loader] {
+[data-d2c-intro="skip"] [data-d2c-intro-overlay] {
   display: none;
 }
 
-[data-dfurn-intro="skip"] [data-testid="showcase-navbar-logo"] {
+[data-d2c-intro="skip"] [data-testid="d2c-navbar-logo"] {
   opacity: 1 !important;
 }
