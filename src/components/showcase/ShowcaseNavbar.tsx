@@ -51,18 +51,19 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   useEffect(() => {
     const syncScroll = () => {
       const y = window.scrollY;
+      const prevY = prevScrollRef.current;
+      prevScrollRef.current = y;
       setAtTop(y < 48);
       const hasKeyboardFocus = Boolean(headerRef.current?.querySelector(':focus-visible'));
       setHidden((prev) =>
         computeNavbarHidden({
           scrollY: y,
-          prevScrollY: prevScrollRef.current,
+          prevScrollY: prevY,
           currentlyHidden: prev,
           overlayOpen: isOverlayOpen || megaOpen || mobileOpen,
           headerFocused: hasKeyboardFocus,
         })
       );
-      prevScrollRef.current = y;
     };
 
     prevScrollRef.current = window.scrollY;
