@@ -1,185 +1,449 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useShowcase } from './ShowcaseContext';
+import { CipherText } from './CipherText';
+import { CountUpNumber } from './CountUpValue';
+import { computeNavbarHidden } from './d2cMotionUtils';
+import { D2C_MEDIA } from './d2cMediaManifest';
+import {
+  D2C_PRIMARY_CATEGORIES,
+  MEGA_MENU_RANGES,
+  type MegaMenuRangeItem,
+} from './showcaseCategories';
 
 export interface ShowcaseNavbarProps {
-  variant?: 'overlay' | 'solid';
+  transparentAtTop?: boolean;
 }
 
-const NAV_LINKS = [
-  { label: 'Products', href: '/showcase/products' },
-  { label: 'Engineering', href: '/showcase#sec-rigidity' },
-  { label: 'Shop the Look', href: '/showcase#sec-shop-look' },
-  { label: 'Studios', href: '/showcase#sec-footer' },
-];
+export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps) {
+  const {
+    bagCount,
+    openBag,
+    openSearch,
+    openAccount,
+    user,
+    isOverlayOpen,
+    navigateWithOrigin,
+    introState,
+  } = useShowcase();
 
-export function ShowcaseNavbar({ variant = 'overlay' }: ShowcaseNavbarProps) {
-  const { bagItems, openBag, searchQuery, setSearchQuery, introState } = useShowcase();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
-  const hideLogoForIntro = pathname === '/showcase' && introState !== 'done';
+  const headerRef = useRef<HTMLElement | null>(null);
+  const megaTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const prevScrollRef = useRef<number>(0);
+  const closeTimerRef = useRef<number | null>(null);
 
-  useLayoutEffect(() => {
-    return () => setMobileMenuOpen(false);
-  }, []);
+  const [hidden, setHidden] = useState(false);
+  const [atTop, setAtTop] = useState(true);
+  const [headerFocused, setHeaderFocused] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [hoveredRange, setHoveredRange] = useState<MegaMenuRangeItem>(MEGA_MENU_RANGES[0]);
+
+  const hideLogoForIntro = pathname === '/showcase' && introState === 'active';
+  const useLightInk = transparentAtTop && atTop && !megaOpen && !mobileOpen && !isOverlayOpen;
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    const syncScroll = () => {
+      const y = window.scrollY;
+      setAtTop(y < 48);
+      setHidden((prev) =>
+        computeNavbarHidden({
+          scrollY: y,
+          prevScrollY: prevScrollRef.current,
+          currentlyHidden: prev,
+          overlayOpen: isOverlayOpen || megaOpen || mobileOpen,
+          headerFocused,
+        })
+      );
+      prevScrollRef.current = y;
+    };
+
+    prevScrollRef.current = window.scrollY;
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    return () => window.removeEventListener('scroll', syncScroll);
+  }, [isOverlayOpen, megaOpen, mobileOpen, headerFocused]);
+
+  useEffect(() => {
+    if (!megaOpen && !mobileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMegaOpen(false);
+        setMobileOpen(false);
+        megaTriggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMegaOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen]);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [megaOpen, mobileOpen]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pathname === '/showcase') {
-      document.getElementById('sec-products')?.scrollIntoView({ behavior: 'smooth' });
-    } else if (pathname !== '/showcase/products') {
-      router.push('/showcase/products');
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const openMega = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
-    setMobileMenuOpen(false);
+    setMegaOpen(true);
+  };
+
+  const scheduleCloseMega = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => setMegaOpen(false), 140);
+  };
+
+  const isProductsActive =
+    pathname.startsWith('/showcase/products') || pathname.startsWith('/showcase/categories');
+  const isAboutActive = pathname.startsWith('/showcase/about');
+
+  const handleLinkNav = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setMegaOpen(false);
+    setMobileOpen(false);
+    navigateWithOrigin(href, e.currentTarget);
   };
 
   return (
     <header
-      className={`relative z-30 px-4 sm:px-8 max-w-7xl w-full mx-auto ${
-        variant === 'overlay' ? 'pt-5' : 'pt-4 pb-2'
+      ref={headerRef}
+      data-testid="d2c-navbar"
+      data-hidden={hidden ? 'true' : 'false'}
+      onFocus={() => setHeaderFocused(true)}
+      onBlur={(e) => {
+        if (!headerRef.current?.contains(e.relatedTarget as Node | null)) {
+          setHeaderFocused(false);
+        }
+      }}
+      className={`fixed inset-x-0 top-0 z-50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        hidden ? '-translate-y-full' : 'translate-y-0'
       }`}
     >
       <div
-        className={`backdrop-blur-md text-[#18181B] rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 border ${
-          variant === 'overlay'
-            ? 'bg-white/92 shadow-lg border-white/60'
-            : 'bg-white/95 shadow-sm border-black/10'
+        className={`relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 transition-colors duration-300 ${
+          useLightInk
+            ? 'bg-gradient-to-b from-black/45 to-transparent text-[#fbf7ef]'
+            : 'bg-[#fbf7ef]/96 text-[#141311] border-b border-[#e5dfd4] backdrop-blur-md'
         }`}
       >
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-            className="md:hidden w-8 h-8 rounded-full bg-[#F4F3ED] hover:bg-black hover:text-white flex items-center justify-center transition cursor-pointer"
+        {/* Left: Brand Logo Wordmark */}
+        <div className="flex items-center gap-10 lg:gap-14 min-w-0">
+          <Link
+            href="/showcase"
+            onClick={(e) => handleLinkNav(e, '/showcase')}
+            data-testid="d2c-navbar-logo"
+            aria-label="D'furn Home"
+            style={{ opacity: hideLogoForIntro ? 0 : 1 }}
+            className="text-[22px] font-semibold tracking-[-0.045em] leading-none transition-opacity duration-300 shrink-0"
           >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+            d&apos;furn
+          </Link>
 
-          <nav
-            aria-label="Primary showcase navigation"
-            className="hidden md:flex items-center gap-5 text-xs font-medium text-[#333333]"
-          >
-            {NAV_LINKS.map((item) => {
-              const isActive =
-                item.href === '/showcase/products' && pathname.startsWith('/showcase/products');
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`transition ${
-                    isActive ? 'text-[#FF7700] font-semibold' : 'hover:text-[#FF7700]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          {/* Desktop Primary Nav */}
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-8 text-[14px] font-normal">
+            <div
+              className="relative flex items-center"
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'touch') openMega();
+              }}
+              onPointerLeave={() => scheduleCloseMega()}
+            >
+              <button
+                ref={megaTriggerRef}
+                type="button"
+                aria-expanded={megaOpen}
+                aria-controls="d2c-mega-menu"
+                aria-current={isProductsActive ? 'page' : undefined}
+                onClick={() => setMegaOpen((v) => !v)}
+                className={`py-2 cursor-pointer transition-opacity hover:opacity-70 ${
+                  isProductsActive || megaOpen
+                    ? 'underline underline-offset-[6px] decoration-[1.5px]'
+                    : ''
+                }`}
+              >
+                Products
+              </button>
+            </div>
+
+            <Link
+              href="/showcase/about"
+              aria-current={isAboutActive ? 'page' : undefined}
+              onClick={(e) => handleLinkNav(e, '/showcase/about')}
+              className={`py-2 transition-opacity hover:opacity-70 ${
+                isAboutActive ? 'underline underline-offset-[6px] decoration-[1.5px]' : ''
+              }`}
+            >
+              About
+            </Link>
           </nav>
         </div>
 
-        <Link
-          href="/showcase"
-          onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center shrink-0"
-          aria-label="d'furn home"
-        >
-          <Image
-            data-testid="showcase-navbar-logo"
-            src="/logo.png"
-            alt="d'furn"
-            width={92}
-            height={26}
-            quality={80}
-            className={`h-5 sm:h-6 w-auto object-contain transition-opacity duration-150 ${
-              hideLogoForIntro ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-        </Link>
-
-        <div className="flex items-center gap-2.5">
-          <form onSubmit={handleSearchSubmit} className="hidden sm:block">
-            <label className="flex items-center gap-2 bg-[#F4F3ED] px-3 py-1.5 rounded-full text-xs text-[#666666] focus-within:ring-1 focus-within:ring-black/30">
-              <Search className="w-3.5 h-3.5 shrink-0" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search sofas, outdoor..."
-                aria-label="Search showcase products"
-                className="bg-transparent text-xs text-[#111111] placeholder:text-[#666666] outline-none w-36 lg:w-44"
-              />
-            </label>
-          </form>
+        {/* Right: Minimal Icons (Search, Account, Cart) */}
+        <div className="flex items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            aria-label="Search products"
+            data-testid="d2c-nav-search"
+            onClick={(e) => {
+              setMegaOpen(false);
+              setMobileOpen(false);
+              openSearch(e.currentTarget);
+            }}
+            className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-current/10"
+          >
+            <Search className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
+          </button>
 
           <button
             type="button"
-            onClick={openBag}
-            aria-label={`Open quote bag (${bagItems.length} items)`}
-            className="px-3.5 py-1.5 rounded-full bg-black text-white text-xs font-medium hover:bg-[#FF7700] transition cursor-pointer flex items-center gap-1.5"
+            aria-label={user ? `Account (${user.name})` : 'Account'}
+            data-testid="d2c-nav-account"
+            onClick={(e) => {
+              setMegaOpen(false);
+              setMobileOpen(false);
+              openAccount(e.currentTarget);
+            }}
+            className="relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-current/10"
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Bag</span>
-            <span
-              data-testid="hero-bag-count"
-              className="px-1.5 py-0.5 rounded-full bg-white/20 text-[11px] leading-none tabular-nums"
-            >
-              {bagItems.length}
-            </span>
+            <User className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
+            {user ? (
+              <span
+                aria-hidden="true"
+                className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-current"
+              />
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Cart (${bagCount} items)`}
+            data-testid="d2c-nav-cart"
+            onClick={(e) => {
+              setMegaOpen(false);
+              setMobileOpen(false);
+              openBag(e.currentTarget);
+            }}
+            className="relative h-10 px-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-current/10"
+          >
+            <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
+            {bagCount > 0 ? (
+              <span className="text-[11px] font-medium leading-none">
+                <CountUpNumber value={bagCount} durationMs={260} />
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="d2c-mobile-menu"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-current/10"
+          >
+            {mobileOpen ? (
+              <X className="w-[19px] h-[19px]" strokeWidth={1.6} aria-hidden="true" />
+            ) : (
+              <Menu className="w-[19px] h-[19px]" strokeWidth={1.6} aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
-      {mobileMenuOpen && (
+      {/* Lujo Full-Width Mega-Menu */}
+      {megaOpen ? (
         <div
-          id="mobile-nav-drawer"
-          data-testid="mobile-nav-drawer"
-          className="md:hidden mt-2 bg-white/95 backdrop-blur-md text-[#18181B] rounded-2xl p-4 shadow-xl border border-black/10 space-y-3"
+          id="d2c-mega-menu"
+          data-testid="d2c-mega-menu"
+          onPointerEnter={openMega}
+          onPointerLeave={scheduleCloseMega}
+          className="df-mega-bridge df-origin-panel df-origin-panel-enter hidden md:block relative z-10 w-full bg-[#fbf7ef] text-[#141311] border-b border-[#e5dfd4] shadow-[0_24px_60px_-28px_rgba(20,19,17,0.18)]"
         >
-          <form onSubmit={handleSearchSubmit}>
-            <label className="flex items-center gap-2 bg-[#F4F3ED] px-3 py-2 rounded-full text-xs text-[#666666] focus-within:ring-1 focus-within:ring-black/30">
-              <Search className="w-3.5 h-3.5 shrink-0" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search sofas, chairs, tables..."
-                aria-label="Search showcase products mobile"
-                className="flex-1 bg-transparent text-xs text-[#111111] placeholder:text-[#666666] outline-none"
-              />
-            </label>
-          </form>
-          <nav aria-label="Mobile showcase navigation" className="grid grid-cols-2 gap-2 text-xs font-medium">
-            {NAV_LINKS.map((item) => (
+          <div className="max-w-[1440px] mx-auto px-8 lg:px-12 py-10 grid grid-cols-12 gap-10">
+            {/* Left vertical ranges list */}
+            <div className="col-span-4 lg:col-span-3 flex flex-col justify-between gap-6">
+              <ul className="space-y-2.5 text-[15px] leading-snug">
+                {MEGA_MENU_RANGES.map((range) => (
+                  <li key={range.slug}>
+                    <Link
+                      href={`/showcase/categories/${range.categorySlug}?range=${range.slug}`}
+                      onMouseEnter={() => setHoveredRange(range)}
+                      onFocus={() => setHoveredRange(range)}
+                      onClick={(e) =>
+                        handleLinkNav(
+                          e,
+                          `/showcase/categories/${range.categorySlug}?range=${range.slug}`
+                        )
+                      }
+                      className={`inline-block transition-opacity ${
+                        hoveredRange.slug === range.slug
+                          ? 'opacity-100 underline underline-offset-4 decoration-[#141311]'
+                          : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      {range.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-4 border-t border-[#e5dfd4] space-y-2">
+                <Link
+                  href="/showcase/products"
+                  onClick={(e) => handleLinkNav(e, '/showcase/products')}
+                  className="inline-block text-[14px] font-medium hover:opacity-70 transition-opacity"
+                >
+                  Shop all
+                </Link>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#5a564f]">
+                  {D2C_PRIMARY_CATEGORIES.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/showcase/categories/${cat.slug}`}
+                      onClick={(e) => handleLinkNav(e, `/showcase/categories/${cat.slug}`)}
+                      className="hover:text-[#141311] transition-colors"
+                    >
+                      {cat.title}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right two editorial photo cards */}
+            <div className="col-span-8 lg:col-span-9 grid grid-cols-2 gap-4 lg:gap-5 max-w-[780px] ml-auto w-full">
               <Link
-                key={item.label}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#FF7700] hover:text-white transition"
+                href={`/showcase/categories/${hoveredRange.categorySlug}?range=${hoveredRange.slug}`}
+                onClick={(e) =>
+                  handleLinkNav(
+                    e,
+                    `/showcase/categories/${hoveredRange.categorySlug}?range=${hoveredRange.slug}`
+                  )
+                }
+                className="group block"
               >
-                {item.label}
+                <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-[#f3eee4]">
+                  <Image
+                    key={hoveredRange.previewImage}
+                    src={hoveredRange.previewImage}
+                    alt={hoveredRange.label}
+                    fill
+                    sizes="(min-width: 1024px) 360px, 40vw"
+                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <p className="mt-2.5 text-[14px] text-[#141311]">
+                  <CipherText
+                    text={hoveredRange.label}
+                    triggerKey={hoveredRange.slug}
+                    durationMs={260}
+                  />
+                </p>
               </Link>
-            ))}
-          </nav>
+
+              <Link
+                href="/showcase/about"
+                onClick={(e) => handleLinkNav(e, '/showcase/about')}
+                className="group block"
+              >
+                <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-[#141311]">
+                  <Image
+                    src={D2C_MEDIA.pages.aboutWorkshop}
+                    alt="About D'furn workshop"
+                    fill
+                    sizes="(min-width: 1024px) 360px, 40vw"
+                    className="object-cover grayscale contrast-[1.05] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <p className="mt-2.5 text-[14px] text-[#141311]">About d&apos;furn</p>
+              </Link>
+            </div>
+          </div>
         </div>
-      )}
+      ) : null}
+
+      {/* Mobile Navigation Drawer */}
+      {mobileOpen ? (
+        <div
+          id="d2c-mobile-menu"
+          className="md:hidden bg-[#fbf7ef] text-[#141311] border-b border-[#e5dfd4] max-h-[calc(100dvh-4rem)] overflow-y-auto px-5 py-6 space-y-6"
+        >
+          <div className="space-y-3">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-[#7c766d]">Rooms</p>
+            <ul className="space-y-2.5 text-[18px] font-normal">
+              {D2C_PRIMARY_CATEGORIES.map((cat) => (
+                <li key={cat.slug}>
+                  <Link
+                    href={`/showcase/categories/${cat.slug}`}
+                    onClick={(e) => handleLinkNav(e, `/showcase/categories/${cat.slug}`)}
+                    className="block py-1"
+                  >
+                    {cat.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="pt-4 border-t border-[#e5dfd4] space-y-3">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-[#7c766d]">Ranges</p>
+            <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-[14px] text-[#5a564f]">
+              {MEGA_MENU_RANGES.map((range) => (
+                <Link
+                  key={range.slug}
+                  href={`/showcase/categories/${range.categorySlug}?range=${range.slug}`}
+                  onClick={(e) =>
+                    handleLinkNav(
+                      e,
+                      `/showcase/categories/${range.categorySlug}?range=${range.slug}`
+                    )
+                  }
+                >
+                  {range.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-[#e5dfd4] flex items-center gap-6 text-[15px]">
+            <Link href="/showcase/products" onClick={(e) => handleLinkNav(e, '/showcase/products')}>
+              Shop all
+            </Link>
+            <Link href="/showcase/about" onClick={(e) => handleLinkNav(e, '/showcase/about')}>
+              About
+            </Link>
+            <Link href="/showcase/login" onClick={(e) => handleLinkNav(e, '/showcase/login')}>
+              {user ? user.name : 'Sign in'}
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }

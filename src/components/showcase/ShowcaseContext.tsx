@@ -9,42 +9,74 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
+import type { ShowcaseProductId } from './showcaseData';
+import { QuoteBagDrawer, type QuoteBagEntry } from './QuoteBagDrawer';
 import {
-  SHOWCASE_PRODUCTS,
-  type ShowcaseProduct,
-  type ShowcaseProductId,
-} from './showcaseData';
-import { CustomizeModal } from './CustomizeModal';
-import { CustomCursor } from './CustomCursor';
+  captureTriggerOrigin,
+  type TriggerOrigin,
+} from './originUtils';
+import { SearchOverlay } from './SearchOverlay';
+import { AccountSheet } from './AccountSheet';
 
-export const INTRO_STORAGE_KEY = 'dfurn_showcase_intro_seen';
+export const INTRO_STORAGE_KEY = 'dfurn_d2c_intro_seen';
+export const BAG_STORAGE_KEY = 'dfurn_d2c_bag_v1';
+export const SWATCHES_STORAGE_KEY = 'dfurn_d2c_swatches_v1';
+export const USER_STORAGE_KEY = 'dfurn_d2c_user_v1';
 
-export type ShowcaseIntroState = 'active' | 'revealing' | 'done';
+export type D2CIntroState = 'active' | 'done';
 
-export interface BagEntry {
-  product: ShowcaseProduct;
+export type BagEntry = QuoteBagEntry;
+
+export interface SavedSwatchSample {
+  productId: string;
+  productName: string;
   swatchName: string;
+  hex: string;
+  macroImage: string;
+  savedAt: number;
+}
+
+export interface D2CMockUser {
+  name: string;
+  email: string;
+  signedInAt: number;
 }
 
 interface ShowcaseContextValue {
   selectedSwatches: Record<ShowcaseProductId, number>;
   selectSwatch: (productId: ShowcaseProductId, swatchIndex: number) => void;
   bagItems: BagEntry[];
-  addToBag: (product: ShowcaseProduct, swatchName: string) => void;
+  bagCount: number;
+  addToBag: (product: D2CProduct, swatchName: string) => void;
+  updateBagQuantity: (index: number, delta: number) => void;
   removeFromBag: (index: number) => void;
-  customizeProductId: ShowcaseProductId | null;
-  openCustomize: (productId: ShowcaseProductId) => void;
-  closeCustomize: () => void;
-  openBag: () => void;
-  language: 'EN' | 'HI';
-  setLanguage: (lang: 'EN' | 'HI') => void;
+  clearBag: () => void;
+  savedSwatches: SavedSwatchSample[];
+  saveSwatchSample: (sample: Omit<SavedSwatchSample, 'savedAt'>) => void;
+  removeSavedSwatch: (productId: string, swatchName: string) => void;
+  searchOpen: boolean;
+  openSearch: (triggerEl?: HTMLElement | null) => void;
+  closeSearch: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
-  handleOpenConsult: () => void;
-  introState: ShowcaseIntroState;
-  startIntroReveal: () => void;
+  accountOpen: boolean;
+  openAccount: (triggerEl?: HTMLElement | null) => void;
+  closeAccount: () => void;
+  bagOpen: boolean;
+  openBag: (triggerEl?: HTMLElement | null) => void;
+  closeBag: () => void;
+  isOverlayOpen: boolean;
+  user: D2CMockUser | null;
+  signIn: (email: string, name?: string) => void;
+  signUp: (name: string, email: string) => void;
+  signOut: () => void;
+  navOrigin: TriggerOrigin | null;
+  captureNavOrigin: (triggerEl?: HTMLElement | null, productId?: string) => void;
+  navigateWithOrigin: (href: string, triggerEl?: HTMLElement | null, productId?: string) => void;
+  introState: D2CIntroState;
   completeIntro: () => void;
   skipIntro: () => void;
   replayIntro: () => void;
@@ -52,140 +84,344 @@ interface ShowcaseContextValue {
 
 const ShowcaseContext = createContext<ShowcaseContextValue | null>(null);
 
+function safeReadJson<T>(storage: Storage, key: string, fallback: T): T {
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
-  const [selectedSwatches, setSelectedSwatches] = useState<Record<ShowcaseProductId, number>>({
-    'olive-sofa': 0,
-    'terracotta-daybed': 0,
-    'woven-chair': 0,
-    'round-table': 0,
-  });
+  const router = useRouter();
+  const [selectedSwatches, setSelectedSwatches] = useState<Record<string, number>>({});
   const [bagItems, setBagItems] = useState<BagEntry[]>([]);
-  const [customizeProductId, setCustomizeProductId] = useState<ShowcaseProductId | null>(null);
-  const [bagDrawerOpen, setBagDrawerOpen] = useState(false);
-  const [language, setLanguage] = useState<'EN' | 'HI'>('EN');
+  const [savedSwatches, setSavedSwatches] = useState<SavedSwatchSample[]>([]);
+  const [user, setUser] = useState<D2CMockUser | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [bagOpen, setBagOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [introState, setIntroState] = useState<ShowcaseIntroState>('active');
-  const bagCloseRef = useRef<HTMLButtonElement | null>(null);
+  const [introState, setIntroState] = useState<D2CIntroState>('active');
+
+  const [navOrigin, setNavOrigin] = useState<TriggerOrigin | null>(null);
+  const [activeBeacon, setActiveBeacon] = useState<TriggerOrigin | null>(null);
+  const beaconTimerRef = useRef<number | null>(null);
+
+  // Hydrate persisted state on client mount
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      try {
+        setBagItems(safeReadJson<BagEntry[]>(window.localStorage, BAG_STORAGE_KEY, []));
+        setSavedSwatches(
+          safeReadJson<SavedSwatchSample[]>(window.localStorage, SWATCHES_STORAGE_KEY, [])
+        );
+        setUser(safeReadJson<D2CMockUser | null>(window.sessionStorage, USER_STORAGE_KEY, null));
+
+        const seen = window.sessionStorage.getItem(INTRO_STORAGE_KEY) === '1';
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const markedSkip = document.documentElement.dataset.d2cIntro === 'skip';
+        if (seen || reduced || markedSkip) {
+          document.documentElement.dataset.d2cIntro = 'skip';
+          setIntroState('done');
+        }
+      } catch {
+        setIntroState('done');
+      } finally {
+        setHydrated(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     try {
-      const seen = sessionStorage.getItem(INTRO_STORAGE_KEY) === '1';
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const markedSkip = document.documentElement.dataset.dfurnIntro === 'skip';
-      if (seen || reduced || markedSkip) {
-        document.documentElement.dataset.dfurnIntro = 'skip';
-        const rafId = window.requestAnimationFrame(() => setIntroState('done'));
-        return () => window.cancelAnimationFrame(rafId);
+      window.localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bagItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [bagItems, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(SWATCHES_STORAGE_KEY, JSON.stringify(savedSwatches));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [savedSwatches, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (user) {
+        window.sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      } else {
+        window.sessionStorage.removeItem(USER_STORAGE_KEY);
       }
     } catch {
-      // Ignore storage access errors in restricted browsing modes
+      // Ignore storage quota errors
     }
-  }, []);
-
-  const persistIntroSeen = useCallback(() => {
-    try {
-      sessionStorage.setItem(INTRO_STORAGE_KEY, '1');
-    } catch {
-      // Ignore storage write errors
-    }
-    if (typeof document !== 'undefined') {
-      document.documentElement.dataset.dfurnIntro = 'skip';
-    }
-  }, []);
-
-  const startIntroReveal = useCallback(() => {
-    setIntroState((prev) => (prev === 'active' ? 'revealing' : prev));
-  }, []);
-
-  const completeIntro = useCallback(() => {
-    persistIntroSeen();
-    setIntroState('done');
-  }, [persistIntroSeen]);
-
-  const skipIntro = useCallback(() => {
-    persistIntroSeen();
-    setIntroState('done');
-  }, [persistIntroSeen]);
-
-  const replayIntro = useCallback(() => {
-    if (typeof document !== 'undefined') {
-      delete document.documentElement.dataset.dfurnIntro;
-    }
-    setIntroState('active');
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+  }, [user, hydrated]);
 
   useEffect(() => {
-    if (!bagDrawerOpen) return;
-    bagCloseRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setBagDrawerOpen(false);
+    return () => {
+      if (beaconTimerRef.current !== null) {
+        window.clearTimeout(beaconTimerRef.current);
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bagDrawerOpen]);
+  }, []);
 
-  const selectSwatch = useCallback((productId: ShowcaseProductId, swatchIndex: number) => {
+  const emitBeacon = useCallback((origin: TriggerOrigin | null) => {
+    if (!origin) return;
+    setActiveBeacon(origin);
+    if (beaconTimerRef.current !== null) {
+      window.clearTimeout(beaconTimerRef.current);
+    }
+    beaconTimerRef.current = window.setTimeout(() => {
+      setActiveBeacon(null);
+    }, 320);
+  }, []);
+
+  const captureNavOrigin = useCallback(
+    (triggerEl?: HTMLElement | null, productId?: string) => {
+      const origin = captureTriggerOrigin(triggerEl, productId);
+      setNavOrigin(origin);
+      emitBeacon(origin);
+    },
+    [emitBeacon]
+  );
+
+  const navigateWithOrigin = useCallback(
+    (href: string, triggerEl?: HTMLElement | null, productId?: string) => {
+      captureNavOrigin(triggerEl, productId);
+      setSearchOpen(false);
+      setAccountOpen(false);
+
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      const doPush = () => {
+        router.push(href);
+        window.setTimeout(() => {
+          const heading = document.querySelector<HTMLElement>('[data-d2c-page-heading]');
+          if (heading) {
+            heading.focus({ preventScroll: true });
+          }
+        }, 120);
+      };
+
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+      };
+
+      if (!reduced && typeof doc.startViewTransition === 'function') {
+        const vt = doc.startViewTransition(() => {
+          doPush();
+        });
+        vt.finished.finally(() => {
+          document.querySelectorAll<HTMLElement>('[data-vt-temp]').forEach((el) => {
+            el.style.viewTransitionName = '';
+            el.removeAttribute('data-vt-temp');
+          });
+        });
+      } else {
+        doPush();
+      }
+    },
+    [captureNavOrigin, router]
+  );
+
+  const selectSwatch = useCallback((productId: string, swatchIndex: number) => {
     setSelectedSwatches((prev) => ({ ...prev, [productId]: swatchIndex }));
   }, []);
 
-  const addToBag = useCallback((product: ShowcaseProduct, swatchName: string) => {
-    setBagItems((prev) => [...prev, { product, swatchName }]);
-    setCustomizeProductId(null);
-    toast.success(`Added ${product.name} (${swatchName}) to Quote Bag`);
+  const addToBag = useCallback((product: D2CProduct, swatchName: string) => {
+    setBagItems((prev) => {
+      const idx = prev.findIndex(
+        (entry) => entry.product.id === product.id && entry.swatchName === swatchName
+      );
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + 1 };
+        return copy;
+      }
+      return [...prev, { product, swatchName, quantity: 1 }];
+    });
+    toast.success(`Added ${product.name} · ${swatchName}`);
+  }, []);
+
+  const updateBagQuantity = useCallback((index: number, delta: number) => {
+    setBagItems((prev) => {
+      const target = prev[index];
+      if (!target) return prev;
+      const nextQty = target.quantity + delta;
+      if (nextQty <= 0) return prev.filter((_, i) => i !== index);
+      const copy = [...prev];
+      copy[index] = { ...target, quantity: nextQty };
+      return copy;
+    });
   }, []);
 
   const removeFromBag = useCallback((index: number) => {
-    setBagItems((prev) => prev.filter((_, idx) => idx !== index));
+    setBagItems((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  const openCustomize = useCallback((productId: ShowcaseProductId) => {
-    setCustomizeProductId(productId);
+  const clearBag = useCallback(() => {
+    setBagItems([]);
   }, []);
 
-  const closeCustomize = useCallback(() => {
-    setCustomizeProductId(null);
+  const saveSwatchSample = useCallback((sample: Omit<SavedSwatchSample, 'savedAt'>) => {
+    setSavedSwatches((prev) => {
+      const exists = prev.some(
+        (item) => item.productId === sample.productId && item.swatchName === sample.swatchName
+      );
+      if (exists) {
+        toast.info(`${sample.swatchName} sample already saved`);
+        return prev;
+      }
+      toast.success(`Sample saved · ${sample.swatchName}`);
+      return [{ ...sample, savedAt: Date.now() }, ...prev];
+    });
   }, []);
 
-  const openBag = useCallback(() => {
-    setBagDrawerOpen(true);
-  }, []);
-
-  const handleOpenConsult = useCallback(() => {
-    toast.info(
-      'Free Design Consultation & Trade Swatch Kit — scroll to footer or reach us at +91 98200 00000.'
+  const removeSavedSwatch = useCallback((productId: string, swatchName: string) => {
+    setSavedSwatches((prev) =>
+      prev.filter((item) => !(item.productId === productId && item.swatchName === swatchName))
     );
-    const footers = Array.from(document.querySelectorAll<HTMLElement>('[data-showcase-footer="true"]'));
-    const visibleFooter =
-      footers.find((el) => el.getClientRects().length > 0) ?? footers[0] ?? null;
-    visibleFooter?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const customizeProduct = useMemo(
-    () => SHOWCASE_PRODUCTS.find((p) => p.id === customizeProductId) ?? null,
-    [customizeProductId]
+  const openSearch = useCallback(
+    (triggerEl?: HTMLElement | null) => {
+      captureNavOrigin(triggerEl);
+      setAccountOpen(false);
+      setBagOpen(false);
+      setSearchOpen(true);
+    },
+    [captureNavOrigin]
   );
+
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  const openAccount = useCallback(
+    (triggerEl?: HTMLElement | null) => {
+      captureNavOrigin(triggerEl);
+      setSearchOpen(false);
+      setBagOpen(false);
+      setAccountOpen(true);
+    },
+    [captureNavOrigin]
+  );
+
+  const closeAccount = useCallback(() => setAccountOpen(false), []);
+
+  const openBag = useCallback(
+    (triggerEl?: HTMLElement | null) => {
+      captureNavOrigin(triggerEl);
+      setSearchOpen(false);
+      setAccountOpen(false);
+      setBagOpen(true);
+    },
+    [captureNavOrigin]
+  );
+
+  const closeBag = useCallback(() => setBagOpen(false), []);
+
+  const signIn = useCallback((email: string, name?: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const displayName = name?.trim() || cleanEmail.split('@')[0] || 'Member';
+    setUser({
+      name: displayName.charAt(0).toUpperCase() + displayName.slice(1),
+      email: cleanEmail,
+      signedInAt: Date.now(),
+    });
+    toast.success(`Signed in as ${displayName}`);
+  }, []);
+
+  const signUp = useCallback((name: string, email: string) => {
+    const cleanName = name.trim() || 'Member';
+    setUser({
+      name: cleanName,
+      email: email.trim().toLowerCase(),
+      signedInAt: Date.now(),
+    });
+    toast.success(`Account created · Welcome, ${cleanName}`);
+  }, []);
+
+  const signOut = useCallback(() => {
+    setUser(null);
+    toast.success('Signed out');
+  }, []);
+
+  const completeIntro = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(INTRO_STORAGE_KEY, '1');
+      document.documentElement.dataset.d2cIntro = 'skip';
+    } catch {
+      // Ignore
+    }
+    setIntroState('done');
+  }, []);
+
+  const skipIntro = completeIntro;
+
+  const replayIntro = useCallback(() => {
+    try {
+      window.sessionStorage.removeItem(INTRO_STORAGE_KEY);
+      delete document.documentElement.dataset.d2cIntro;
+    } catch {
+      // Ignore
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setIntroState('active');
+  }, []);
+
+  const bagCount = useMemo(
+    () => bagItems.reduce((sum, entry) => sum + entry.quantity, 0),
+    [bagItems]
+  );
+
+  const isOverlayOpen = searchOpen || accountOpen || bagOpen || introState === 'active';
 
   const value = useMemo<ShowcaseContextValue>(
     () => ({
       selectedSwatches,
       selectSwatch,
       bagItems,
+      bagCount,
       addToBag,
+      updateBagQuantity,
       removeFromBag,
-      customizeProductId,
-      openCustomize,
-      closeCustomize,
-      openBag,
-      language,
-      setLanguage,
+      clearBag,
+      savedSwatches,
+      saveSwatchSample,
+      removeSavedSwatch,
+      searchOpen,
+      openSearch,
+      closeSearch,
       searchQuery,
       setSearchQuery,
-      handleOpenConsult,
+      accountOpen,
+      openAccount,
+      closeAccount,
+      bagOpen,
+      openBag,
+      closeBag,
+      isOverlayOpen,
+      user,
+      signIn,
+      signUp,
+      signOut,
+      navOrigin,
+      captureNavOrigin,
+      navigateWithOrigin,
       introState,
-      startIntroReveal,
       completeIntro,
       skipIntro,
       replayIntro,
@@ -194,117 +430,72 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       selectedSwatches,
       selectSwatch,
       bagItems,
+      bagCount,
       addToBag,
+      updateBagQuantity,
       removeFromBag,
-      customizeProductId,
-      openCustomize,
-      closeCustomize,
-      openBag,
-      language,
+      clearBag,
+      savedSwatches,
+      saveSwatchSample,
+      removeSavedSwatch,
+      searchOpen,
+      openSearch,
+      closeSearch,
       searchQuery,
-      handleOpenConsult,
+      accountOpen,
+      openAccount,
+      closeAccount,
+      bagOpen,
+      openBag,
+      closeBag,
+      isOverlayOpen,
+      user,
+      signIn,
+      signUp,
+      signOut,
+      navOrigin,
+      captureNavOrigin,
+      navigateWithOrigin,
       introState,
-      startIntroReveal,
       completeIntro,
       skipIntro,
       replayIntro,
     ]
   );
 
+  // Suppress unused import warning while guaranteeing catalog stays bundled warm
+  void D2C_PRODUCTS;
+
   return (
     <ShowcaseContext.Provider value={value}>
-      <CustomCursor />
       {children}
-
-      <CustomizeModal
-        product={customizeProduct}
-        selectedSwatchIndex={customizeProduct ? selectedSwatches[customizeProduct.id] ?? 0 : 0}
-        onSelectSwatch={selectSwatch}
-        onAddToBag={addToBag}
-        onClose={closeCustomize}
+      {activeBeacon ? (
+        <span
+          key={activeBeacon.timestamp}
+          aria-hidden="true"
+          className="df-d2c-beacon"
+          style={{ left: `${activeBeacon.x}px`, top: `${activeBeacon.y}px` }}
+        />
+      ) : null}
+      <SearchOverlay />
+      <AccountSheet />
+      <QuoteBagDrawer
+        open={bagOpen}
+        origin={navOrigin}
+        items={bagItems}
+        onClose={closeBag}
+        onUpdateQuantity={updateBagQuantity}
+        onRemove={removeFromBag}
+        onClearBag={clearBag}
       />
-
-      {bagDrawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Quote Bag"
-          className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setBagDrawerOpen(false);
-          }}
-        >
-          <div className="w-full max-w-md bg-white text-[#18181B] h-full p-6 flex flex-col justify-between shadow-2xl">
-            <div className="space-y-4 overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-black/10 pb-3">
-                <h2 className="text-base font-semibold">Quote Bag ({bagItems.length})</h2>
-                <button
-                  ref={bagCloseRef}
-                  type="button"
-                  onClick={() => setBagDrawerOpen(false)}
-                  aria-label="Close quote bag"
-                  className="w-8 h-8 rounded-full bg-[#F4F3ED] hover:bg-black hover:text-white flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {bagItems.length === 0 ? (
-                <p className="text-xs text-[#666666] py-8 text-center">
-                  Your quote bag is empty. Pick a finish swatch or click any Shop the Look piece to
-                  add items.
-                </p>
-              ) : (
-                <ul className="space-y-2.5">
-                  {bagItems.map((entry, idx) => (
-                    <li
-                      key={`${entry.product.id}-${idx}`}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF8F5] border border-black/5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-semibold text-[#111111] truncate">
-                          {entry.product.name}
-                        </div>
-                        <div className="text-[#666666] truncate">{entry.swatchName}</div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-semibold">{entry.product.priceLabel}</span>
-                        <button
-                          type="button"
-                          onClick={() => removeFromBag(idx)}
-                          aria-label={`Remove ${entry.product.name} from bag`}
-                          className="p-1.5 rounded-full text-[#666666] hover:bg-black/10 hover:text-black transition cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setBagDrawerOpen(false);
-                handleOpenConsult();
-              }}
-              className="w-full py-3 rounded-full bg-[#FF7700] hover:bg-[#e86c00] text-white text-xs font-semibold transition cursor-pointer"
-            >
-              Request Custom Quote &amp; Swatches
-            </button>
-          </div>
-        </div>
-      )}
     </ShowcaseContext.Provider>
   );
 }
 
-export function useShowcase(): ShowcaseContextValue {
+export function useShowcase() {
   const ctx = useContext(ShowcaseContext);
   if (!ctx) {
-    throw new Error('useShowcase must be used inside <ShowcaseProvider>.');
+    throw new Error('useShowcase must be used inside <ShowcaseProvider>');
   }
   return ctx;
 }

@@ -1,0 +1,188 @@
+'use client';
+
+import React, { useEffect } from 'react';
+import Link from 'next/link';
+import { LogOut, Package, Trash2, X } from 'lucide-react';
+import { useShowcase } from './ShowcaseContext';
+import { computeClampedOriginVars } from './originUtils';
+import { CipherText } from './CipherText';
+import { CountUpNumber } from './CountUpValue';
+
+export function AccountSheet() {
+  const {
+    accountOpen,
+    closeAccount,
+    navOrigin,
+    user,
+    signOut,
+    savedSwatches,
+    removeSavedSwatch,
+    navigateWithOrigin,
+  } = useShowcase();
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAccount();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [accountOpen, closeAccount]);
+
+  if (!accountOpen) return null;
+
+  const vp =
+    typeof window !== 'undefined'
+      ? { width: window.innerWidth, height: window.innerHeight }
+      : { width: 1280, height: 720 };
+  const originVars = computeClampedOriginVars(navOrigin, vp, 'drawer') as React.CSSProperties;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Account"
+      data-testid="d2c-account-sheet"
+      className="fixed inset-0 z-[70] flex justify-end"
+    >
+      <div
+        className="absolute inset-0 bg-[#141311]/35 backdrop-blur-[2px]"
+        onClick={closeAccount}
+        aria-hidden="true"
+      />
+      <aside
+        style={originVars}
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-[#fbf7ef] text-[#141311] border-l border-[#e5dfd4] h-full flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
+      >
+        <div className="space-y-8">
+          <div className="flex items-center justify-between border-b border-[#e5dfd4] pb-4">
+            <h2 className="text-[18px] font-medium tracking-[-0.02em]">
+              <CipherText text={user ? `Hello, ${user.name}` : 'Account'} triggerKey={user?.email || 'guest'} />
+            </h2>
+            <button
+              type="button"
+              onClick={closeAccount}
+              aria-label="Close account panel"
+              className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+            >
+              <X className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+
+          {user ? (
+            <div className="space-y-6">
+              <div className="p-4 bg-[#f3eee4] space-y-1">
+                <p className="text-[13px] font-medium">{user.name}</p>
+                <p className="text-[13px] text-[#5a564f]">{user.email}</p>
+                <p className="text-[11px] uppercase tracking-[0.08em] text-[#7c766d] pt-1">
+                  Frontend preview session
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.08em] text-[#5a564f]">
+                  <span>Demo orders</span>
+                  <CountUpNumber value={1} />
+                </div>
+                <div className="border border-[#e5dfd4] p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-[13px] font-medium">
+                    <Package className="w-4 h-4 text-[#5a564f]" strokeWidth={1.6} aria-hidden="true" />
+                    <span>DF/D2C/2026-27/0108</span>
+                  </div>
+                  <p className="text-[13px] text-[#5a564f]">Kumo sofa · Oat Linen · In factory craft</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-[15px] leading-relaxed text-[#5a564f]">
+                Sign in to save material samples, track bespoke orders, and return to your curated room sets.
+              </p>
+              <div className="flex flex-col gap-2.5 pt-2">
+                <Link
+                  href="/showcase/login"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    closeAccount();
+                    navigateWithOrigin('/showcase/login', e.currentTarget);
+                  }}
+                  className="w-full h-11 rounded-full bg-[#141311] text-[#fbf7ef] text-[13px] font-medium uppercase tracking-[0.08em] flex items-center justify-center hover:opacity-90 transition-opacity"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/showcase/login?mode=signup"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    closeAccount();
+                    navigateWithOrigin('/showcase/login?mode=signup', e.currentTarget);
+                  }}
+                  className="w-full h-11 rounded-full border border-[#141311] text-[#141311] text-[13px] font-medium uppercase tracking-[0.08em] flex items-center justify-center hover:bg-black/5 transition-colors"
+                >
+                  Create account
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Saved fabric/material samples */}
+          <div className="pt-4 border-t border-[#e5dfd4] space-y-3">
+            <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.08em] text-[#5a564f]">
+              <span>Saved samples</span>
+              <CountUpNumber value={savedSwatches.length} />
+            </div>
+
+            {savedSwatches.length === 0 ? (
+              <p className="text-[13px] text-[#7c766d]">
+                Tap &ldquo;Request a sample&rdquo; on any product page to collect finishes here.
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {savedSwatches.map((sample) => (
+                  <li
+                    key={`${sample.productId}-${sample.swatchName}`}
+                    className="flex items-center justify-between gap-3 p-2.5 bg-[#f3eee4]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-7 h-7 rounded-sm border border-black/10 shrink-0"
+                        style={{ backgroundColor: sample.hex }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium truncate">{sample.swatchName}</p>
+                        <p className="text-[12px] text-[#5a564f] truncate">{sample.productName}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${sample.swatchName} sample`}
+                      onClick={() => removeSavedSwatch(sample.productId, sample.swatchName)}
+                      className="p-1.5 text-[#5a564f] hover:text-[#141311] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {user ? (
+          <button
+            type="button"
+            onClick={() => {
+              signOut();
+              closeAccount();
+            }}
+            className="mt-8 w-full h-11 rounded-full border border-[#141311] text-[#141311] text-[13px] font-medium uppercase tracking-[0.08em] flex items-center justify-center gap-2 hover:bg-black/5 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        ) : null}
+      </aside>
+    </div>
+  );
+}
