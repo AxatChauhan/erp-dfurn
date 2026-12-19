@@ -41,7 +41,6 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
 
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
-  const [headerFocused, setHeaderFocused] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredRange, setHoveredRange] = useState<MegaMenuRangeItem>(MEGA_MENU_RANGES[0]);
@@ -53,13 +52,14 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
     const syncScroll = () => {
       const y = window.scrollY;
       setAtTop(y < 48);
+      const hasKeyboardFocus = Boolean(headerRef.current?.querySelector(':focus-visible'));
       setHidden((prev) =>
         computeNavbarHidden({
           scrollY: y,
           prevScrollY: prevScrollRef.current,
           currentlyHidden: prev,
           overlayOpen: isOverlayOpen || megaOpen || mobileOpen,
-          headerFocused,
+          headerFocused: hasKeyboardFocus,
         })
       );
       prevScrollRef.current = y;
@@ -69,7 +69,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     return () => window.removeEventListener('scroll', syncScroll);
-  }, [isOverlayOpen, megaOpen, mobileOpen, headerFocused]);
+  }, [isOverlayOpen, megaOpen, mobileOpen]);
 
   useEffect(() => {
     if (!megaOpen && !mobileOpen) return;
@@ -142,10 +142,8 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       ref={headerRef}
       data-testid="d2c-navbar"
       data-hidden={hidden ? 'true' : 'false'}
-      onFocus={() => setHeaderFocused(true)}
       onBlur={(e) => {
         if (!headerRef.current?.contains(e.relatedTarget as Node | null)) {
-          setHeaderFocused(false);
           setMegaOpen(false);
         }
       }}

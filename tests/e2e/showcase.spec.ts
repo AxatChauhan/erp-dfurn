@@ -32,6 +32,9 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('d2c-mega-menu')).toBeHidden();
 
+    // Blur keyboard focus back to page before mouse-scrolling down
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+
     // Scroll down hides navbar, scroll up reveals
     await page.evaluate(() => window.scrollTo(0, 600));
     await page.waitForTimeout(180);
