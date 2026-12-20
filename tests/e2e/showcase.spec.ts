@@ -125,4 +125,51 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.getByTestId('d2c-nav-account').filter({ visible: true }).click();
     await expect(page.getByTestId('d2c-account-sheet')).toContainText('studio@dfurn.in');
   });
+
+  test('post-hero sections fit 1280x720 with zero overlap, snap smoothly, and leave footer unsnapped', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.addInitScript(() => sessionStorage.setItem('dfurn_d2c_intro_seen', '1'));
+    await page.goto(`${BASE}/showcase`);
+
+    // (a) Zero horizontal overlap between col-span-7 and col-span-5 in rigidity and customization sections
+    for (const tid of ['d2c-rigidity-section', 'd2c-customization-section']) {
+      const cols = await page.getByTestId(tid).evaluate((sec) => {
+        const left = sec.querySelector('.lg\\:col-span-7')?.getBoundingClientRect();
+        const right = sec.querySelector('.lg\\:col-span-5')?.getBoundingClientRect();
+        return { left, right };
+      });
+      expect(cols.left).toBeTruthy();
+      expect(cols.right).toBeTruthy();
+      expect(cols.left!.right).toBeLessThanOrEqual(cols.right!.left + 1);
+    }
+
+    // (b) Post-hero full-screen Home sections fit <= 720px at 1280x720
+    for (const tid of [
+      'd2c-category-accordion',
+      'd2c-rigidity-section',
+      'd2c-bestsellers',
+      'd2c-customization-section',
+    ]) {
+      const box = await page.getByTestId(tid).boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.height).toBeLessThanOrEqual(720);
+    }
+
+    // (c) Wheel scroll inside post-hero snaps to next section; scrolling on #sec-footer does not snap back up
+    const catTop = await page.getByTestId('d2c-category-accordion').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    const rigTop = await page.getByTestId('d2c-rigidity-section').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), catTop);
+    await page.mouse.move(640, 360);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(800);
+    const snappedY = await page.evaluate(() => Math.round(window.scrollY));
+    expect(Math.abs(snappedY - rigTop)).toBeLessThanOrEqual(8);
+
+    const footerTop = await page.getByTestId('d2c-footer').first().evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    await page.evaluate((y) => window.scrollTo({ top: y + 40, behavior: 'instant' }), footerTop);
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(450);
+    const afterFooterScrollY = await page.evaluate(() => Math.round(window.scrollY));
+    expect(afterFooterScrollY).toBeGreaterThanOrEqual(footerTop + 40);
+  });
 });

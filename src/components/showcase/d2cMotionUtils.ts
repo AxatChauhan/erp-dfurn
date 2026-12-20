@@ -143,3 +143,52 @@ export function computeRoomWipeState(
 export function formatDimensionsMm(l: number, b: number, h: number): string {
   return `L ${Math.round(l)} × B ${Math.round(b)} × H ${Math.round(h)} mm`;
 }
+
+export function easeInOutCubic(t: number): number {
+  const p = clamp01(t);
+  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+}
+
+export interface SnapStepInput {
+  scrollY: number;
+  direction: 1 | -1;
+  stops: number[];
+  footerStartY: number;
+  tolerancePx?: number;
+}
+
+/**
+ * Resolves the next/previous post-hero snap target Y position.
+ * Returns null when releasing upward back into the hero or downward into
+ * the snap-free footer & endless loopback zone.
+ */
+export function computeSnapStepTarget(input: SnapStepInput): number | null {
+  const { scrollY, direction, stops, footerStartY, tolerancePx = 36 } = input;
+  if (stops.length === 0) return null;
+
+  const firstStop = stops[0];
+  const lastStop = stops[stops.length - 1];
+
+  if (direction > 0) {
+    if (scrollY >= lastStop - tolerancePx || scrollY >= footerStartY - tolerancePx) {
+      return null;
+    }
+    for (const stop of stops) {
+      if (stop > scrollY + tolerancePx) {
+        return stop;
+      }
+    }
+    return null;
+  }
+
+  // Scrolling up
+  if (scrollY <= firstStop + tolerancePx) {
+    return null;
+  }
+  for (let i = stops.length - 1; i >= 0; i -= 1) {
+    if (stops[i] < scrollY - tolerancePx) {
+      return stops[i];
+    }
+  }
+  return null;
+}

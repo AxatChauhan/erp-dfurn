@@ -18,12 +18,13 @@ export function BestsellersSection() {
     <section
       id="sec-bestsellers"
       data-testid="d2c-bestsellers"
+      data-d2c-snap-section="true"
       aria-label="Bestselling furniture"
-      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
     >
-      <div className="max-w-[1440px] mx-auto space-y-10">
+      <div className="max-w-[1440px] w-full mx-auto space-y-6 lg:space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Most requested
             </p>
@@ -31,7 +32,7 @@ export function BestsellersSection() {
               text="Bestsellers"
               as="h2"
               inView
-              className="text-[clamp(1.85rem,3.4vw,3rem)] font-medium tracking-[-0.035em] leading-[1.05]"
+              className="text-[clamp(1.65rem,2.9vw,2.65rem)] font-medium tracking-[-0.035em] leading-[1.05]"
             />
           </div>
 
@@ -48,7 +49,7 @@ export function BestsellersSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-8 max-w-[1160px] mx-auto w-full">
           {bestsellers.map((product) => (
             <ShowcaseProductCard
               key={product.id}

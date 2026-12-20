@@ -91,12 +91,13 @@ export function CustomizationFlexSection() {
     <section
       id="sec-customization"
       data-testid="d2c-customization-section"
+      data-d2c-snap-section="true"
       aria-label="Custom finishes, weaves, and sizing"
-      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 border-y border-[#e6e3dd]"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1440px] mx-auto space-y-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 space-y-3">
+      <div className="max-w-[1440px] w-full mx-auto space-y-6 lg:space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+          <div className="lg:col-span-7 min-w-0 space-y-2">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Endless variations across every piece
             </p>
@@ -104,25 +105,25 @@ export function CustomizationFlexSection() {
               text="Tailored in color, weave, timber, and size."
               as="h2"
               inView
-              className="text-[clamp(1.85rem,3.4vw,3rem)] font-medium tracking-[-0.035em] leading-[1.06]"
+              className="text-[clamp(1.65rem,2.9vw,2.65rem)] font-medium tracking-[-0.035em] leading-[1.06]"
             />
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-6">
+          <div className="lg:col-span-5 min-w-0 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-4">
             {BREADTH_STATS.map((stat) => (
-              <div key={stat.label} className="space-y-1 border-t border-[#cfc7b8] pt-3">
-                <p className="text-[28px] font-medium tracking-[-0.03em] leading-none">
+              <div key={stat.label} className="space-y-1 border-t border-[#cfcac0] pt-2.5">
+                <p className="text-[22px] font-medium tracking-[-0.03em] leading-none">
                   <CountUpNumber value={stat.value} suffix={stat.suffix} durationMs={520} />
                 </p>
-                <p className="text-[12px] text-[#5a564f]">{stat.label}</p>
+                <p className="text-[11px] text-[#4b4842] leading-snug">{stat.label}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Interactive swatch preview stage */}
-          <div className="lg:col-span-7 relative aspect-[16/10] bg-[#141311] overflow-hidden">
+          <div className="lg:col-span-7 w-full min-w-0 relative h-[280px] sm:h-[340px] lg:h-[clamp(320px,50vh,460px)] bg-[#141311] overflow-hidden">
             <Image
               src={family.previewImage}
               alt={`${family.label} in ${swatch.name}`}
@@ -151,7 +152,7 @@ export function CustomizationFlexSection() {
           </div>
 
           {/* Selector panel */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-8">
+          <div className="lg:col-span-5 w-full min-w-0 flex flex-col justify-between gap-5 lg:h-[clamp(320px,50vh,460px)]">
             <div className="space-y-6">
               <div className="flex flex-wrap gap-2">
                 {CUSTOM_FAMILIES.map((f, idx) => (

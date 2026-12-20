@@ -9,6 +9,7 @@ import { OutdoorRigiditySection } from './OutdoorRigiditySection';
 import { BestsellersSection } from './BestsellersSection';
 import { CustomizationFlexSection } from './CustomizationFlexSection';
 import { ProcessJourneySection } from './ProcessJourneySection';
+import { HomeSnapController } from './HomeSnapController';
 import { D2cFooter } from './D2cFooter';
 import { InfiniteLoopShell } from './InfiniteLoopShell';
 
@@ -17,6 +18,7 @@ export function ShowcaseClient() {
     <div className="min-h-screen bg-white text-[#141311]">
       <RoomWalkIntro />
       <ShowcaseNavbar transparentAtTop />
+      <HomeSnapController />
 
       <InfiniteLoopShell
         topBand={<RoomWipeHeroTopMirror />}

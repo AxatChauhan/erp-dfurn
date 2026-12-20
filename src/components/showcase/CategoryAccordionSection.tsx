@@ -36,12 +36,13 @@ export function CategoryAccordionSection() {
     <section
       id="sec-categories"
       data-testid="d2c-category-accordion"
+      data-d2c-snap-section="true"
       aria-label="Explore furniture categories by room"
-      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
     >
-      <div className="max-w-[1440px] mx-auto space-y-8">
+      <div className="max-w-[1440px] w-full mx-auto space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2 max-w-xl">
+          <div className="space-y-1.5 max-w-xl">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Explore by room
             </p>
@@ -49,7 +50,7 @@ export function CategoryAccordionSection() {
               text="Five spaces, one craft language."
               as="h2"
               inView
-              className="text-[clamp(1.85rem,3.4vw,3rem)] font-medium tracking-[-0.035em] leading-[1.05]"
+              className="text-[clamp(1.65rem,2.9vw,2.65rem)] font-medium tracking-[-0.035em] leading-[1.05]"
             />
           </div>
 
@@ -84,7 +85,7 @@ export function CategoryAccordionSection() {
               setHoverPaused(false);
             }
           }}
-          className="hidden lg:flex gap-3 h-[540px]"
+          className="hidden lg:flex gap-3 h-[clamp(360px,58vh,500px)]"
         >
           {D2C_PRIMARY_CATEGORIES.map((cat, idx) => {
             const expanded = idx === activeIndex;

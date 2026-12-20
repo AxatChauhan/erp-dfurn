@@ -108,3 +108,22 @@ test('formatDimensionsMm formats L × B × H mm with Breadth label', () => {
   assert.equal(formatDimensionsMm(1400, 700, 750), 'L 1400 × B 700 × H 750 mm');
   assert.equal(formatDimensionsMm(2250.4, 960.2, 740.8), 'L 2250 × B 960 × H 741 mm');
 });
+
+test('computeSnapStepTarget snaps forward/backward through post-hero stops and releases cleanly into hero or footer', () => {
+  const { computeSnapStepTarget } = require(utilsPath);
+  const stops = [3000, 3800, 4600, 5400];
+  const footerStartY = 6100;
+
+  // Scrolling down from inside post-hero snaps to next stop
+  assert.equal(computeSnapStepTarget({ scrollY: 3000, direction: 1, stops, footerStartY }), 3800);
+  // Near last stop scrolling down releases into footer (returns null -> free scroll to footer & loop)
+  assert.equal(computeSnapStepTarget({ scrollY: 5400, direction: 1, stops, footerStartY }), null);
+  // Inside footer scrolling down returns null (never snap on footer)
+  assert.equal(computeSnapStepTarget({ scrollY: 6200, direction: 1, stops, footerStartY }), null);
+  // Scrolling up from stop[1] goes to stop[0]
+  assert.equal(computeSnapStepTarget({ scrollY: 3800, direction: -1, stops, footerStartY }), 3000);
+  // Scrolling up from stop[0] releases back to hero (returns null)
+  assert.equal(computeSnapStepTarget({ scrollY: 3000, direction: -1, stops, footerStartY }), null);
+  // Scrolling up from top of footer returns smoothly to last snap stop
+  assert.equal(computeSnapStepTarget({ scrollY: 6150, direction: -1, stops, footerStartY }), 5400);
+});

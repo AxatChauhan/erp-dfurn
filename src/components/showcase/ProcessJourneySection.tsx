@@ -110,12 +110,19 @@ export function ProcessJourneySection() {
       data-testid="d2c-process-journey"
       aria-label="Order to delivery process from 0 to 100"
       className="relative bg-white text-[#141311]"
-      style={{ height: '320svh' }}
+      style={{ height: '500svh' }}
     >
+      {/* 5 snap stops (one per milestone 00, 25, 50, 75, 100) */}
+      <div aria-hidden="true" className="absolute inset-0 pointer-events-none flex flex-col">
+        {MILESTONES.map((m) => (
+          <div key={m.pct} data-d2c-snap-section="true" className="h-[100svh] w-full shrink-0" />
+        ))}
+      </div>
+
       <div className="sticky top-0 h-[100svh] flex items-center px-5 sm:px-8 lg:px-12 overflow-hidden">
         <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left counter + step text */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 w-full min-w-0 space-y-6">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               From order to living space
             </p>
@@ -172,7 +179,7 @@ export function ProcessJourneySection() {
           </div>
 
           {/* Right morphing image stack */}
-          <div className="lg:col-span-7 relative aspect-[16/11] bg-[#f7f6f4] overflow-hidden">
+          <div className="lg:col-span-7 w-full min-w-0 relative h-[300px] sm:h-[380px] lg:h-[clamp(360px,56vh,520px)] bg-[#f7f6f4] overflow-hidden">
             {MILESTONES.map((m, idx) => {
               const active = idx === activeIdx;
               return (

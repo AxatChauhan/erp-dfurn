@@ -39,6 +39,16 @@ test('restored legacy D2C features are wired (StageCraftOverlay, CustomizeModal,
   assert.match(read('src/components/showcase/ShowcaseProductCard.tsx'), /df-fshad/);
   assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /StageCraftOverlay/);
   assert.match(read('src/components/showcase/BestsellersSection.tsx'), /getBestsellerProducts\(3\)/);
+  assert.match(read('src/components/showcase/ShowcaseClient.tsx'), /HomeSnapController/);
+  for (const rel of [
+    'src/components/showcase/CategoryAccordionSection.tsx',
+    'src/components/showcase/OutdoorRigiditySection.tsx',
+    'src/components/showcase/BestsellersSection.tsx',
+    'src/components/showcase/CustomizationFlexSection.tsx',
+    'src/components/showcase/ProcessJourneySection.tsx',
+  ]) {
+    assert.match(read(rel), /data-d2c-snap-section="true"/, `expected snap marker in ${rel}`);
+  }
 });
 
 test('zero em dashes appear across D2C storefront components', () => {
@@ -58,6 +68,7 @@ test('zero em dashes appear across D2C storefront components', () => {
     'src/components/showcase/BestsellersSection.tsx',
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
+    'src/components/showcase/HomeSnapController.tsx',
     'src/components/showcase/ProductsCatalogClient.tsx',
     'src/components/showcase/CategoryLandingClient.tsx',
     'src/components/showcase/ProductDetailClient.tsx',
@@ -104,6 +115,7 @@ test('pricing shimmer is strictly scoped to cards, search hits, PDP, sticky bar,
     'src/components/showcase/OutdoorRigiditySection.tsx',
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
+    'src/components/showcase/HomeSnapController.tsx',
     'src/components/showcase/ShowcaseNavbar.tsx',
   ];
   for (const rel of forbiddenPriceFiles) {
