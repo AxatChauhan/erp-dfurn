@@ -1,10 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Plus } from 'lucide-react';
+import { Check, Plus, SlidersHorizontal } from 'lucide-react';
 import type { D2CProduct } from './d2cCatalogEnrichment';
+import {
+  CrossfadeProductImage,
+  MorphIcon,
+  usePulseConfirm,
+} from './ShowcaseMicroUI';
 import { CipherText } from './CipherText';
 import { CountUpPrice } from './CountUpValue';
 
@@ -13,6 +18,7 @@ export interface ShowcaseProductCardProps {
   selectedSwatchIndex: number;
   staggerIndex?: number;
   onSelectSwatch: (productId: string, swatchIndex: number) => void;
+  onOpenCustomize?: (product: D2CProduct, triggerEl?: HTMLElement | null) => void;
   onAddToBag: (product: D2CProduct, swatchName: string) => void;
   onNavigate?: (href: string, triggerEl?: HTMLElement | null, productId?: string) => void;
 }
@@ -27,22 +33,36 @@ function prefetchUrl(url: string) {
 }
 
 /**
- * Frameless Lujo-style product card:
- * - Soft #f3eee4 architectural plinth on #fbf7ef canvas
- * - Hover / focus-within crossfades from cutout photo to in-use lifestyle photo
- * - Shimmering Indian ₹ price via CountUpPrice
- * - Swatch selector + pulse-confirm quick Add button
+ * Combines the previous D2C showcase features (Split-Plane Floor Shadow Parallax,
+ * CrossfadeProductImage live color-variant swapping, MorphIcon pulse confirm,
+ * and Customize modal trigger) with hover cutout-to-lifestyle room swap on #FFFFFF.
  */
 export function ShowcaseProductCard({
   product,
   selectedSwatchIndex,
   onSelectSwatch,
+  onOpenCustomize,
   onAddToBag,
   onNavigate,
 }: ShowcaseProductCardProps) {
-  const [addedPulse, setAddedPulse] = useState(false);
+  const { confirmed: addedPulse, triggerConfirm } = usePulseConfirm(950);
   const activeSwatch = product.swatches[selectedSwatchIndex] ?? product.swatches[0];
+  const isPngCutout = (activeSwatch.image || product.image).toLowerCase().endsWith('.png');
+  const displayScale = product.photoScale ?? 1;
   const href = `/showcase/products/${product.id}`;
+
+  const onMove = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+    e.currentTarget.style.setProperty('--px', (nx - 0.5).toFixed(3));
+    e.currentTarget.style.setProperty('--py', (ny - 0.5).toFixed(3));
+  };
+
+  const onLeave = (e: React.MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.setProperty('--px', '0');
+    e.currentTarget.style.setProperty('--py', '0');
+  };
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !onNavigate) return;
@@ -54,60 +74,67 @@ export function ShowcaseProductCard({
     e.preventDefault();
     e.stopPropagation();
     onAddToBag(product, activeSwatch.name);
-    setAddedPulse(true);
-    window.setTimeout(() => setAddedPulse(false), 950);
+    triggerConfirm();
   };
 
   return (
     <article
       data-testid={`product-card-${product.id}`}
-      className="group flex flex-col justify-between"
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      className="df-pc group flex flex-col justify-between"
     >
-      {/* Plinth Image Stage: cutout <-> in-use lifestyle swap scoped strictly to link */}
+      {/* Plinth Image Stage: Split-Plane Floor Shadow Parallax + live color crossfade + hover lifestyle swap */}
       <Link
         href={href}
         onClick={handleLinkClick}
         onMouseEnter={() => prefetchUrl(product.lifestyleImage)}
         onFocus={() => prefetchUrl(product.lifestyleImage)}
-        className="group/media relative block aspect-[4/4.35] w-full bg-[#f3eee4] overflow-hidden"
+        style={{ '--ps': displayScale } as React.CSSProperties}
+        className="group/media relative block aspect-[4/4.35] w-full bg-[#f7f6f4] overflow-hidden"
       >
-        <Image
-          src={activeSwatch.image || product.image}
-          alt={product.name}
-          fill
-          sizes="(min-width: 1280px) 24vw, (min-width: 768px) 33vw, 50vw"
-          className="object-contain p-6 sm:p-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-0 group-hover/media:scale-[1.03] group-focus-visible/media:opacity-0"
-        />
+        <div className="df-stage w-full h-full relative">
+          <span className="df-fshad transition-opacity duration-300 group-hover/media:opacity-0" aria-hidden="true" />
+          <div className="absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-0 group-focus-visible/media:opacity-0">
+            <CrossfadeProductImage
+              src={activeSwatch.image || product.image}
+              alt={`${product.name} in ${activeSwatch.name}`}
+              fill
+              sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
+              className={`df-ph object-contain p-5 sm:p-7 ${isPngCutout ? 'df-ph-multiply' : ''}`}
+            />
+          </div>
+        </div>
 
         <Image
           src={product.lifestyleImage}
           alt={`${product.name} in a room`}
           fill
-          sizes="(min-width: 1280px) 24vw, (min-width: 768px) 33vw, 50vw"
+          sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
           data-testid={`product-lifestyle-${product.id}`}
           className="object-cover opacity-0 scale-[1.02] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-100 group-hover/media:scale-100 group-focus-visible/media:opacity-100 group-focus-visible/media:scale-100"
         />
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#fbf7ef]/88 text-[#141311] text-[10px] uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover/media:opacity-100 group-hover/media:translate-y-0"
+          className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/92 text-[#141311] text-[10px] font-medium uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover/media:opacity-100 group-hover/media:translate-y-0"
         >
           In a room
         </span>
       </Link>
 
-      {/* Frameless meta footer */}
+      {/* Meta footer */}
       <div className="pt-3.5 space-y-2.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Link
               href={href}
               onClick={handleLinkClick}
-              className="block text-[15px] font-medium tracking-[-0.015em] text-[#141311] truncate hover:opacity-70 transition-opacity"
+              className="block text-[15px] font-medium tracking-[-0.015em] text-[#141311] truncate hover:text-[#FF7700] transition-colors"
             >
               {product.name}
             </Link>
-            <p className="text-[12px] text-[#5a564f] truncate mt-0.5">
+            <p className="text-[12px] text-[#726d64] truncate mt-0.5">
               <CipherText
                 text={activeSwatch.name}
                 triggerKey={`${product.id}-${selectedSwatchIndex}`}
@@ -120,12 +147,12 @@ export function ShowcaseProductCard({
 
           <CountUpPrice
             value={product.numericPrice}
-            className="text-[14px] font-medium shrink-0 pt-0.5"
+            className="text-[14px] font-semibold shrink-0 pt-0.5"
           />
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          {/* Swatch dots (28px hit target) */}
+          {/* Swatch dots: clicking updates product cutout color immediately */}
           <div
             className="flex items-center flex-wrap -ml-1"
             role="group"
@@ -147,7 +174,7 @@ export function ShowcaseProductCard({
                 >
                   <span
                     className={`w-3.5 h-3.5 rounded-full border border-black/15 transition-transform duration-200 ${
-                      selected ? 'ring-1 ring-offset-2 ring-[#141311] scale-105' : 'opacity-85'
+                      selected ? 'ring-1 ring-offset-2 ring-[#FF7700] scale-110' : 'opacity-85'
                     }`}
                     style={{ backgroundColor: sw.hex }}
                   />
@@ -155,34 +182,43 @@ export function ShowcaseProductCard({
               );
             })}
             {product.swatches.length > 5 ? (
-              <span className="text-[11px] text-[#7c766d] pl-1 tabular-nums">
+              <span className="text-[11px] text-[#726d64] pl-1 tabular-nums">
                 +{product.swatches.length - 5}
               </span>
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            aria-label={`Add ${product.name} to cart`}
-            className={`h-8 px-3 rounded-full text-[11px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 ${
-              addedPulse
-                ? 'bg-[#141311] text-[#fbf7ef]'
-                : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311] hover:bg-[#141311] hover:text-[#fbf7ef]'
-            }`}
-          >
-            {addedPulse ? (
-              <>
-                <Check className="w-3 h-3" aria-hidden="true" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-3 h-3" aria-hidden="true" />
-                <span>Add</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenCustomize ? (
+              <button
+                type="button"
+                aria-label={`Customize ${product.name}`}
+                onClick={(e) => onOpenCustomize(product, e.currentTarget)}
+                className="h-8 w-8 rounded-full border border-[#e6e3dd] text-[#4b4842] hover:border-[#FF7700] hover:text-[#FF7700] flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={handleAdd}
+              aria-label={`Add ${product.name} to cart`}
+              className={`h-8 px-3 rounded-full text-[11px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                addedPulse
+                  ? 'bg-[#FF7700] text-white df-pulse-confirm'
+                  : 'bg-[#141311] text-white hover:bg-[#FF7700]'
+              }`}
+            >
+              <MorphIcon
+                swapped={addedPulse}
+                primary={<Plus className="w-3 h-3" aria-hidden="true" />}
+                secondary={<Check className="w-3 h-3" aria-hidden="true" />}
+                className="w-3 h-3"
+              />
+              <span>{addedPulse ? 'Added' : 'Add'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </article>

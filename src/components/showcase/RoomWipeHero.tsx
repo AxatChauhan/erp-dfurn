@@ -142,7 +142,7 @@ export function RoomWipeHero() {
               {isCurrent && !reducedMotion && state.wipeProgress > 0.02 && state.wipeProgress < 0.98 ? (
                 <div
                   aria-hidden="true"
-                  className="absolute inset-y-0 w-px bg-[#fbf7ef]/80 shadow-[0_0_16px_rgba(251,247,239,0.7)] pointer-events-none z-10"
+                  className="absolute inset-y-0 w-px bg-[#ffffff]/80 shadow-[0_0_16px_rgba(251,247,239,0.7)] pointer-events-none z-10"
                   style={{ left: `${wipePercent}%` }}
                 />
               ) : null}
@@ -162,8 +162,8 @@ export function RoomWipeHero() {
 
         {/* Top-left Editorial Copy (no prices!) */}
         <div className="relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-between pt-24 pb-10">
-          <div className="max-w-lg space-y-4 text-[#fbf7ef]">
-            <p className="text-[12px] uppercase tracking-[0.14em] text-[#fbf7ef]/75 flex items-center gap-2">
+          <div className="max-w-lg space-y-4 text-[#ffffff]">
+            <p className="text-[12px] uppercase tracking-[0.14em] text-[#ffffff]/75 flex items-center gap-2">
               <span>
                 <CountUpNumber value={state.roomIndex + 1} padStart={2} durationMs={260} /> / 05
               </span>
@@ -183,7 +183,7 @@ export function RoomWipeHero() {
               <CipherText text={activeRoom.title} triggerKey={activeRoom.slug} durationMs={320} />
             </h1>
 
-            <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#fbf7ef]/84 max-w-md">
+            <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#ffffff]/84 max-w-md">
               {activeRoom.description}
             </p>
 
@@ -194,7 +194,7 @@ export function RoomWipeHero() {
                   e.preventDefault();
                   navigateWithOrigin(`/showcase/categories/${activeRoom.slug}`, e.currentTarget);
                 }}
-                className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#fbf7ef] text-[#141311] text-[13px] font-medium uppercase tracking-[0.08em] hover:opacity-92 transition-opacity"
+                className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] transition-colors"
               >
                 <span>Explore {activeRoom.title}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
@@ -202,7 +202,7 @@ export function RoomWipeHero() {
             </div>
           </div>
 
-          <div className="flex items-end justify-between text-[#fbf7ef]/78 text-[12px] tracking-[0.08em] uppercase">
+          <div className="flex items-end justify-between text-[#ffffff]/78 text-[12px] tracking-[0.08em] uppercase">
             <span>Scroll to furnish each room</span>
             <span className="tabular-nums">{Math.round(wipePercent)}% furnished</span>
           </div>
@@ -228,13 +228,13 @@ export function RoomWipeHero() {
                   onClick={() => jumpToRoom(idx)}
                   aria-current={active ? 'true' : undefined}
                   className={`flex items-center gap-3 py-1.5 text-[12px] tracking-[0.04em] cursor-pointer transition-colors ${
-                    active ? 'text-[#fbf7ef] font-medium' : 'text-[#fbf7ef]/62 hover:text-[#fbf7ef]'
+                    active ? 'text-[#ffffff] font-medium' : 'text-[#ffffff]/62 hover:text-[#ffffff]'
                   }`}
                 >
                   <span>{room.shortLabel}</span>
-                  <span className="relative block h-px w-8 bg-[#fbf7ef]/35 overflow-hidden">
+                  <span className="relative block h-[2px] w-8 bg-white/35 overflow-hidden">
                     <span
-                      className="block h-full bg-[#fbf7ef] origin-left"
+                      className="block h-full bg-[#FF7700] origin-left"
                       style={{ transform: `scaleX(${fill.toFixed(3)})` }}
                     />
                   </span>
@@ -261,8 +261,8 @@ export function RoomWipeHeroTopMirror() {
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-r from-black/58 via-black/22 to-transparent"
       />
-      <div className="relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 text-[#fbf7ef]">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-[#fbf7ef]/75">01 / 05 · Empty space</p>
+      <div className="relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 text-[#ffffff]">
+        <p className="text-[12px] uppercase tracking-[0.14em] text-[#ffffff]/75">01 / 05 · Empty space</p>
         <p className="mt-4 text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em]">
           {first.title}
         </p>

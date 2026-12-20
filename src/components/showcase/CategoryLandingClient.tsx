@@ -32,7 +32,8 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
   const searchParams = useSearchParams();
   const rangeParam = searchParams.get('range') ?? 'all';
 
-  const { selectedSwatches, selectSwatch, addToBag, navigateWithOrigin } = useShowcase();
+  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin } =
+    useShowcase();
   const [density, setDensity] = useState<GridDensity>(3);
   const [filterOpen, setFilterOpen] = useState(false);
   const [material, setMaterial] = useState<'All' | MaterialFamily>('All');
@@ -69,18 +70,18 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
         : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const topBand = (
-    <div className="bg-[#fbf7ef] text-[#141311] pt-28 pb-10 px-5 sm:px-8 lg:px-12">
-      <div className="max-w-[1440px] mx-auto space-y-3 max-w-2xl">
-        <p className="text-[clamp(2.5rem,5vw,4rem)] font-normal tracking-[-0.04em] leading-[1.02]">
+    <div className="bg-white text-[#141311] pt-28 pb-10 px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1440px] mx-auto space-y-3">
+        <p className="text-[clamp(2.5rem,5vw,4rem)] font-normal tracking-[-0.04em] leading-[1.02] max-w-2xl">
           {category.title}
         </p>
-        <p className="text-[15px] leading-relaxed text-[#5a564f]">{category.description}</p>
+        <p className="text-[15px] leading-relaxed text-[#4b4842] max-w-2xl">{category.description}</p>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#fbf7ef] text-[#141311]">
+    <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
       <InfiniteLoopShell topBand={topBand} footer={<D2cFooter />}>
@@ -88,7 +89,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
         <section className="pt-28 sm:pt-32 pb-10 px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="space-y-3 max-w-xl">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
                 {category.index} · {category.eyebrow}
               </p>
               <h1
@@ -98,17 +99,17 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
               >
                 <CipherText text={category.title} triggerKey={category.slug} durationMs={300} />
               </h1>
-              <p className="text-[15px] leading-relaxed text-[#5a564f]">{category.description}</p>
+              <p className="text-[15px] leading-relaxed text-[#4b4842]">{category.description}</p>
             </div>
 
-            <p className="text-[12px] uppercase tracking-[0.1em] text-[#7c766d] shrink-0">
+            <p className="text-[12px] uppercase tracking-[0.1em] text-[#726d64] shrink-0">
               <CountUpNumber value={filtered.length} durationMs={300} /> pieces
             </p>
           </div>
         </section>
 
         {/* Sub-range horizontal uppercase tabs + FILTER + VIEW */}
-        <div className="sticky top-16 z-30 bg-[#fbf7ef]/95 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12">
+        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
             <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
               <button
@@ -116,8 +117,8 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                 onClick={() => selectRange('all')}
                 className={`whitespace-nowrap py-1 cursor-pointer transition-colors ${
                   activeRange === 'all'
-                    ? 'text-[#141311] font-medium underline underline-offset-[6px] decoration-[1.5px]'
-                    : 'text-[#5a564f] hover:text-[#141311]'
+                    ? 'text-[#FF7700] font-semibold underline underline-offset-[6px] decoration-2 decoration-[#FF7700]'
+                    : 'text-[#4b4842] hover:text-[#FF7700]'
                 }`}
               >
                 All {category.shortLabel}
@@ -129,8 +130,8 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                   onClick={() => selectRange(r.slug)}
                   className={`whitespace-nowrap py-1 cursor-pointer transition-colors ${
                     activeRange === r.slug
-                      ? 'text-[#141311] font-medium underline underline-offset-[6px] decoration-[1.5px]'
-                      : 'text-[#5a564f] hover:text-[#141311]'
+                      ? 'text-[#FF7700] font-semibold underline underline-offset-[6px] decoration-2 decoration-[#FF7700]'
+                      : 'text-[#4b4842] hover:text-[#FF7700]'
                   }`}
                 >
                   {r.label}
@@ -207,6 +208,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                     product={product}
                     selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
                     onSelectSwatch={selectSwatch}
+                    onOpenCustomize={(p, el) => openCustomize(p.id, el)}
                     onAddToBag={addToBag}
                     onNavigate={navigateWithOrigin}
                   />
@@ -220,9 +222,9 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
       {filterOpen ? (
         <div role="dialog" aria-modal="true" aria-label="Filter category" className="fixed inset-0 z-[70] flex justify-end">
           <div className="absolute inset-0 bg-[#141311]/35" onClick={() => setFilterOpen(false)} aria-hidden="true" />
-          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-[#fbf7ef] h-full border-l border-[#e5dfd4] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-white h-full border-l border-[#e6e3dd] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-8">
-              <div className="flex items-center justify-between border-b border-[#e5dfd4] pb-4">
+              <div className="flex items-center justify-between border-b border-[#e6e3dd] pb-4">
                 <h2 className="text-[18px] font-medium">Filter {category.title}</h2>
                 <button
                   type="button"
@@ -244,8 +246,8 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                       onClick={() => setMaterial(opt)}
                       className={`h-8 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors ${
                         material === opt
-                          ? 'bg-[#141311] text-[#fbf7ef]'
-                          : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311]'
+                          ? 'bg-[#FF7700] text-white'
+                          : 'border border-[#cfcac0] text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
                       {opt}
@@ -258,7 +260,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
             <button
               type="button"
               onClick={() => setFilterOpen(false)}
-              className="w-full h-11 rounded-full bg-[#141311] text-[#fbf7ef] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer"
+              className="w-full h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
             >
               Show {filtered.length} pieces
             </button>
@@ -271,7 +273,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
 
 export function CategoryLandingClient({ category }: { category: PrimaryCategoryMeta }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#fbf7ef]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}>
       <CategoryLandingInner category={category} />
     </Suspense>
   );

@@ -102,12 +102,12 @@ export function OutdoorRigiditySection() {
       id="sec-rigidity"
       data-testid="d2c-rigidity-section"
       aria-label="Outdoor rigidity and liveliness proof"
-      className="bg-[#f3eee4] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 border-y border-[#e5dfd4]"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 border-y border-[#e6e3dd]"
     >
       <div className="max-w-[1440px] mx-auto space-y-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Built for rain, sun &amp; everyday life
             </p>
             <CipherText
@@ -134,8 +134,8 @@ export function OutdoorRigiditySection() {
                   onClick={() => setActiveId(tab.id)}
                   className={`h-9 px-4 rounded-full text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors ${
                     selected
-                      ? 'bg-[#141311] text-[#fbf7ef]'
-                      : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311]'
+                      ? 'bg-[#FF7700] text-white'
+                      : 'border border-[#cfcac0] bg-white text-[#141311] hover:border-[#FF7700]'
                   }`}
                 >
                   {tab.label}
@@ -211,7 +211,7 @@ export function OutdoorRigiditySection() {
                 type="button"
                 onClick={toggleVideo}
                 aria-label={videoPaused ? 'Play workshop film' : 'Pause workshop film'}
-                className="absolute bottom-3 right-3 h-9 w-9 rounded-full bg-[#fbf7ef]/90 text-[#141311] flex items-center justify-center cursor-pointer"
+                className="absolute bottom-3 right-3 h-9 w-9 rounded-full bg-[#ffffff]/90 text-[#141311] flex items-center justify-center cursor-pointer"
               >
                 {videoPaused ? (
                   <Play className="w-3.5 h-3.5" aria-hidden="true" />
@@ -219,7 +219,7 @@ export function OutdoorRigiditySection() {
                   <Pause className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
               </button>
-              <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#141311]/75 text-[#fbf7ef] text-[10px] uppercase tracking-[0.1em]">
+              <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-[#141311]/75 text-[#ffffff] text-[10px] uppercase tracking-[0.1em]">
                 Inside the workshop
               </span>
             </div>

@@ -1,15 +1,19 @@
-/* D'furn Production D2C Storefront Design System (scoped strictly to /showcase) */
+/* D'furn Production D2C Storefront Design System (#FFFFFF + #FF7700 Brand Orange) */
 
 .df-d2c-root {
-  --d2c-bg: #fbf7ef;
-  --d2c-surface: #f3eee4;
-  --d2c-surface-deep: #ebe4d7;
-  --d2c-line: #e5dfd4;
-  --d2c-line-strong: #cfc7b8;
+  --d2c-bg: #ffffff;
+  --d2c-surface: #f7f6f4;
+  --d2c-surface-deep: #eeece8;
+  --d2c-line: #e6e3dd;
+  --d2c-line-strong: #cfcac0;
   --d2c-ink: #141311;
-  --d2c-ink-2: #5a564f;
-  --d2c-muted: #7c766d;
+  --d2c-ink-2: #4b4842;
+  --d2c-muted: #726d64;
   --d2c-white: #ffffff;
+  --d2c-orange: #ff7700;
+  --d2c-orange-hover: #e56a00;
+  --c-orange: #ff7700;
+  --c-page: #f7f6f4;
   --d2c-font: var(--font-geist), 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   background-color: var(--d2c-bg);
@@ -24,7 +28,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Specular price reflection shimmer (cards, PDP body, sticky Add-to-Cart, cart drawer only) */
+/* Specular price reflection shimmer (cards, search hits, PDP body, sticky bar, cart drawer) */
 .df-price-shimmer {
   position: relative;
   display: inline-block;
@@ -33,7 +37,7 @@
 }
 
 .df-price-shimmer-light {
-  color: var(--d2c-bg);
+  color: var(--d2c-white);
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
@@ -42,10 +46,10 @@
       110deg,
       #141311 0%,
       #141311 38%,
-      #8e8679 48%,
-      #d6ccb9 50%,
-      #8e8679 52%,
-      #141311 62%,
+      #ff7700 49%,
+      #ffaa55 51%,
+      #ff7700 53%,
+      #141311 64%,
       #141311 100%
     );
     background-size: 260% 100%;
@@ -58,12 +62,11 @@
   .df-price-shimmer-light {
     background-image: linear-gradient(
       110deg,
-      #fbf7ef 0%,
-      #fbf7ef 38%,
-      #ffffff 50%,
-      #d8cfbe 54%,
-      #fbf7ef 62%,
-      #fbf7ef 100%
+      #ffffff 0%,
+      #ffffff 38%,
+      #ffe5cc 50%,
+      #ffffff 62%,
+      #ffffff 100%
     );
     background-size: 260% 100%;
     background-position: 100% 0;
@@ -74,18 +77,18 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .df-price-shimmer {
-      animation: df-price-glint 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      animation: df-price-glint 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     .df-price-shimmer:hover,
     .group:hover .df-price-shimmer {
-      animation: df-price-glint-fast 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1;
+      animation: df-price-glint-fast 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1;
     }
   }
 }
 
 @keyframes df-price-glint {
-  0%, 62% {
+  0%, 60% {
     background-position: 115% 0;
   }
   100% {
@@ -100,6 +103,209 @@
   100% {
     background-position: -35% 0;
   }
+}
+
+/* Split-Plane Floor Shadow Parallax (from previous D2C showcase) */
+.df-pc {
+  --px: 0;
+  --py: 0;
+}
+
+.df-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.df-photo {
+  background: var(--d2c-surface);
+  container-type: size;
+  aspect-ratio: 16 / 10;
+}
+
+.df-pc .df-stage {
+  overflow: visible;
+}
+
+.df-pc .df-photo {
+  background: transparent;
+  container-type: normal;
+}
+
+.df-pc .df-ph {
+  transform-origin: 50% 88%;
+}
+
+.df-fshad {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 7%;
+  height: 9%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgb(20 19 17 / 0.18) 0%,
+    rgb(20 19 17 / 0.06) 54%,
+    rgb(20 19 17 / 0) 100%
+  );
+  opacity: 0.56;
+  translate: 0px 0px;
+  scale: 1;
+  transition:
+    translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    scale 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.35s ease;
+}
+
+.df-ph {
+  object-fit: contain;
+  translate: 0px 0px;
+  transform: scale(var(--ps, 1));
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform, translate;
+}
+
+.df-ph-multiply {
+  mix-blend-mode: multiply;
+  filter: brightness(1.04) contrast(1.04);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .df-pc:hover .df-ph {
+    translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 8px);
+    transform: scale(calc(var(--ps, 1) * 1.04));
+  }
+
+  .df-pc:hover .df-fshad {
+    opacity: 0.9;
+    translate: calc(var(--px, 0) * -11px) calc(var(--py, 0) * -4px);
+    scale: calc(1.06 - var(--py, 0) * 0.08) 1;
+  }
+}
+
+/* Product Color & Finish Crossfade (CrossfadeProductImage) */
+@keyframes df-swatch-ghost-out {
+  from {
+    opacity: 1;
+    transform: scale(var(--ps, 1));
+    filter: blur(0px);
+  }
+  to {
+    opacity: 0;
+    transform: scale(calc(var(--ps, 1) * 0.975));
+    filter: blur(3px);
+  }
+}
+
+@keyframes df-swatch-in {
+  from {
+    opacity: 0;
+    transform: scale(calc(var(--ps, 1) * 0.975));
+  }
+  to {
+    opacity: 1;
+    transform: scale(var(--ps, 1));
+  }
+}
+
+.df-swatch-ghost-out {
+  animation: df-swatch-ghost-out 210ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.df-swatch-in {
+  animation: df-swatch-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Blurred icon swap & pulse-to-confirm (ShowcaseMicroUI) */
+.df-icon-layer {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.df-icon-layer-active {
+  opacity: 1;
+  filter: blur(0px);
+  transform: scale(1);
+}
+
+.df-icon-layer-out {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.82);
+}
+
+@keyframes df-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 119 0 / 0.48);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(255 119 0 / 0);
+  }
+}
+
+.df-pulse-confirm {
+  animation: df-pulse-ring 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Odometer Rolling Number Slots */
+@keyframes df-roll-in-up {
+  from { opacity: 0.25; transform: translateY(88%); }
+  to { opacity: 1; transform: translateY(0%); }
+}
+
+@keyframes df-roll-out-up {
+  from { opacity: 1; transform: translateY(0%); }
+  to { opacity: 0; transform: translateY(-92%); }
+}
+
+@keyframes df-roll-in-down {
+  from { opacity: 0.25; transform: translateY(-88%); }
+  to { opacity: 1; transform: translateY(0%); }
+}
+
+@keyframes df-roll-out-down {
+  from { opacity: 1; transform: translateY(0%); }
+  to { opacity: 0; transform: translateY(92%); }
+}
+
+.df-roll-slot {
+  display: inline-flex;
+  align-items: baseline;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.df-roll-digit {
+  position: relative;
+  display: inline-block;
+}
+
+.df-roll-digit[data-dir='up'] {
+  animation: df-roll-in-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.df-roll-digit[data-dir='up']::before {
+  content: attr(data-prev);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: df-roll-out-up 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.df-roll-digit[data-dir='down'] {
+  animation: df-roll-in-down 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.df-roll-digit[data-dir='down']::before {
+  content: attr(data-prev);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: df-roll-out-down 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Navbar mega-menu hover bridge so pointer crosses cleanly from trigger to panel */
@@ -140,6 +346,34 @@
   transition-duration: 0.18s;
 }
 
+/* Origin beacon pulse (from ShowcaseMicroUI) */
+.df-origin-beacon {
+  position: fixed;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid var(--d2c-orange);
+  pointer-events: none;
+  z-index: 90;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .df-origin-beacon {
+    animation: df-beacon-ping 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+@keyframes df-beacon-ping {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
 /* Native popover / dialog top-layer animations with Firefox exit fallback */
 :is(dialog.df-d2c-dialog[open], .df-d2c-popover:is(:popover-open, .\:popover-open)):where(:not([data-closing])) {
   opacity: 1;
@@ -166,44 +400,6 @@ dialog.df-d2c-dialog,
   transition-behavior: allow-discrete;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  dialog.df-d2c-dialog,
-  .df-d2c-popover,
-  .df-origin-panel {
-    transition-duration: 0.08s;
-  }
-}
-
-/* Origin click beacon pulse */
-.df-d2c-beacon {
-  position: fixed;
-  z-index: 90;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
-  margin-top: -11px;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(20, 19, 17, 0.42);
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .df-d2c-beacon {
-    animation: df-beacon-ping 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-}
-
-@keyframes df-beacon-ping {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.5);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.8);
-  }
-}
-
 /* View Transitions API rules */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -215,15 +411,7 @@ dialog.df-d2c-dialog,
   width: fit-content;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-}
-
-/* Progressive scroll-progress hairline inside endless loop or sticky bars */
+/* Progressive scroll-progress hairline */
 @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
   .df-native-scroll-line {
     transform-origin: 0 50%;
@@ -236,27 +424,20 @@ dialog.df-d2c-dialog,
 }
 
 @keyframes df-scale-x-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-/* Category accordion vertical label on collapsed strips */
 .df-vertical-label {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
 
-/* Focus outlines kept clear and unclipped */
 .df-d2c-root :focus-visible {
-  outline: 2px solid var(--d2c-ink);
+  outline: 2px solid var(--d2c-orange);
   outline-offset: 2px;
 }
 
-/* Hide scrollbars cleanly for horizontal tab/strip rails */
 .df-no-scrollbar {
   scrollbar-width: none;
 }
@@ -265,8 +446,41 @@ dialog.df-d2c-dialog,
   display: none;
 }
 
-/* Reduced motion static guarantee for morph/wipe utilities */
 @media (prefers-reduced-motion: reduce) {
+  dialog.df-d2c-dialog,
+  .df-d2c-popover,
+  .df-origin-panel {
+    transition-duration: 0.08s;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .df-ph,
+  .df-fshad,
+  .df-stage,
+  .df-icon-layer {
+    transition: none;
+  }
+
+  .df-swatch-ghost-out,
+  .df-swatch-in,
+  .df-roll-digit,
+  .df-roll-digit::before,
+  .df-pulse-confirm,
+  .df-native-scroll-line {
+    animation: none !important;
+  }
+
+  .df-pc:hover .df-ph,
+  .df-pc:hover .df-fshad {
+    translate: 0px 0px;
+    scale: 1;
+  }
+
   .df-price-shimmer {
     background-image: none;
     color: var(--d2c-ink);
@@ -274,11 +488,7 @@ dialog.df-d2c-dialog,
 
   .df-price-shimmer-light {
     background-image: none;
-    color: var(--d2c-bg);
-  }
-
-  .df-native-scroll-line {
-    animation: none;
+    color: var(--d2c-white);
   }
 }
 

@@ -14,7 +14,7 @@ import { InfiniteLoopShell } from './InfiniteLoopShell';
 
 export function ShowcaseClient() {
   return (
-    <div className="min-h-screen bg-[#fbf7ef] text-[#141311]">
+    <div className="min-h-screen bg-white text-[#141311]">
       <RoomWalkIntro />
       <ShowcaseNavbar transparentAtTop />
 

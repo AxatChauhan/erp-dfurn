@@ -200,10 +200,10 @@ export function QuoteBagDrawer({
       />
       <aside
         style={originVars}
-        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-[#fbf7ef] text-[#141311] border-l border-[#e5dfd4] h-full flex flex-col"
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-white text-[#141311] border-l border-[#e6e3dd] h-full flex flex-col"
       >
         {/* Header */}
-        <div className="px-6 py-5 border-b border-[#e5dfd4] flex items-center justify-between gap-4">
+        <div className="px-6 py-5 border-b border-[#e6e3dd] flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-2.5">
             <h2 className="text-[18px] font-medium tracking-[-0.02em]">
               <CipherText
@@ -245,9 +245,9 @@ export function QuoteBagDrawer({
                   {items.map((entry, idx) => (
                     <div
                       key={`${entry.product.id}-${entry.swatchName}`}
-                      className="flex gap-4 pb-4 border-b border-[#e5dfd4]"
+                      className="flex gap-4 pb-4 border-b border-[#e6e3dd]"
                     >
-                      <div className="relative w-20 h-24 bg-[#f3eee4] shrink-0 overflow-hidden">
+                      <div className="relative w-20 h-24 bg-[#f7f6f4] shrink-0 overflow-hidden">
                         <Image
                           src={
                             entry.product.swatches.find((s) => s.name === entry.swatchName)?.image ||
@@ -278,7 +278,7 @@ export function QuoteBagDrawer({
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-2">
-                          <div className="inline-flex items-center border border-[#e5dfd4] rounded-full">
+                          <div className="inline-flex items-center border border-[#e6e3dd] rounded-full">
                             <button
                               type="button"
                               aria-label="Decrease quantity"
@@ -310,15 +310,15 @@ export function QuoteBagDrawer({
                 </div>
 
                 {/* Free delivery progress */}
-                <div className="p-3.5 bg-[#f3eee4] space-y-2 text-[12px]">
+                <div className="p-3.5 bg-[#f7f6f4] space-y-2 text-[12px]">
                   <p className="text-[#141311]">
                     {breakdown.freeDeliveryRemaining <= 0
                       ? 'Complimentary pan-India white-glove delivery unlocked.'
                       : `Add ${formatInr(breakdown.freeDeliveryRemaining)} more for complimentary delivery.`}
                   </p>
-                  <div className="h-1 bg-[#e5dfd4] rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-[#e6e3dd] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#141311] transition-all duration-300"
+                      className="h-full bg-[#FF7700] transition-all duration-300"
                       style={{
                         width: `${Math.min(100, (breakdown.subtotal / breakdown.freeDeliveryThreshold) * 100)}%`,
                       }}
@@ -338,8 +338,8 @@ export function QuoteBagDrawer({
                     onClick={() => setField('buyerMode', mode)}
                     className={`flex-1 py-2 px-3 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
                       form.buyerMode === mode
-                        ? 'bg-[#141311] text-[#fbf7ef] border-[#141311]'
-                        : 'bg-transparent text-[#141311] border-[#e5dfd4] hover:border-[#141311]'
+                        ? 'bg-[#141311] text-[#ffffff] border-[#141311]'
+                        : 'bg-transparent text-[#141311] border-[#e6e3dd] hover:border-[#141311]'
                     }`}
                   >
                     {mode === 'Residential (B2C)' ? 'Residential' : 'Trade / B2B'}
@@ -366,7 +366,7 @@ export function QuoteBagDrawer({
                       placeholder={placeholder}
                       onBlur={() => setTouched((p) => ({ ...p, [key]: true }))}
                       onChange={(e) => setField(key, e.target.value)}
-                      className="w-full h-10 px-3 bg-white border border-[#e5dfd4] focus:border-[#141311] focus:outline-none text-[14px]"
+                      className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
                     />
                     {touched[key] && !check.valid ? (
                       <p className="text-[11px] text-[#9e3f2d] mt-1">{check.message}</p>
@@ -394,7 +394,7 @@ export function QuoteBagDrawer({
                       setField('pincode', e.target.value);
                       setLocationDropdownOpen(true);
                     }}
-                    className="w-full h-10 px-3 bg-white border border-[#e5dfd4] focus:border-[#141311] focus:outline-none text-[14px]"
+                    className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
                   />
                   <input
                     type="text"
@@ -402,17 +402,17 @@ export function QuoteBagDrawer({
                     placeholder="Mumbai"
                     onBlur={() => setTouched((p) => ({ ...p, city: true }))}
                     onChange={(e) => setField('city', e.target.value)}
-                    className="w-full h-10 px-3 bg-white border border-[#e5dfd4] focus:border-[#141311] focus:outline-none text-[14px]"
+                    className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
                   />
                 </div>
                 {locationDropdownOpen && locationSuggestions.length > 0 ? (
-                  <div className="absolute z-20 left-0 right-0 mt-1 bg-[#fbf7ef] border border-[#e5dfd4] shadow-lg max-h-40 overflow-y-auto">
+                  <div className="absolute z-20 left-0 right-0 mt-1 bg-[#ffffff] border border-[#e6e3dd] shadow-lg max-h-40 overflow-y-auto">
                     {locationSuggestions.slice(0, 5).map((loc) => (
                       <button
                         key={loc.pincode}
                         type="button"
                         onMouseDown={() => applyLocation(loc)}
-                        className="w-full text-left px-3 py-2 text-[12px] hover:bg-[#f3eee4] flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-3 py-2 text-[12px] hover:bg-[#f7f6f4] flex items-center gap-2 cursor-pointer"
                       >
                         <MapPin className="w-3.5 h-3.5 text-[#5a564f] shrink-0" aria-hidden="true" />
                         <span>{loc.pincode} · {loc.regionLabel}</span>
@@ -451,7 +451,7 @@ export function QuoteBagDrawer({
                   className={`w-full p-3 bg-white border focus:border-[#141311] focus:outline-none text-[14px] resize-none ${
                     touched.address && !validateQuoteField('address', form.address).valid
                       ? 'border-[#9e3f2d]'
-                      : 'border-[#e5dfd4]'
+                      : 'border-[#e6e3dd]'
                   }`}
                 />
                 {touched.address && !validateQuoteField('address', form.address).valid ? (
@@ -484,7 +484,7 @@ export function QuoteBagDrawer({
                   <p className="text-[13px] text-[#5a564f]">Saved in preview mode · ready for WhatsApp or studio follow-up</p>
                 </div>
               </div>
-              <div className="p-4 bg-[#f3eee4] text-[12px] whitespace-pre-line font-mono text-[#141311]">
+              <div className="p-4 bg-[#f7f6f4] text-[12px] whitespace-pre-line font-mono text-[#141311]">
                 {summaryText}
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -500,7 +500,7 @@ export function QuoteBagDrawer({
                   href={`https://wa.me/919820000000?text=${encodeURIComponent(summaryText)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="h-10 rounded-full bg-[#141311] text-[#fbf7ef] text-[12px] font-medium uppercase tracking-[0.06em] flex items-center justify-center gap-1.5"
+                  className="h-10 rounded-full bg-[#141311] text-[#ffffff] text-[12px] font-medium uppercase tracking-[0.06em] flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>WhatsApp</span>
@@ -522,7 +522,7 @@ export function QuoteBagDrawer({
 
         {/* Footer totals & CTA */}
         {items.length > 0 && step !== 'confirmed' ? (
-          <div className="px-6 py-5 border-t border-[#e5dfd4] bg-[#fbf7ef] space-y-3">
+          <div className="px-6 py-5 border-t border-[#e6e3dd] bg-white space-y-3">
             <div className="space-y-1.5 text-[13px]">
               <div className="flex justify-between text-[#5a564f]">
                 <span>Subtotal</span>
@@ -536,7 +536,7 @@ export function QuoteBagDrawer({
                 <span>GST (18%)</span>
                 <CountUpPrice value={breakdown.gstAmount} />
               </div>
-              <div className="flex justify-between pt-2 border-t border-[#e5dfd4] text-[15px] font-medium">
+              <div className="flex justify-between pt-2 border-t border-[#e6e3dd] text-[15px] font-medium">
                 <span>Grand total</span>
                 <CountUpPrice value={breakdown.grandTotal} />
               </div>
@@ -546,7 +546,7 @@ export function QuoteBagDrawer({
               <button
                 type="button"
                 onClick={() => setStep('request')}
-                className="w-full h-12 rounded-full bg-[#141311] text-[#fbf7ef] text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer hover:opacity-90 transition-opacity"
+                className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
               >
                 Proceed to request · <CountUpPrice value={breakdown.grandTotal} tone="light" />
               </button>
@@ -555,14 +555,14 @@ export function QuoteBagDrawer({
                 <button
                   type="button"
                   onClick={() => setStep('bag')}
-                  className="px-5 h-12 rounded-full border border-[#e5dfd4] hover:border-[#141311] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
+                  className="px-5 h-12 rounded-full border border-[#e6e3dd] hover:border-[#141311] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   form="d2c-checkout-form"
-                  className="flex-1 h-12 rounded-full bg-[#141311] text-[#fbf7ef] text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer hover:opacity-90"
+                  className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
                 >
                   Submit request
                 </button>

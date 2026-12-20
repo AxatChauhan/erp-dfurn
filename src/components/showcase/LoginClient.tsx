@@ -49,13 +49,13 @@ function LoginInner() {
   };
 
   const topMirror = (
-    <div className="h-[72svh] bg-[#fbf7ef] flex items-center justify-center text-[#141311]">
-      <p className="text-[36px] font-semibold tracking-[-0.045em]">d&apos;furn</p>
+    <div className="h-[72svh] bg-white flex items-center justify-center text-[#141311]">
+      <Image src="/logo.png" alt="" width={110} height={32} className="h-8 w-auto object-contain" />
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#fbf7ef] text-[#141311]">
+    <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
       <InfiniteLoopShell topBand={topMirror} footer={<D2cFooter />}>
@@ -70,10 +70,18 @@ function LoginInner() {
               sizes="50vw"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-            <div className="absolute bottom-10 left-10 text-[#fbf7ef] space-y-2 max-w-sm">
-              <p className="text-[28px] font-semibold tracking-[-0.045em] leading-none">d&apos;furn</p>
-              <p className="text-[14px] text-[#fbf7ef]/85 leading-relaxed">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+            <div className="absolute bottom-10 left-10 text-white space-y-3 max-w-sm">
+              <div className="inline-flex items-center px-3.5 py-2 rounded-full bg-white">
+                <Image
+                  src="/logo.png"
+                  alt="d'furn"
+                  width={92}
+                  height={26}
+                  className="h-5 w-auto object-contain"
+                />
+              </div>
+              <p className="text-[14px] text-white/88 leading-relaxed">
                 Save custom swatches, track room builds, and return to curated collections anytime.
               </p>
             </div>
@@ -97,7 +105,7 @@ function LoginInner() {
                     <button
                       type="button"
                       onClick={() => router.push('/showcase/products')}
-                      className="flex-1 h-11 rounded-full bg-[#141311] text-[#fbf7ef] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer"
+                      className="flex-1 h-11 rounded-full bg-[#141311] text-[#ffffff] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer"
                     >
                       Browse products
                     </button>
@@ -113,7 +121,7 @@ function LoginInner() {
               ) : (
                 <>
                   <div className="space-y-4">
-                    <div className="inline-flex gap-6 border-b border-[#e5dfd4] w-full text-[13px]">
+                    <div className="inline-flex gap-6 border-b border-[#e6e3dd] w-full text-[13px]">
                       <button
                         type="button"
                         onClick={() => {
@@ -122,8 +130,8 @@ function LoginInner() {
                         }}
                         className={`pb-3 cursor-pointer transition-colors ${
                           mode === 'signin'
-                            ? 'text-[#141311] font-medium border-b-[1.5px] border-[#141311] -mb-px'
-                            : 'text-[#7c766d] hover:text-[#141311]'
+                            ? 'text-[#FF7700] font-semibold border-b-2 border-[#FF7700] -mb-px'
+                            : 'text-[#726d64] hover:text-[#141311]'
                         }`}
                       >
                         Sign in
@@ -136,8 +144,8 @@ function LoginInner() {
                         }}
                         className={`pb-3 cursor-pointer transition-colors ${
                           mode === 'signup'
-                            ? 'text-[#141311] font-medium border-b-[1.5px] border-[#141311] -mb-px'
-                            : 'text-[#7c766d] hover:text-[#141311]'
+                            ? 'text-[#FF7700] font-semibold border-b-2 border-[#FF7700] -mb-px'
+                            : 'text-[#726d64] hover:text-[#141311]'
                         }`}
                       >
                         Create account
@@ -217,7 +225,7 @@ function LoginInner() {
                     <button
                       type="submit"
                       data-testid="d2c-login-submit"
-                      className="w-full h-12 rounded-full bg-[#141311] text-[#fbf7ef] text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer hover:opacity-90 transition-opacity mt-2"
+                      className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors mt-2"
                     >
                       {mode === 'signin' ? 'Sign in' : 'Create account'}
                     </button>
@@ -238,7 +246,7 @@ function LoginInner() {
 
 export function LoginClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#fbf7ef]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}>
       <LoginInner />
     </Suspense>
   );

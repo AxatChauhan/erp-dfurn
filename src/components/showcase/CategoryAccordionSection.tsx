@@ -10,7 +10,7 @@ import { useShowcase } from './ShowcaseContext';
 
 /**
  * Auto-expanding 5-panel horizontal category showcase inspired by the
- * accordion explore pattern, adapted cleanly to #fbf7ef editorial framing.
+ * accordion explore pattern, adapted cleanly to #ffffff editorial framing.
  */
 export function CategoryAccordionSection() {
   const { navigateWithOrigin } = useShowcase();
@@ -37,12 +37,12 @@ export function CategoryAccordionSection() {
       id="sec-categories"
       data-testid="d2c-category-accordion"
       aria-label="Explore furniture categories by room"
-      className="bg-[#fbf7ef] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28"
     >
       <div className="max-w-[1440px] mx-auto space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2 max-w-xl">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Explore by room
             </p>
             <CipherText
@@ -58,7 +58,7 @@ export function CategoryAccordionSection() {
             data-testid="d2c-accordion-pause"
             onClick={() => setAutoPaused((p) => !p)}
             aria-label={autoPaused ? 'Play category rotation' : 'Pause category rotation'}
-            className="h-9 px-4 rounded-full border border-[#cfc7b8] hover:border-[#141311] text-[11px] font-medium uppercase tracking-[0.1em] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-9 px-4 rounded-full border border-[#cfcac0] hover:border-[#FF7700] hover:text-[#FF7700] text-[11px] font-medium uppercase tracking-[0.1em] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             {autoPaused ? (
               <>
@@ -93,7 +93,7 @@ export function CategoryAccordionSection() {
                 key={cat.slug}
                 onMouseEnter={() => setActiveIndex(idx)}
                 style={{ flex: expanded ? 4.4 : 0.72 }}
-                className="relative overflow-hidden bg-[#141311] text-[#fbf7ef] transition-[flex] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] min-w-0"
+                className="relative overflow-hidden bg-[#141311] text-[#ffffff] transition-[flex] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] min-w-0"
               >
                 <Image
                   src={cat.stripImage}
@@ -114,7 +114,7 @@ export function CategoryAccordionSection() {
                 />
 
                 {/* Top index */}
-                <span className="absolute top-5 left-5 z-10 text-[12px] tracking-[0.12em] text-[#fbf7ef]/80 tabular-nums">
+                <span className="absolute top-5 left-5 z-10 text-[12px] tracking-[0.12em] text-[#ffffff]/80 tabular-nums">
                   {cat.index}
                 </span>
 
@@ -127,7 +127,7 @@ export function CategoryAccordionSection() {
                       durationMs={280}
                       className="text-[36px] font-medium tracking-[-0.035em] leading-none"
                     />
-                    <p className="text-[14px] leading-relaxed text-[#fbf7ef]/85">
+                    <p className="text-[14px] leading-relaxed text-[#ffffff]/85">
                       {cat.description}
                     </p>
                     <Link
@@ -136,7 +136,7 @@ export function CategoryAccordionSection() {
                         e.preventDefault();
                         navigateWithOrigin(`/showcase/categories/${cat.slug}`, e.currentTarget);
                       }}
-                      className="inline-flex items-center gap-2 pt-2 text-[12px] font-medium uppercase tracking-[0.12em] border-b border-[#fbf7ef]/80 pb-1 hover:opacity-75 transition-opacity"
+                      className="inline-flex items-center gap-2 pt-2 text-[12px] font-medium uppercase tracking-[0.12em] border-b border-[#FF7700] text-white pb-1 hover:text-[#FF7700] transition-colors"
                     >
                       <span>Explore {cat.title}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -149,10 +149,10 @@ export function CategoryAccordionSection() {
                     aria-label={`Expand ${cat.title}`}
                     className="absolute inset-0 z-10 flex flex-col items-center justify-end pb-7 gap-3 cursor-pointer"
                   >
-                    <span className="df-vertical-label text-[16px] font-medium tracking-[0.06em] uppercase text-[#fbf7ef]">
+                    <span className="df-vertical-label text-[16px] font-medium tracking-[0.06em] uppercase text-[#ffffff]">
                       {cat.shortLabel}
                     </span>
-                    <Plus className="w-4 h-4 text-[#fbf7ef]/85" aria-hidden="true" />
+                    <Plus className="w-4 h-4 text-[#ffffff]/85" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -170,7 +170,7 @@ export function CategoryAccordionSection() {
                 e.preventDefault();
                 navigateWithOrigin(`/showcase/categories/${cat.slug}`, e.currentTarget);
               }}
-              className="group relative aspect-[4/3] overflow-hidden bg-[#141311] text-[#fbf7ef]"
+              className="group relative aspect-[4/3] overflow-hidden bg-[#141311] text-[#ffffff]"
             >
               <Image
                 src={cat.stripImage}
@@ -182,7 +182,7 @@ export function CategoryAccordionSection() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-2">
                 <div>
-                  <span className="text-[11px] tracking-[0.12em] text-[#fbf7ef]/75">{cat.index}</span>
+                  <span className="text-[11px] tracking-[0.12em] text-[#ffffff]/75">{cat.index}</span>
                   <h3 className="text-[24px] font-medium tracking-[-0.03em] leading-tight">
                     {cat.title}
                   </h3>

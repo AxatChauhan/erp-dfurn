@@ -9,20 +9,22 @@ import { useShowcase } from './ShowcaseContext';
 import { CipherText } from './CipherText';
 
 export function BestsellersSection() {
-  const { selectedSwatches, selectSwatch, addToBag, navigateWithOrigin } = useShowcase();
-  const bestsellers = useMemo(() => getBestsellerProducts(8), []);
+  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin } =
+    useShowcase();
+  // User requested exactly 3 best sellers (all 3 support real live color-variant cutouts)
+  const bestsellers = useMemo(() => getBestsellerProducts(3), []);
 
   return (
     <section
       id="sec-bestsellers"
       data-testid="d2c-bestsellers"
       aria-label="Bestselling furniture"
-      className="bg-[#fbf7ef] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28"
     >
       <div className="max-w-[1440px] mx-auto space-y-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Most requested
             </p>
             <CipherText
@@ -39,20 +41,21 @@ export function BestsellersSection() {
               e.preventDefault();
               navigateWithOrigin('/showcase/products', e.currentTarget);
             }}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-[0.08em] border-b border-[#141311] pb-1 hover:opacity-70 transition-opacity"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-[0.08em] text-[#141311] border-b border-[#FF7700] pb-1 hover:text-[#FF7700] transition-colors"
           >
             <span>View all pieces</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-10">
           {bestsellers.map((product) => (
             <ShowcaseProductCard
               key={product.id}
               product={product}
               selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
               onSelectSwatch={selectSwatch}
+              onOpenCustomize={(p, el) => openCustomize(p.id, el)}
               onAddToBag={addToBag}
               onNavigate={navigateWithOrigin}
             />

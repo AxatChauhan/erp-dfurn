@@ -11,9 +11,15 @@ import React, {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
+import {
+  D2C_PRODUCTS,
+  getD2CProductById,
+  type D2CProduct,
+} from './d2cCatalogEnrichment';
 import type { ShowcaseProductId } from './showcaseData';
 import { QuoteBagDrawer, type QuoteBagEntry } from './QuoteBagDrawer';
+import { CustomizeModal } from './CustomizeModal';
+import { OriginBeaconLayer } from './ShowcaseMicroUI';
 import {
   captureTriggerOrigin,
   type TriggerOrigin,
@@ -57,6 +63,9 @@ interface ShowcaseContextValue {
   savedSwatches: SavedSwatchSample[];
   saveSwatchSample: (sample: Omit<SavedSwatchSample, 'savedAt'>) => void;
   removeSavedSwatch: (productId: string, swatchName: string) => void;
+  customizeProductId: ShowcaseProductId | null;
+  openCustomize: (productId: ShowcaseProductId, triggerEl?: HTMLElement | null) => void;
+  closeCustomize: () => void;
   searchOpen: boolean;
   openSearch: (triggerEl?: HTMLElement | null) => void;
   closeSearch: () => void;
@@ -97,12 +106,18 @@ function safeReadJson<T>(storage: Storage, key: string, fallback: T): T {
 export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [selectedSwatches, setSelectedSwatches] = useState<Record<string, number>>({});
+  const [selectedSwatches, setSelectedSwatches] = useState<Record<string, number>>({
+    'olive-sofa': 0,
+    'terracotta-daybed': 0,
+    'woven-chair': 0,
+    'round-table': 0,
+  });
   const [bagItems, setBagItems] = useState<BagEntry[]>([]);
   const [savedSwatches, setSavedSwatches] = useState<SavedSwatchSample[]>([]);
   const [user, setUser] = useState<D2CMockUser | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
+  const [customizeProductId, setCustomizeProductId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
@@ -114,7 +129,6 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   const [activeBeacon, setActiveBeacon] = useState<TriggerOrigin | null>(null);
   const beaconTimerRef = useRef<number | null>(null);
 
-  // Hydrate persisted state on client mount
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       try {
@@ -145,7 +159,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bagItems));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   }, [bagItems, hydrated]);
 
@@ -154,7 +168,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(SWATCHES_STORAGE_KEY, JSON.stringify(savedSwatches));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   }, [savedSwatches, hydrated]);
 
@@ -167,7 +181,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
         window.sessionStorage.removeItem(USER_STORAGE_KEY);
       }
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   }, [user, hydrated]);
 
@@ -178,6 +192,16 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    const raf = window.requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>('[data-d2c-page-heading]');
+      heading?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname]);
 
   const emitBeacon = useCallback((origin: TriggerOrigin | null) => {
     if (!origin) return;
@@ -199,21 +223,12 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     [emitBeacon]
   );
 
-  useEffect(() => {
-    if (!pendingFocusRef.current) return;
-    pendingFocusRef.current = false;
-    const raf = window.requestAnimationFrame(() => {
-      const heading = document.querySelector<HTMLElement>('[data-d2c-page-heading]');
-      heading?.focus({ preventScroll: true });
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [pathname]);
-
   const navigateWithOrigin = useCallback(
     (href: string, triggerEl?: HTMLElement | null, productId?: string) => {
       captureNavOrigin(triggerEl, productId);
       setSearchOpen(false);
       setAccountOpen(false);
+      setCustomizeProductId(null);
       pendingFocusRef.current = true;
       router.push(href);
     },
@@ -279,11 +294,25 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const openCustomize = useCallback(
+    (productId: string, triggerEl?: HTMLElement | null) => {
+      captureNavOrigin(triggerEl, productId);
+      setSearchOpen(false);
+      setAccountOpen(false);
+      setBagOpen(false);
+      setCustomizeProductId(productId);
+    },
+    [captureNavOrigin]
+  );
+
+  const closeCustomize = useCallback(() => setCustomizeProductId(null), []);
+
   const openSearch = useCallback(
     (triggerEl?: HTMLElement | null) => {
       captureNavOrigin(triggerEl);
       setAccountOpen(false);
       setBagOpen(false);
+      setCustomizeProductId(null);
       setSearchOpen(true);
     },
     [captureNavOrigin]
@@ -296,6 +325,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       captureNavOrigin(triggerEl);
       setSearchOpen(false);
       setBagOpen(false);
+      setCustomizeProductId(null);
       setAccountOpen(true);
     },
     [captureNavOrigin]
@@ -308,6 +338,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       captureNavOrigin(triggerEl);
       setSearchOpen(false);
       setAccountOpen(false);
+      setCustomizeProductId(null);
       setBagOpen(true);
     },
     [captureNavOrigin]
@@ -373,8 +404,17 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     [bagItems]
   );
 
+  const customizeProduct = useMemo(
+    () => (customizeProductId ? getD2CProductById(customizeProductId) ?? null : null),
+    [customizeProductId]
+  );
+
   const isOverlayOpen =
-    searchOpen || accountOpen || bagOpen || (pathname === '/showcase' && introState === 'active');
+    searchOpen ||
+    accountOpen ||
+    bagOpen ||
+    Boolean(customizeProductId) ||
+    (pathname === '/showcase' && introState === 'active');
 
   const value = useMemo<ShowcaseContextValue>(
     () => ({
@@ -389,6 +429,9 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       savedSwatches,
       saveSwatchSample,
       removeSavedSwatch,
+      customizeProductId,
+      openCustomize,
+      closeCustomize,
       searchOpen,
       openSearch,
       closeSearch,
@@ -425,6 +468,9 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       savedSwatches,
       saveSwatchSample,
       removeSavedSwatch,
+      customizeProductId,
+      openCustomize,
+      closeCustomize,
       searchOpen,
       openSearch,
       closeSearch,
@@ -450,22 +496,24 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  // Suppress unused import warning while guaranteeing catalog stays bundled warm
   void D2C_PRODUCTS;
 
   return (
     <ShowcaseContext.Provider value={value}>
       {children}
-      {activeBeacon ? (
-        <span
-          key={activeBeacon.timestamp}
-          aria-hidden="true"
-          className="df-d2c-beacon"
-          style={{ left: `${activeBeacon.x}px`, top: `${activeBeacon.y}px` }}
-        />
-      ) : null}
+      <OriginBeaconLayer beacon={activeBeacon} />
       <SearchOverlay />
       <AccountSheet />
+      <CustomizeModal
+        product={customizeProduct}
+        selectedSwatchIndex={
+          customizeProduct ? selectedSwatches[customizeProduct.id] ?? 0 : 0
+        }
+        origin={navOrigin}
+        onSelectSwatch={selectSwatch}
+        onAddToBag={addToBag}
+        onClose={closeCustomize}
+      />
       <QuoteBagDrawer
         open={bagOpen}
         origin={navOrigin}

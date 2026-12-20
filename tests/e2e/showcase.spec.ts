@@ -53,6 +53,16 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await expect(page.getByTestId('d2c-category-accordion')).toBeVisible();
     await expect(page.getByTestId('d2c-rigidity-section')).toBeVisible();
     await expect(page.getByTestId('d2c-bestsellers')).toBeVisible();
+    // Strictly 3 bestsellers rendered
+    await expect(page.getByTestId('d2c-bestsellers').locator('article')).toHaveCount(3);
+
+    // Live color change on signature bestseller card (olive-sofa -> Warm Terracotta)
+    const oliveCard = page.getByTestId('product-card-olive-sofa');
+    const firstImg = await oliveCard.locator('img').first().getAttribute('src');
+    await oliveCard.getByRole('button', { name: 'Select Warm Terracotta' }).click();
+    const swappedImg = await oliveCard.locator('img').first().getAttribute('src');
+    expect(swappedImg).not.toBe(firstImg);
+
     await expect(page.getByTestId('d2c-customization-section')).toBeVisible();
     await expect(page.getByTestId('d2c-process-journey')).toBeVisible();
 

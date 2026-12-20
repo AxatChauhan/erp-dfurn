@@ -9,40 +9,39 @@ function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
-test('showcase layout loads Geist font, #fbf7ef tokens, and D2C intro skip script', () => {
+test('showcase layout loads Geist font, white (#ffffff) + Dfurn orange (#ff7700) tokens, and intro skip script', () => {
   const layout = read('src/app/showcase/layout.tsx');
   assert.match(layout, /import \{ Geist \} from 'next\/font\/google'/);
   assert.match(layout, /d2cEffects\.css/);
   assert.match(layout, /dfurn_d2c_intro_seen/);
 
   const css = read('src/components/showcase/d2cEffects.css');
-  assert.match(css, /--d2c-bg:\s*#fbf7ef/i);
-  assert.match(css, /--d2c-ink:\s*#141311/i);
+  assert.match(css, /--d2c-bg:\s*#ffffff/i);
+  assert.match(css, /--d2c-orange:\s*#ff7700/i);
   assert.match(css, /\.df-price-shimmer/);
+  assert.match(css, /\.df-fshad/);
+  assert.match(css, /\.df-swatch-ghost-out/);
   assert.match(css, /transition-behavior:\s*allow-discrete/);
   assert.match(css, /@starting-style/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
-test('retired legacy components and orange cursor are cleanly removed', () => {
-  const removed = [
-    'src/components/showcase/CustomCursor.tsx',
-    'src/components/showcase/FactoryApertureLoader.tsx',
-    'src/components/showcase/CustomizeModal.tsx',
-    'src/components/showcase/HeroSection.tsx',
-    'src/components/showcase/HomeProductsSection.tsx',
-    'src/components/showcase/RigidityMacroSection.tsx',
-    'src/components/showcase/ShopTheLookSection.tsx',
-    'src/components/showcase/FloatingFooterSection.tsx',
-    'src/components/showcase/CategorySpatialStage.tsx',
-    'src/components/showcase/chair3d',
-  ];
-  for (const rel of removed) {
-    assert.equal(fs.existsSync(path.join(ROOT, rel)), false, `expected removed: ${rel}`);
-  }
+test('restored legacy D2C features are wired (StageCraftOverlay, CustomizeModal, ShowcaseMicroUI, logo.png)', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/StageCraftOverlay.tsx')), true);
+  assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/CustomizeModal.tsx')), true);
+  assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/ShowcaseMicroUI.tsx')), true);
+  assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/CustomCursor.tsx')), false);
+
+  assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /\/logo\.png/);
+  assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /--d2c-nav-h/);
+  assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /RollingNumber/);
+  assert.match(read('src/components/showcase/ShowcaseProductCard.tsx'), /CrossfadeProductImage/);
+  assert.match(read('src/components/showcase/ShowcaseProductCard.tsx'), /df-fshad/);
+  assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /StageCraftOverlay/);
+  assert.match(read('src/components/showcase/BestsellersSection.tsx'), /getBestsellerProducts\(3\)/);
 });
 
-test('zero #FF7700 orange controls or em dashes appear across D2C storefront components', () => {
+test('zero em dashes appear across D2C storefront components', () => {
   const files = [
     'src/components/showcase/ShowcaseNavbar.tsx',
     'src/components/showcase/SearchOverlay.tsx',
@@ -51,6 +50,8 @@ test('zero #FF7700 orange controls or em dashes appear across D2C storefront com
     'src/components/showcase/D2cFooter.tsx',
     'src/components/showcase/RoomWalkIntro.tsx',
     'src/components/showcase/ShowcaseProductCard.tsx',
+    'src/components/showcase/CustomizeModal.tsx',
+    'src/components/showcase/StageCraftOverlay.tsx',
     'src/components/showcase/RoomWipeHero.tsx',
     'src/components/showcase/CategoryAccordionSection.tsx',
     'src/components/showcase/OutdoorRigiditySection.tsx',
@@ -72,7 +73,6 @@ test('zero #FF7700 orange controls or em dashes appear across D2C storefront com
 
   for (const rel of files) {
     const src = read(rel);
-    assert.ok(!src.toLowerCase().includes('#ff7700'), `orange hex found in ${rel}`);
     assert.ok(!src.includes('—'), `em dash found in ${rel}`);
   }
 });
@@ -85,12 +85,13 @@ test('InfiniteLoopShell marks mirrored top band clone with aria-hidden and inert
   assert.match(src, /shouldTriggerLoopWrap/);
 });
 
-test('pricing shimmer is strictly scoped to cards, search hits, PDP, sticky bar, and cart', () => {
+test('pricing shimmer is strictly scoped to cards, search hits, PDP, sticky bar, customize modal, and cart', () => {
   const allowedPriceFiles = [
     'src/components/showcase/ShowcaseProductCard.tsx',
     'src/components/showcase/SearchOverlay.tsx',
     'src/components/showcase/ProductDetailClient.tsx',
     'src/components/showcase/QuoteBagDrawer.tsx',
+    'src/components/showcase/CustomizeModal.tsx',
   ];
   for (const rel of allowedPriceFiles) {
     assert.match(read(rel), /CountUpPrice/, `expected CountUpPrice in ${rel}`);

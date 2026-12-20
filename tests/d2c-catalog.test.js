@@ -57,7 +57,7 @@ test('D2C_PRODUCTS enriches all 91 inventory SKUs + 16 preview SKUs with prices,
     getProductsByCategoryAndRange,
   } = require(path.join(ROOT, 'src/components/showcase/showcaseCategories.ts'));
 
-  assert.ok(D2C_PRODUCTS.length >= 107, `expected >= 107 SKUs, got ${D2C_PRODUCTS.length}`);
+  assert.ok(D2C_PRODUCTS.length >= 111, `expected >= 111 SKUs (4 signature + 91 inventory + 16 preview), got ${D2C_PRODUCTS.length}`);
 
   const dimRe = /^L \d+ × B \d+ × H \d+ mm$/;
   const ids = new Set();
@@ -102,10 +102,16 @@ test('D2C_PRODUCTS enriches all 91 inventory SKUs + 16 preview SKUs with prices,
   assert.ok(livingSwings.length >= 1, 'living swings must be cross-listed');
   assert.ok(outdoorSwings.length >= 1, 'outdoor swings must be listed');
 
-  // Featured bestsellers include real Outdoor SKUs
+  // Featured bestsellers are the 3 flagship multi-color pieces across Living + Outdoor
   const { getBestsellerProducts } = require(path.join(ROOT, 'src/components/showcase/d2cCatalogEnrichment.ts'));
-  const best = getBestsellerProducts(8);
-  assert.ok(best.some((p) => p.primaryCategories.includes('outdoor')), 'bestsellers must include outdoor SKUs');
-  assert.ok(best.some((p) => p.id === 'pool-lounger'), 'expected real pool-lounger in bestsellers');
-  assert.ok(best.some((p) => p.id === 'tara-star-weave-sofa'), 'expected real tara-star-weave-sofa in bestsellers');
+  const best = getBestsellerProducts(3);
+  assert.equal(best.length, 3);
+  assert.deepEqual(
+    best.map((p) => p.id),
+    ['olive-sofa', 'terracotta-daybed', 'woven-chair']
+  );
+  for (const p of best) {
+    const distinctImgs = new Set(p.swatches.map((s) => s.image));
+    assert.ok(distinctImgs.size >= 3, `expected >= 3 distinct color images for bestseller ${p.id}`);
+  }
 });

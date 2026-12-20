@@ -6,6 +6,7 @@ import { D2C_MEDIA } from './d2cMediaManifest';
 import { formatDimensionsMm } from './d2cMotionUtils';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
+import { useShowcase } from './ShowcaseContext';
 
 interface CustomFamily {
   id: string;
@@ -72,11 +73,14 @@ const BREADTH_STATS = [
 ];
 
 export function CustomizationFlexSection() {
+  const { openCustomize } = useShowcase();
   const [familyIdx, setFamilyIdx] = useState(0);
   const [swatchIdx, setSwatchIdx] = useState(0);
 
   const family = CUSTOM_FAMILIES[familyIdx] ?? CUSTOM_FAMILIES[0];
   const swatch = family.swatches[swatchIdx] ?? family.swatches[0];
+  const demoProductId =
+    family.id === 'weaves' ? 'woven-chair' : family.id === 'fabrics' ? 'olive-sofa' : 'round-table';
 
   const handleFamily = (idx: number) => {
     setFamilyIdx(idx);
@@ -88,12 +92,12 @@ export function CustomizationFlexSection() {
       id="sec-customization"
       data-testid="d2c-customization-section"
       aria-label="Custom finishes, weaves, and sizing"
-      className="bg-[#f3eee4] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 border-y border-[#e5dfd4]"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-20 sm:py-28 border-y border-[#e6e3dd]"
     >
       <div className="max-w-[1440px] mx-auto space-y-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-7 space-y-3">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               Endless variations across every piece
             </p>
             <CipherText
@@ -131,7 +135,7 @@ export function CustomizationFlexSection() {
               className="absolute inset-0 transition-colors duration-500 mix-blend-multiply opacity-28"
               style={{ backgroundColor: swatch.hex }}
             />
-            <div className="absolute left-5 bottom-5 flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#fbf7ef]/92 backdrop-blur-md text-[#141311]">
+            <div className="absolute left-5 bottom-5 flex items-center gap-3 px-4 py-2.5 rounded-full bg-white/95 backdrop-blur-md text-[#141311]">
               <span
                 aria-hidden="true"
                 className="w-4 h-4 rounded-full border border-black/15"
@@ -157,8 +161,8 @@ export function CustomizationFlexSection() {
                     onClick={() => handleFamily(idx)}
                     className={`h-9 px-4 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                       idx === familyIdx
-                        ? 'bg-[#141311] text-[#fbf7ef]'
-                        : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311]'
+                        ? 'bg-[#FF7700] text-white'
+                        : 'border border-[#cfcac0] bg-white text-[#141311] hover:border-[#FF7700]'
                     }`}
                   >
                     {f.label}
@@ -195,13 +199,22 @@ export function CustomizationFlexSection() {
               </div>
             </div>
 
-            <div className="pt-5 border-t border-[#cfc7b8] flex flex-wrap items-center justify-between gap-3 text-[13px]">
-              <span className="text-[#5a564f]">Example bespoke envelope</span>
-              <CipherText
-                text={formatDimensionsMm(family.dims[0], family.dims[1], family.dims[2])}
-                triggerKey={family.id}
-                className="font-medium tabular-nums"
-              />
+            <div className="pt-5 border-t border-[#e6e3dd] flex flex-wrap items-center justify-between gap-3 text-[13px]">
+              <div className="space-y-0.5">
+                <span className="text-[#726d64] block text-[12px]">Example bespoke envelope</span>
+                <CipherText
+                  text={formatDimensionsMm(family.dims[0], family.dims[1], family.dims[2])}
+                  triggerKey={family.id}
+                  className="font-medium tabular-nums"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={(e) => openCustomize(demoProductId, e.currentTarget)}
+                className="h-9 px-4 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+              >
+                Open customizer
+              </button>
             </div>
           </div>
         </div>

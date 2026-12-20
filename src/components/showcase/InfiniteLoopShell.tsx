@@ -96,7 +96,7 @@ export function InfiniteLoopShell({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#fbf7ef] text-[#141311]">
+    <div className="relative min-h-screen bg-white text-[#141311]">
       <main id="d2c-main-content">{children}</main>
 
       {footer}
@@ -104,20 +104,20 @@ export function InfiniteLoopShell({
       {/* Seamless loop transition cue */}
       <div
         aria-hidden="true"
-        className="relative h-px w-full bg-[#e5dfd4] overflow-hidden"
+        className="relative h-0.5 w-full bg-[#e6e3dd] overflow-hidden"
       >
         <div
-          className="h-full bg-[#141311] origin-left transition-transform duration-150 ease-out"
+          className="h-full bg-[#FF7700] origin-left transition-transform duration-150 ease-out"
           style={{ transform: `scaleX(${wrapProgress.toFixed(3)})` }}
         />
       </div>
 
       {reducedMotion ? (
-        <div className="py-12 flex items-center justify-center bg-[#fbf7ef] border-t border-[#e5dfd4]">
+        <div className="py-12 flex items-center justify-center bg-white border-t border-[#e6e3dd]">
           <button
             type="button"
             onClick={handleBackToTop}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141311] text-[#fbf7ef] text-xs font-medium tracking-[0.08em] uppercase cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-medium tracking-[0.08em] uppercase cursor-pointer transition-colors"
           >
             <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to top</span>

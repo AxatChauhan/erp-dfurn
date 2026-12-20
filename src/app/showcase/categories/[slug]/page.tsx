@@ -51,7 +51,7 @@ export default function ShowcaseCategoryPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#fbf7ef]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
       <CategoryResolver params={params} />
     </Suspense>
   );

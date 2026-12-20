@@ -52,10 +52,10 @@ export function AccountSheet() {
       />
       <aside
         style={originVars}
-        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-[#fbf7ef] text-[#141311] border-l border-[#e5dfd4] h-full flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-white text-[#141311] border-l border-[#e6e3dd] h-full flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
       >
         <div className="space-y-8">
-          <div className="flex items-center justify-between border-b border-[#e5dfd4] pb-4">
+          <div className="flex items-center justify-between border-b border-[#e6e3dd] pb-4">
             <h2 className="text-[18px] font-medium tracking-[-0.02em]">
               <CipherText text={user ? `Hello, ${user.name}` : 'Account'} triggerKey={user?.email || 'guest'} />
             </h2>
@@ -71,7 +71,7 @@ export function AccountSheet() {
 
           {user ? (
             <div className="space-y-6">
-              <div className="p-4 bg-[#f3eee4] space-y-1">
+              <div className="p-4 bg-[#f7f6f4] space-y-1">
                 <p className="text-[13px] font-medium">{user.name}</p>
                 <p className="text-[13px] text-[#5a564f]">{user.email}</p>
                 <p className="text-[11px] uppercase tracking-[0.08em] text-[#7c766d] pt-1">
@@ -84,7 +84,7 @@ export function AccountSheet() {
                   <span>Demo orders</span>
                   <CountUpNumber value={1} />
                 </div>
-                <div className="border border-[#e5dfd4] p-4 space-y-1.5">
+                <div className="border border-[#e6e3dd] p-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-[13px] font-medium">
                     <Package className="w-4 h-4 text-[#5a564f]" strokeWidth={1.6} aria-hidden="true" />
                     <span>DF/D2C/2026-27/0108</span>
@@ -106,7 +106,7 @@ export function AccountSheet() {
                     closeAccount();
                     navigateWithOrigin('/showcase/login', e.currentTarget);
                   }}
-                  className="w-full h-11 rounded-full bg-[#141311] text-[#fbf7ef] text-[13px] font-medium uppercase tracking-[0.08em] flex items-center justify-center hover:opacity-90 transition-opacity"
+                  className="w-full h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] flex items-center justify-center transition-colors"
                 >
                   Sign in
                 </Link>
@@ -126,7 +126,7 @@ export function AccountSheet() {
           )}
 
           {/* Saved fabric/material samples */}
-          <div className="pt-4 border-t border-[#e5dfd4] space-y-3">
+          <div className="pt-4 border-t border-[#e6e3dd] space-y-3">
             <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.08em] text-[#5a564f]">
               <span>Saved samples</span>
               <CountUpNumber value={savedSwatches.length} />
@@ -141,7 +141,7 @@ export function AccountSheet() {
                 {savedSwatches.map((sample) => (
                   <li
                     key={`${sample.productId}-${sample.swatchName}`}
-                    className="flex items-center justify-between gap-3 p-2.5 bg-[#f3eee4]"
+                    className="flex items-center justify-between gap-3 p-2.5 bg-[#f7f6f4]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span

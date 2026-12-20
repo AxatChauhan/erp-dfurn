@@ -43,7 +43,8 @@ function ProductsCatalogInner() {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get('q') ?? '';
 
-  const { selectedSwatches, selectSwatch, addToBag, navigateWithOrigin } = useShowcase();
+  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin } =
+    useShowcase();
   const [activeCat, setActiveCat] = useState<PrimaryCategorySlug | 'all'>('all');
   const [density, setDensity] = useState<GridDensity>(3);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -76,12 +77,12 @@ function ProductsCatalogInner() {
         : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const topMasthead = (
-    <div className="bg-[#fbf7ef] text-[#141311] pt-28 pb-10 px-5 sm:px-8 lg:px-12">
-      <div className="max-w-[1440px] mx-auto space-y-3 max-w-2xl">
-        <p className="text-[clamp(2.5rem,5vw,4rem)] font-normal tracking-[-0.04em] leading-[1.02]">
+    <div className="bg-white text-[#141311] pt-28 pb-10 px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1440px] mx-auto space-y-3">
+        <p className="text-[clamp(2.5rem,5vw,4rem)] font-normal tracking-[-0.04em] leading-[1.02] max-w-2xl">
           All Products
         </p>
-        <p className="text-[15px] leading-relaxed text-[#5a564f]">
+        <p className="text-[15px] leading-relaxed text-[#4b4842] max-w-2xl">
           Modular living, bedroom, outdoor, workspace, and foyer furniture crafted to order in India.
         </p>
       </div>
@@ -89,7 +90,7 @@ function ProductsCatalogInner() {
   );
 
   return (
-    <div className="min-h-screen bg-[#fbf7ef] text-[#141311]">
+    <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
       <InfiniteLoopShell topBand={topMasthead} footer={<D2cFooter />}>
@@ -104,19 +105,19 @@ function ProductsCatalogInner() {
               >
                 <CipherText text="All Products" durationMs={300} />
               </h1>
-              <p className="text-[15px] leading-relaxed text-[#5a564f]">
+              <p className="text-[15px] leading-relaxed text-[#4b4842]">
                 Modular living, bedroom, outdoor, workspace, and foyer furniture crafted to order in India.
               </p>
             </div>
 
-            <p className="text-[12px] uppercase tracking-[0.1em] text-[#7c766d] shrink-0">
+            <p className="text-[12px] uppercase tracking-[0.1em] text-[#726d64] shrink-0">
               <CountUpNumber value={filtered.length} durationMs={320} /> pieces
             </p>
           </div>
         </section>
 
-        {/* Horizontal uppercase category tabs + FILTER + VIEW */}
-        <div className="sticky top-16 z-30 bg-[#fbf7ef]/95 backdrop-blur-md border-y border-[#e5dfd4] px-5 sm:px-8 lg:px-12">
+        {/* Horizontal uppercase category tabs + FILTER + VIEW (tracks navbar hide/show cleanly) */}
+        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
             <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
               <button
@@ -124,8 +125,8 @@ function ProductsCatalogInner() {
                 onClick={() => setActiveCat('all')}
                 className={`whitespace-nowrap py-1 cursor-pointer transition-colors ${
                   activeCat === 'all'
-                    ? 'text-[#141311] font-medium underline underline-offset-[6px] decoration-[1.5px]'
-                    : 'text-[#5a564f] hover:text-[#141311]'
+                    ? 'text-[#FF7700] font-semibold underline underline-offset-[6px] decoration-2 decoration-[#FF7700]'
+                    : 'text-[#4b4842] hover:text-[#FF7700]'
                 }`}
               >
                 All
@@ -137,8 +138,8 @@ function ProductsCatalogInner() {
                   onClick={() => setActiveCat(cat.slug)}
                   className={`whitespace-nowrap py-1 cursor-pointer transition-colors ${
                     activeCat === cat.slug
-                      ? 'text-[#141311] font-medium underline underline-offset-[6px] decoration-[1.5px]'
-                      : 'text-[#5a564f] hover:text-[#141311]'
+                      ? 'text-[#FF7700] font-semibold underline underline-offset-[6px] decoration-2 decoration-[#FF7700]'
+                      : 'text-[#4b4842] hover:text-[#FF7700]'
                   }`}
                 >
                   {cat.title}
@@ -222,6 +223,7 @@ function ProductsCatalogInner() {
                     product={product}
                     selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
                     onSelectSwatch={selectSwatch}
+                    onOpenCustomize={(p, el) => openCustomize(p.id, el)}
                     onAddToBag={addToBag}
                     onNavigate={navigateWithOrigin}
                   />
@@ -236,9 +238,9 @@ function ProductsCatalogInner() {
       {filterOpen ? (
         <div role="dialog" aria-modal="true" aria-label="Filter products" className="fixed inset-0 z-[70] flex justify-end">
           <div className="absolute inset-0 bg-[#141311]/35" onClick={() => setFilterOpen(false)} aria-hidden="true" />
-          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-[#fbf7ef] h-full border-l border-[#e5dfd4] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-white h-full border-l border-[#e6e3dd] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
             <div className="space-y-8">
-              <div className="flex items-center justify-between border-b border-[#e5dfd4] pb-4">
+              <div className="flex items-center justify-between border-b border-[#e6e3dd] pb-4">
                 <h2 className="text-[18px] font-medium tracking-[-0.02em]">Filters</h2>
                 <button
                   type="button"
@@ -260,7 +262,7 @@ function ProductsCatalogInner() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Sofa, rope, teak..."
-                  className="w-full h-10 px-3 bg-white border border-[#e5dfd4] focus:border-[#141311] focus:outline-none text-[14px]"
+                  className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
                 />
               </div>
 
@@ -274,8 +276,8 @@ function ProductsCatalogInner() {
                       onClick={() => setMaterial(opt)}
                       className={`h-8 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors ${
                         material === opt
-                          ? 'bg-[#141311] text-[#fbf7ef]'
-                          : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311]'
+                          ? 'bg-[#FF7700] text-white'
+                          : 'border border-[#cfcac0] text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
                       {opt}
@@ -294,8 +296,8 @@ function ProductsCatalogInner() {
                       onClick={() => setPriceBucket(b.id)}
                       className={`h-8 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors ${
                         priceBucket === b.id
-                          ? 'bg-[#141311] text-[#fbf7ef]'
-                          : 'border border-[#cfc7b8] text-[#141311] hover:border-[#141311]'
+                          ? 'bg-[#FF7700] text-white'
+                          : 'border border-[#cfcac0] text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
                       {b.label}
@@ -305,7 +307,7 @@ function ProductsCatalogInner() {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-[#e5dfd4] flex gap-3">
+            <div className="pt-6 border-t border-[#e6e3dd] flex gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -320,7 +322,7 @@ function ProductsCatalogInner() {
               <button
                 type="button"
                 onClick={() => setFilterOpen(false)}
-                className="flex-1 h-11 rounded-full bg-[#141311] text-[#fbf7ef] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer"
+                className="flex-1 h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
               >
                 Show {filtered.length}
               </button>
@@ -334,7 +336,7 @@ function ProductsCatalogInner() {
 
 export function ProductsCatalogClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#fbf7ef]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}>
       <ProductsCatalogInner />
     </Suspense>
   );

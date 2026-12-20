@@ -153,7 +153,7 @@ export function RoomWalkIntro() {
       data-testid="d2c-intro-overlay"
       role="region"
       aria-label="D'furn architectural welcome sequence"
-      className="fixed inset-0 z-[80] bg-[#141311] text-[#fbf7ef] overflow-hidden"
+      className="fixed inset-0 z-[80] bg-[#141311] text-[#ffffff] overflow-hidden"
     >
       {/* Beat 2: Empty Living Room */}
       <div className="ri-layer-empty absolute inset-0">
@@ -271,10 +271,14 @@ export function RoomWalkIntro() {
         />
         <div className="absolute inset-0 bg-black/18" />
         <div className="ri-badge-mark absolute inset-0 flex items-center justify-center">
-          <div className="px-6 py-2.5 rounded-full bg-[#fbf7ef]/88 text-[#141311] backdrop-blur-md border border-[#141311]/12 shadow-sm">
-            <span className="text-[22px] font-semibold tracking-[-0.045em] leading-none">
-              d&apos;furn
-            </span>
+          <div className="px-6 py-3 rounded-full bg-white/95 backdrop-blur-md border border-[#e6e3dd] shadow-md">
+            <Image
+              src="/logo.png"
+              alt="d'furn"
+              width={92}
+              height={26}
+              className="h-6 w-auto object-contain"
+            />
           </div>
         </div>
       </div>
@@ -288,7 +292,7 @@ export function RoomWalkIntro() {
       {/* Bottom caption + controls */}
       <div className="absolute inset-x-0 bottom-0 z-20 px-6 sm:px-10 pb-8 flex items-end justify-between gap-6">
         <div className="max-w-md space-y-1">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-[#fbf7ef]/70 tabular-nums">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-[#ffffff]/70 tabular-nums">
             0{Math.min(7, beat + 1)} / 07
           </p>
           <CipherText
@@ -296,7 +300,7 @@ export function RoomWalkIntro() {
             triggerKey={beat}
             as="p"
             durationMs={340}
-            className="text-[20px] sm:text-[26px] font-normal tracking-[-0.025em] leading-tight text-[#fbf7ef]"
+            className="text-[20px] sm:text-[26px] font-normal tracking-[-0.025em] leading-tight text-[#ffffff]"
           />
         </div>
 
@@ -305,7 +309,7 @@ export function RoomWalkIntro() {
             type="button"
             onClick={togglePause}
             aria-label={paused ? 'Play intro' : 'Pause intro'}
-            className="h-10 w-10 rounded-full bg-[#fbf7ef]/16 hover:bg-[#fbf7ef]/28 border border-[#fbf7ef]/35 text-[#fbf7ef] backdrop-blur-md flex items-center justify-center cursor-pointer transition-colors"
+            className="h-10 w-10 rounded-full bg-[#ffffff]/16 hover:bg-[#ffffff]/28 border border-[#ffffff]/35 text-[#ffffff] backdrop-blur-md flex items-center justify-center cursor-pointer transition-colors"
           >
             {paused ? (
               <Play className="w-4 h-4" aria-hidden="true" />
@@ -318,7 +322,7 @@ export function RoomWalkIntro() {
             type="button"
             data-testid="d2c-skip-intro"
             onClick={skipIntro}
-            className="h-10 px-4 rounded-full bg-[#fbf7ef] text-[#141311] text-[12px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+            className="h-10 px-4 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <span>Skip intro</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

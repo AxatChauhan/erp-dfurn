@@ -109,14 +109,14 @@ export function ProcessJourneySection() {
       id="sec-journey"
       data-testid="d2c-process-journey"
       aria-label="Order to delivery process from 0 to 100"
-      className="relative bg-[#fbf7ef] text-[#141311]"
+      className="relative bg-white text-[#141311]"
       style={{ height: '320svh' }}
     >
       <div className="sticky top-0 h-[100svh] flex items-center px-5 sm:px-8 lg:px-12 overflow-hidden">
         <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left counter + step text */}
           <div className="lg:col-span-5 space-y-6">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
               From order to living space
             </p>
 
@@ -132,9 +132,9 @@ export function ProcessJourneySection() {
 
             {/* Progress bar */}
             <div className="space-y-3">
-              <div className="h-[2px] w-full bg-[#e5dfd4] overflow-hidden">
+              <div className="h-[2px] w-full bg-[#e6e3dd] overflow-hidden">
                 <div
-                  className="h-full bg-[#141311] origin-left transition-transform duration-150"
+                  className="h-full bg-[#FF7700] origin-left transition-transform duration-150"
                   style={{ transform: `scaleX(${(progressPct / 100).toFixed(3)})` }}
                 />
               </div>
@@ -145,10 +145,10 @@ export function ProcessJourneySection() {
                     key={m.label}
                     className={
                       i === activeIdx
-                        ? 'text-[#141311] font-medium'
+                        ? 'text-[#FF7700] font-semibold'
                         : i < activeIdx
-                          ? 'text-[#5a564f]'
-                          : 'text-[#7c766d]'
+                          ? 'text-[#141311]'
+                          : 'text-[#726d64]'
                     }
                   >
                     {m.label}
@@ -172,7 +172,7 @@ export function ProcessJourneySection() {
           </div>
 
           {/* Right morphing image stack */}
-          <div className="lg:col-span-7 relative aspect-[16/11] bg-[#f3eee4] overflow-hidden">
+          <div className="lg:col-span-7 relative aspect-[16/11] bg-[#f7f6f4] overflow-hidden">
             {MILESTONES.map((m, idx) => {
               const active = idx === activeIdx;
               return (

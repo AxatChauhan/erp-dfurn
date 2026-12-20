@@ -67,10 +67,10 @@ export function AboutClient() {
   };
 
   const topMirror = (
-    <div className="bg-[#fbf7ef] text-[#141311] pt-28 pb-12 px-5 sm:px-8 lg:px-12">
-      <div className="max-w-[1440px] mx-auto space-y-4 max-w-3xl">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">About d&apos;furn</p>
-        <p className="text-[clamp(2.5rem,5vw,4.5rem)] font-normal tracking-[-0.04em] leading-[1.02]">
+    <div className="bg-white text-[#141311] pt-28 pb-12 px-5 sm:px-8 lg:px-12">
+      <div className="max-w-[1440px] mx-auto space-y-4">
+        <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">About d&apos;furn</p>
+        <p className="text-[clamp(2.5rem,5vw,4.5rem)] font-normal tracking-[-0.04em] leading-[1.02] max-w-3xl">
           Furniture engineered for quiet longevity.
         </p>
       </div>
@@ -78,7 +78,7 @@ export function AboutClient() {
   );
 
   return (
-    <div className="min-h-screen bg-[#fbf7ef] text-[#141311]">
+    <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
       <InfiniteLoopShell topBand={topMirror} footer={<D2cFooter />}>
@@ -86,7 +86,7 @@ export function AboutClient() {
         <section className="pt-28 sm:pt-36 pb-16 px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto space-y-12">
             <div className="max-w-3xl space-y-5">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d]">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
                 About d&apos;furn
               </p>
               <h1
@@ -115,7 +115,7 @@ export function AboutClient() {
         </section>
 
         {/* Metrics */}
-        <section className="px-5 sm:px-8 lg:px-12 py-14 border-y border-[#e5dfd4] bg-[#f3eee4]">
+        <section className="px-5 sm:px-8 lg:px-12 py-14 border-y border-[#e6e3dd] bg-[#f7f6f4]">
           <div className="max-w-[1440px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
             {METRICS.map((m) => (
               <div key={m.label} className="space-y-1.5">
@@ -133,7 +133,7 @@ export function AboutClient() {
           <div className="max-w-[1440px] mx-auto space-y-16">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
               {PILLARS.map((p) => (
-                <div key={p.index} className="space-y-3 border-t border-[#e5dfd4] pt-5">
+                <div key={p.index} className="space-y-3 border-t border-[#e6e3dd] pt-5">
                   <span className="text-[11px] uppercase tracking-[0.14em] text-[#7c766d] tabular-nums">
                     {p.index}
                   </span>
@@ -161,7 +161,7 @@ export function AboutClient() {
                   type="button"
                   onClick={toggleVideo}
                   aria-label={videoPaused ? 'Play workshop film' : 'Pause workshop film'}
-                  className="absolute bottom-4 right-4 h-10 w-10 rounded-full bg-[#fbf7ef]/92 text-[#141311] flex items-center justify-center cursor-pointer"
+                  className="absolute bottom-4 right-4 h-10 w-10 rounded-full bg-[#ffffff]/92 text-[#141311] flex items-center justify-center cursor-pointer"
                 >
                   {videoPaused ? (
                     <Play className="w-4 h-4" aria-hidden="true" />
@@ -185,7 +185,7 @@ export function AboutClient() {
                       e.preventDefault();
                       navigateWithOrigin('/showcase/products', e.currentTarget);
                     }}
-                    className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-[#141311] text-[#fbf7ef] text-[13px] font-medium uppercase tracking-[0.08em] hover:opacity-90"
+                    className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] transition-colors"
                   >
                     <span>Explore catalogue</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />

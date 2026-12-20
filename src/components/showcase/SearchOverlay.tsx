@@ -65,10 +65,10 @@ export function SearchOverlay() {
       />
       <div
         style={originVars}
-        className="df-origin-panel df-origin-panel-enter relative z-10 w-full bg-[#fbf7ef] text-[#141311] border-b border-[#e5dfd4] shadow-[0_24px_70px_-30px_rgba(20,19,17,0.3)] max-h-[88svh] overflow-y-auto"
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full bg-white text-[#141311] border-b border-[#e6e3dd] shadow-[0_24px_70px_-30px_rgba(20,19,17,0.25)] max-h-[88svh] overflow-y-auto"
       >
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 py-6 sm:py-8 space-y-6">
-          <div className="flex items-center gap-4 border-b border-[#141311] pb-3">
+          <div className="flex items-center gap-4 border-b border-[#141311] focus-within:border-[#FF7700] pb-3 transition-colors">
             <Search className="w-5 h-5 text-[#5a564f] shrink-0" strokeWidth={1.6} aria-hidden="true" />
             <input
               ref={inputRef}
@@ -125,13 +125,13 @@ export function SearchOverlay() {
                   }}
                   className="group block"
                 >
-                  <div className="relative aspect-[4/4.3] w-full bg-[#f3eee4] overflow-hidden">
+                  <div className="relative aspect-[4/4.3] w-full bg-[#f7f6f4] overflow-hidden">
                     <Image
                       src={product.image}
                       alt={product.name}
                       fill
                       sizes="(min-width: 640px) 22vw, 45vw"
-                      className={`object-contain p-4 transition-opacity duration-300 group-hover:opacity-0`}
+                      className="object-contain p-4 df-ph-multiply transition-opacity duration-300 group-hover:opacity-0"
                     />
                     <Image
                       src={product.lifestyleImage}
@@ -151,7 +151,7 @@ export function SearchOverlay() {
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#e5dfd4] flex items-center justify-end">
+          <div className="pt-3 border-t border-[#e6e3dd] flex items-center justify-end">
             <Link
               href={`/showcase/products${deferredQuery.trim() ? `?q=${encodeURIComponent(deferredQuery.trim())}` : ''}`}
               onClick={(e) => {
