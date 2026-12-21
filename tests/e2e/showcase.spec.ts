@@ -110,11 +110,11 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.addInitScript(() => sessionStorage.setItem('dfurn_d2c_intro_seen', '1'));
     await page.goto(`${BASE}/showcase/products/kumo-sofa`);
 
-    // Top gallery continuously slides and loops with no pause button
+    // Top gallery continuously slides even when mouse hovers over it (no pause button)
     const carousel = page.getByTestId('d2c-pdp-carousel');
     await expect(carousel).toBeVisible();
     await expect(page.getByTestId('d2c-pdp-carousel-pause')).toHaveCount(0);
-    await page.mouse.move(10, 760);
+    await page.mouse.move(640, 260);
     const track = carousel.locator('.df-carousel-marquee');
     const scroll0 = await track.evaluate((el) => el.scrollLeft);
     await page.waitForTimeout(900);
@@ -126,7 +126,7 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await inspectBtn.scrollIntoViewIfNeeded();
     await inspectBtn.click();
     const craftCheck = await page.evaluate(() => {
-      const stage = document.querySelector('.sco-root')?.closest('.aspect-\\[4\\/4\\.8\\]');
+      const stage = document.querySelector('[data-testid="d2c-pdp-craft-stage"]');
       const glass = document.querySelector('.sco-node.active .sco-glass');
       if (!stage || !glass) return null;
       const sr = stage.getBoundingClientRect();

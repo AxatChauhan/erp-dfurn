@@ -26,7 +26,6 @@ export function InfiniteLoopShell({
   const lastWrapAtRef = useRef<number>(0);
   const prevScrollYRef = useRef<number>(0);
   const hashActiveRef = useRef<boolean>(false);
-  const [wrapProgress, setWrapProgress] = useState<number>(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
   useEffect(() => {
@@ -61,12 +60,8 @@ export function InfiniteLoopShell({
       prevScrollYRef.current = y;
 
       const cloneTop = cloneEl.getBoundingClientRect().top + y;
-      const cloneHeight = Math.max(240, cloneEl.getBoundingClientRect().height);
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const wrapLineY = Math.min(Math.max(120, cloneTop - 4), Math.max(120, maxScroll - 8));
-      const wrapStart = Math.max(80, wrapLineY - Math.min(cloneHeight * 0.45, window.innerHeight * 0.45));
-      const progress = Math.max(0, Math.min(1, (y - wrapStart) / Math.max(80, wrapLineY - wrapStart)));
-      setWrapProgress(progress);
+      const wrapLineY = Math.min(Math.max(120, cloneTop + 8), Math.max(120, maxScroll - 8));
 
       if (
         shouldTriggerLoopWrap({
@@ -80,10 +75,10 @@ export function InfiniteLoopShell({
           scrollingDown,
         })
       ) {
+        const overshoot = Math.max(0, Math.min(24, y - cloneTop));
         lastWrapAtRef.current = performance.now();
-        prevScrollYRef.current = 0;
-        setWrapProgress(0);
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        prevScrollYRef.current = overshoot;
+        window.scrollTo({ top: overshoot, behavior: 'instant' });
       }
     };
 
@@ -101,17 +96,6 @@ export function InfiniteLoopShell({
 
       {footer}
 
-      {/* Seamless loop transition cue */}
-      <div
-        aria-hidden="true"
-        className="relative h-0.5 w-full bg-[#e6e3dd] overflow-hidden"
-      >
-        <div
-          className="h-full bg-[#FF7700] origin-left transition-transform duration-150 ease-out"
-          style={{ transform: `scaleX(${wrapProgress.toFixed(3)})` }}
-        />
-      </div>
-
       {reducedMotion ? (
         <div className="py-12 flex items-center justify-center bg-white border-t border-[#e6e3dd]">
           <button
@@ -125,14 +109,18 @@ export function InfiniteLoopShell({
         </div>
       ) : null}
 
-      {/* Mirrored inert top band so scrolling past footer loops smoothly back to top */}
+      {/* Mirrored inert top band so scrolling past footer dissolves smoothly back to y=0 */}
       <div
         ref={cloneRef}
         aria-hidden="true"
         data-d2c-loop-clone="true"
-        className="pointer-events-none select-none overflow-hidden min-h-[100svh]"
+        className="relative pointer-events-none select-none overflow-hidden min-h-[112svh]"
         inert
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-28 z-20 bg-gradient-to-b from-[#f2efe8] via-[#f2efe8]/55 to-transparent"
+        />
         {topBand}
       </div>
     </div>

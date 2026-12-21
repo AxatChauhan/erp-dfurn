@@ -16,7 +16,6 @@ export function CategoryAccordionSection() {
   const { navigateWithOrigin } = useShowcase();
   const [activeIndex, setActiveIndex] = useState(0);
   const [autoPaused, setAutoPaused] = useState(false);
-  const [hoverPaused, setHoverPaused] = useState(false);
 
   const count = D2C_PRIMARY_CATEGORIES.length;
 
@@ -24,13 +23,13 @@ export function CategoryAccordionSection() {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (autoPaused || hoverPaused || prefersReduced) return;
+    if (autoPaused || prefersReduced) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % count);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [autoPaused, hoverPaused, count]);
+  }, [autoPaused, count]);
 
   return (
     <section
@@ -38,9 +37,9 @@ export function CategoryAccordionSection() {
       data-testid="d2c-category-accordion"
       data-d2c-snap-section="true"
       aria-label="Explore furniture categories by room"
-      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[88svh] lg:min-h-[540px] lg:max-h-[680px] flex flex-col justify-center overflow-hidden"
     >
-      <div className="max-w-[1440px] w-full mx-auto space-y-6">
+      <div className="max-w-[1360px] w-full mx-auto space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-xl">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
@@ -75,18 +74,8 @@ export function CategoryAccordionSection() {
           </button>
         </div>
 
-        {/* Desktop horizontal auto-expanding strips */}
-        <div
-          onPointerEnter={() => setHoverPaused(true)}
-          onPointerLeave={() => setHoverPaused(false)}
-          onFocus={() => setHoverPaused(true)}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-              setHoverPaused(false);
-            }
-          }}
-          className="hidden lg:flex gap-3 h-[clamp(360px,58vh,500px)]"
-        >
+        {/* Desktop horizontal auto-expanding strips (never pauses on mouse hover) */}
+        <div className="hidden lg:flex gap-3 h-[clamp(300px,46vh,405px)]">
           {D2C_PRIMARY_CATEGORIES.map((cat, idx) => {
             const expanded = idx === activeIndex;
             return (

@@ -264,23 +264,68 @@ export function RoomWipeHero() {
 
 /**
  * Static non-sticky visual clone of Room 1 used inside InfiniteLoopShell
- * so scrolling past the footer smoothly loops back into the hero frame.
+ * so scrolling past the footer dissolves & loops seamlessly with zero UI pop-in.
  */
 export function RoomWipeHeroTopMirror() {
   const first = D2C_PRIMARY_CATEGORIES[0];
+  const rooms = D2C_PRIMARY_CATEGORIES;
   return (
     <div className="relative h-[100svh] w-full overflow-hidden bg-[#141311]">
       <Image src={first.heroEmptyImage} alt="" fill sizes="100vw" className="object-cover" />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-black/58 via-black/22 to-transparent"
+        className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-r from-[#141311]/72 via-[#141311]/28 to-transparent"
       />
-      <div className="relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 text-[#ffffff]">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-[#ffffff]/75">01 / 05 · Empty space</p>
-        <p className="mt-4 text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em]">
-          {first.title}
-        </p>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-l from-[#141311]/62 via-[#141311]/18 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-[#141311]/62 via-transparent to-[#141311]/38"
+      />
+      <div className="relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-between pt-24 pb-10 text-[#ffffff]">
+        <div className="max-w-lg space-y-4">
+          <p className="w-fit px-3.5 py-1.5 rounded-full bg-[#141311]/55 backdrop-blur-md border border-white/20 text-[11.5px] font-medium uppercase tracking-[0.14em] text-[#ffffff] flex items-center gap-2 shadow-sm">
+            <span>01 / 05</span>
+            <span aria-hidden="true" className="text-white/60">·</span>
+            <span>Empty space</span>
+          </p>
+          <p className="text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]">
+            {first.title}
+          </p>
+          <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#ffffff]/92 max-w-md drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
+            {first.description}
+          </p>
+          <div className="pt-2">
+            <span className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#FF7700] text-white text-[13px] font-medium uppercase tracking-[0.08em] shadow-lg">
+              <span>Explore {first.title}</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-end justify-between gap-4 text-[11.5px] tracking-[0.08em] uppercase">
+          <span className="px-3.5 py-1.5 rounded-full bg-[#141311]/52 backdrop-blur-md border border-white/15 text-[#ffffff] shadow-sm">
+            Scroll to furnish each room
+          </span>
+          <span className="px-3.5 py-1.5 rounded-full bg-[#141311]/58 backdrop-blur-md border border-white/20 text-[#ffffff] font-medium tabular-nums shadow-sm">
+            0% furnished
+          </span>
+        </div>
       </div>
+
+      <ul
+        aria-hidden="true"
+        className="hidden md:flex flex-col items-end gap-1 absolute right-6 lg:right-10 top-1/2 -translate-y-1/2 z-30 px-4 py-3 rounded-2xl bg-[#141311]/52 backdrop-blur-md border border-white/18 shadow-xl"
+      >
+        {rooms.map((room, idx) => (
+          <li key={room.slug} className={`flex items-center gap-3 py-1.5 text-[12px] tracking-[0.04em] ${idx === 0 ? 'text-[#ffffff] font-semibold' : 'text-[#ffffff]/80'}`}>
+            <span>{room.shortLabel}</span>
+            <span className="relative block h-[2.5px] w-8 rounded-full bg-white/30 overflow-hidden" />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -103,9 +103,9 @@ export function OutdoorRigiditySection() {
       data-testid="d2c-rigidity-section"
       data-d2c-snap-section="true"
       aria-label="Outdoor rigidity and liveliness proof"
-      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[88svh] lg:min-h-[540px] lg:max-h-[680px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1440px] w-full mx-auto space-y-6 lg:space-y-8">
+      <div className="max-w-[1360px] w-full mx-auto space-y-5 lg:space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
@@ -153,7 +153,7 @@ export function OutdoorRigiditySection() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
           {/* Active proof visual: w-full min-w-0 prevents aspect/stretch grid overflow */}
-          <div className="lg:col-span-7 w-full min-w-0 relative h-[280px] sm:h-[360px] lg:h-[clamp(340px,54vh,500px)] bg-[#141311] overflow-hidden">
+          <div className="lg:col-span-7 w-full min-w-0 relative h-[260px] sm:h-[320px] lg:h-[clamp(300px,46vh,420px)] bg-[#141311] overflow-hidden">
             {PROOF_TABS.map((tab) => (
               <Image
                 key={tab.id}
@@ -169,7 +169,7 @@ export function OutdoorRigiditySection() {
           </div>
 
           {/* Metrics + factory loop */}
-          <div className="lg:col-span-5 w-full min-w-0 flex flex-col justify-between gap-5 lg:h-[clamp(340px,54vh,500px)]">
+          <div className="lg:col-span-5 w-full min-w-0 flex flex-col justify-between gap-4 lg:h-[clamp(300px,46vh,420px)]">
             <div className="space-y-3">
               <div className="text-[clamp(2.5rem,4.4vw,4rem)] font-medium tracking-[-0.04em] leading-none">
                 <CountUpNumber
@@ -195,7 +195,7 @@ export function OutdoorRigiditySection() {
             </div>
 
             {/* Subtle workshop loop */}
-            <div className="relative w-full h-[180px] sm:h-[200px] lg:h-[clamp(150px,24vh,225px)] bg-[#141311] overflow-hidden shrink-0">
+            <div className="relative w-full h-[150px] sm:h-[175px] lg:h-[clamp(125px,20vh,180px)] bg-[#141311] overflow-hidden shrink-0">
               <video
                 ref={videoRef}
                 autoPlay

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { computeKineticBandOffset } from './d2cMotionUtils';
+import React, { useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { computeTotalCombinationCount } from './d2cCustomizationOptions';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
@@ -15,60 +15,51 @@ const QUIET_METRICS = [
   { value: 10, prefix: '±', suffix: ' mm', label: 'Tailored sizing' },
 ];
 
+const MATERIAL_ITEMS = [
+  'Braided Star Ropes',
+  'Flat Wicker',
+  'Spill-Shield Boucle',
+  'Marine Acrylic',
+  'Natural Teak',
+  'Matte Powder Coats',
+  'Bespoke Sizing',
+];
+
+function MarqueeSequence({ ariaHidden }: { ariaHidden?: boolean }) {
+  return (
+    <div
+      aria-hidden={ariaHidden}
+      className="flex items-center shrink-0 text-[clamp(1.05rem,1.9vw,1.5rem)] text-[#4b4842] tracking-[-0.02em] whitespace-nowrap"
+    >
+      {MATERIAL_ITEMS.map((item) => (
+        <span key={item} className="inline-flex items-center">
+          <span>{item}</span>
+          <span aria-hidden="true" className="text-[#FF7700] mx-4">
+            &middot;
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Minimalistic zero-photo customization showcase: calm whitespace, single bold headline,
- * soft edge-masked scroll glide line, and 3 quiet material metrics.
+ * continuously auto-looping edge-masked material marquee, and 3 quiet material metrics.
  */
 export function CustomizationFlexSection() {
   const { openCustomize } = useShowcase();
-  const secRef = useRef<HTMLElement | null>(null);
-  const [scrollProgress, setScrollProgress] = useState(0.5);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const syncRm = () => setReducedMotion(Boolean(mq?.matches));
-    syncRm();
-    mq?.addEventListener?.('change', syncRm);
-
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const el = secRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const total = window.innerHeight + rect.height;
-      const raw = total > 0 ? (window.innerHeight - rect.top) / total : 0.5;
-      setScrollProgress(Math.max(0, Math.min(1, raw)));
-    };
-
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      if (raf) window.cancelAnimationFrame(raf);
-      mq?.removeEventListener?.('change', syncRm);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, []);
-
-  const glide = reducedMotion ? 0 : computeKineticBandOffset(scrollProgress, 72);
+  const [paused, setPaused] = useState(false);
 
   return (
     <section
-      ref={secRef}
       id="sec-customization"
       data-testid="d2c-customization-section"
       data-d2c-snap-section="true"
       aria-label="Custom weaves, ropes, fabrics, and tailored sizing"
-      className="bg-[#f7f6f4] text-[#141311] px-6 sm:px-10 lg:px-16 py-16 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[880px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
+      className="bg-[#f7f6f4] text-[#141311] px-6 sm:px-10 lg:px-16 py-12 lg:py-0 lg:h-[84svh] lg:min-h-[500px] lg:max-h-[650px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1160px] w-full mx-auto flex flex-col justify-between gap-12 sm:gap-14">
+      <div className="max-w-[1160px] w-full mx-auto flex flex-col justify-between gap-9 sm:gap-10">
         <div className="space-y-4">
           <p className="text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
             Built to order
@@ -84,26 +75,39 @@ export function CustomizationFlexSection() {
           </h2>
         </div>
 
-        {/* Single soft edge-masked scroll-drifting line */}
-        <div
-          data-testid="d2c-kinetic-bands"
-          className="overflow-hidden py-5 border-y border-[#e6e3dd]/90 select-none"
-          style={{
-            maskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
-          }}
-        >
-          <p
-            className="text-[clamp(1.05rem,1.9vw,1.5rem)] text-[#4b4842] tracking-[-0.02em] whitespace-nowrap text-center will-change-transform"
-            style={{ transform: `translate3d(${glide}px, 0, 0)` }}
+        {/* Continuously sliding auto-looping edge-masked material line */}
+        <div className="relative flex items-center gap-3 border-y border-[#e6e3dd]/90">
+          <div
+            data-testid="d2c-kinetic-bands"
+            className="flex-1 min-w-0 overflow-hidden py-5 select-none"
+            style={{
+              maskImage: 'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
+              WebkitMaskImage:
+                'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
+            }}
           >
-            Braided Star Ropes <span className="text-[#FF7700] mx-2">·</span> Flat Wicker{' '}
-            <span className="text-[#FF7700] mx-2">·</span> Spill-Shield Boucle{' '}
-            <span className="text-[#FF7700] mx-2">·</span> Marine Acrylic{' '}
-            <span className="text-[#FF7700] mx-2">·</span> Natural Teak{' '}
-            <span className="text-[#FF7700] mx-2">·</span> Matte Powder Coats{' '}
-            <span className="text-[#FF7700] mx-2">·</span> Bespoke Sizing
-          </p>
+            <div
+              data-paused={paused ? 'true' : 'false'}
+              className="df-marquee-track"
+            >
+              <MarqueeSequence />
+              <MarqueeSequence ariaHidden />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="d2c-marquee-pause"
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? 'Play material ticker' : 'Pause material ticker'}
+            className="shrink-0 w-8 h-8 rounded-full border border-[#cfcac0] bg-[#f7f6f4] hover:border-[#FF7700] hover:text-[#FF7700] text-[#4b4842] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            {paused ? (
+              <Play className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
         {/* 3 quiet metrics + understated trigger */}

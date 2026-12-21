@@ -20,9 +20,9 @@ export function BestsellersSection() {
       data-testid="d2c-bestsellers"
       data-d2c-snap-section="true"
       aria-label="Bestselling furniture"
-      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[88svh] lg:min-h-[540px] lg:max-h-[680px] flex flex-col justify-center overflow-hidden"
     >
-      <div className="max-w-[1440px] w-full mx-auto space-y-6 lg:space-y-8">
+      <div className="max-w-[1360px] w-full mx-auto space-y-5 lg:space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">

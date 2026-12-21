@@ -33,7 +33,9 @@ test('restored legacy D2C features are wired (StageCraftOverlay, CustomizeModal,
   assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/StageCraftOverlay.tsx')), true);
   assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/CustomizeModal.tsx')), true);
   assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/ShowcaseMicroUI.tsx')), true);
-  assert.equal(fs.existsSync(path.join(ROOT, 'src/components/showcase/CustomCursor.tsx')), false);
+  assert.match(read('src/components/showcase/ShowcaseContext.tsx'), /ShowcasePointer/);
+  assert.match(read('src/components/showcase/ShowcasePointer.tsx'), /#FF7700/);
+  assert.match(read('src/components/showcase/d2cEffects.css'), /df-pointer-click-burst/);
 
   assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /\/logo\.png/);
   assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /--d2c-nav-h/);
@@ -67,6 +69,7 @@ test('zero em dashes appear across D2C storefront components', () => {
     'src/components/showcase/D2cFooter.tsx',
     'src/components/showcase/RoomWalkIntro.tsx',
     'src/components/showcase/ShowcaseProductCard.tsx',
+    'src/components/showcase/ShowcasePointer.tsx',
     'src/components/showcase/DrapedMaterialSample.tsx',
     'src/components/showcase/ProductDimensionsSection.tsx',
     'src/components/showcase/CustomizeModal.tsx',

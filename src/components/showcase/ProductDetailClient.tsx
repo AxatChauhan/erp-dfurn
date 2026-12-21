@@ -79,9 +79,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     recordRecentlyViewed(product.id);
   }, [product.id, recordRecentlyViewed]);
 
-  // Continuously sliding & looping PDP gallery state (no pause button)
+  // Continuously sliding & looping PDP gallery state (never pauses on mouse hover)
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const hoverPauseRef = useRef(false);
   const holdUntilRef = useRef(0);
   const jumpRafRef = useRef<number | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -307,7 +306,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
       const dtSec = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      if (!prefersReduced && !hoverPauseRef.current && now >= holdUntilRef.current && jumpRafRef.current === null) {
+      if (!prefersReduced && now >= holdUntilRef.current && jumpRafRef.current === null) {
         const loopWidth = getLoopWidth();
         if (loopWidth > 0) {
           let nextLeft = track.scrollLeft + dtSec * 46;
@@ -380,25 +379,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
       <ShowcaseNavbar />
 
       <main id="d2c-main-content" className="pt-16">
-          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery */}
+          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery (never pauses on mouse hover) */}
           <section
             aria-roledescription="carousel"
             aria-label={`${product.name} photo gallery`}
             data-testid="d2c-pdp-carousel"
-            onMouseEnter={() => {
-              hoverPauseRef.current = true;
-            }}
-            onMouseLeave={() => {
-              hoverPauseRef.current = false;
-            }}
-            onFocus={() => {
-              hoverPauseRef.current = true;
-            }}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                hoverPauseRef.current = false;
-              }
-            }}
             className="relative bg-white group/gallery"
           >
             {/* Subtle edge prev/next buttons revealed on hover or keyboard focus */}
@@ -445,7 +430,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     slide.wide
                       ? 'flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
                       : 'flex-[0_0_78vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
-                  } aspect-[4/4.4] md:aspect-auto md:h-[calc(100svh-8.5rem)] md:min-h-[460px] md:max-h-[760px]`}
+                  } aspect-[4/4.2] md:aspect-auto md:h-[calc(100svh-10rem)] md:min-h-[400px] md:max-h-[600px]`}
                 >
                   <Image
                     src={slide.src}
@@ -468,7 +453,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     slide.wide
                       ? 'flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
                       : 'flex-[0_0_78vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
-                  } aspect-[4/4.4] md:aspect-auto md:h-[calc(100svh-8.5rem)] md:min-h-[460px] md:max-h-[760px]`}
+                  } aspect-[4/4.2] md:aspect-auto md:h-[calc(100svh-10rem)] md:min-h-[400px] md:max-h-[600px]`}
                 >
                   <Image
                     src={slide.src}
@@ -515,12 +500,12 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             </div>
           </section>
 
-          {/* Sticky Purchase Bar (tracks navbar hide/show flush via --d2c-nav-h) */}
+          {/* Sticky Purchase Bar (z-40 sits cleanly above PDP controls so sliders/buttons never clip over it) */}
           <div
             data-testid="d2c-pdp-sticky-bar"
-            className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/96 backdrop-blur-md border-y border-[#e6e3dd] px-5 sm:px-8 lg:px-12"
+            className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40 bg-white border-y border-[#e6e3dd] shadow-[0_1px_0_rgba(20,19,17,0.05)] px-5 sm:px-8 lg:px-12"
           >
-            <div className="max-w-[1440px] mx-auto h-16 sm:h-[72px] flex items-center justify-between gap-4">
+            <div className="max-w-[1360px] mx-auto h-14 sm:h-16 flex items-center justify-between gap-4">
               <h1
                 tabIndex={-1}
                 data-d2c-page-heading="true"
@@ -568,11 +553,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             </div>
           </div>
 
-          {/* Lower 3-Column Lujo PDP Body + StageCraftOverlay joinery callouts */}
-          <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Lower 3-Column Lujo PDP Body + StageCraftOverlay joinery callouts (compact height to fit 720p cleanly) */}
+          <section className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-start">
             {/* Left column */}
-            <div className="lg:col-span-3 space-y-8">
-              <div className="space-y-4">
+            <div className="lg:col-span-3 space-y-5">
+              <div className="space-y-3">
                 <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
                   {product.rangeLabel} · {product.materialFamily}
                 </p>
@@ -616,8 +601,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
 
             {/* Center column: PRODUCT (with StageCraftOverlay + Crossfade) / FABRIC draped wavy sample toggle */}
             <div className="lg:col-span-5">
-              <div className="relative aspect-[4/4.8] w-full bg-white overflow-hidden">
-                <div className="absolute top-4 left-4 z-30 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
+              <div data-testid="d2c-pdp-craft-stage" className="relative aspect-[4/4.2] lg:max-h-[455px] w-full bg-white overflow-hidden">
+                <div className="absolute top-3 left-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
                   <button
                     type="button"
                     data-testid="d2c-pdp-toggle-product"

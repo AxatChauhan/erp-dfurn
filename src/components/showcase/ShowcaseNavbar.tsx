@@ -40,6 +40,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   const closeTimerRef = useRef<number | null>(null);
 
   const [hidden, setHidden] = useState(false);
+  const [atTop, setAtTop] = useState(true);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<PrimaryCategoryMeta>(
@@ -67,7 +68,9 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       };
 
   const hideLogoForIntro = pathname === '/showcase' && introState === 'active';
-  void transparentAtTop;
+  const atHeroTop = Boolean(
+    transparentAtTop && atTop && !megaOpen && !mobileOpen && !isOverlayOpen
+  );
 
   // Keep sticky sub-bars flush below navbar when visible and flush at top:0 when hidden
   useEffect(() => {
@@ -79,6 +82,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       const y = window.scrollY;
       const prevY = prevScrollRef.current;
       prevScrollRef.current = y;
+      setAtTop(y < 48);
       const hasKeyboardFocus = Boolean(headerRef.current?.querySelector(':focus-visible'));
       setHidden((prev) =>
         computeNavbarHidden({
@@ -181,12 +185,13 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
         hidden ? '-translate-y-full' : 'translate-y-0'
       }`}
     >
-      <div className="relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 text-[#141311]">
-        {/* Soft trailing bottom blur/fade apron (no hard horizontal edge) */}
-        <div
-          aria-hidden="true"
-          className="df-nav-trailing-fade pointer-events-none absolute inset-x-0 top-0 -bottom-6 -z-10"
-        />
+      <div
+        className={`relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 transition-colors duration-300 ${
+          atHeroTop
+            ? 'bg-gradient-to-b from-[#141311]/55 via-[#141311]/20 to-transparent text-white'
+            : 'bg-white/94 backdrop-blur-md text-[#141311]'
+        }`}
+      >
         {/* Left: Real D'furn orange logo + Primary nav */}
         <div className="flex items-center gap-8 lg:gap-12 min-w-0">
           <Link
@@ -203,11 +208,18 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               width={92}
               height={26}
               priority
-              className="h-5 sm:h-[22px] w-auto object-contain"
+              className={`h-5 sm:h-[22px] w-auto object-contain transition-[filter] duration-300 ${
+                atHeroTop ? 'brightness-0 invert drop-shadow-[0_1px_6px_rgba(0,0,0,0.4)]' : ''
+              }`}
             />
           </Link>
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-8 text-[14px] font-medium text-[#141311]">
+          <nav
+            aria-label="Primary"
+            className={`hidden md:flex items-center gap-8 text-[14px] font-medium transition-colors duration-300 ${
+              atHeroTop ? 'text-white' : 'text-[#141311]'
+            }`}
+          >
             <div
               className="relative flex items-center"
               onPointerEnter={(e) => {
@@ -258,7 +270,9 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               setMobileOpen(false);
               openSearch(e.currentTarget);
             }}
-            className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-[#f7f6f4] hover:text-[#FF7700]"
+            className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:text-[#FF7700] ${
+              atHeroTop ? 'hover:bg-white/15 text-white' : 'hover:bg-[#f7f6f4] text-[#141311]'
+            }`}
           >
             <Search className="w-[18px] h-[18px]" strokeWidth={1.7} aria-hidden="true" />
           </button>
@@ -272,7 +286,9 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               setMobileOpen(false);
               openAccount(e.currentTarget);
             }}
-            className="relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-[#f7f6f4] hover:text-[#FF7700]"
+            className={`relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:text-[#FF7700] ${
+              atHeroTop ? 'hover:bg-white/15 text-white' : 'hover:bg-[#f7f6f4] text-[#141311]'
+            }`}
           >
             <User className="w-[18px] h-[18px]" strokeWidth={1.7} aria-hidden="true" />
             {user ? (
@@ -292,7 +308,11 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               setMobileOpen(false);
               openBag(e.currentTarget);
             }}
-            className="relative h-9 px-3 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white flex items-center gap-1.5 cursor-pointer transition-colors"
+            className={`relative h-9 px-3 rounded-full flex items-center gap-1.5 cursor-pointer transition-colors ${
+              atHeroTop
+                ? 'bg-white/20 backdrop-blur-md border border-white/25 hover:bg-[#FF7700] hover:border-[#FF7700] text-white'
+                : 'bg-[#141311] hover:bg-[#FF7700] text-white'
+            }`}
           >
             <ShoppingBag className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
             <span className="text-[11px] font-semibold leading-none">
@@ -307,7 +327,9 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
             aria-expanded={mobileOpen}
             aria-controls="d2c-mobile-menu"
             onClick={() => setMobileOpen((v) => !v)}
-            className="md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-[#f7f6f4]"
+            className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+              atHeroTop ? 'hover:bg-white/15 text-white' : 'hover:bg-[#f7f6f4] text-[#141311]'
+            }`}
           >
             {mobileOpen ? (
               <X className="w-[19px] h-[19px]" strokeWidth={1.7} aria-hidden="true" />
@@ -317,6 +339,14 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
           </button>
         </div>
       </div>
+
+      {/* Soft downward fade strip contained inside <header> so -translate-y-full hides 100% of it cleanly */}
+      {!atHeroTop && !megaOpen && !mobileOpen ? (
+        <div
+          aria-hidden="true"
+          className="df-nav-trailing-fade h-3.5 w-full pointer-events-none"
+        />
+      ) : null}
 
       {/* Full-Width White Lujo Mega-Menu */}
       {megaOpen ? (

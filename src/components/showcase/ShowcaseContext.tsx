@@ -20,6 +20,7 @@ import type { ShowcaseProductId } from './showcaseData';
 import { QuoteBagDrawer, type QuoteBagEntry } from './QuoteBagDrawer';
 import { CustomizeModal } from './CustomizeModal';
 import { OriginBeaconLayer } from './ShowcaseMicroUI';
+import { ShowcasePointer } from './ShowcasePointer';
 import {
   captureTriggerOrigin,
   type TriggerOrigin,
@@ -529,6 +530,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   return (
     <ShowcaseContext.Provider value={value}>
       {children}
+      <ShowcasePointer />
       <OriginBeaconLayer beacon={activeBeacon} />
       <SearchOverlay />
       <AccountSheet />
