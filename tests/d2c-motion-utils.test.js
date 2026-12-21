@@ -127,3 +127,22 @@ test('computeSnapStepTarget snaps forward/backward through post-hero stops and r
   // Scrolling up from top of footer returns smoothly to last snap stop
   assert.equal(computeSnapStepTarget({ scrollY: 6150, direction: -1, stops, footerStartY }), 5400);
 });
+
+test('computeWrappedSlideIndex wraps gallery indices continuously in either direction', () => {
+  const { computeWrappedSlideIndex } = require(utilsPath);
+  assert.equal(computeWrappedSlideIndex(0, 5, 1), 1);
+  assert.equal(computeWrappedSlideIndex(4, 5, 1), 0);
+  assert.equal(computeWrappedSlideIndex(0, 5, -1), 4);
+  assert.equal(computeWrappedSlideIndex(2, 1, 1), 0);
+  assert.equal(computeWrappedSlideIndex(0, 0, 1), 0);
+});
+
+test('resolveCalloutDirection keeps callout popups oriented inward away from stage edges', () => {
+  const { resolveCalloutDirection } = require(utilsPath);
+  // Right-edge arm pin must always flip popup left (sideLeft=true)
+  assert.deepEqual(resolveCalloutDirection(0.84, 0.56), { sideLeft: true, dropDown: false });
+  // Left-edge base pin must always open right (sideLeft=false)
+  assert.deepEqual(resolveCalloutDirection(0.22, 0.77), { sideLeft: false, dropDown: false });
+  // High top backrest pin drops downward so popup stays inside plane
+  assert.deepEqual(resolveCalloutDirection(0.36, 0.28), { sideLeft: false, dropDown: true });
+});

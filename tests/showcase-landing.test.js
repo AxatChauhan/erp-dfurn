@@ -131,6 +131,7 @@ test('auto-running motion components include keyboard-accessible Pause or Skip c
   assert.match(read('src/components/showcase/CategoryAccordionSection.tsx'), /Pause category rotation/);
   assert.match(read('src/components/showcase/OutdoorRigiditySection.tsx'), /Pause workshop film/);
   assert.match(read('src/components/showcase/AboutClient.tsx'), /Pause workshop film/);
+  assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /Pause photo gallery/);
 });
 
 test('ShowcaseNavbar implements exact Lujo link set (Products, About, Search, Account, Cart) without extra bloat', () => {

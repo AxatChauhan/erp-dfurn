@@ -192,3 +192,52 @@ export function computeSnapStepTarget(input: SnapStepInput): number | null {
   }
   return null;
 }
+
+/**
+ * Wraps carousel indices seamlessly between 0 and totalSlides - 1.
+ */
+export function computeWrappedSlideIndex(
+  currentIndex: number,
+  totalSlides: number,
+  delta: number
+): number {
+  if (!Number.isFinite(totalSlides) || totalSlides <= 1) return 0;
+  const safeCurrent = Number.isFinite(currentIndex) ? Math.trunc(currentIndex) : 0;
+  const safeDelta = Number.isFinite(delta) ? Math.trunc(delta) : 0;
+  return (((safeCurrent + safeDelta) % totalSlides) + totalSlides) % totalSlides;
+}
+
+/**
+ * Chooses the elbow/popup quadrant so StageCraftOverlay cards point inward
+ * away from stage edges and never clip past the container.
+ */
+export function resolveCalloutDirection(
+  px: number,
+  py: number,
+  dx?: -1 | 1,
+  dy?: -1 | 1
+): { sideLeft: boolean; dropDown: boolean } {
+  let sideLeft: boolean;
+  if (px >= 0.56) {
+    sideLeft = true;
+  } else if (px <= 0.34) {
+    sideLeft = false;
+  } else if (dx === -1 || dx === 1) {
+    sideLeft = dx === -1;
+  } else {
+    sideLeft = px > 0.48;
+  }
+
+  let dropDown: boolean;
+  if (py <= 0.38) {
+    dropDown = true;
+  } else if (py >= 0.68) {
+    dropDown = false;
+  } else if (dy === 1 || dy === -1) {
+    dropDown = dy === 1;
+  } else {
+    dropDown = py < 0.44;
+  }
+
+  return { sideLeft, dropDown };
+}

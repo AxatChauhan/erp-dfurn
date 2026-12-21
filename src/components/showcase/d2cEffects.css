@@ -13,7 +13,18 @@
   --d2c-orange: #ff7700;
   --d2c-orange-hover: #e56a00;
   --c-orange: #ff7700;
+  --c-ink: #141311;
+  --c-card: #ffffff;
   --c-page: #f7f6f4;
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --glass-backdrop: blur(16px) saturate(1.5);
+  --glass-border: 1px solid rgba(20, 19, 17, 0.14);
+  --glass-border-ink: 1px solid rgba(20, 19, 17, 0.24);
+  --glass-shadow: 0 12px 32px rgba(20, 19, 17, 0.14), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+  --glass-pill-bg: rgba(255, 255, 255, 0.88);
+  --glass-pill-hover: rgba(255, 255, 255, 0.98);
+  --glass-dark-bg: rgba(20, 19, 17, 0.88);
+  --glass-dark-shadow: 0 12px 28px rgba(20, 19, 17, 0.26);
   --d2c-font: var(--font-geist), 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   background-color: var(--d2c-bg);
@@ -444,6 +455,31 @@ dialog.df-d2c-dialog,
 
 .df-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Accessible horizontal PDP gallery carousel */
+.df-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .df-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.df-carousel-marker {
+  position: relative;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {

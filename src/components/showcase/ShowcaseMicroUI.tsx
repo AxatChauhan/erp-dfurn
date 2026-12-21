@@ -285,6 +285,7 @@ export interface CrossfadeProductImageProps {
   height?: number;
   fill?: boolean;
   className?: string;
+  onAspectMeasured?: (aspect: number) => void;
 }
 
 export function CrossfadeProductImage({
@@ -297,6 +298,7 @@ export function CrossfadeProductImage({
   height,
   fill = true,
   className = '',
+  onAspectMeasured,
 }: CrossfadeProductImageProps) {
   const [outgoingSrc, setOutgoingSrc] = useState<string | null>(null);
   const lastSrcRef = useRef(src);
@@ -349,6 +351,11 @@ export function CrossfadeProductImage({
           preload={preload}
           quality={quality}
           sizes={sizes}
+          onLoad={(e) => {
+            if (onAspectMeasured && e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalHeight > 0) {
+              onAspectMeasured(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight);
+            }
+          }}
           className={`${className} ${hasTransitioned ? 'df-swatch-in' : ''}`}
         />
       ) : (
@@ -360,6 +367,11 @@ export function CrossfadeProductImage({
           height={height ?? 300}
           preload={preload}
           quality={quality}
+          onLoad={(e) => {
+            if (onAspectMeasured && e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalHeight > 0) {
+              onAspectMeasured(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight);
+            }
+          }}
           className={`${className} ${hasTransitioned ? 'df-swatch-in' : ''}`}
         />
       )}

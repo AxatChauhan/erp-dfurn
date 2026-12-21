@@ -95,9 +95,45 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await expect(page).toHaveURL(/\/showcase\/categories\/outdoor\?range=outdoor-chairs/);
   });
 
-  test('PDP PRODUCT/FABRIC toggle, sample request, and cart persistence work', async ({ page }) => {
+  test('PDP auto-revolving gallery, Inspect Craft frosted popups, PRODUCT/FABRIC toggle, and cart persistence work', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => sessionStorage.setItem('dfurn_d2c_intro_seen', '1'));
     await page.goto(`${BASE}/showcase/products/kumo-sofa`);
+
+    // Top gallery auto-revolves and exposes prev/next/pause controls
+    const carousel = page.getByTestId('d2c-pdp-carousel');
+    await expect(carousel).toBeVisible();
+    await page.mouse.move(10, 760);
+    await expect(carousel.locator('nav button').nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 5500 });
+    const pauseGallery = page.getByTestId('d2c-pdp-carousel-pause');
+    await expect(pauseGallery).toHaveAttribute('aria-label', 'Pause photo gallery');
+    // Trigger next slide & check marker aria-current advances
+    await page.getByTestId('d2c-pdp-carousel-next').click();
+    await expect(carousel.locator('nav button').nth(2)).toHaveAttribute('aria-current', 'true');
+    await pauseGallery.click();
+    await expect(pauseGallery).toHaveAttribute('aria-label', 'Play photo gallery');
+
+    // Inspect Craft popups have translucent frosted background and stay inside stage bounds
+    const inspectBtn = page.locator('button.sco-pill').filter({ hasText: 'Inspect craft' });
+    await inspectBtn.scrollIntoViewIfNeeded();
+    await inspectBtn.click();
+    const craftCheck = await page.evaluate(() => {
+      const stage = document.querySelector('.sco-root')?.closest('.aspect-\\[4\\/4\\.8\\]');
+      const glass = document.querySelector('.sco-node.active .sco-glass');
+      if (!stage || !glass) return null;
+      const sr = stage.getBoundingClientRect();
+      const gr = glass.getBoundingClientRect();
+      const cs = getComputedStyle(glass);
+      return {
+        bg: cs.backgroundColor,
+        blur: cs.backdropFilter,
+        withinStage: gr.left >= sr.left - 2 && gr.right <= sr.right + 2 && gr.top >= sr.top - 2 && gr.bottom <= sr.bottom + 2,
+      };
+    });
+    expect(craftCheck).toBeTruthy();
+    expect(craftCheck!.bg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(craftCheck!.blur).toContain('blur');
+    expect(craftCheck!.withinStage).toBe(true);
 
     await page.getByTestId('d2c-pdp-toggle-fabric').click();
     await expect(page.getByTestId('d2c-pdp-toggle-fabric')).toHaveAttribute('aria-pressed', 'true');

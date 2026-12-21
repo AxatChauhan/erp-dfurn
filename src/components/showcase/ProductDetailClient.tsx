@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronDown, Info } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Pause, Play } from 'lucide-react';
 import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
+import { D2C_MEDIA } from './d2cMediaManifest';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { D2cFooter } from './D2cFooter';
 import { InfiniteLoopShell } from './InfiniteLoopShell';
@@ -12,6 +13,7 @@ import { CrossfadeProductImage } from './ShowcaseMicroUI';
 import { StageCraftOverlay } from './StageCraftOverlay';
 import { CipherText } from './CipherText';
 import { CountUpPrice } from './CountUpValue';
+import { computeWrappedSlideIndex } from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
 
 export function ProductDetailClient({ product }: { product: D2CProduct }) {
@@ -29,6 +31,178 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   const isPngCutout = (activeFabric.image || product.image).toLowerCase().endsWith('.png');
   const [stageMode, setStageMode] = useState<'product' | 'fabric'>('product');
   const [openAccordion, setOpenAccordion] = useState<string | null>('dimensions');
+  const [measuredAspect, setMeasuredAspect] = useState<number | null>(null);
+
+  // Auto-revolving PDP gallery carousel state
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const userPausedRef = useRef(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [statusAnnouncement, setStatusAnnouncement] = useState('');
+  const pendingTargetRef = useRef<number | null>(null);
+
+  const gallerySlides = useMemo(() => {
+    const primarySrc = activeFabric.image || product.image;
+    const slides: Array<{
+      id: string;
+      src: string;
+      alt: string;
+      kind: 'cutout-active' | 'cutout' | 'cover';
+      label: string;
+    }> = [
+      {
+        id: 'primary-cutout',
+        src: primarySrc,
+        alt: `${product.name} in ${activeFabric.name}`,
+        kind: 'cutout-active',
+        label: 'Studio view',
+      },
+      {
+        id: 'lifestyle',
+        src: product.lifestyleImage,
+        alt: `${product.name} styled in a room`,
+        kind: 'cover',
+        label: 'Styled in room',
+      },
+      {
+        id: 'active-macro',
+        src: activeFabric.macroImage || product.swatchMacroImage,
+        alt: `${activeFabric.name} weave detail`,
+        kind: 'cover',
+        label: 'Material weave',
+      },
+    ];
+
+    const seenSrcs = new Set(slides.map((s) => s.src));
+    for (const fg of product.fabricGallery) {
+      if (slides.length >= 6) break;
+      if (fg.image && !seenSrcs.has(fg.image)) {
+        seenSrcs.add(fg.image);
+        slides.push({
+          id: `variant-${fg.name}`,
+          src: fg.image,
+          alt: `${product.name} in ${fg.name}`,
+          kind: 'cutout',
+          label: fg.name,
+        });
+      }
+    }
+
+    const curatedFallbacks = product.primaryCategories.includes('outdoor')
+      ? [
+          { src: D2C_MEDIA.rigidity.waterBeading, alt: 'All-weather outdoor upholstery bead test', label: 'Weather resistance' },
+          { src: D2C_MEDIA.custom.swatchesFlatlay, alt: 'Studio outdoor fabric swatches', label: 'Swatch palette' },
+          { src: D2C_MEDIA.lifestyle.terrace, alt: 'Outdoor terrace architectural seating', label: 'Terrace setting' },
+        ]
+      : [
+          { src: D2C_MEDIA.custom.swatchesFlatlay, alt: 'Studio fabric & timber swatch collection', label: 'Swatch palette' },
+          { src: D2C_MEDIA.custom.weaveDetail, alt: 'Close-up hand-tailored weave texture', label: 'Weave close-up' },
+          { src: D2C_MEDIA.journey[2], alt: 'D\'furn workshop craftsmanship detail', label: 'Workshop craft' },
+        ];
+
+    for (const fb of curatedFallbacks) {
+      if (slides.length >= 5) break;
+      if (!seenSrcs.has(fb.src)) {
+        seenSrcs.add(fb.src);
+        slides.push({
+          id: `extra-${slides.length}`,
+          src: fb.src,
+          alt: fb.alt,
+          kind: 'cover',
+          label: fb.label,
+        });
+      }
+    }
+    return slides;
+  }, [activeFabric.image, activeFabric.macroImage, activeFabric.name, product]);
+
+  const scrollToSlide = useCallback(
+    (nextIndex: number, announce: boolean) => {
+      const track = trackRef.current;
+      const wrapped = computeWrappedSlideIndex(nextIndex, gallerySlides.length, 0);
+      setActiveSlide(wrapped);
+      pendingTargetRef.current = wrapped;
+      if (announce) {
+        setStatusAnnouncement(`Slide ${wrapped + 1} of ${gallerySlides.length}`);
+      }
+      if (!track) return;
+      const targetEl = track.children.item(wrapped) as HTMLElement | null;
+      if (!targetEl) return;
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const targetLeft = Math.min(maxScroll, Math.max(0, targetEl.offsetLeft));
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({
+        left: targetLeft,
+        behavior: prefersReduced ? 'auto' : 'smooth',
+      });
+    },
+    [gallerySlides.length]
+  );
+
+  // Sync active dot on manual horizontal scroll & clear pending scroll target
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    let rafId: number | null = null;
+    let clearTimer: number | null = null;
+
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (pendingTargetRef.current !== null) return;
+        const left = track.scrollLeft;
+        let closest = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < track.children.length; i += 1) {
+          const child = track.children.item(i) as HTMLElement | null;
+          if (!child) continue;
+          const dist = Math.abs(child.offsetLeft - left);
+          if (dist < bestDist) {
+            bestDist = dist;
+            closest = i;
+          }
+        }
+        setActiveSlide(closest);
+      });
+
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => {
+        pendingTargetRef.current = null;
+      }, 420);
+    };
+
+    const handleScrollEnd = () => {
+      pendingTargetRef.current = null;
+    };
+
+    track.addEventListener('scroll', handleScroll, { passive: true });
+    track.addEventListener('scrollend', handleScrollEnd);
+    return () => {
+      track.removeEventListener('scroll', handleScroll);
+      track.removeEventListener('scrollend', handleScrollEnd);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+    };
+  }, []);
+
+  // Auto-revolve every 3.2s unless paused, hovered, or reduced-motion is active
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || isPaused || isHoverPaused || gallerySlides.length <= 1) return;
+
+    const timer = window.setInterval(() => {
+      const next = computeWrappedSlideIndex(activeSlide, gallerySlides.length, 1);
+      scrollToSlide(next, false);
+    }, 3200);
+
+    return () => window.clearInterval(timer);
+  }, [activeSlide, gallerySlides.length, isHoverPaused, isPaused, scrollToSlide]);
 
   const pairsWellWith = useMemo(() => {
     const ids = product.pairsWithIds ?? [];
@@ -82,39 +256,159 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
 
       <InfiniteLoopShell topBand={topMirror} footer={<D2cFooter />}>
         <div className="pt-16">
-          {/* Top 3-Column Full-Bleed Photo Strip */}
+          {/* Top Auto-Revolving Full-Bleed Photo Gallery */}
           <section
-            aria-label={`${product.name} gallery`}
-            className="flex overflow-x-auto snap-x snap-mandatory md:grid md:grid-cols-3 gap-1 bg-white df-no-scrollbar"
+            aria-roledescription="carousel"
+            aria-label={`${product.name} photo gallery`}
+            data-testid="d2c-pdp-carousel"
+            onMouseEnter={() => setIsHoverPaused(true)}
+            onMouseLeave={() => {
+              if (!userPausedRef.current) setIsHoverPaused(false);
+            }}
+            onFocus={() => setIsHoverPaused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !userPausedRef.current) {
+                setIsHoverPaused(false);
+              }
+            }}
+            className="relative bg-white group/gallery"
           >
-            <div className="relative min-w-[88vw] md:min-w-0 snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#f7f6f4] overflow-hidden">
-              <CrossfadeProductImage
-                src={activeFabric.image || product.image}
-                alt={`${product.name} in ${activeFabric.name}`}
-                fill
-                preload
-                sizes="(min-width: 768px) 34vw, 88vw"
-                className={`object-contain p-8 sm:p-12 ${isPngCutout ? 'df-ph-multiply' : ''}`}
-              />
+            {/* Floating edge prev/next buttons */}
+            <div className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-between">
+              <button
+                type="button"
+                data-testid="d2c-pdp-carousel-prev"
+                aria-label="Previous slide"
+                onClick={() => {
+                  const base = pendingTargetRef.current ?? activeSlide;
+                  scrollToSlide(computeWrappedSlideIndex(base, gallerySlides.length, -1), true);
+                }}
+                className="pointer-events-auto w-10 h-10 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-testid="d2c-pdp-carousel-next"
+                aria-label="Next slide"
+                onClick={() => {
+                  const base = pendingTargetRef.current ?? activeSlide;
+                  scrollToSlide(computeWrappedSlideIndex(base, gallerySlides.length, 1), true);
+                }}
+                className="pointer-events-auto w-10 h-10 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" aria-hidden="true" />
+              </button>
             </div>
-            <div className="relative min-w-[88vw] md:min-w-0 snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#eeece8] overflow-hidden">
-              <Image
-                src={product.lifestyleImage}
-                alt={`${product.name} styled in a room`}
-                fill
-                priority
-                sizes="(min-width: 768px) 34vw, 88vw"
-                className="object-cover"
-              />
+
+            <div
+              ref={trackRef}
+              tabIndex={0}
+              role="group"
+              aria-label="Slides"
+              className="df-carousel-track gap-1 bg-white df-no-scrollbar"
+            >
+              {gallerySlides.map((slide, idx) => {
+                const isSlidePng = slide.src.toLowerCase().endsWith('.png');
+                return (
+                  <div
+                    key={slide.id}
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label={`${idx + 1} of ${gallerySlides.length}: ${slide.label}`}
+                    data-testid={`d2c-pdp-slide-${idx}`}
+                    className={`relative flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_40vw] lg:flex-[0_0_36vw] snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] overflow-hidden ${
+                      slide.kind === 'cover' ? 'bg-[#eeece8]' : 'bg-[#f7f6f4]'
+                    }`}
+                  >
+                    {slide.kind === 'cutout-active' ? (
+                      <CrossfadeProductImage
+                        src={slide.src}
+                        alt={slide.alt}
+                        fill
+                        preload
+                        sizes="(min-width: 1024px) 36vw, 88vw"
+                        className={`object-contain p-8 sm:p-12 ${isSlidePng ? 'df-ph-multiply' : ''}`}
+                      />
+                    ) : slide.kind === 'cutout' ? (
+                      <Image
+                        src={slide.src}
+                        alt={slide.alt}
+                        fill
+                        sizes="(min-width: 1024px) 36vw, 88vw"
+                        className={`object-contain p-8 sm:p-12 ${isSlidePng ? 'df-ph-multiply' : ''}`}
+                      />
+                    ) : (
+                      <Image
+                        src={slide.src}
+                        alt={slide.alt}
+                        fill
+                        priority={idx === 1}
+                        sizes="(min-width: 1024px) 36vw, 88vw"
+                        className="object-cover"
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <div className="relative min-w-[88vw] md:min-w-0 snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] bg-[#eeece8] overflow-hidden">
-              <Image
-                src={activeFabric.macroImage || product.swatchMacroImage}
-                alt={`${activeFabric.name} weave detail`}
-                fill
-                sizes="(min-width: 768px) 34vw, 88vw"
-                className="object-cover"
-              />
+
+            <p className="sr-only" role="status" aria-live="polite">
+              {statusAnnouncement}
+            </p>
+
+            {/* Bottom slide markers + WCAG pause control */}
+            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                data-testid="d2c-pdp-carousel-pause"
+                aria-label={isPaused ? 'Play photo gallery' : 'Pause photo gallery'}
+                onClick={() => {
+                  const nextPaused = !isPaused;
+                  userPausedRef.current = nextPaused;
+                  setIsPaused(nextPaused);
+                  setIsHoverPaused(nextPaused);
+                }}
+                className="pointer-events-auto h-8 px-3 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] text-[11px] font-semibold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+              >
+                {isPaused ? (
+                  <>
+                    <Play className="w-3 h-3 text-[#FF7700]" aria-hidden="true" />
+                    <span>Play</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-3 h-3 text-[#FF7700]" aria-hidden="true" />
+                    <span>Pause</span>
+                  </>
+                )}
+              </button>
+
+              <nav
+                aria-label="Choose a photo slide"
+                className="pointer-events-auto flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-white/86 backdrop-blur-md border border-[#141311]/12 shadow-sm"
+              >
+                {gallerySlides.map((slide, idx) => {
+                  const current = idx === activeSlide;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      aria-label={`Go to slide ${idx + 1}: ${slide.label}`}
+                      aria-current={current ? 'true' : undefined}
+                      onClick={() => scrollToSlide(idx, true)}
+                      className="df-carousel-marker"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`block h-1.5 rounded-full transition-all ${
+                          current ? 'w-5 bg-[#FF7700]' : 'w-1.5 bg-[#141311]/35 hover:bg-[#141311]/65'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
           </section>
 
@@ -252,7 +546,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 </div>
 
                 <div
-                  className={`absolute inset-0 transition-opacity duration-300 ${
+                  className={`absolute inset-6 sm:inset-10 transition-opacity duration-300 ${
                     stageMode === 'product' ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
                 >
@@ -261,15 +555,17 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     alt={`${product.name} in ${activeFabric.name}`}
                     fill
                     sizes="(min-width: 1024px) 40vw, 100vw"
-                    className={`object-contain p-10 ${isPngCutout ? 'df-ph-multiply' : ''}`}
+                    onAspectMeasured={setMeasuredAspect}
+                    className={`object-contain ${isPngCutout ? 'df-ph-multiply' : ''}`}
                   />
                   {product.callouts.length > 0 ? (
                     <StageCraftOverlay
                       title={product.name}
                       callouts={product.callouts}
                       sketchSrc={product.sketchSrc}
-                      imageAspect={product.imageAspect ?? 1.4}
-                      scale={product.photoScale ?? 1}
+                      imageAspect={measuredAspect ?? product.imageAspect ?? 1.6}
+                      scale={1}
+                      hudClassName="max-sm:!-left-2 max-sm:!-bottom-2 sm:!-left-5 sm:!-bottom-5"
                     />
                   ) : null}
                 </div>
