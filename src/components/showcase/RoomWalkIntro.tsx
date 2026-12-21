@@ -129,7 +129,7 @@ export function RoomWalkIntro() {
       gsap.set('.ri-portal-shadow', { opacity: 0.72 });
 
       gsap.set(stageRef.current, {
-        scale: 0.78,
+        scale: 0.88,
         x: 0,
         y: 0,
         filter: 'blur(0px)',
@@ -225,8 +225,8 @@ export function RoomWalkIntro() {
         .call(() => setBeat(1), undefined, 1.35)
         .to(
           stageRef.current,
-          { scale: 1, duration: 1.55, ease: 'power2.out' },
-          0.62
+          { scale: 1, duration: 0.78, ease: 'power2.out' },
+          0.38
         )
         // Prepare transformOrigin cleanly for the later engraved wall logo zoom
         .set(
