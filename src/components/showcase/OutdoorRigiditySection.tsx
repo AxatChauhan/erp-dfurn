@@ -103,9 +103,9 @@ export function OutdoorRigiditySection() {
       data-testid="d2c-rigidity-section"
       data-d2c-snap-section="true"
       aria-label="Outdoor rigidity and liveliness proof"
-      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[88svh] lg:min-h-[540px] lg:max-h-[680px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[920px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1360px] w-full mx-auto space-y-5 lg:space-y-6">
+      <div className="max-w-[1440px] w-full mx-auto space-y-5 lg:space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
