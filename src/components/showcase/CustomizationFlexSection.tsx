@@ -2,88 +2,40 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { D2C_MEDIA } from './d2cMediaManifest';
 import { formatDimensionsMm } from './d2cMotionUtils';
+import {
+  BESPOKE_SIZE_PRESETS,
+  CUSTOMIZATION_DIMENSIONS,
+  computeTotalCombinationCount,
+} from './d2cCustomizationOptions';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
 import { useShowcase } from './ShowcaseContext';
 
-interface CustomFamily {
-  id: string;
-  label: string;
-  summary: string;
-  previewImage: string;
-  dims: [number, number, number];
-  swatches: Array<{ name: string; hex: string }>;
-}
-
-const CUSTOM_FAMILIES: CustomFamily[] = [
-  {
-    id: 'weaves',
-    label: 'Outdoor Weaves & Rope',
-    summary: 'Hand-braided star rope, open flat wicker, and tensioned round cords tuned to any terrace palette.',
-    previewImage: D2C_MEDIA.custom.weaveDetail,
-    dims: [2100, 880, 760],
-    swatches: [
-      { name: 'Warm Taupe', hex: '#a49582' },
-      { name: 'Charcoal', hex: '#2e2d2b' },
-      { name: 'Moss Green', hex: '#445243' },
-      { name: 'Terracotta', hex: '#9e5c44' },
-      { name: 'Sandstone', hex: '#c8b9a3' },
-      { name: 'Ivory Rope', hex: '#e5ddd0' },
-    ],
-  },
-  {
-    id: 'fabrics',
-    label: 'Boucle & Acrylic Fabrics',
-    summary: 'Indoor stain-shield boucle and UV-fast outdoor acrylic weaves with removable tailored covers.',
-    previewImage: D2C_MEDIA.custom.swatchesFlatlay,
-    dims: [2400, 960, 740],
-    swatches: [
-      { name: 'Oat Linen', hex: '#e2dacb' },
-      { name: 'Deep Olive', hex: '#4f5542' },
-      { name: 'Crimson Clay', hex: '#6c2924' },
-      { name: 'Slate Mist', hex: '#6f7478' },
-      { name: 'Parchment', hex: '#d4cab8' },
-      { name: 'Espresso', hex: '#3d3028' },
-    ],
-  },
-  {
-    id: 'frames',
-    label: 'Timber & Powder Coats',
-    summary: 'Seasoned teak, smoked walnut, pale ash, and architectural matte aluminum coats built to order.',
-    previewImage: D2C_MEDIA.rigidity.aluminumWeld,
-    dims: [1600, 780, 750],
-    swatches: [
-      { name: 'Natural Teak', hex: '#9c744c' },
-      { name: 'Smoked Walnut', hex: '#4b382a' },
-      { name: 'Pale Ash', hex: '#c8b89f' },
-      { name: 'Graphite Coat', hex: '#252422' },
-      { name: 'Desert Sand', hex: '#b8aa95' },
-      { name: 'Sage Coat', hex: '#5b6355' },
-    ],
-  },
-];
+const TOTAL_COMBOS = computeTotalCombinationCount();
 
 const BREADTH_STATS = [
-  { value: 42, suffix: '+', label: 'Textile & rope weaves' },
-  { value: 18, suffix: '', label: 'Matte powder coats' },
-  { value: 12, suffix: '', label: 'Natural timber stains' },
-  { value: 100, suffix: '%', label: 'Made to your plan' },
+  { value: 14, suffix: '+', label: 'Weaves & braided ropes' },
+  { value: 28, suffix: '+', label: 'Performance fabrics' },
+  { value: 30, suffix: '', label: 'Powder coats & timbers' },
+  { value: TOTAL_COMBOS, suffix: '+', label: 'Built-to-plan combos' },
 ];
 
 export function CustomizationFlexSection() {
   const { openCustomize } = useShowcase();
-  const [familyIdx, setFamilyIdx] = useState(0);
+  const [dimIdx, setDimIdx] = useState(0);
+  const [subIdx, setSubIdx] = useState(0);
   const [swatchIdx, setSwatchIdx] = useState(0);
+  const [sizeIdx, setSizeIdx] = useState(2);
 
-  const family = CUSTOM_FAMILIES[familyIdx] ?? CUSTOM_FAMILIES[0];
-  const swatch = family.swatches[swatchIdx] ?? family.swatches[0];
-  const demoProductId =
-    family.id === 'weaves' ? 'woven-chair' : family.id === 'fabrics' ? 'olive-sofa' : 'round-table';
+  const dim = CUSTOMIZATION_DIMENSIONS[dimIdx] ?? CUSTOMIZATION_DIMENSIONS[0];
+  const subOption = dim.subOptions[subIdx] ?? dim.subOptions[0];
+  const swatch = dim.swatches[swatchIdx] ?? dim.swatches[0];
+  const sizePreset = BESPOKE_SIZE_PRESETS[sizeIdx] ?? BESPOKE_SIZE_PRESETS[0];
 
-  const handleFamily = (idx: number) => {
-    setFamilyIdx(idx);
+  const handleDimension = (idx: number) => {
+    setDimIdx(idx);
+    setSubIdx(0);
     setSwatchIdx(0);
   };
 
@@ -92,27 +44,28 @@ export function CustomizationFlexSection() {
       id="sec-customization"
       data-testid="d2c-customization-section"
       data-d2c-snap-section="true"
-      aria-label="Custom finishes, weaves, and sizing"
-      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[640px] lg:max-h-[920px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
+      aria-label="Custom finishes, weaves, ropes, fabrics, and sizing"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[620px] lg:max-h-[900px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1440px] w-full mx-auto space-y-6 lg:space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-          <div className="lg:col-span-7 min-w-0 space-y-2">
+      <div className="max-w-[1440px] w-full mx-auto space-y-5 lg:space-y-6">
+        {/* Top headline + quantifiable customization volume */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+          <div className="lg:col-span-6 w-full min-w-0 space-y-1.5">
             <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
-              Endless variations across every piece
+              Every detail built to specification
             </p>
             <CipherText
-              text="Tailored in color, weave, timber, and size."
+              text="Hundreds of custom finishes. Engineered to outlast."
               as="h2"
               inView
-              className="text-[clamp(1.65rem,2.9vw,2.65rem)] font-medium tracking-[-0.035em] leading-[1.06]"
+              className="text-[clamp(1.5rem,2.6vw,2.35rem)] font-medium tracking-[-0.035em] leading-[1.08]"
             />
           </div>
 
-          <div className="lg:col-span-5 min-w-0 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-4">
+          <div className="lg:col-span-6 w-full min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             {BREADTH_STATS.map((stat) => (
-              <div key={stat.label} className="space-y-1 border-t border-[#cfcac0] pt-2.5">
-                <p className="text-[22px] font-medium tracking-[-0.03em] leading-none">
+              <div key={stat.label} className="space-y-0.5 border-t border-[#cfcac0] pt-2">
+                <p className="text-[20px] sm:text-[22px] font-medium tracking-[-0.03em] leading-none">
                   <CountUpNumber value={stat.value} suffix={stat.suffix} durationMs={520} />
                 </p>
                 <p className="text-[11px] text-[#4b4842] leading-snug">{stat.label}</p>
@@ -122,63 +75,155 @@ export function CustomizationFlexSection() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Interactive swatch preview stage */}
-          <div className="lg:col-span-7 w-full min-w-0 relative h-[280px] sm:h-[340px] lg:h-[clamp(320px,50vh,460px)] bg-[#141311] overflow-hidden">
+          {/* Left Stage: Tactile Material & Engineering Proof Preview */}
+          <div className="lg:col-span-7 w-full min-w-0 relative h-[280px] sm:h-[340px] lg:h-[clamp(320px,50vh,450px)] bg-[#141311] rounded-xl overflow-hidden">
             <Image
-              src={family.previewImage}
-              alt={`${family.label} in ${swatch.name}`}
+              src={dim.previewImage}
+              alt={`${dim.tabLabel} in ${swatch.name}`}
               fill
               sizes="(min-width: 1024px) 58vw, 100vw"
               className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 transition-colors duration-500 mix-blend-multiply opacity-28"
+              className="absolute inset-0 transition-colors duration-500 mix-blend-multiply opacity-25"
               style={{ backgroundColor: swatch.hex }}
             />
-            <div className="absolute left-5 bottom-5 flex items-center gap-3 px-4 py-2.5 rounded-full bg-white/95 backdrop-blur-md text-[#141311]">
-              <span
-                aria-hidden="true"
-                className="w-4 h-4 rounded-full border border-black/15"
-                style={{ backgroundColor: swatch.hex }}
-              />
-              <CipherText
-                text={`${family.label} · ${swatch.name}`}
-                triggerKey={`${family.id}-${swatch.name}`}
-                className="text-[12px] font-medium"
-                durationMs={240}
-              />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-black/30"
+            />
+
+            {/* Top-left Material Lab Rating pill */}
+            <div className="absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-2">
+              <div className="px-3.5 py-2 rounded-xl bg-white/88 backdrop-blur-md border border-[#141311]/12 text-[#141311] shadow-sm max-w-xs">
+                <p className="text-[10px] uppercase tracking-[0.12em] font-semibold text-[#FF7700]">
+                  {dim.variantLabel}
+                </p>
+                <p className="text-[13px] font-semibold leading-tight mt-0.5">{dim.gradeHeadline}</p>
+                <p className="text-[11px] text-[#4b4842] leading-snug mt-0.5">{dim.gradeSubtext}</p>
+              </div>
+
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/92 backdrop-blur-md text-[#141311] shadow-sm">
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
+                  style={{ backgroundColor: swatch.hex }}
+                />
+                <CipherText
+                  text={`${subOption} · ${swatch.name}`}
+                  triggerKey={`${dim.id}-${subOption}-${swatch.name}`}
+                  className="text-[11.5px] font-medium whitespace-nowrap"
+                  durationMs={220}
+                />
+              </div>
+            </div>
+
+            {/* Bottom 3-column Textile & Metallurgy Performance Proof Strip */}
+            <div
+              data-testid="d2c-customization-proofs"
+              className="absolute inset-x-4 bottom-4 grid grid-cols-3 gap-2.5"
+            >
+              {dim.proofBadges.map((badge) => (
+                <div
+                  key={badge.label}
+                  className="px-3 py-2.5 rounded-xl bg-white/86 backdrop-blur-md border border-white/50 text-[#141311] shadow-sm"
+                >
+                  <p className="text-[13px] sm:text-[14px] font-semibold tracking-[-0.02em] leading-none text-[#141311]">
+                    {badge.metric}
+                  </p>
+                  <p className="text-[10.5px] text-[#4b4842] leading-tight mt-1">{badge.label}</p>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Selector panel */}
-          <div className="lg:col-span-5 w-full min-w-0 flex flex-col justify-between gap-5 lg:h-[clamp(320px,50vh,460px)]">
-            <div className="space-y-6">
-              <div className="flex flex-wrap gap-2">
-                {CUSTOM_FAMILIES.map((f, idx) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => handleFamily(idx)}
-                    className={`h-9 px-4 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                      idx === familyIdx
-                        ? 'bg-[#FF7700] text-white'
-                        : 'border border-[#cfcac0] bg-white text-[#141311] hover:border-[#FF7700]'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+          {/* Right Configurator: 5 Custom Dimensions + Sub-Patterns + Swatches */}
+          <div className="lg:col-span-5 w-full min-w-0 flex flex-col justify-between gap-4 lg:h-[clamp(320px,50vh,450px)]">
+            <div className="space-y-4">
+              {/* 5 Customization Dimension Tabs */}
+              <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Customization categories">
+                {CUSTOMIZATION_DIMENSIONS.map((d, idx) => {
+                  const active = idx === dimIdx;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="tab"
+                      data-testid={`d2c-custom-tab-${d.id}`}
+                      aria-selected={active}
+                      onClick={() => handleDimension(idx)}
+                      className={`h-8 px-3 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#FF7700] text-white'
+                          : 'border border-[#cfcac0] bg-white text-[#141311] hover:border-[#FF7700]'
+                      }`}
+                    >
+                      {d.tabLabel}
+                    </button>
+                  );
+                })}
               </div>
 
-              <p className="text-[15px] leading-relaxed text-[#5a564f]">{family.summary}</p>
+              <p className="text-[13.5px] leading-relaxed text-[#4b4842]">{dim.summary}</p>
 
-              <div className="space-y-3">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-[#7c766d]">
-                  Select finish swatch
-                </p>
-                <div className="grid grid-cols-6 gap-2.5">
-                  {family.swatches.map((sw, idx) => {
+              {/* Sub-type / Construction / Size Preset selector */}
+              <div className="space-y-1.5">
+                <span className="text-[10.5px] uppercase tracking-[0.12em] text-[#726d64] block">
+                  {dim.id === 'sizing' ? 'Select room proportion' : 'Choose weave, profile, or build'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {dim.id === 'sizing'
+                    ? BESPOKE_SIZE_PRESETS.map((preset, idx) => {
+                        const selected = idx === sizeIdx;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setSizeIdx(idx);
+                              setSubIdx(idx);
+                            }}
+                            className={`px-3 py-1.5 rounded-lg border text-[11.5px] font-medium cursor-pointer transition-colors ${
+                              selected
+                                ? 'border-[#141311] bg-[#141311] text-white'
+                                : 'border-[#cfcac0] bg-white text-[#141311] hover:border-[#FF7700]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })
+                    : dim.subOptions.map((opt, idx) => {
+                        const selected = idx === subIdx;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setSubIdx(idx)}
+                            className={`px-3 py-1.5 rounded-lg border text-[11.5px] font-medium cursor-pointer transition-colors ${
+                              selected
+                                ? 'border-[#141311] bg-[#141311] text-white'
+                                : 'border-[#cfcac0] bg-white text-[#141311] hover:border-[#FF7700]'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                </div>
+              </div>
+
+              {/* 6-8 Finish Swatches */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[10.5px] uppercase tracking-[0.12em] text-[#726d64]">
+                  <span>Colorway palette ({dim.swatches.length} shown)</span>
+                  <span className="text-[#141311] font-medium">{swatch.name}</span>
+                </div>
+                <div className="grid grid-cols-8 gap-2">
+                  {dim.swatches.map((sw, idx) => {
                     const selected = idx === swatchIdx;
                     return (
                       <button
@@ -189,8 +234,8 @@ export function CustomizationFlexSection() {
                         onClick={() => setSwatchIdx(idx)}
                         className={`relative aspect-square rounded-sm border transition-transform cursor-pointer ${
                           selected
-                            ? 'ring-2 ring-offset-2 ring-[#141311] scale-[1.04] border-transparent'
-                            : 'border-black/10 hover:scale-[1.03]'
+                            ? 'ring-2 ring-offset-2 ring-[#FF7700] scale-[1.06] border-transparent'
+                            : 'border-black/15 hover:scale-[1.04]'
                         }`}
                         style={{ backgroundColor: sw.hex }}
                       />
@@ -200,21 +245,24 @@ export function CustomizationFlexSection() {
               </div>
             </div>
 
-            <div className="pt-5 border-t border-[#e6e3dd] flex flex-wrap items-center justify-between gap-3 text-[13px]">
+            <div className="pt-3.5 border-t border-[#e6e3dd] flex flex-wrap items-center justify-between gap-3 text-[13px]">
               <div className="space-y-0.5">
-                <span className="text-[#726d64] block text-[12px]">Example bespoke envelope</span>
+                <span className="text-[#726d64] block text-[11px]">
+                  {dim.id === 'sizing' ? sizePreset.note : 'Example bespoke envelope'}
+                </span>
                 <CipherText
-                  text={formatDimensionsMm(family.dims[0], family.dims[1], family.dims[2])}
-                  triggerKey={family.id}
-                  className="font-medium tabular-nums"
+                  text={formatDimensionsMm(sizePreset.dims[0], sizePreset.dims[1], sizePreset.dims[2])}
+                  triggerKey={`${dim.id}-${sizePreset.id}`}
+                  className="font-medium tabular-nums text-[12.5px]"
                 />
               </div>
               <button
                 type="button"
-                onClick={(e) => openCustomize(demoProductId, e.currentTarget)}
+                data-testid="d2c-customization-open"
+                onClick={(e) => openCustomize(dim.demoProductId, e.currentTarget)}
                 className="h-9 px-4 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
               >
-                Open customizer
+                Open studio customizer
               </button>
             </div>
           </div>

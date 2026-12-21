@@ -50,3 +50,21 @@ test('d2cCustomizationOptions exposes weaves, ropes, frames, cushions, and clean
     ['d', 'c']
   );
 });
+
+test('CUSTOMIZATION_DIMENSIONS and bespoke size presets expose 5 customization dimensions, performance specs, and combo counts', () => {
+  const {
+    CUSTOMIZATION_DIMENSIONS,
+    BESPOKE_SIZE_PRESETS,
+    computeTotalCombinationCount,
+  } = require(custPath);
+
+  assert.equal(CUSTOMIZATION_DIMENSIONS.length, 5);
+  for (const dim of CUSTOMIZATION_DIMENSIONS) {
+    assert.ok(dim.proofBadges.length >= 3, `expected >= 3 proof badges in ${dim.id}`);
+    assert.ok(dim.swatches.length >= 6, `expected >= 6 swatches in ${dim.id}`);
+    assert.ok(!JSON.stringify(dim).includes('\u2014'));
+  }
+
+  assert.ok(BESPOKE_SIZE_PRESETS.length >= 4);
+  assert.ok(computeTotalCombinationCount() >= 600);
+});

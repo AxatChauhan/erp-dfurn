@@ -241,3 +241,36 @@ export function resolveCalloutDirection(
 
   return { sideLeft, dropDown };
 }
+
+export interface JourneyDoodleState {
+  activeIndex: number;
+  pathTotalLength: number;
+  pathDashOffset: number;
+  milestoneReached: boolean[];
+}
+
+/**
+ * Computes stroke-dashoffset & station activation for the 0-100 architectural doodle journey.
+ */
+export function computeJourneyDoodleState(
+  progressPct: number,
+  pathTotalLength = 960
+): JourneyDoodleState {
+  const clamped = Number.isFinite(progressPct) ? Math.max(0, Math.min(100, progressPct)) : 0;
+  const fraction = clamped / 100;
+  const thresholds = [0, 25, 50, 75, 100];
+  let activeIndex = 0;
+  for (let i = 0; i < thresholds.length; i += 1) {
+    if (clamped >= thresholds[i] - 8) activeIndex = i;
+  }
+  if (clamped === 0) activeIndex = 0;
+  if (clamped === 100) activeIndex = 4;
+
+  const milestoneReached = thresholds.map((t) => clamped >= t);
+  return {
+    activeIndex,
+    pathTotalLength,
+    pathDashOffset: Math.round((1 - fraction) * pathTotalLength * 100) / 100,
+    milestoneReached,
+  };
+}

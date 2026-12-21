@@ -64,7 +64,17 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     expect(swappedImg).not.toBe(firstImg);
 
     await expect(page.getByTestId('d2c-customization-section')).toBeVisible();
-    await expect(page.getByTestId('d2c-process-journey')).toBeVisible();
+    // Customization showcase exposes 5 dimension tabs and live fabric performance proofs
+    await page.getByTestId('d2c-custom-tab-fabrics').click();
+    await expect(page.getByTestId('d2c-customization-proofs')).toContainText('55,000+');
+    await page.getByTestId('d2c-custom-tab-sizing').click();
+    await expect(page.getByTestId('d2c-customization-proofs')).toContainText('±10 mm');
+
+    const journey = page.getByTestId('d2c-process-journey');
+    await expect(journey).toBeVisible();
+    await expect(page.getByTestId('d2c-doodle-stage')).toBeVisible();
+    await expect(journey.locator('img')).toHaveCount(0);
+    await expect(page.getByTestId('d2c-doodle-stage').locator('svg').first()).toBeVisible();
 
     const pauseBtn = page.getByTestId('d2c-accordion-pause');
     await pauseBtn.click();

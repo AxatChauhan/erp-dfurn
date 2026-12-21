@@ -491,6 +491,45 @@ dialog.df-d2c-dialog,
   cursor: pointer;
 }
 
+/* Doodle journey animated stroke drawing & subtle float */
+.df-doodle-paper {
+  background-color: #f7f6f4;
+  background-image: radial-gradient(rgba(20, 19, 17, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes df-doodle-sketch {
+  from {
+    stroke-dashoffset: var(--dlen, 320);
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes df-doodle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .df-doodle-stroke {
+    stroke-dasharray: var(--dlen, 320);
+    stroke-dashoffset: 0;
+    animation: df-doodle-sketch 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .df-doodle-float {
+    animation: df-doodle-float 3.4s ease-in-out infinite;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.df-d2c-dialog,
   .df-d2c-popover,

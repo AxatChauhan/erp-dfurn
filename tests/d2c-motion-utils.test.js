@@ -146,3 +146,21 @@ test('resolveCalloutDirection keeps callout popups oriented inward away from sta
   // High top backrest pin drops downward so popup stays inside plane
   assert.deepEqual(resolveCalloutDirection(0.36, 0.28), { sideLeft: false, dropDown: true });
 });
+
+test('computeJourneyDoodleState maps 0-100 progress to milestone index, stroke offset, and reached stops', () => {
+  const { computeJourneyDoodleState } = require(utilsPath);
+  const start = computeJourneyDoodleState(0);
+  assert.equal(start.activeIndex, 0);
+  assert.equal(start.pathDashOffset, start.pathTotalLength);
+  assert.deepEqual(start.milestoneReached, [true, false, false, false, false]);
+
+  const mid = computeJourneyDoodleState(50);
+  assert.equal(mid.activeIndex, 2);
+  assert.ok(mid.pathDashOffset > 0 && mid.pathDashOffset < mid.pathTotalLength);
+  assert.deepEqual(mid.milestoneReached, [true, true, true, false, false]);
+
+  const end = computeJourneyDoodleState(100);
+  assert.equal(end.activeIndex, 4);
+  assert.equal(end.pathDashOffset, 0);
+  assert.deepEqual(end.milestoneReached, [true, true, true, true, true]);
+});
