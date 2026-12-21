@@ -10,6 +10,13 @@ export const D2C_MEDIA = {
     outdoorEmpty: '/showcase/d2c/intro/05-outdoor-empty.jpg',
     outdoorFurnished: '/showcase/d2c/intro/06-outdoor-furnished.jpg',
     logoCloseup: '/showcase/d2c/intro/07-logo-closeup.jpg',
+    pieces: {
+      rug: '/showcase/d2c/intro/pieces/rug.webp',
+      sofa: '/showcase/d2c/intro/pieces/sofa.webp',
+      sideTable: '/showcase/d2c/intro/pieces/side-table.webp',
+      coffeeTable: '/showcase/d2c/intro/pieces/coffee-table.webp',
+      vase: '/showcase/d2c/intro/pieces/vase.webp',
+    },
   },
   hero: {
     living: {
@@ -22,7 +29,7 @@ export const D2C_MEDIA = {
     },
     outdoor: {
       empty: '/showcase/d2c/hero/outdoor-empty.jpg',
-      furnished: '/showcase/d2c/hero/outdoor-furnished.webp',
+      furnished: '/showcase/d2c/hero/outdoor-furnished.jpg',
     },
     wfh: {
       empty: '/showcase/d2c/hero/wfh-empty.jpg',
@@ -30,7 +37,7 @@ export const D2C_MEDIA = {
     },
     foyers: {
       empty: '/showcase/d2c/hero/foyers-empty.jpg',
-      furnished: '/showcase/d2c/hero/foyers-furnished.webp',
+      furnished: '/showcase/d2c/hero/foyers-furnished.jpg',
     },
   },
   categories: {
