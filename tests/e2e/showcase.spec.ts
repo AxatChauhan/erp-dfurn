@@ -95,23 +95,21 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await expect(page).toHaveURL(/\/showcase\/categories\/outdoor\?range=outdoor-chairs/);
   });
 
-  test('PDP auto-revolving gallery, Inspect Craft frosted popups, PRODUCT/FABRIC toggle, and cart persistence work', async ({ page }) => {
+  test('PDP continuous looping gallery (no pause), Inspect Craft frosted popups, weaves/ropes customization, and related strip work', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => sessionStorage.setItem('dfurn_d2c_intro_seen', '1'));
     await page.goto(`${BASE}/showcase/products/kumo-sofa`);
 
-    // Top gallery auto-revolves and exposes prev/next/pause controls
+    // Top gallery continuously slides and loops with no pause button
     const carousel = page.getByTestId('d2c-pdp-carousel');
     await expect(carousel).toBeVisible();
+    await expect(page.getByTestId('d2c-pdp-carousel-pause')).toHaveCount(0);
     await page.mouse.move(10, 760);
-    await expect(carousel.locator('nav button').nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 5500 });
-    const pauseGallery = page.getByTestId('d2c-pdp-carousel-pause');
-    await expect(pauseGallery).toHaveAttribute('aria-label', 'Pause photo gallery');
-    // Trigger next slide & check marker aria-current advances
-    await page.getByTestId('d2c-pdp-carousel-next').click();
-    await expect(carousel.locator('nav button').nth(2)).toHaveAttribute('aria-current', 'true');
-    await pauseGallery.click();
-    await expect(pauseGallery).toHaveAttribute('aria-label', 'Play photo gallery');
+    const track = carousel.locator('.df-carousel-marquee');
+    const scroll0 = await track.evaluate((el) => el.scrollLeft);
+    await page.waitForTimeout(900);
+    const scroll1 = await track.evaluate((el) => el.scrollLeft);
+    expect(scroll1).toBeGreaterThan(scroll0 + 10);
 
     // Inspect Craft popups have translucent frosted background and stay inside stage bounds
     const inspectBtn = page.locator('button.sco-pill').filter({ hasText: 'Inspect craft' });
@@ -135,12 +133,29 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     expect(craftCheck!.blur).toContain('blur');
     expect(craftCheck!.withinStage).toBe(true);
 
+    // Weaves, ropes, and frame customization
+    await page.getByTestId('d2c-pdp-tab-weave').click();
+    await page.getByRole('button', { name: /Flat Wicker \(12mm\)/i }).click();
+    await page.getByRole('button', { name: 'Select rope color Terracotta Clay' }).click();
+    await page.getByTestId('d2c-pdp-tab-frame').click();
+    await page.getByRole('button', { name: 'Smoked Walnut', exact: true }).click();
+    await expect(page.getByTestId('d2c-pdp-config-summary')).toContainText('Flat Wicker (12mm) (Terracotta Clay)');
+
     await page.getByTestId('d2c-pdp-toggle-fabric').click();
     await expect(page.getByTestId('d2c-pdp-toggle-fabric')).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByTestId('d2c-request-sample').click();
     await page.getByTestId('d2c-pdp-add-to-cart').click();
     await expect(page.getByTestId('d2c-cart-drawer')).toBeVisible();
+    await expect(page.getByTestId('d2c-cart-drawer')).toContainText('Flat Wicker (12mm) (Terracotta Clay)');
+
+    // Close cart drawer and verify Bottom Related Products strip
+    await page.keyboard.press('Escape');
+    const related = page.getByTestId('d2c-pdp-related');
+    await related.scrollIntoViewIfNeeded();
+    await expect(related.locator('article')).toHaveCount(4);
+    await page.getByTestId('d2c-pdp-related-tab-recent').click();
+    await expect(page.getByTestId('d2c-pdp-related-tab-recent')).toHaveAttribute('aria-selected', 'true');
 
     await page.reload();
     await expect(page.getByTestId('d2c-nav-cart')).toContainText('1');

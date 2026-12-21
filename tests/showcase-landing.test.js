@@ -69,6 +69,7 @@ test('zero em dashes appear across D2C storefront components', () => {
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
     'src/components/showcase/HomeSnapController.tsx',
+    'src/components/showcase/d2cCustomizationOptions.ts',
     'src/components/showcase/ProductsCatalogClient.tsx',
     'src/components/showcase/CategoryLandingClient.tsx',
     'src/components/showcase/ProductDetailClient.tsx',
@@ -116,6 +117,7 @@ test('pricing shimmer is strictly scoped to cards, search hits, PDP, sticky bar,
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
     'src/components/showcase/HomeSnapController.tsx',
+    'src/components/showcase/d2cCustomizationOptions.ts',
     'src/components/showcase/ShowcaseNavbar.tsx',
   ];
   for (const rel of forbiddenPriceFiles) {
@@ -131,7 +133,12 @@ test('auto-running motion components include keyboard-accessible Pause or Skip c
   assert.match(read('src/components/showcase/CategoryAccordionSection.tsx'), /Pause category rotation/);
   assert.match(read('src/components/showcase/OutdoorRigiditySection.tsx'), /Pause workshop film/);
   assert.match(read('src/components/showcase/AboutClient.tsx'), /Pause workshop film/);
-  assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /Pause photo gallery/);
+
+  const pdpSrc = read('src/components/showcase/ProductDetailClient.tsx');
+  assert.match(pdpSrc, /df-carousel-marquee/);
+  assert.match(pdpSrc, /WEAVE_ROPE_STYLES/);
+  assert.match(pdpSrc, /d2c-pdp-related/);
+  assert.ok(!pdpSrc.includes('d2c-pdp-carousel-pause'), 'PDP continuous carousel should have no pause button');
 });
 
 test('ShowcaseNavbar implements exact Lujo link set (Products, About, Search, Account, Cart) without extra bloat', () => {

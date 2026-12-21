@@ -466,6 +466,15 @@ dialog.df-d2c-dialog,
   touch-action: manipulation;
 }
 
+.df-carousel-marquee {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .df-carousel-track {
     scroll-behavior: smooth;
@@ -526,6 +535,18 @@ dialog.df-d2c-dialog,
     background-image: none;
     color: var(--d2c-white);
   }
+}
+
+/* Architectural plaster-engraved logo relief for D2C intro */
+.ri-logo-mask {
+  -webkit-mask-image: url('/logo.png');
+  mask-image: url('/logo.png');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
 }
 
 /* Prepaint intro skip guard */

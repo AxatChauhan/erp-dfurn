@@ -3,17 +3,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronDown, ChevronLeft, ChevronRight, Info, Pause, Play } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, SlidersHorizontal } from 'lucide-react';
 import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { D2cFooter } from './D2cFooter';
 import { InfiniteLoopShell } from './InfiniteLoopShell';
 import { CrossfadeProductImage } from './ShowcaseMicroUI';
+import { ShowcaseProductCard } from './ShowcaseProductCard';
 import { StageCraftOverlay } from './StageCraftOverlay';
 import { CipherText } from './CipherText';
 import { CountUpPrice } from './CountUpValue';
-import { computeWrappedSlideIndex } from './d2cMotionUtils';
+import { computeWrappedSlideIndex, easeInOutCubic } from './d2cMotionUtils';
+import {
+  CUSHION_PROFILE_OPTIONS,
+  FRAME_FINISH_OPTIONS,
+  ROPE_WEAVE_COLORS,
+  WEAVE_ROPE_STYLES,
+  formatCustomConfigLabel,
+  selectRelatedProducts,
+} from './d2cCustomizationOptions';
 import { useShowcase } from './ShowcaseContext';
 
 export function ProductDetailClient({ product }: { product: D2CProduct }) {
@@ -24,6 +33,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     saveSwatchSample,
     navigateWithOrigin,
     openBag,
+    openCustomize,
+    recentlyViewedIds,
+    recordRecentlyViewed,
   } = useShowcase();
 
   const activeIdx = selectedSwatches[product.id] ?? 0;
@@ -33,14 +45,46 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   const [openAccordion, setOpenAccordion] = useState<string | null>('dimensions');
   const [measuredAspect, setMeasuredAspect] = useState<number | null>(null);
 
-  // Auto-revolving PDP gallery carousel state
+  // Full finish customization state (fabric/color + weave/rope + frame + cushion)
+  const [customTab, setCustomTab] = useState<'finish' | 'weave' | 'frame'>('finish');
+  const [weaveStyleIdx, setWeaveStyleIdx] = useState(0);
+  const [ropeColorIdx, setRopeColorIdx] = useState(0);
+  const [frameIdx, setFrameIdx] = useState(0);
+  const [cushionIdx, setCushionIdx] = useState(0);
+  const [relatedTab, setRelatedTab] = useState<'recommended' | 'recently-viewed'>('recommended');
+
+  const weaveStyle = WEAVE_ROPE_STYLES[weaveStyleIdx] ?? WEAVE_ROPE_STYLES[0];
+  const ropeColor = ROPE_WEAVE_COLORS[ropeColorIdx] ?? ROPE_WEAVE_COLORS[0];
+  const frameFinish = FRAME_FINISH_OPTIONS[frameIdx] ?? FRAME_FINISH_OPTIONS[0];
+  const cushionFeel = CUSHION_PROFILE_OPTIONS[cushionIdx] ?? CUSHION_PROFILE_OPTIONS[0];
+  const hasCustomOptions =
+    weaveStyleIdx !== 0 || ropeColorIdx !== 0 || frameIdx !== 0 || cushionIdx !== 0;
+
+  const fullConfigLabel = useMemo(
+    () =>
+      hasCustomOptions
+        ? formatCustomConfigLabel({
+            swatchName: activeFabric.name,
+            weaveStyle: weaveStyle.label,
+            weaveColor: ropeColor.name,
+            frameFinish: frameFinish.name,
+            cushionFeel: cushionFeel.name,
+          })
+        : activeFabric.name,
+    [activeFabric.name, cushionFeel.name, frameFinish.name, hasCustomOptions, ropeColor.name, weaveStyle.label]
+  );
+
+  useEffect(() => {
+    recordRecentlyViewed(product.id);
+  }, [product.id, recordRecentlyViewed]);
+
+  // Continuously sliding & looping PDP gallery state (no pause button)
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const userPausedRef = useRef(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isHoverPaused, setIsHoverPaused] = useState(false);
+  const hoverPauseRef = useRef(false);
+  const holdUntilRef = useRef(0);
+  const jumpRafRef = useRef<number | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
-  const pendingTargetRef = useRef<number | null>(null);
 
   const gallerySlides = useMemo(() => {
     const primarySrc = activeFabric.image || product.image;
@@ -117,92 +161,127 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     return slides;
   }, [activeFabric.image, activeFabric.macroImage, activeFabric.name, product]);
 
+  const getLoopWidth = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return 0;
+    const firstClone = track.children.item(gallerySlides.length) as HTMLElement | null;
+    if (firstClone && firstClone.offsetLeft > 0) return firstClone.offsetLeft;
+    return track.scrollWidth > track.clientWidth ? track.scrollWidth / 2 : 0;
+  }, [gallerySlides.length]);
+
   const scrollToSlide = useCallback(
     (nextIndex: number, announce: boolean) => {
       const track = trackRef.current;
       const wrapped = computeWrappedSlideIndex(nextIndex, gallerySlides.length, 0);
       setActiveSlide(wrapped);
-      pendingTargetRef.current = wrapped;
       if (announce) {
         setStatusAnnouncement(`Slide ${wrapped + 1} of ${gallerySlides.length}`);
       }
       if (!track) return;
       const targetEl = track.children.item(wrapped) as HTMLElement | null;
       if (!targetEl) return;
-      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      const targetLeft = Math.min(maxScroll, Math.max(0, targetEl.offsetLeft));
+
+      const loopWidth = getLoopWidth();
+      const targetLeft = loopWidth > 0 ? targetEl.offsetLeft % loopWidth : targetEl.offsetLeft;
       const prefersReduced =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      track.scrollTo({
-        left: targetLeft,
-        behavior: prefersReduced ? 'auto' : 'smooth',
-      });
+
+      holdUntilRef.current = performance.now() + 1200;
+      if (jumpRafRef.current !== null) window.cancelAnimationFrame(jumpRafRef.current);
+
+      if (prefersReduced) {
+        track.scrollLeft = targetLeft;
+        return;
+      }
+
+      const startLeft = track.scrollLeft;
+      const diff = targetLeft - startLeft;
+      const startAt = performance.now();
+      const dur = 420;
+      const animate = (now: number) => {
+        const t = Math.min(1, (now - startAt) / dur);
+        track.scrollLeft = startLeft + diff * easeInOutCubic(t);
+        if (t < 1) {
+          jumpRafRef.current = window.requestAnimationFrame(animate);
+        } else {
+          jumpRafRef.current = null;
+        }
+      };
+      jumpRafRef.current = window.requestAnimationFrame(animate);
     },
-    [gallerySlides.length]
+    [gallerySlides.length, getLoopWidth]
   );
 
-  // Sync active dot on manual horizontal scroll & clear pending scroll target
+  // Continuous 60fps marquee slide & seamless loop across duplicated trail
   useEffect(() => {
     const track = trackRef.current;
-    if (!track) return;
-    let rafId: number | null = null;
-    let clearTimer: number | null = null;
+    if (!track || gallerySlides.length <= 1) return;
 
-    const handleScroll = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        if (pendingTargetRef.current !== null) return;
-        const left = track.scrollLeft;
-        let closest = 0;
-        let bestDist = Infinity;
-        for (let i = 0; i < track.children.length; i += 1) {
-          const child = track.children.item(i) as HTMLElement | null;
-          if (!child) continue;
-          const dist = Math.abs(child.offsetLeft - left);
-          if (dist < bestDist) {
-            bestDist = dist;
-            closest = i;
-          }
-        }
-        setActiveSlide(closest);
-      });
-
-      if (clearTimer !== null) window.clearTimeout(clearTimer);
-      clearTimer = window.setTimeout(() => {
-        pendingTargetRef.current = null;
-      }, 420);
-    };
-
-    const handleScrollEnd = () => {
-      pendingTargetRef.current = null;
-    };
-
-    track.addEventListener('scroll', handleScroll, { passive: true });
-    track.addEventListener('scrollend', handleScrollEnd);
-    return () => {
-      track.removeEventListener('scroll', handleScroll);
-      track.removeEventListener('scrollend', handleScrollEnd);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      if (clearTimer !== null) window.clearTimeout(clearTimer);
-    };
-  }, []);
-
-  // Auto-revolve every 3.2s unless paused, hovered, or reduced-motion is active
-  useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || isPaused || isHoverPaused || gallerySlides.length <= 1) return;
 
-    const timer = window.setInterval(() => {
-      const next = computeWrappedSlideIndex(activeSlide, gallerySlides.length, 1);
-      scrollToSlide(next, false);
-    }, 3200);
+    let rafId = 0;
+    let lastNow = performance.now();
+    let lastDotSync = 0;
 
-    return () => window.clearInterval(timer);
-  }, [activeSlide, gallerySlides.length, isHoverPaused, isPaused, scrollToSlide]);
+    const syncActiveMarker = () => {
+      const loopWidth = getLoopWidth();
+      const rawLeft = loopWidth > 0 ? track.scrollLeft % loopWidth : track.scrollLeft;
+      let closest = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < gallerySlides.length; i += 1) {
+        const child = track.children.item(i) as HTMLElement | null;
+        if (!child) continue;
+        const dist = Math.abs(child.offsetLeft - rawLeft);
+        if (dist < bestDist) {
+          bestDist = dist;
+          closest = i;
+        }
+      }
+      setActiveSlide((prev) => (prev === closest ? prev : closest));
+    };
+
+    const tick = (now: number) => {
+      const dtSec = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+
+      if (!prefersReduced && !hoverPauseRef.current && now >= holdUntilRef.current && jumpRafRef.current === null) {
+        const loopWidth = getLoopWidth();
+        if (loopWidth > 0) {
+          let nextLeft = track.scrollLeft + dtSec * 46;
+          if (nextLeft >= loopWidth) {
+            nextLeft -= loopWidth;
+          }
+          track.scrollLeft = nextLeft;
+        }
+      }
+
+      if (now - lastDotSync > 140) {
+        lastDotSync = now;
+        syncActiveMarker();
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (jumpRafRef.current !== null) window.cancelAnimationFrame(jumpRafRef.current);
+    };
+  }, [gallerySlides.length, getLoopWidth]);
+
+  const recommendedProducts = useMemo(
+    () => selectRelatedProducts(product, D2C_PRODUCTS, recentlyViewedIds, 'recommended', 4),
+    [product, recentlyViewedIds]
+  );
+
+  const recentlyViewedProducts = useMemo(
+    () => selectRelatedProducts(product, D2C_PRODUCTS, recentlyViewedIds, 'recently-viewed', 4),
+    [product, recentlyViewedIds]
+  );
 
   const pairsWellWith = useMemo(() => {
     const ids = product.pairsWithIds ?? [];
@@ -256,19 +335,23 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
 
       <InfiniteLoopShell topBand={topMirror} footer={<D2cFooter />}>
         <div className="pt-16">
-          {/* Top Auto-Revolving Full-Bleed Photo Gallery */}
+          {/* Top Continuously Sliding & Looping Full-Bleed Photo Gallery */}
           <section
             aria-roledescription="carousel"
             aria-label={`${product.name} photo gallery`}
             data-testid="d2c-pdp-carousel"
-            onMouseEnter={() => setIsHoverPaused(true)}
-            onMouseLeave={() => {
-              if (!userPausedRef.current) setIsHoverPaused(false);
+            onMouseEnter={() => {
+              hoverPauseRef.current = true;
             }}
-            onFocus={() => setIsHoverPaused(true)}
+            onMouseLeave={() => {
+              hoverPauseRef.current = false;
+            }}
+            onFocus={() => {
+              hoverPauseRef.current = true;
+            }}
             onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !userPausedRef.current) {
-                setIsHoverPaused(false);
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                hoverPauseRef.current = false;
               }
             }}
             className="relative bg-white group/gallery"
@@ -280,8 +363,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 data-testid="d2c-pdp-carousel-prev"
                 aria-label="Previous slide"
                 onClick={() => {
-                  const base = pendingTargetRef.current ?? activeSlide;
-                  scrollToSlide(computeWrappedSlideIndex(base, gallerySlides.length, -1), true);
+                  scrollToSlide(computeWrappedSlideIndex(activeSlide, gallerySlides.length, -1), true);
                 }}
                 className="pointer-events-auto w-10 h-10 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
               >
@@ -292,8 +374,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 data-testid="d2c-pdp-carousel-next"
                 aria-label="Next slide"
                 onClick={() => {
-                  const base = pendingTargetRef.current ?? activeSlide;
-                  scrollToSlide(computeWrappedSlideIndex(base, gallerySlides.length, 1), true);
+                  scrollToSlide(computeWrappedSlideIndex(activeSlide, gallerySlides.length, 1), true);
                 }}
                 className="pointer-events-auto w-10 h-10 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
               >
@@ -306,7 +387,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               tabIndex={0}
               role="group"
               aria-label="Slides"
-              className="df-carousel-track gap-1 bg-white df-no-scrollbar"
+              className="df-carousel-marquee gap-1 bg-white df-no-scrollbar"
             >
               {gallerySlides.map((slide, idx) => {
                 const isSlidePng = slide.src.toLowerCase().endsWith('.png');
@@ -317,7 +398,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     aria-roledescription="slide"
                     aria-label={`${idx + 1} of ${gallerySlides.length}: ${slide.label}`}
                     data-testid={`d2c-pdp-slide-${idx}`}
-                    className={`relative flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_40vw] lg:flex-[0_0_36vw] snap-start aspect-[4/4.6] md:aspect-auto md:h-[68svh] overflow-hidden ${
+                    className={`relative flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_40vw] lg:flex-[0_0_36vw] aspect-[4/4.6] md:aspect-auto md:h-[68svh] overflow-hidden ${
                       slide.kind === 'cover' ? 'bg-[#eeece8]' : 'bg-[#f7f6f4]'
                     }`}
                   >
@@ -351,39 +432,41 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                   </div>
                 );
               })}
+
+              {/* Cloned trailing strip for seamless infinite conveyor loop */}
+              {gallerySlides.map((slide) => {
+                const isSlidePng = slide.src.toLowerCase().endsWith('.png');
+                return (
+                  <div
+                    key={`loop-${slide.id}`}
+                    aria-hidden="true"
+                    inert
+                    className={`relative flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_40vw] lg:flex-[0_0_36vw] aspect-[4/4.6] md:aspect-auto md:h-[68svh] overflow-hidden ${
+                      slide.kind === 'cover' ? 'bg-[#eeece8]' : 'bg-[#f7f6f4]'
+                    }`}
+                  >
+                    <Image
+                      src={slide.src}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 36vw, 88vw"
+                      className={
+                        slide.kind === 'cover'
+                          ? 'object-cover'
+                          : `object-contain p-8 sm:p-12 ${isSlidePng ? 'df-ph-multiply' : ''}`
+                      }
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             <p className="sr-only" role="status" aria-live="polite">
               {statusAnnouncement}
             </p>
 
-            {/* Bottom slide markers + WCAG pause control */}
-            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                data-testid="d2c-pdp-carousel-pause"
-                aria-label={isPaused ? 'Play photo gallery' : 'Pause photo gallery'}
-                onClick={() => {
-                  const nextPaused = !isPaused;
-                  userPausedRef.current = nextPaused;
-                  setIsPaused(nextPaused);
-                  setIsHoverPaused(nextPaused);
-                }}
-                className="pointer-events-auto h-8 px-3 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] text-[11px] font-semibold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
-              >
-                {isPaused ? (
-                  <>
-                    <Play className="w-3 h-3 text-[#FF7700]" aria-hidden="true" />
-                    <span>Play</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-3 h-3 text-[#FF7700]" aria-hidden="true" />
-                    <span>Pause</span>
-                  </>
-                )}
-              </button>
-
+            {/* Centered slide marker pills */}
+            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-center">
               <nav
                 aria-label="Choose a photo slide"
                 className="pointer-events-auto flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-white/86 backdrop-blur-md border border-[#141311]/12 shadow-sm"
@@ -457,7 +540,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 type="button"
                 data-testid="d2c-pdp-add-to-cart"
                 onClick={(e) => {
-                  addToBag(product, activeFabric.name);
+                  addToBag(product, fullConfigLabel);
                   openBag(e.currentTarget);
                 }}
                 className="h-11 sm:h-12 px-6 sm:px-9 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] sm:text-[13px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors shrink-0 whitespace-nowrap"
@@ -582,70 +665,223 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               </div>
             </div>
 
-            {/* Right column: material family swatch matrix + sample request + accordions */}
+            {/* Right column: studio material, weaves & ropes, frame & cushion configurator + accordions */}
             <div className="lg:col-span-4 space-y-6">
               <div className="bg-[#f7f6f4] p-5 sm:p-6 space-y-5">
                 <div className="flex items-center justify-between gap-2 border-b border-[#e6e3dd] pb-2.5">
-                  <span className="text-[13px] font-semibold underline underline-offset-[11px] decoration-2 decoration-[#FF7700]">
-                    {product.materialFamily}
-                  </span>
-                  <span title="All materials are crafted to order" className="text-[#726d64]">
+                  <div className="flex items-center gap-3" role="tablist" aria-label="Product customization options">
+                    {[
+                      { id: 'finish' as const, label: product.materialFamily, tid: 'd2c-pdp-tab-finish' },
+                      { id: 'weave' as const, label: 'Weaves & Rope', tid: 'd2c-pdp-tab-weave' },
+                      { id: 'frame' as const, label: 'Frame & Core', tid: 'd2c-pdp-tab-frame' },
+                    ].map((tab) => {
+                      const active = customTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          data-testid={tab.tid}
+                          aria-selected={active}
+                          onClick={() => setCustomTab(tab.id)}
+                          className={`text-[12.5px] pb-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'font-semibold text-[#141311] border-[#FF7700]'
+                              : 'text-[#726d64] border-transparent hover:text-[#141311]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span title="All fabrics, weaves, ropes, and frames are crafted to order" className="text-[#726d64]">
                     <Info className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
                   </span>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2" role="group" aria-label="Color and weave swatches">
-                  {product.fabricGallery.map((sw, idx) => {
-                    const selected = idx === activeIdx;
-                    return (
-                      <button
-                        key={sw.name}
-                        type="button"
-                        aria-label={`Select ${sw.name}`}
-                        aria-pressed={selected}
-                        onClick={() => selectSwatch(product.id, idx)}
-                        className={`relative aspect-square overflow-hidden cursor-pointer border transition-transform ${
-                          selected ? 'border-[#FF7700] ring-2 ring-[#FF7700] ring-offset-1' : 'border-black/10 hover:scale-[1.03]'
-                        }`}
-                        style={{ backgroundColor: sw.hex }}
-                      >
-                        {selected ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0 flex items-center justify-center"
-                          >
-                            <span className="w-3.5 h-3.5 rounded-full bg-white ring-1 ring-[#141311]/75 shadow-sm" />
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                {customTab === 'finish' && (
+                  <div className="grid grid-cols-4 gap-2" role="group" aria-label="Color and weave swatches">
+                    {product.fabricGallery.map((sw, idx) => {
+                      const selected = idx === activeIdx;
+                      return (
+                        <button
+                          key={sw.name}
+                          type="button"
+                          aria-label={`Select ${sw.name}`}
+                          aria-pressed={selected}
+                          onClick={() => selectSwatch(product.id, idx)}
+                          className={`relative aspect-square overflow-hidden cursor-pointer border transition-transform ${
+                            selected ? 'border-[#FF7700] ring-2 ring-[#FF7700] ring-offset-1' : 'border-black/10 hover:scale-[1.03]'
+                          }`}
+                          style={{ backgroundColor: sw.hex }}
+                        >
+                          {selected ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 flex items-center justify-center"
+                            >
+                              <span className="w-3.5 h-3.5 rounded-full bg-white ring-1 ring-[#141311]/75 shadow-sm" />
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-                <div className="space-y-3">
-                  <p className="text-[13px] text-[#141311]">
+                {customTab === 'weave' && (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] uppercase tracking-[0.12em] text-[#726d64] block">
+                        Weave &amp; Rope Pattern
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {WEAVE_ROPE_STYLES.map((st, idx) => {
+                          const selected = idx === weaveStyleIdx;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setWeaveStyleIdx(idx)}
+                              className={`text-left px-3 py-2 rounded-lg border transition-colors cursor-pointer ${
+                                selected
+                                  ? 'border-[#FF7700] bg-white text-[#141311] shadow-xs'
+                                  : 'border-[#e6e3dd] bg-white/60 text-[#4b4842] hover:border-[#141311]/40'
+                              }`}
+                            >
+                              <span className="text-[12px] font-semibold block">{st.label}</span>
+                              <span className="text-[10.5px] text-[#726d64] line-clamp-1">{st.spec}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] uppercase tracking-[0.12em] text-[#726d64] block">
+                        Rope / Cord Shade · {ropeColor.name}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {ROPE_WEAVE_COLORS.map((rc, idx) => {
+                          const selected = idx === ropeColorIdx;
+                          return (
+                            <button
+                              key={rc.id}
+                              type="button"
+                              aria-label={`Select rope color ${rc.name}`}
+                              aria-pressed={selected}
+                              onClick={() => setRopeColorIdx(idx)}
+                              className={`w-7 h-7 rounded-full border cursor-pointer transition-transform ${
+                                selected ? 'border-[#FF7700] ring-2 ring-[#FF7700] ring-offset-1 scale-105' : 'border-black/15 hover:scale-105'
+                              }`}
+                              style={{ backgroundColor: rc.hex }}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {customTab === 'frame' && (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] uppercase tracking-[0.12em] text-[#726d64] block">
+                        Timber / Powder Coat · {frameFinish.name}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {FRAME_FINISH_OPTIONS.map((fr, idx) => {
+                          const selected = idx === frameIdx;
+                          return (
+                            <button
+                              key={fr.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setFrameIdx(idx)}
+                              className={`px-2.5 py-1.5 rounded-full border text-[11px] flex items-center gap-1.5 cursor-pointer transition ${
+                                selected
+                                  ? 'border-[#141311] bg-[#141311] text-white'
+                                  : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                                style={{ backgroundColor: fr.hex }}
+                              />
+                              <span>{fr.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] uppercase tracking-[0.12em] text-[#726d64] block">
+                        Cushion Comfort Core
+                      </span>
+                      <div className="space-y-1.5">
+                        {CUSHION_PROFILE_OPTIONS.map((cp, idx) => {
+                          const selected = idx === cushionIdx;
+                          return (
+                            <button
+                              key={cp.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setCushionIdx(idx)}
+                              className={`w-full text-left px-3 py-2 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2 ${
+                                selected
+                                  ? 'border-[#FF7700] bg-white text-[#141311]'
+                                  : 'border-[#e6e3dd] bg-white/60 text-[#4b4842] hover:border-[#141311]/40'
+                              }`}
+                            >
+                              <span className="text-[12px] font-semibold">{cp.name}</span>
+                              <span className="text-[11px] text-[#726d64] truncate">{cp.detail}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3 pt-1 border-t border-[#e6e3dd]">
+                  <p className="text-[12.5px] leading-snug text-[#141311]" data-testid="d2c-pdp-config-summary">
                     <CipherText
-                      text={activeFabric.name}
-                      triggerKey={`${product.id}-${activeIdx}`}
+                      text={fullConfigLabel}
+                      triggerKey={`${product.id}-${activeIdx}-${weaveStyleIdx}-${ropeColorIdx}-${frameIdx}-${cushionIdx}`}
                       durationMs={220}
                     />
                   </p>
-                  <button
-                    type="button"
-                    data-testid="d2c-request-sample"
-                    onClick={() =>
-                      saveSwatchSample({
-                        productId: product.id,
-                        productName: product.name,
-                        swatchName: activeFabric.name,
-                        hex: activeFabric.hex,
-                        macroImage: activeFabric.macroImage,
-                      })
-                    }
-                    className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[#FF7700] hover:text-[#141311] cursor-pointer transition-colors"
-                  >
-                    Request a sample &gt;
-                  </button>
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      data-testid="d2c-request-sample"
+                      onClick={() =>
+                        saveSwatchSample({
+                          productId: product.id,
+                          productName: product.name,
+                          swatchName: fullConfigLabel,
+                          hex: customTab === 'weave' ? ropeColor.hex : activeFabric.hex,
+                          macroImage: activeFabric.macroImage,
+                        })
+                      }
+                      className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[#FF7700] hover:text-[#141311] cursor-pointer transition-colors"
+                    >
+                      Request a sample &gt;
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => openCustomize(product.id, e.currentTarget)}
+                      className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.1em] font-medium text-[#4b4842] hover:text-[#FF7700] cursor-pointer transition-colors"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>All Studio Options</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -676,6 +912,89 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                   );
                 })}
               </div>
+            </div>
+          </section>
+
+          {/* Bottom Related Products Strip: Recommended + Recently Viewed tabs */}
+          <section
+            data-testid="d2c-pdp-related"
+            aria-label="You may also like"
+            className="border-t border-[#e6e3dd] bg-white px-5 sm:px-8 lg:px-12 py-14 sm:py-16"
+          >
+            <div className="max-w-[1440px] mx-auto space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#e6e3dd] pb-5">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
+                    Curated pairings
+                  </p>
+                  <h2 className="text-[24px] sm:text-[32px] font-medium tracking-[-0.025em] mt-1">
+                    You may also like
+                  </h2>
+                </div>
+
+                <div className="flex items-center gap-2" role="tablist" aria-label="Related product lists">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="d2c-pdp-related-tab-recommended"
+                    aria-selected={relatedTab === 'recommended'}
+                    onClick={() => setRelatedTab('recommended')}
+                    className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-[0.1em] font-medium cursor-pointer transition-colors ${
+                      relatedTab === 'recommended'
+                        ? 'bg-[#141311] text-white'
+                        : 'bg-[#f7f6f4] text-[#4b4842] hover:text-[#141311]'
+                    }`}
+                  >
+                    Recommended
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="d2c-pdp-related-tab-recent"
+                    aria-selected={relatedTab === 'recently-viewed'}
+                    onClick={() => setRelatedTab('recently-viewed')}
+                    className={`px-4 py-2 rounded-full text-[11px] uppercase tracking-[0.1em] font-medium cursor-pointer transition-colors ${
+                      relatedTab === 'recently-viewed'
+                        ? 'bg-[#141311] text-white'
+                        : 'bg-[#f7f6f4] text-[#4b4842] hover:text-[#141311]'
+                    }`}
+                  >
+                    Recently Viewed ({recentlyViewedProducts.length})
+                  </button>
+                </div>
+              </div>
+
+              {relatedTab === 'recommended' || recentlyViewedProducts.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
+                  {(relatedTab === 'recommended' ? recommendedProducts : recentlyViewedProducts).map(
+                    (rel, idx) => (
+                      <ShowcaseProductCard
+                        key={rel.id}
+                        product={rel}
+                        staggerIndex={idx}
+                        selectedSwatchIndex={selectedSwatches[rel.id] ?? 0}
+                        onSelectSwatch={selectSwatch}
+                        onOpenCustomize={(p, el) => openCustomize(p.id, el)}
+                        onAddToBag={addToBag}
+                        onNavigate={navigateWithOrigin}
+                      />
+                    )
+                  )}
+                </div>
+              ) : (
+                <div className="bg-[#f7f6f4] p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-[14px] text-[#4b4842]">
+                    Browse a few more pieces across Living, Outdoor, or Bedroom to build your recently viewed list.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRelatedTab('recommended')}
+                    className="self-start sm:self-auto px-5 py-2 rounded-full bg-[#FF7700] text-white text-[11px] font-semibold uppercase tracking-[0.1em] cursor-pointer"
+                  >
+                    Show Recommended
+                  </button>
+                </div>
+              )}
             </div>
           </section>
         </div>

@@ -1,9 +1,16 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, X } from 'lucide-react';
 import type { D2CProduct } from './d2cCatalogEnrichment';
+import {
+  CUSHION_PROFILE_OPTIONS,
+  FRAME_FINISH_OPTIONS,
+  ROPE_WEAVE_COLORS,
+  WEAVE_ROPE_STYLES,
+  formatCustomConfigLabel,
+} from './d2cCustomizationOptions';
 import {
   CrossfadeProductImage,
   computeClampedOriginVars,
@@ -35,6 +42,11 @@ export function CustomizeModal({
   onClose,
 }: CustomizeModalProps) {
   const { shouldRender, isClosing } = useAnimatedPresence(Boolean(product), 175);
+  const [sectionTab, setSectionTab] = useState<'fabric' | 'weave' | 'frame'>('fabric');
+  const [weaveStyleIdx, setWeaveStyleIdx] = useState(0);
+  const [ropeColorIdx, setRopeColorIdx] = useState(0);
+  const [frameIdx, setFrameIdx] = useState(0);
+  const [cushionIdx, setCushionIdx] = useState(0);
 
   useEffect(() => {
     if (!product) return;
@@ -48,6 +60,17 @@ export function CustomizeModal({
   if (!shouldRender || !product) return null;
 
   const activeSwatch = product.swatches[selectedSwatchIndex] ?? product.swatches[0];
+  const weaveStyle = WEAVE_ROPE_STYLES[weaveStyleIdx] ?? WEAVE_ROPE_STYLES[0];
+  const ropeColor = ROPE_WEAVE_COLORS[ropeColorIdx] ?? ROPE_WEAVE_COLORS[0];
+  const frameFinish = FRAME_FINISH_OPTIONS[frameIdx] ?? FRAME_FINISH_OPTIONS[0];
+  const cushionFeel = CUSHION_PROFILE_OPTIONS[cushionIdx] ?? CUSHION_PROFILE_OPTIONS[0];
+  const configuredLabel = formatCustomConfigLabel({
+    swatchName: activeSwatch.name,
+    weaveStyle: weaveStyle.label,
+    weaveColor: ropeColor.name,
+    frameFinish: frameFinish.name,
+    cushionFeel: cushionFeel.name,
+  });
   const isPng = activeSwatch.image.toLowerCase().endsWith('.png');
   const vp =
     typeof window !== 'undefined'
@@ -113,53 +136,169 @@ export function CustomizeModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-1">
-            <span className="text-[#726d64]">
-              Finish:{' '}
+          <div className="flex items-center justify-between text-xs pt-1 gap-3">
+            <span className="text-[#726d64] min-w-0">
+              Spec:{' '}
               <CipherText
-                text={activeSwatch.name}
-                triggerKey={`${product.id}-${selectedSwatchIndex}`}
+                text={configuredLabel}
+                triggerKey={`${product.id}-${selectedSwatchIndex}-${weaveStyleIdx}-${ropeColorIdx}-${frameIdx}-${cushionIdx}`}
                 className="font-medium text-[#141311]"
               />
             </span>
-            <CountUpPrice value={product.numericPrice} className="text-base font-semibold" />
+            <CountUpPrice value={product.numericPrice} className="text-base font-semibold shrink-0" />
           </div>
 
-          <div className="space-y-2">
-            <span className="text-xs font-medium text-[#4b4842] block">
-              Select Cushion / Frame Color
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {product.swatches.map((swatch, idx) => {
-                const isSelected = idx === selectedSwatchIndex;
+          <div className="space-y-3">
+            <div className="flex items-center gap-1.5 border-b border-[#e6e3dd] pb-2" role="tablist" aria-label="Customization layers">
+              {[
+                { id: 'fabric' as const, label: 'Fabric & Shade' },
+                { id: 'weave' as const, label: 'Weaves & Rope' },
+                { id: 'frame' as const, label: 'Frame & Core' },
+              ].map((tab) => {
+                const active = sectionTab === tab.id;
                 return (
                   <button
-                    key={swatch.name}
+                    key={tab.id}
                     type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => onSelectSwatch(product.id, idx)}
-                    className={`px-3 py-1.5 rounded-full border text-xs flex items-center gap-2 transition cursor-pointer ${
-                      isSelected
-                        ? 'border-[#141311] bg-[#141311] text-white'
-                        : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSectionTab(tab.id)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
+                      active ? 'bg-[#141311] text-white' : 'bg-[#f7f6f4] text-[#4b4842] hover:text-[#141311]'
                     }`}
                   >
-                    <span
-                      className="w-3 h-3 rounded-full border border-black/15 shrink-0"
-                      style={{ backgroundColor: swatch.hex }}
-                    />
-                    <span>{swatch.name}</span>
+                    {tab.label}
                   </button>
                 );
               })}
             </div>
+
+            {sectionTab === 'fabric' && (
+              <div className="flex flex-wrap gap-2">
+                {product.swatches.map((swatch, idx) => {
+                  const isSelected = idx === selectedSwatchIndex;
+                  return (
+                    <button
+                      key={swatch.name}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => onSelectSwatch(product.id, idx)}
+                      className={`px-3 py-1.5 rounded-full border text-xs flex items-center gap-2 transition cursor-pointer ${
+                        isSelected
+                          ? 'border-[#141311] bg-[#141311] text-white'
+                          : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                        style={{ backgroundColor: swatch.hex }}
+                      />
+                      <span>{swatch.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {sectionTab === 'weave' && (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {WEAVE_ROPE_STYLES.map((st, idx) => {
+                    const active = idx === weaveStyleIdx;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setWeaveStyleIdx(idx)}
+                        className={`text-left px-2.5 py-2 rounded-lg border text-[11px] transition cursor-pointer ${
+                          active
+                            ? 'border-[#FF7700] bg-[#fff7ef] text-[#141311]'
+                            : 'border-[#e6e3dd] bg-white text-[#4b4842] hover:border-[#141311]/40'
+                        }`}
+                      >
+                        <span className="font-semibold block">{st.label}</span>
+                        <span className="text-[10px] text-[#726d64] line-clamp-1">{st.spec}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {ROPE_WEAVE_COLORS.map((rc, idx) => {
+                    const active = idx === ropeColorIdx;
+                    return (
+                      <button
+                        key={rc.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setRopeColorIdx(idx)}
+                        className={`px-2.5 py-1 rounded-full border text-[11px] flex items-center gap-1.5 cursor-pointer transition ${
+                          active
+                            ? 'border-[#141311] bg-[#141311] text-white'
+                            : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
+                        }`}
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: rc.hex }} />
+                        <span>{rc.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {sectionTab === 'frame' && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap gap-1.5">
+                  {FRAME_FINISH_OPTIONS.map((fr, idx) => {
+                    const active = idx === frameIdx;
+                    return (
+                      <button
+                        key={fr.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFrameIdx(idx)}
+                        className={`px-2.5 py-1 rounded-full border text-[11px] flex items-center gap-1.5 cursor-pointer transition ${
+                          active
+                            ? 'border-[#141311] bg-[#141311] text-white'
+                            : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
+                        }`}
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: fr.hex }} />
+                        <span>{fr.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {CUSHION_PROFILE_OPTIONS.map((cp, idx) => {
+                    const active = idx === cushionIdx;
+                    return (
+                      <button
+                        key={cp.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setCushionIdx(idx)}
+                        className={`text-left px-2.5 py-1.5 rounded-lg border text-[11px] cursor-pointer transition ${
+                          active
+                            ? 'border-[#FF7700] bg-[#fff7ef] text-[#141311]'
+                            : 'border-[#e6e3dd] bg-white text-[#4b4842] hover:border-[#141311]/40'
+                        }`}
+                      >
+                        <span className="font-semibold block">{cp.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => {
-                onAddToBag(product, activeSwatch.name);
+                onAddToBag(product, configuredLabel);
                 onClose();
               }}
               className="flex-1 py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold transition cursor-pointer"

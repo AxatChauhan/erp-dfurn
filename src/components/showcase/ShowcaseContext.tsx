@@ -30,6 +30,7 @@ import { AccountSheet } from './AccountSheet';
 export const INTRO_STORAGE_KEY = 'dfurn_d2c_intro_seen';
 export const BAG_STORAGE_KEY = 'dfurn_d2c_bag_v1';
 export const SWATCHES_STORAGE_KEY = 'dfurn_d2c_swatches_v1';
+export const RECENT_STORAGE_KEY = 'dfurn_d2c_recent_v1';
 export const USER_STORAGE_KEY = 'dfurn_d2c_user_v1';
 
 export type D2CIntroState = 'active' | 'done';
@@ -63,6 +64,8 @@ interface ShowcaseContextValue {
   savedSwatches: SavedSwatchSample[];
   saveSwatchSample: (sample: Omit<SavedSwatchSample, 'savedAt'>) => void;
   removeSavedSwatch: (productId: string, swatchName: string) => void;
+  recentlyViewedIds: string[];
+  recordRecentlyViewed: (productId: string) => void;
   customizeProductId: ShowcaseProductId | null;
   openCustomize: (productId: ShowcaseProductId, triggerEl?: HTMLElement | null) => void;
   closeCustomize: () => void;
@@ -114,6 +117,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   });
   const [bagItems, setBagItems] = useState<BagEntry[]>([]);
   const [savedSwatches, setSavedSwatches] = useState<SavedSwatchSample[]>([]);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
   const [user, setUser] = useState<D2CMockUser | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -135,6 +139,9 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
         setBagItems(safeReadJson<BagEntry[]>(window.localStorage, BAG_STORAGE_KEY, []));
         setSavedSwatches(
           safeReadJson<SavedSwatchSample[]>(window.localStorage, SWATCHES_STORAGE_KEY, [])
+        );
+        setRecentlyViewedIds(
+          safeReadJson<string[]>(window.localStorage, RECENT_STORAGE_KEY, [])
         );
         setUser(safeReadJson<D2CMockUser | null>(window.sessionStorage, USER_STORAGE_KEY, null));
 
@@ -171,6 +178,15 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       // Ignore quota errors
     }
   }, [savedSwatches, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentlyViewedIds));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [recentlyViewedIds, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -292,6 +308,14 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     setSavedSwatches((prev) =>
       prev.filter((item) => !(item.productId === productId && item.swatchName === swatchName))
     );
+  }, []);
+
+  const recordRecentlyViewed = useCallback((productId: string) => {
+    setRecentlyViewedIds((prev) => {
+      const next = [productId, ...prev.filter((id) => id !== productId)].slice(0, 12);
+      if (next.length === prev.length && next.every((v, i) => v === prev[i])) return prev;
+      return next;
+    });
   }, []);
 
   const openCustomize = useCallback(
@@ -429,6 +453,8 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       savedSwatches,
       saveSwatchSample,
       removeSavedSwatch,
+      recentlyViewedIds,
+      recordRecentlyViewed,
       customizeProductId,
       openCustomize,
       closeCustomize,
@@ -468,6 +494,8 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       savedSwatches,
       saveSwatchSample,
       removeSavedSwatch,
+      recentlyViewedIds,
+      recordRecentlyViewed,
       customizeProductId,
       openCustomize,
       closeCustomize,
