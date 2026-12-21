@@ -2,19 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  MapPin,
-  MessageCircle,
-  Minus,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Minus, Plus, X, Check, CheckCircle2, Copy, MapPin, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ShowcaseProduct } from './showcaseData';
+import type { SavedSwatchSample } from './ShowcaseContext';
+import { DrapedMaterialSample } from './DrapedMaterialSample';
 import {
   computeQuoteBreakdown,
   formatInr,
@@ -40,11 +32,17 @@ export interface QuoteBagDrawerProps {
   open: boolean;
   origin?: TriggerOrigin | null;
   items: QuoteBagEntry[];
+  savedSwatches?: SavedSwatchSample[];
   onUpdateQuantity: (index: number, delta: number) => void;
   onRemove: (index: number) => void;
+  onRemoveSwatch?: (productId: string, swatchName: string) => void;
   onClearBag: () => void;
   onClose: () => void;
 }
+
+type PendingRemoveTarget =
+  | { kind: 'bag'; index: number; name: string; subtitle: string }
+  | { kind: 'swatch'; productId: string; swatchName: string; name: string; subtitle: string };
 
 interface QuoteFormState {
   buyerMode: BuyerMode;
@@ -76,8 +74,10 @@ export function QuoteBagDrawer({
   open,
   origin = null,
   items,
+  savedSwatches = [],
   onUpdateQuantity,
   onRemove,
+  onRemoveSwatch,
   onClearBag,
   onClose,
 }: QuoteBagDrawerProps) {
@@ -88,16 +88,26 @@ export function QuoteBagDrawer({
   const [selectedLocationMeta, setSelectedLocationMeta] = useState<LocationSuggestion | null>(null);
   const [referenceCode, setReferenceCode] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [assuranceOpen, setAssuranceOpen] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<PendingRemoveTarget | null>(null);
+  const [wobbleNonce, setWobbleNonce] = useState(0);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const raf = window.requestAnimationFrame(() => {
       setStep('bag');
+      setPendingRemove(null);
       closeBtnRef.current?.focus();
     });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        setPendingRemove((curr) => {
+          if (curr) return null;
+          onClose();
+          return null;
+        });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -200,11 +210,11 @@ export function QuoteBagDrawer({
       />
       <aside
         style={originVars}
-        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-white text-[#141311] border-l border-[#e6e3dd] h-full flex flex-col"
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-[#f4f1ea] text-[#141311] border-l border-[#ded9cf] h-full flex flex-col"
       >
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-[#e6e3dd] flex items-center justify-between gap-4">
-          <div className="flex items-baseline gap-2.5">
+        {/* Header matching minimal studio cart layout */}
+        <div className="px-6 py-4 bg-[#f8f6f1] border-b border-[#ded9cf] flex items-center justify-between gap-4">
+          <div className="flex items-baseline gap-2">
             <h2 className="text-[18px] font-medium tracking-[-0.02em]">
               <CipherText
                 text={step === 'bag' ? 'Your cart' : step === 'request' ? 'Checkout preview' : 'Request confirmed'}
@@ -213,26 +223,41 @@ export function QuoteBagDrawer({
               />
             </h2>
             {step === 'bag' && totalUnits > 0 ? (
-              <span className="text-[12px] text-[#5a564f]">
+              <span className="text-[12px] text-[#726d64]">
                 (<CountUpNumber value={totalUnits} durationMs={260} />)
               </span>
             ) : null}
           </div>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            aria-label="Close cart"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
-          >
-            <X className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-3">
+            {step !== 'bag' ? (
+              <button
+                type="button"
+                onClick={() => setStep('bag')}
+                className="text-[11px] uppercase tracking-[0.12em] text-[#4b4842] hover:text-[#141311] cursor-pointer font-medium"
+              >
+                VIEW CART
+              </button>
+            ) : (
+              <span className="text-[11px] uppercase tracking-[0.12em] text-[#4b4842] font-medium">
+                VIEW CART
+              </span>
+            )}
+            <button
+              ref={closeBtnRef}
+              type="button"
+              aria-label="Close cart"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+            >
+              <X className="w-4.5 h-4.5" strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           {step === 'bag' ? (
-            items.length === 0 ? (
+            items.length === 0 && savedSwatches.length === 0 ? (
               <div className="py-16 text-center space-y-2">
                 <p className="text-[16px] font-medium">Your cart is empty.</p>
                 <p className="text-[14px] text-[#5a564f]">
@@ -240,14 +265,24 @@ export function QuoteBagDrawer({
                 </p>
               </div>
             ) : (
-              <>
-                <div className="space-y-4">
-                  {items.map((entry, idx) => (
+              <div className="divide-y divide-[#ded9cf]">
+                {items.map((entry, idx) => {
+                  const swatchParts = entry.swatchName.split('·').map((s) => s.trim()).filter(Boolean);
+                  const requestDelete = () => {
+                    setPendingRemove({
+                      kind: 'bag',
+                      index: idx,
+                      name: entry.product.name,
+                      subtitle: entry.swatchName,
+                    });
+                    setWobbleNonce((n) => n + 1);
+                  };
+                  return (
                     <div
                       key={`${entry.product.id}-${entry.swatchName}`}
-                      className="flex gap-4 pb-4 border-b border-[#e6e3dd]"
+                      className="flex gap-4 py-4 first:pt-1"
                     >
-                      <div className="relative w-20 h-24 bg-[#f7f6f4] shrink-0 overflow-hidden">
+                      <div className="relative w-20 h-20 bg-white shrink-0 overflow-hidden">
                         <Image
                           src={
                             entry.product.swatches.find((s) => s.name === entry.swatchName)?.image ||
@@ -256,76 +291,133 @@ export function QuoteBagDrawer({
                           alt={entry.product.name}
                           fill
                           sizes="80px"
-                          className="object-contain p-2"
+                          className="object-contain p-2 df-ph-multiply"
                         />
                       </div>
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-[14px] font-medium leading-snug truncate">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="text-[14.5px] font-medium leading-snug text-[#141311]">
                               {entry.product.name}
                             </p>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${entry.product.name}`}
-                              onClick={() => onRemove(idx)}
-                              className="text-[#7c766d] hover:text-[#141311] cursor-pointer p-0.5"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
+                            <CountUpPrice
+                              value={entry.product.numericPrice * entry.quantity}
+                              className="text-[14px] font-medium shrink-0"
+                            />
                           </div>
-                          <p className="text-[12px] text-[#5a564f] mt-0.5">{entry.swatchName}</p>
+                          <div className="text-[11.5px] text-[#6d675e] mt-1 space-y-0.5 leading-snug">
+                            <p>
+                              {('rangeLabel' in entry.product && typeof entry.product.rangeLabel === 'string'
+                                ? entry.product.rangeLabel
+                                : entry.product.collectionCategory) || entry.product.category}
+                            </p>
+                            {swatchParts.slice(0, 2).map((part) => (
+                              <p key={part}>{part}</p>
+                            ))}
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2">
-                          <div className="inline-flex items-center border border-[#e6e3dd] rounded-full">
+                        <div className="flex items-center justify-between gap-2 pt-3">
+                          <div className="inline-flex items-center gap-3 text-[12px] text-[#141311]">
                             <button
                               type="button"
                               aria-label="Decrease quantity"
-                              onClick={() => onUpdateQuantity(idx, -1)}
-                              className="w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-black/5 rounded-l-full"
+                              onClick={() => {
+                                if (entry.quantity <= 1) {
+                                  requestDelete();
+                                } else {
+                                  onUpdateQuantity(idx, -1);
+                                }
+                              }}
+                              className="w-6 h-6 flex items-center justify-center cursor-pointer hover:text-[#FF7700]"
                             >
                               <Minus className="w-3 h-3" aria-hidden="true" />
                             </button>
-                            <span className="px-2.5 text-[12px] font-medium tabular-nums">
+                            <span className="text-[12px] font-medium tabular-nums min-w-[12px] text-center">
                               {entry.quantity}
                             </span>
                             <button
                               type="button"
                               aria-label="Increase quantity"
                               onClick={() => onUpdateQuantity(idx, 1)}
-                              className="w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-black/5 rounded-r-full"
+                              className="w-6 h-6 flex items-center justify-center cursor-pointer hover:text-[#FF7700]"
                             >
                               <Plus className="w-3 h-3" aria-hidden="true" />
                             </button>
                           </div>
-                          <CountUpPrice
-                            value={entry.product.numericPrice * entry.quantity}
-                            className="text-[14px] font-medium"
-                          />
+
+                          <button
+                            type="button"
+                            data-testid={`d2c-cart-remove-${idx}`}
+                            aria-label={`Remove ${entry.product.name}`}
+                            onClick={requestDelete}
+                            className="text-[10.5px] uppercase tracking-[0.12em] text-[#5a564f] hover:text-[#141311] cursor-pointer transition-colors"
+                          >
+                            REMOVE
+                          </button>
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
 
-                {/* Free delivery progress */}
-                <div className="p-3.5 bg-[#f7f6f4] space-y-2 text-[12px]">
-                  <p className="text-[#141311]">
-                    {breakdown.freeDeliveryRemaining <= 0
-                      ? 'Complimentary pan-India white-glove delivery unlocked.'
-                      : `Add ${formatInr(breakdown.freeDeliveryRemaining)} more for complimentary delivery.`}
-                  </p>
-                  <div className="h-1.5 bg-[#e6e3dd] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#FF7700] transition-all duration-300"
-                      style={{
-                        width: `${Math.min(100, (breakdown.subtotal / breakdown.freeDeliveryThreshold) * 100)}%`,
-                      }}
-                    />
+                {/* Saved Material Samples shown with draped wavy texture & complimentary ₹0 pricing */}
+                {savedSwatches.map((sw) => (
+                  <div
+                    key={`sample-${sw.productId}-${sw.swatchName}`}
+                    className="flex gap-4 py-4"
+                  >
+                    <div className="relative w-20 h-20 shrink-0 overflow-hidden bg-[#eae7e1]">
+                      <DrapedMaterialSample
+                        hex={sw.hex}
+                        name={sw.swatchName}
+                        variant="thumb"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="text-[14.5px] font-medium leading-snug text-[#141311] truncate">
+                            {sw.swatchName}
+                          </p>
+                          <div className="text-[13px] shrink-0 tabular-nums">
+                            <span className="line-through text-[#a39d92] mr-1.5">₹250</span>
+                            <span className="font-medium text-[#141311]">₹0</span>
+                          </div>
+                        </div>
+                        <p className="text-[11.5px] text-[#6d675e] mt-1">
+                          Sample · {sw.productName}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-3">
+                        <span className="inline-flex items-center gap-3 text-[12px] text-[#4b4842] tabular-nums">
+                          <span>1</span>
+                        </span>
+                        {onRemoveSwatch ? (
+                          <button
+                            type="button"
+                            aria-label={`Remove ${sw.swatchName} sample`}
+                            onClick={() => {
+                              setPendingRemove({
+                                kind: 'swatch',
+                                productId: sw.productId,
+                                swatchName: sw.swatchName,
+                                name: `${sw.swatchName} sample`,
+                                subtitle: sw.productName,
+                              });
+                              setWobbleNonce((n) => n + 1);
+                            }}
+                            className="text-[10.5px] uppercase tracking-[0.12em] text-[#5a564f] hover:text-[#141311] cursor-pointer transition-colors"
+                          >
+                            REMOVE
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </>
+                ))}
+              </div>
             )
           ) : step === 'request' ? (
             <form id="d2c-checkout-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -520,54 +612,133 @@ export function QuoteBagDrawer({
           )}
         </div>
 
-        {/* Footer totals & CTA */}
-        {items.length > 0 && step !== 'confirmed' ? (
-          <div className="px-6 py-5 border-t border-[#e6e3dd] bg-white space-y-3">
-            <div className="space-y-1.5 text-[13px]">
-              <div className="flex justify-between text-[#5a564f]">
-                <span>Subtotal</span>
-                <CountUpPrice value={breakdown.subtotal} />
+        {/* Wobbling Delete Confirmation Prompt Overlay */}
+        {pendingRemove ? (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="d2c-cart-delete-title"
+            data-testid="d2c-cart-delete-confirm"
+            className="absolute inset-0 z-30 flex items-center justify-center bg-[#141311]/28 backdrop-blur-[2px] p-6"
+          >
+            <div
+              key={wobbleNonce}
+              className="df-wobble-prompt w-full max-w-xs rounded-2xl bg-white border border-[#ded9cf] shadow-2xl p-5 space-y-4 text-[#141311]"
+            >
+              <div className="space-y-1">
+                <p id="d2c-cart-delete-title" className="text-[15px] font-semibold">
+                  Remove from cart?
+                </p>
+                <p className="text-[13px] text-[#4b4842] leading-snug">
+                  {pendingRemove.name} · {pendingRemove.subtitle}
+                </p>
               </div>
-              <div className="flex justify-between text-[#5a564f]">
-                <span>Delivery</span>
-                <span>{breakdown.deliveryFee === 0 ? 'Complimentary' : <CountUpPrice value={breakdown.deliveryFee} />}</span>
-              </div>
-              <div className="flex justify-between text-[#5a564f]">
-                <span>GST (18%)</span>
-                <CountUpPrice value={breakdown.gstAmount} />
-              </div>
-              <div className="flex justify-between pt-2 border-t border-[#e6e3dd] text-[15px] font-medium">
-                <span>Grand total</span>
-                <CountUpPrice value={breakdown.grandTotal} />
-              </div>
-            </div>
-
-            {step === 'bag' ? (
-              <button
-                type="button"
-                onClick={() => setStep('request')}
-                className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
-              >
-                Proceed to request · <CountUpPrice value={breakdown.grandTotal} tone="light" />
-              </button>
-            ) : (
-              <div className="flex gap-2.5">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setStep('bag')}
-                  className="px-5 h-12 rounded-full border border-[#e6e3dd] hover:border-[#141311] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
+                  data-testid="d2c-cart-cancel-remove"
+                  onClick={() => setPendingRemove(null)}
+                  className="flex-1 h-10 rounded-full border border-[#ded9cf] hover:border-[#141311] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
                 >
-                  Back
+                  Keep item
                 </button>
                 <button
-                  type="submit"
-                  form="d2c-checkout-form"
-                  className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                  type="button"
+                  data-testid="d2c-cart-confirm-remove"
+                  onClick={() => {
+                    if (pendingRemove.kind === 'bag') {
+                      onRemove(pendingRemove.index);
+                    } else if (onRemoveSwatch) {
+                      onRemoveSwatch(pendingRemove.productId, pendingRemove.swatchName);
+                    }
+                    setPendingRemove(null);
+                  }}
+                  className="flex-1 h-10 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors"
                 >
-                  Submit request
+                  Remove
                 </button>
               </div>
-            )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Sticky Warranty Assurance Bar & Checkout CTA Footer */}
+        {(items.length > 0 || savedSwatches.length > 0) && step !== 'confirmed' ? (
+          <div className="bg-[#f4f1ea] border-t border-[#ded9cf]">
+            <div className="border-b border-[#ded9cf]">
+              <button
+                type="button"
+                aria-expanded={assuranceOpen}
+                onClick={() => setAssuranceOpen((v) => !v)}
+                className="w-full px-6 py-3.5 flex items-center justify-between text-[13px] text-[#141311] hover:text-[#FF7700] cursor-pointer transition-colors"
+              >
+                <span>Enduring design. Backed with confidence.</span>
+                <span className="shrink-0 ml-2">
+                  {assuranceOpen ? <Minus className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+                </span>
+              </button>
+              {assuranceOpen ? (
+                <div className="px-6 pb-3.5 text-[12px] text-[#5a564f] space-y-1">
+                  <p>5-year structural warranty across TIG-welded aluminum &amp; kiln-dried hardwood.</p>
+                  <p className="text-[#141311]">
+                    {breakdown.freeDeliveryRemaining <= 0
+                      ? 'Complimentary white-glove delivery unlocked.'
+                      : `Add ${formatInr(breakdown.freeDeliveryRemaining)} more for complimentary white-glove delivery.`}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="px-6 py-5 space-y-2.5">
+              {step === 'request' ? (
+                <div className="space-y-1 text-[12.5px] pb-2">
+                  <div className="flex justify-between text-[#5a564f]">
+                    <span>Subtotal</span>
+                    <CountUpPrice value={breakdown.subtotal} />
+                  </div>
+                  <div className="flex justify-between text-[#5a564f]">
+                    <span>GST (18%)</span>
+                    <CountUpPrice value={breakdown.gstAmount} />
+                  </div>
+                  <div className="flex justify-between pt-1.5 border-t border-[#ded9cf] text-[14px] font-medium">
+                    <span>Total incl. GST</span>
+                    <CountUpPrice value={breakdown.grandTotal} />
+                  </div>
+                </div>
+              ) : null}
+
+              {step === 'bag' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setStep('request')}
+                    className="w-full h-12 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[12.5px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors"
+                  >
+                    CHECKOUT - <CountUpPrice value={breakdown.subtotal} tone="light" />
+                  </button>
+                  <p className="text-center text-[12px] text-[#5a564f]">
+                    Shipping calculated at checkout
+                  </p>
+                </>
+              ) : (
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setStep('bag')}
+                    className="px-5 h-12 rounded-full border border-[#ded9cf] hover:border-[#141311] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    form="d2c-checkout-form"
+                    className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                  >
+                    Submit request
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         ) : null}
       </aside>

@@ -148,29 +148,6 @@
   transform-origin: 50% 88%;
 }
 
-.df-fshad {
-  position: absolute;
-  left: 16%;
-  right: 16%;
-  bottom: 7%;
-  height: 9%;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    rgb(20 19 17 / 0.18) 0%,
-    rgb(20 19 17 / 0.06) 54%,
-    rgb(20 19 17 / 0) 100%
-  );
-  opacity: 0.56;
-  translate: 0px 0px;
-  scale: 1;
-  transition:
-    translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
-    scale 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.35s ease;
-}
-
 .df-ph {
   object-fit: contain;
   translate: 0px 0px;
@@ -190,12 +167,6 @@
   .df-pc:hover .df-ph {
     translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 8px);
     transform: scale(calc(var(--ps, 1) * 1.04));
-  }
-
-  .df-pc:hover .df-fshad {
-    opacity: 0.9;
-    translate: calc(var(--px, 0) * -11px) calc(var(--py, 0) * -4px);
-    scale: calc(1.06 - var(--py, 0) * 0.08) 1;
   }
 }
 
@@ -530,6 +501,33 @@ dialog.df-d2c-dialog,
   }
 }
 
+@keyframes df-marquee-loop {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.df-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .df-marquee-track {
+    animation: df-marquee-loop 28s linear infinite;
+  }
+
+  [data-testid='d2c-kinetic-bands']:hover .df-marquee-track,
+  [data-testid='d2c-kinetic-bands']:focus-within .df-marquee-track,
+  .df-marquee-track[data-paused='true'] {
+    animation-play-state: paused;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.df-d2c-dialog,
   .df-d2c-popover,
@@ -544,7 +542,6 @@ dialog.df-d2c-dialog,
   }
 
   .df-ph,
-  .df-fshad,
   .df-stage,
   .df-icon-layer {
     transition: none;
@@ -555,12 +552,13 @@ dialog.df-d2c-dialog,
   .df-roll-digit,
   .df-roll-digit::before,
   .df-pulse-confirm,
-  .df-native-scroll-line {
+  .df-native-scroll-line,
+  .df-marquee-track,
+  .df-wobble-prompt {
     animation: none !important;
   }
 
-  .df-pc:hover .df-ph,
-  .df-pc:hover .df-fshad {
+  .df-pc:hover .df-ph {
     translate: 0px 0px;
     scale: 1;
   }
@@ -586,6 +584,63 @@ dialog.df-d2c-dialog,
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
+}
+
+/* Trailing soft blur fades for navbar bottom & footer top (zero sharp edges) */
+.df-nav-trailing-fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.84) 64%,
+    rgba(255, 255, 255, 0.42) 86%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+.df-footer-trailing-fade {
+  background: linear-gradient(
+    to bottom,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.78) 38%,
+    rgba(242, 239, 232, 0.35) 74%,
+    rgba(242, 239, 232, 0) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Cart delete wobbling confirmation prompt */
+@keyframes df-wobble-prompt {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) rotate(-2.5deg) translateX(-5px);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.02) rotate(2.2deg) translateX(5px);
+  }
+  44% {
+    transform: scale(0.99) rotate(-1.6deg) translateX(-4px);
+  }
+  64% {
+    transform: scale(1.01) rotate(1.1deg) translateX(3px);
+  }
+  82% {
+    transform: scale(1) rotate(-0.5deg) translateX(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateX(0);
+  }
+}
+
+.df-wobble-prompt {
+  animation: df-wobble-prompt 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center center;
 }
 
 /* Prepaint intro skip guard */

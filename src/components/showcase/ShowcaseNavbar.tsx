@@ -13,7 +13,7 @@ import { D2C_MEDIA } from './d2cMediaManifest';
 import {
   D2C_PRIMARY_CATEGORIES,
   MEGA_MENU_RANGES,
-  type MegaMenuRangeItem,
+  type PrimaryCategoryMeta,
 } from './showcaseCategories';
 
 export interface ShowcaseNavbarProps {
@@ -42,7 +42,29 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   const [hidden, setHidden] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [hoveredRange, setHoveredRange] = useState<MegaMenuRangeItem>(MEGA_MENU_RANGES[0]);
+  const [hoveredCategory, setHoveredCategory] = useState<PrimaryCategoryMeta>(
+    D2C_PRIMARY_CATEGORIES[2] ?? D2C_PRIMARY_CATEGORIES[0]
+  );
+  const [hoveredRangeSlug, setHoveredRangeSlug] = useState<string>('all');
+
+  const activeRangeItem =
+    hoveredRangeSlug !== 'all'
+      ? hoveredCategory.ranges.find((r) => r.slug === hoveredRangeSlug) ?? null
+      : null;
+
+  const previewCard = activeRangeItem
+    ? {
+        label: activeRangeItem.label,
+        image: activeRangeItem.previewImage ?? hoveredCategory.stripImage,
+        href: `/showcase/categories/${hoveredCategory.slug}?range=${activeRangeItem.slug}`,
+        key: `${hoveredCategory.slug}-${activeRangeItem.slug}`,
+      }
+    : {
+        label: hoveredCategory.title,
+        image: hoveredCategory.stripImage,
+        href: `/showcase/categories/${hoveredCategory.slug}`,
+        key: `${hoveredCategory.slug}-all`,
+      };
 
   const hideLogoForIntro = pathname === '/showcase' && introState === 'active';
   void transparentAtTop;
@@ -159,7 +181,12 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
         hidden ? '-translate-y-full' : 'translate-y-0'
       }`}
     >
-      <div className="relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 bg-white/95 text-[#141311] border-b border-[#e6e3dd] backdrop-blur-md">
+      <div className="relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 text-[#141311]">
+        {/* Soft trailing bottom blur/fade apron (no hard horizontal edge) */}
+        <div
+          aria-hidden="true"
+          className="df-nav-trailing-fade pointer-events-none absolute inset-x-0 top-0 -bottom-6 -z-10"
+        />
         {/* Left: Real D'furn orange logo + Primary nav */}
         <div className="flex items-center gap-8 lg:gap-12 min-w-0">
           <Link
@@ -168,7 +195,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
             data-testid="d2c-navbar-logo"
             aria-label="D'furn Home"
             style={{ opacity: hideLogoForIntro ? 0 : 1 }}
-            className="flex items-center shrink-0 transition-opacity duration-300"
+            className="flex items-center shrink-0"
           >
             <Image
               src="/logo.png"
@@ -291,7 +318,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
         </div>
       </div>
 
-      {/* Full-Width White Lujo Mega-Menu with #FF7700 highlights */}
+      {/* Full-Width White Lujo Mega-Menu */}
       {megaOpen ? (
         <div
           id="d2c-mega-menu"
@@ -300,83 +327,129 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
           onPointerLeave={scheduleCloseMega}
           className="df-mega-bridge df-origin-panel df-origin-panel-enter hidden md:block relative z-10 w-full bg-white text-[#141311] border-b border-[#e6e3dd] shadow-[0_24px_60px_-28px_rgba(20,19,17,0.16)]"
         >
-          <div className="max-w-[1440px] mx-auto px-8 lg:px-12 py-10 grid grid-cols-12 gap-10">
-            <div className="col-span-4 lg:col-span-3 flex flex-col justify-between gap-6">
-              <ul className="space-y-2.5 text-[15px] leading-snug">
-                {MEGA_MENU_RANGES.map((range) => (
-                  <li key={range.slug}>
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-10 lg:py-12 flex items-start justify-between gap-10">
+            {/* Left: Two-column category + sub-range index */}
+            <div className="flex items-start gap-12 lg:gap-16 shrink-0 pt-0.5">
+              {/* Column 1: Primary Categories + Shop all */}
+              <div className="w-[168px] lg:w-[188px]">
+                <ul className="space-y-2 text-[13.5px] leading-[1.45]">
+                  {D2C_PRIMARY_CATEGORIES.map((cat) => {
+                    const active = hoveredCategory.slug === cat.slug;
+                    return (
+                      <li key={cat.slug}>
+                        <Link
+                          href={`/showcase/categories/${cat.slug}`}
+                          onMouseEnter={() => {
+                            setHoveredCategory(cat);
+                            setHoveredRangeSlug('all');
+                          }}
+                          onFocus={() => {
+                            setHoveredCategory(cat);
+                            setHoveredRangeSlug('all');
+                          }}
+                          onClick={(e) => handleLinkNav(e, `/showcase/categories/${cat.slug}`)}
+                          className={`inline-flex items-center transition-colors ${
+                            active
+                              ? 'text-[#141311] font-medium'
+                              : 'text-[#a39e95] hover:text-[#141311]'
+                          }`}
+                        >
+                          {active ? (
+                            <span
+                              aria-hidden="true"
+                              className="inline-block w-3.5 h-px bg-[#141311] mr-2 shrink-0"
+                            />
+                          ) : null}
+                          <span>{cat.title}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <div className="pt-6">
+                  <Link
+                    href="/showcase/products"
+                    onClick={(e) => handleLinkNav(e, '/showcase/products')}
+                    className="inline-block text-[13.5px] text-[#a39e95] hover:text-[#141311] transition-colors"
+                  >
+                    Shop all
+                  </Link>
+                </div>
+              </div>
+
+              {/* Column 2: Sub-ranges of active category */}
+              <div className="w-[190px] lg:w-[220px]">
+                <ul className="space-y-2 text-[13.5px] leading-[1.45]">
+                  <li>
                     <Link
-                      href={`/showcase/categories/${range.categorySlug}?range=${range.slug}`}
-                      onMouseEnter={() => setHoveredRange(range)}
-                      onFocus={() => setHoveredRange(range)}
+                      href={`/showcase/categories/${hoveredCategory.slug}`}
+                      onMouseEnter={() => setHoveredRangeSlug('all')}
+                      onFocus={() => setHoveredRangeSlug('all')}
                       onClick={(e) =>
-                        handleLinkNav(
-                          e,
-                          `/showcase/categories/${range.categorySlug}?range=${range.slug}`
-                        )
+                        handleLinkNav(e, `/showcase/categories/${hoveredCategory.slug}`)
                       }
                       className={`inline-block transition-colors ${
-                        hoveredRange.slug === range.slug
-                          ? 'text-[#FF7700] font-medium underline underline-offset-4 decoration-[#FF7700]'
+                        hoveredRangeSlug === 'all'
+                          ? 'text-[#141311] font-medium'
                           : 'text-[#4b4842] hover:text-[#141311]'
                       }`}
                     >
-                      {range.label}
+                      All
                     </Link>
                   </li>
-                ))}
-              </ul>
-
-              <div className="pt-4 border-t border-[#e6e3dd] space-y-2.5">
-                <Link
-                  href="/showcase/products"
-                  onClick={(e) => handleLinkNav(e, '/showcase/products')}
-                  className="inline-block text-[14px] font-semibold text-[#141311] hover:text-[#FF7700] transition-colors"
-                >
-                  Shop all
-                </Link>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#726d64]">
-                  {D2C_PRIMARY_CATEGORIES.map((cat) => (
-                    <Link
-                      key={cat.slug}
-                      href={`/showcase/categories/${cat.slug}`}
-                      onClick={(e) => handleLinkNav(e, `/showcase/categories/${cat.slug}`)}
-                      className="hover:text-[#FF7700] transition-colors"
-                    >
-                      {cat.title}
-                    </Link>
-                  ))}
-                </div>
+                  {hoveredCategory.ranges.map((range) => {
+                    const active = hoveredRangeSlug === range.slug;
+                    return (
+                      <li key={range.slug}>
+                        <Link
+                          href={`/showcase/categories/${hoveredCategory.slug}?range=${range.slug}`}
+                          onMouseEnter={() => setHoveredRangeSlug(range.slug)}
+                          onFocus={() => setHoveredRangeSlug(range.slug)}
+                          onClick={(e) =>
+                            handleLinkNav(
+                              e,
+                              `/showcase/categories/${hoveredCategory.slug}?range=${range.slug}`
+                            )
+                          }
+                          className={`inline-block transition-colors ${
+                            active
+                              ? 'text-[#FF7700] font-medium'
+                              : 'text-[#141311] hover:text-[#FF7700]'
+                          }`}
+                        >
+                          {range.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             </div>
 
-            {/* Right two editorial photo cards */}
-            <div className="col-span-8 lg:col-span-9 grid grid-cols-2 gap-4 lg:gap-5 max-w-[780px] ml-auto w-full">
+            {/* Right: Two crisp square-editorial photo cards */}
+            <div className="grid grid-cols-2 gap-3.5 w-full max-w-[560px] lg:max-w-[650px] ml-auto">
               <Link
-                href={`/showcase/categories/${hoveredRange.categorySlug}?range=${hoveredRange.slug}`}
-                onClick={(e) =>
-                  handleLinkNav(
-                    e,
-                    `/showcase/categories/${hoveredRange.categorySlug}?range=${hoveredRange.slug}`
-                  )
-                }
+                href={previewCard.href}
+                onClick={(e) => handleLinkNav(e, previewCard.href)}
                 className="group block"
               >
-                <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-[#f7f6f4]">
+                <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-[#f7f6f4]">
                   <Image
-                    key={hoveredRange.previewImage}
-                    src={hoveredRange.previewImage}
-                    alt={hoveredRange.label}
+                    key={previewCard.image}
+                    src={previewCard.image}
+                    alt={previewCard.label}
                     fill
-                    sizes="(min-width: 1024px) 360px, 40vw"
+                    priority
+                    sizes="(min-width: 1024px) 320px, 35vw"
                     className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
-                <p className="mt-2.5 text-[14px] font-medium text-[#141311] group-hover:text-[#FF7700] transition-colors">
+                <p className="mt-2.5 text-[13px] font-medium text-[#141311] group-hover:text-[#FF7700] transition-colors">
                   <CipherText
-                    text={hoveredRange.label}
-                    triggerKey={hoveredRange.slug}
-                    durationMs={260}
+                    text={previewCard.label}
+                    triggerKey={previewCard.key}
+                    durationMs={240}
                   />
                 </p>
               </Link>
@@ -386,16 +459,17 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
                 onClick={(e) => handleLinkNav(e, '/showcase/about')}
                 className="group block"
               >
-                <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-[#141311]">
+                <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-[#141311]">
                   <Image
                     src={D2C_MEDIA.pages.aboutWorkshop}
                     alt="About D'furn workshop"
                     fill
-                    sizes="(min-width: 1024px) 360px, 40vw"
+                    priority
+                    sizes="(min-width: 1024px) 320px, 35vw"
                     className="object-cover grayscale contrast-[1.05] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
-                <p className="mt-2.5 text-[14px] font-medium text-[#141311] group-hover:text-[#FF7700] transition-colors">
+                <p className="mt-2.5 text-[13px] font-medium text-[#141311] group-hover:text-[#FF7700] transition-colors">
                   About d&apos;furn
                 </p>
               </Link>

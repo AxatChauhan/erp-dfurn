@@ -50,6 +50,8 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.goto(`${BASE}/showcase`);
 
     await expect(page.getByTestId('d2c-room-wipe-hero')).toBeVisible();
+    await expect(page.getByTestId('d2c-hero-room-state')).toBeVisible();
+    await expect(page.getByTestId('d2c-hero-furnished-pct')).toBeVisible();
     await expect(page.getByTestId('d2c-category-accordion')).toBeVisible();
     await expect(page.getByTestId('d2c-rigidity-section')).toBeVisible();
     await expect(page.getByTestId('d2c-bestsellers')).toBeVisible();
@@ -151,11 +153,19 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
 
     await page.getByTestId('d2c-pdp-toggle-fabric').click();
     await expect(page.getByTestId('d2c-pdp-toggle-fabric')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('d2c-draped-fabric-stage')).toBeVisible();
+    await expect(page.getByTestId('d2c-pdp-dimensions')).toBeVisible();
 
     await page.getByTestId('d2c-request-sample').click();
     await page.getByTestId('d2c-pdp-add-to-cart').click();
     await expect(page.getByTestId('d2c-cart-drawer')).toBeVisible();
     await expect(page.getByTestId('d2c-cart-drawer')).toContainText('Flat Wicker (12mm) (Terracotta Clay)');
+
+    // Delete item triggers wobbling confirmation box before deletion
+    await page.getByTestId('d2c-cart-remove-0').click();
+    await expect(page.getByTestId('d2c-cart-delete-confirm')).toBeVisible();
+    await page.getByTestId('d2c-cart-cancel-remove').click();
+    await expect(page.getByTestId('d2c-cart-delete-confirm')).toBeHidden();
 
     // Close cart drawer and verify Bottom Related Products strip
     await page.keyboard.press('Escape');

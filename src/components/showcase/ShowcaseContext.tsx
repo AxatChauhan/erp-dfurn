@@ -546,9 +546,11 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
         open={bagOpen}
         origin={navOrigin}
         items={bagItems}
+        savedSwatches={savedSwatches}
         onClose={closeBag}
         onUpdateQuantity={updateBagQuantity}
         onRemove={removeFromBag}
+        onRemoveSwatch={removeSavedSwatch}
         onClearBag={clearBag}
       />
     </ShowcaseContext.Provider>

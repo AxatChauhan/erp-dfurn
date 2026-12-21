@@ -84,24 +84,23 @@ export function ShowcaseProductCard({
       onMouseLeave={onLeave}
       className="df-pc group flex flex-col justify-between"
     >
-      {/* Plinth Image Stage: Split-Plane Floor Shadow Parallax + live color crossfade + hover lifestyle swap */}
+      {/* Boxless shadowless stage directly on plain page background + hover lifestyle swap */}
       <Link
         href={href}
         onClick={handleLinkClick}
         onMouseEnter={() => prefetchUrl(product.lifestyleImage)}
         onFocus={() => prefetchUrl(product.lifestyleImage)}
         style={{ '--ps': displayScale } as React.CSSProperties}
-        className="group/media relative block aspect-[4/4.35] w-full bg-[#f7f6f4] overflow-hidden"
+        className="group/media relative block aspect-[4/4.35] w-full bg-transparent overflow-hidden"
       >
         <div className="df-stage w-full h-full relative">
-          <span className="df-fshad transition-opacity duration-300 group-hover/media:opacity-0" aria-hidden="true" />
           <div className="absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-0 group-focus-visible/media:opacity-0">
             <CrossfadeProductImage
               src={activeSwatch.image || product.image}
               alt={`${product.name} in ${activeSwatch.name}`}
               fill
               sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
-              className={`df-ph object-contain p-5 sm:p-7 ${isPngCutout ? 'df-ph-multiply' : ''}`}
+              className={`df-ph object-contain p-3 sm:p-4 ${isPngCutout ? 'df-ph-multiply' : ''}`}
             />
           </div>
         </div>

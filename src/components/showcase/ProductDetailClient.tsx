@@ -8,8 +8,9 @@ import { D2C_PRODUCTS, type D2CProduct } from './d2cCatalogEnrichment';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { D2cFooter } from './D2cFooter';
-import { InfiniteLoopShell } from './InfiniteLoopShell';
 import { CrossfadeProductImage } from './ShowcaseMicroUI';
+import { DrapedMaterialSample } from './DrapedMaterialSample';
+import { ProductDimensionsSection } from './ProductDimensionsSection';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
 import { StageCraftOverlay } from './StageCraftOverlay';
 import { CipherText } from './CipherText';
@@ -87,79 +88,122 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
 
   const gallerySlides = useMemo(() => {
-    const primarySrc = activeFabric.image || product.image;
-    const slides: Array<{
+    const primaryCat = product.primaryCategories[0] ?? 'outdoor';
+    const catHeroMap: Record<string, { furnished: string; category: string; detail: string; extra: string }> = {
+      living: {
+        furnished: D2C_MEDIA.hero.living.furnished,
+        category: D2C_MEDIA.categories.living,
+        detail: D2C_MEDIA.custom.weaveDetail,
+        extra: D2C_MEDIA.journey[4],
+      },
+      bedroom: {
+        furnished: D2C_MEDIA.hero.bedroom.furnished,
+        category: D2C_MEDIA.categories.bedroom,
+        detail: D2C_MEDIA.custom.weaveDetail,
+        extra: D2C_MEDIA.custom.swatchesFlatlay,
+      },
+      outdoor: {
+        furnished: D2C_MEDIA.lifestyle.terrace,
+        category: D2C_MEDIA.categories.outdoor,
+        detail: D2C_MEDIA.custom.weaveDetail,
+        extra: D2C_MEDIA.lifestyle.pool,
+      },
+      'work-from-home': {
+        furnished: D2C_MEDIA.hero.wfh.furnished,
+        category: D2C_MEDIA.categories.wfh,
+        detail: D2C_MEDIA.custom.swatchesFlatlay,
+        extra: D2C_MEDIA.journey[2],
+      },
+      foyers: {
+        furnished: D2C_MEDIA.hero.foyers.furnished,
+        category: D2C_MEDIA.categories.foyers,
+        detail: D2C_MEDIA.custom.weaveDetail,
+        extra: D2C_MEDIA.journey[4],
+      },
+    };
+    const catMedia = catHeroMap[primaryCat] ?? catHeroMap.outdoor;
+
+    const candidates: Array<{
       id: string;
       src: string;
       alt: string;
-      kind: 'cutout-active' | 'cutout' | 'cover';
       label: string;
+      wide?: boolean;
     }> = [
       {
-        id: 'primary-cutout',
-        src: primarySrc,
-        alt: `${product.name} in ${activeFabric.name}`,
-        kind: 'cutout-active',
-        label: 'Studio view',
+        id: 'room-context',
+        src: catMedia.furnished,
+        alt: `${product.name} architectural setting`,
+        label: 'Architectural setting',
+        wide: true,
       },
       {
-        id: 'lifestyle',
+        id: 'lifestyle-hero',
         src: product.lifestyleImage,
         alt: `${product.name} styled in a room`,
-        kind: 'cover',
         label: 'Styled in room',
+        wide: true,
+      },
+      {
+        id: 'craft-detail',
+        src: catMedia.detail,
+        alt: `${product.name} craft and joinery detail`,
+        label: 'Craft detail',
+      },
+      {
+        id: 'extra-editorial',
+        src: catMedia.extra,
+        alt: `${product.name} material and environment`,
+        label: 'In environment',
       },
       {
         id: 'active-macro',
         src: activeFabric.macroImage || product.swatchMacroImage,
-        alt: `${activeFabric.name} weave detail`,
-        kind: 'cover',
-        label: 'Material weave',
+        alt: `${activeFabric.name} weave close-up`,
+        label: `${activeFabric.name} finish`,
+      },
+      {
+        id: 'category-editorial',
+        src: catMedia.category,
+        alt: `${product.rangeLabel} collection scene`,
+        label: product.rangeLabel,
+        wide: true,
+      },
+      {
+        id: 'swatches-flatlay',
+        src: D2C_MEDIA.custom.swatchesFlatlay,
+        alt: 'Studio fabric & timber swatch collection',
+        label: 'Material palette',
       },
     ];
 
-    const seenSrcs = new Set(slides.map((s) => s.src));
-    for (const fg of product.fabricGallery) {
-      if (slides.length >= 6) break;
-      if (fg.image && !seenSrcs.has(fg.image)) {
-        seenSrcs.add(fg.image);
-        slides.push({
-          id: `variant-${fg.name}`,
-          src: fg.image,
-          alt: `${product.name} in ${fg.name}`,
-          kind: 'cutout',
-          label: fg.name,
-        });
-      }
+    if (primaryCat === 'outdoor') {
+      candidates.splice(3, 0, {
+        id: 'balcony-lounge',
+        src: D2C_MEDIA.lifestyle.balconyLounge,
+        alt: 'All-weather lounge overlooking water',
+        label: 'Waterfront lounge',
+        wide: true,
+      });
+      candidates.splice(5, 0, {
+        id: 'terrace-sun',
+        src: D2C_MEDIA.rigidity.livelinessSun,
+        alt: 'Outdoor weave in natural sunlight',
+        label: 'Sunlit outdoor',
+      });
     }
 
-    const curatedFallbacks = product.primaryCategories.includes('outdoor')
-      ? [
-          { src: D2C_MEDIA.rigidity.waterBeading, alt: 'All-weather outdoor upholstery bead test', label: 'Weather resistance' },
-          { src: D2C_MEDIA.custom.swatchesFlatlay, alt: 'Studio outdoor fabric swatches', label: 'Swatch palette' },
-          { src: D2C_MEDIA.lifestyle.terrace, alt: 'Outdoor terrace architectural seating', label: 'Terrace setting' },
-        ]
-      : [
-          { src: D2C_MEDIA.custom.swatchesFlatlay, alt: 'Studio fabric & timber swatch collection', label: 'Swatch palette' },
-          { src: D2C_MEDIA.custom.weaveDetail, alt: 'Close-up hand-tailored weave texture', label: 'Weave close-up' },
-          { src: D2C_MEDIA.journey[2], alt: 'D\'furn workshop craftsmanship detail', label: 'Workshop craft' },
-        ];
-
-    for (const fb of curatedFallbacks) {
-      if (slides.length >= 5) break;
-      if (!seenSrcs.has(fb.src)) {
-        seenSrcs.add(fb.src);
-        slides.push({
-          id: `extra-${slides.length}`,
-          src: fb.src,
-          alt: fb.alt,
-          kind: 'cover',
-          label: fb.label,
-        });
+    const seenSrcs = new Set<string>();
+    const slides: typeof candidates = [];
+    for (const item of candidates) {
+      if (slides.length >= 6) break;
+      if (item.src && !seenSrcs.has(item.src)) {
+        seenSrcs.add(item.src);
+        slides.push(item);
       }
     }
     return slides;
-  }, [activeFabric.image, activeFabric.macroImage, activeFabric.name, product]);
+  }, [activeFabric.macroImage, activeFabric.name, product]);
 
   const getLoopWidth = useCallback(() => {
     const track = trackRef.current;
@@ -183,7 +227,15 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
 
       const loopWidth = getLoopWidth();
       const targetLeft = loopWidth > 0 ? targetEl.offsetLeft % loopWidth : targetEl.offsetLeft;
-      const prefersReduced =
+      // Start slightly scrolled into Slide 0 so both left & right neighbors peek like the editorial layout
+    if (track.scrollLeft === 0) {
+      const firstSlide = track.children.item(0) as HTMLElement | null;
+      if (firstSlide && firstSlide.offsetWidth > 0) {
+        track.scrollLeft = Math.round(firstSlide.offsetWidth * 0.65);
+      }
+    }
+
+    const prefersReduced =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -217,6 +269,14 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   useEffect(() => {
     const track = trackRef.current;
     if (!track || gallerySlides.length <= 1) return;
+
+    // Start slightly scrolled into Slide 0 so both left & right neighbors peek like the editorial layout
+    if (track.scrollLeft === 0) {
+      const firstSlide = track.children.item(0) as HTMLElement | null;
+      if (firstSlide && firstSlide.offsetWidth > 0) {
+        track.scrollLeft = Math.round(firstSlide.offsetWidth * 0.65);
+      }
+    }
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -292,20 +352,6 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     return D2C_PRODUCTS.filter((p) => p.id !== product.id && p.rangeSlug !== product.rangeSlug).slice(0, 2);
   }, [product]);
 
-  const topMirror = (
-    <div className="grid grid-cols-3 h-[56svh] gap-1 bg-white">
-      <div className="relative bg-[#f7f6f4]">
-        <Image src={product.image} alt="" fill sizes="33vw" className="object-contain p-8 df-ph-multiply" />
-      </div>
-      <div className="relative bg-[#eeece8]">
-        <Image src={product.lifestyleImage} alt="" fill sizes="33vw" className="object-cover" />
-      </div>
-      <div className="relative bg-[#eeece8]">
-        <Image src={product.swatchMacroImage} alt="" fill sizes="33vw" className="object-cover" />
-      </div>
-    </div>
-  );
-
   const accordions = [
     {
       id: 'dimensions',
@@ -333,9 +379,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
-      <InfiniteLoopShell topBand={topMirror} footer={<D2cFooter />}>
-        <div className="pt-16">
-          {/* Top Continuously Sliding & Looping Full-Bleed Photo Gallery */}
+      <main id="d2c-main-content" className="pt-16">
+          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery */}
           <section
             aria-roledescription="carousel"
             aria-label={`${product.name} photo gallery`}
@@ -356,8 +401,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             }}
             className="relative bg-white group/gallery"
           >
-            {/* Floating edge prev/next buttons */}
-            <div className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-between">
+            {/* Subtle edge prev/next buttons revealed on hover or keyboard focus */}
+            <div className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-between opacity-0 group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
               <button
                 type="button"
                 data-testid="d2c-pdp-carousel-prev"
@@ -389,84 +434,59 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               aria-label="Slides"
               className="df-carousel-marquee gap-1 bg-white df-no-scrollbar"
             >
-              {gallerySlides.map((slide, idx) => {
-                const isSlidePng = slide.src.toLowerCase().endsWith('.png');
-                return (
-                  <div
-                    key={slide.id}
-                    role="group"
-                    aria-roledescription="slide"
-                    aria-label={`${idx + 1} of ${gallerySlides.length}: ${slide.label}`}
-                    data-testid={`d2c-pdp-slide-${idx}`}
-                    className={`relative flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_40vw] lg:flex-[0_0_36vw] aspect-[4/4.6] md:aspect-auto md:h-[68svh] overflow-hidden ${
-                      slide.kind === 'cover' ? 'bg-[#eeece8]' : 'bg-[#f7f6f4]'
-                    }`}
-                  >
-                    {slide.kind === 'cutout-active' ? (
-                      <CrossfadeProductImage
-                        src={slide.src}
-                        alt={slide.alt}
-                        fill
-                        preload
-                        sizes="(min-width: 1024px) 36vw, 88vw"
-                        className={`object-contain p-8 sm:p-12 ${isSlidePng ? 'df-ph-multiply' : ''}`}
-                      />
-                    ) : slide.kind === 'cutout' ? (
-                      <Image
-                        src={slide.src}
-                        alt={slide.alt}
-                        fill
-                        sizes="(min-width: 1024px) 36vw, 88vw"
-                        className={`object-contain p-8 sm:p-12 ${isSlidePng ? 'df-ph-multiply' : ''}`}
-                      />
-                    ) : (
-                      <Image
-                        src={slide.src}
-                        alt={slide.alt}
-                        fill
-                        priority={idx === 1}
-                        sizes="(min-width: 1024px) 36vw, 88vw"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
-                );
-              })}
+              {gallerySlides.map((slide, idx) => (
+                <div
+                  key={slide.id}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${idx + 1} of ${gallerySlides.length}: ${slide.label}`}
+                  data-testid={`d2c-pdp-slide-${idx}`}
+                  className={`relative bg-[#eeece8] overflow-hidden ${
+                    slide.wide
+                      ? 'flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
+                      : 'flex-[0_0_78vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
+                  } aspect-[4/4.4] md:aspect-auto md:h-[calc(100svh-8.5rem)] md:min-h-[460px] md:max-h-[760px]`}
+                >
+                  <Image
+                    src={slide.src}
+                    alt={slide.alt}
+                    fill
+                    priority={idx <= 2}
+                    sizes="(min-width: 1024px) 41vw, 88vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
 
-              {/* Cloned trailing strip for seamless infinite conveyor loop */}
-              {gallerySlides.map((slide) => {
-                const isSlidePng = slide.src.toLowerCase().endsWith('.png');
-                return (
-                  <div
-                    key={`loop-${slide.id}`}
-                    aria-hidden="true"
-                    inert
-                    className={`relative flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_40vw] lg:flex-[0_0_36vw] aspect-[4/4.6] md:aspect-auto md:h-[68svh] overflow-hidden ${
-                      slide.kind === 'cover' ? 'bg-[#eeece8]' : 'bg-[#f7f6f4]'
-                    }`}
-                  >
-                    <Image
-                      src={slide.src}
-                      alt=""
-                      fill
-                      sizes="(min-width: 1024px) 36vw, 88vw"
-                      className={
-                        slide.kind === 'cover'
-                          ? 'object-cover'
-                          : `object-contain p-8 sm:p-12 ${isSlidePng ? 'df-ph-multiply' : ''}`
-                      }
-                    />
-                  </div>
-                );
-              })}
+              {/* Cloned trailing strip for seamless infinite horizontal gallery loop */}
+              {gallerySlides.map((slide) => (
+                <div
+                  key={`loop-${slide.id}`}
+                  aria-hidden="true"
+                  inert
+                  className={`relative bg-[#eeece8] overflow-hidden ${
+                    slide.wide
+                      ? 'flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
+                      : 'flex-[0_0_78vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
+                  } aspect-[4/4.4] md:aspect-auto md:h-[calc(100svh-8.5rem)] md:min-h-[460px] md:max-h-[760px]`}
+                >
+                  <Image
+                    src={slide.src}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 41vw, 88vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
             </div>
 
             <p className="sr-only" role="status" aria-live="polite">
               {statusAnnouncement}
             </p>
 
-            {/* Centered slide marker pills */}
-            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-center">
+            {/* Centered slide marker pills revealed subtly on hover or focus */}
+            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-center opacity-0 group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
               <nav
                 aria-label="Choose a photo slide"
                 className="pointer-events-auto flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-white/86 backdrop-blur-md border border-[#141311]/12 shadow-sm"
@@ -511,11 +531,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
 
               {/* Center swatch quick-select */}
               <div className="hidden md:flex items-center gap-2.5 text-[13px] text-[#141311]">
-                <span
-                  aria-hidden="true"
-                  className="w-4 h-4 rounded-sm border border-black/15 shrink-0"
-                  style={{ backgroundColor: activeFabric.hex }}
-                />
+                <span className="w-5 h-5 rounded-sm overflow-hidden border border-black/15 shrink-0">
+                  <DrapedMaterialSample hex={activeFabric.hex} family={activeFabric.family} variant="chip" />
+                </span>
                 <label htmlFor="d2c-pdp-swatch-select" className="sr-only">
                   Select material finish
                 </label>
@@ -581,10 +599,10 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                         e.preventDefault();
                         navigateWithOrigin(`/showcase/products/${item.id}`, e.currentTarget, item.id);
                       }}
-                      className="flex items-center gap-3.5 p-2.5 bg-[#f7f6f4] hover:bg-[#eeece8] transition-colors"
+                      className="flex items-center gap-3.5 py-2 hover:bg-[#f7f6f4]/70 rounded-lg px-1.5 -mx-1.5 transition-colors"
                     >
-                      <div className="relative w-14 h-14 shrink-0 bg-white">
-                        <Image src={item.image} alt={item.name} fill sizes="56px" className="object-contain p-1.5 df-ph-multiply" />
+                      <div className="relative w-14 h-14 shrink-0 bg-transparent">
+                        <Image src={item.image} alt={item.name} fill sizes="56px" className="object-contain p-1 df-ph-multiply" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-[13px] font-medium truncate">{item.name}</p>
@@ -596,10 +614,10 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               </div>
             </div>
 
-            {/* Center column: PRODUCT (with StageCraftOverlay + Crossfade) / FABRIC toggle */}
+            {/* Center column: PRODUCT (with StageCraftOverlay + Crossfade) / FABRIC draped wavy sample toggle */}
             <div className="lg:col-span-5">
-              <div className="relative aspect-[4/4.8] w-full bg-[#f7f6f4] overflow-hidden">
-                <div className="absolute top-4 left-4 z-30 inline-flex items-center bg-white p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
+              <div className="relative aspect-[4/4.8] w-full bg-white overflow-hidden">
+                <div className="absolute top-4 left-4 z-30 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
                   <button
                     type="button"
                     data-testid="d2c-pdp-toggle-product"
@@ -653,15 +671,23 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                   ) : null}
                 </div>
 
-                <Image
-                  src={activeFabric.macroImage || product.swatchMacroImage}
-                  alt={`${activeFabric.name} macro texture`}
-                  fill
-                  sizes="(min-width: 1024px) 40vw, 100vw"
-                  className={`object-cover transition-opacity duration-300 ${
+                <div
+                  className={`absolute inset-0 transition-opacity duration-300 ${
                     stageMode === 'fabric' ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
-                />
+                >
+                  <DrapedMaterialSample
+                    hex={customTab === 'weave' ? ropeColor.hex : activeFabric.hex}
+                    family={customTab === 'weave' ? 'Star Rope' : activeFabric.family}
+                    name={customTab === 'weave' ? ropeColor.name : activeFabric.name}
+                    variant="stage"
+                  />
+                  <div className="absolute left-4 bottom-4 px-3.5 py-2 rounded-full bg-white/88 backdrop-blur-md border border-black/10 text-[#141311] text-[12px] font-medium shadow-sm">
+                    {customTab === 'weave'
+                      ? `${ropeColor.name} · ${weaveStyle.label}`
+                      : `${activeFabric.name} · ${activeFabric.family}`}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -714,8 +740,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                           className={`relative aspect-square overflow-hidden cursor-pointer border transition-transform ${
                             selected ? 'border-[#FF7700] ring-2 ring-[#FF7700] ring-offset-1' : 'border-black/10 hover:scale-[1.03]'
                           }`}
-                          style={{ backgroundColor: sw.hex }}
                         >
+                          <DrapedMaterialSample hex={sw.hex} family={sw.family} variant="tile" />
                           {selected ? (
                             <span
                               aria-hidden="true"
@@ -773,11 +799,12 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                               aria-label={`Select rope color ${rc.name}`}
                               aria-pressed={selected}
                               onClick={() => setRopeColorIdx(idx)}
-                              className={`w-7 h-7 rounded-full border cursor-pointer transition-transform ${
+                              className={`relative w-8 h-8 rounded-full overflow-hidden border cursor-pointer transition-transform ${
                                 selected ? 'border-[#FF7700] ring-2 ring-[#FF7700] ring-offset-1 scale-105' : 'border-black/15 hover:scale-105'
                               }`}
-                              style={{ backgroundColor: rc.hex }}
-                            />
+                            >
+                              <DrapedMaterialSample hex={rc.hex} family="Star Rope" variant="chip" />
+                            </button>
                           );
                         })}
                       </div>
@@ -915,6 +942,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             </div>
           </section>
 
+          {/* Architectural 2-column Dimensions section under product photo */}
+          <ProductDimensionsSection product={product} />
+
           {/* Bottom Related Products Strip: Recommended + Recently Viewed tabs */}
           <section
             data-testid="d2c-pdp-related"
@@ -997,8 +1027,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               )}
             </div>
           </section>
-        </div>
-      </InfiniteLoopShell>
+      </main>
+
+      <D2cFooter />
     </div>
   );
 }

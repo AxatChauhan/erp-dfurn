@@ -19,6 +19,7 @@ import {
 } from './ShowcaseMicroUI';
 import { CipherText } from './CipherText';
 import { CountUpPrice } from './CountUpValue';
+import { DrapedMaterialSample } from './DrapedMaterialSample';
 
 export interface CustomizeModalProps {
   product: D2CProduct | null;
@@ -189,10 +190,9 @@ export function CustomizeModal({
                           : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
-                      <span
-                        className="w-3 h-3 rounded-full border border-black/15 shrink-0"
-                        style={{ backgroundColor: swatch.hex }}
-                      />
+                      <span className="w-4 h-4 rounded-full overflow-hidden border border-black/15 shrink-0">
+                        <DrapedMaterialSample hex={swatch.hex} family={product.materialFamily} variant="chip" />
+                      </span>
                       <span>{swatch.name}</span>
                     </button>
                   );
@@ -238,7 +238,9 @@ export function CustomizeModal({
                             : 'border-[#e6e3dd] bg-white text-[#141311] hover:border-[#FF7700]'
                         }`}
                       >
-                        <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: rc.hex }} />
+                        <span className="w-3.5 h-3.5 rounded-full overflow-hidden border border-black/15 shrink-0">
+                          <DrapedMaterialSample hex={rc.hex} family="Star Rope" variant="chip" />
+                        </span>
                         <span>{rc.name}</span>
                       </button>
                     );

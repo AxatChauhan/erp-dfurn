@@ -150,24 +150,31 @@ export function RoomWipeHero() {
           );
         })}
 
-        {/* Editorial legibility scrim */}
+        {/* Editorial legibility scrims across left, right rail, and bottom */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-r from-black/58 via-black/22 to-transparent"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-r from-[#141311]/72 via-[#141311]/28 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-black/48 via-transparent to-black/28"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-l from-[#141311]/62 via-[#141311]/18 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-[#141311]/62 via-transparent to-[#141311]/38"
         />
 
         {/* Top-left Editorial Copy (no prices!) */}
         <div className="relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-between pt-24 pb-10">
           <div className="max-w-lg space-y-4 text-[#ffffff]">
-            <p className="text-[12px] uppercase tracking-[0.14em] text-[#ffffff]/75 flex items-center gap-2">
+            <p
+              data-testid="d2c-hero-room-state"
+              className="w-fit px-3.5 py-1.5 rounded-full bg-[#141311]/55 backdrop-blur-md border border-white/20 text-[11.5px] font-medium uppercase tracking-[0.14em] text-[#ffffff] flex items-center gap-2 shadow-sm"
+            >
               <span>
                 <CountUpNumber value={state.roomIndex + 1} padStart={2} durationMs={260} /> / 05
               </span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-white/60">·</span>
               <CipherText
                 text={state.wipeProgress > 0.45 ? 'Furnished' : 'Empty space'}
                 triggerKey={state.wipeProgress > 0.45 ? 'f' : 'e'}
@@ -178,12 +185,12 @@ export function RoomWipeHero() {
             <h1
               tabIndex={-1}
               data-d2c-page-heading="true"
-              className="text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] focus:outline-none"
+              className="text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] focus:outline-none drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]"
             >
               <CipherText text={activeRoom.title} triggerKey={activeRoom.slug} durationMs={320} />
             </h1>
 
-            <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#ffffff]/84 max-w-md">
+            <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#ffffff]/92 max-w-md drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
               {activeRoom.description}
             </p>
 
@@ -194,7 +201,7 @@ export function RoomWipeHero() {
                   e.preventDefault();
                   navigateWithOrigin(`/showcase/categories/${activeRoom.slug}`, e.currentTarget);
                 }}
-                className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] transition-colors"
+                className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] transition-colors shadow-lg"
               >
                 <span>Explore {activeRoom.title}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
@@ -202,16 +209,23 @@ export function RoomWipeHero() {
             </div>
           </div>
 
-          <div className="flex items-end justify-between text-[#ffffff]/78 text-[12px] tracking-[0.08em] uppercase">
-            <span>Scroll to furnish each room</span>
-            <span className="tabular-nums">{Math.round(wipePercent)}% furnished</span>
+          <div className="flex items-end justify-between gap-4 text-[11.5px] tracking-[0.08em] uppercase">
+            <span className="px-3.5 py-1.5 rounded-full bg-[#141311]/52 backdrop-blur-md border border-white/15 text-[#ffffff] shadow-sm">
+              Scroll to furnish each room
+            </span>
+            <span
+              data-testid="d2c-hero-furnished-pct"
+              className="px-3.5 py-1.5 rounded-full bg-[#141311]/58 backdrop-blur-md border border-white/20 text-[#ffffff] font-medium tabular-nums shadow-sm"
+            >
+              {Math.round(wipePercent)}% furnished
+            </span>
           </div>
         </div>
 
-        {/* Right-edge Room Index Rail */}
+        {/* Right-edge Room Index Rail with frosted dark pill backdrop for guaranteed visibility */}
         <ul
           aria-label="Room index"
-          className="hidden md:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 top-1/2 -translate-y-1/2 z-30"
+          className="hidden md:flex flex-col items-end gap-1 absolute right-6 lg:right-10 top-1/2 -translate-y-1/2 z-30 px-4 py-3 rounded-2xl bg-[#141311]/52 backdrop-blur-md border border-white/18 shadow-xl"
         >
           {rooms.map((room, idx) => {
             const active = idx === state.roomIndex;
@@ -228,11 +242,11 @@ export function RoomWipeHero() {
                   onClick={() => jumpToRoom(idx)}
                   aria-current={active ? 'true' : undefined}
                   className={`flex items-center gap-3 py-1.5 text-[12px] tracking-[0.04em] cursor-pointer transition-colors ${
-                    active ? 'text-[#ffffff] font-medium' : 'text-[#ffffff]/62 hover:text-[#ffffff]'
+                    active ? 'text-[#ffffff] font-semibold' : 'text-[#ffffff]/80 hover:text-[#ffffff]'
                   }`}
                 >
                   <span>{room.shortLabel}</span>
-                  <span className="relative block h-[2px] w-8 bg-white/35 overflow-hidden">
+                  <span className="relative block h-[2.5px] w-8 rounded-full bg-white/30 overflow-hidden">
                     <span
                       className="block h-full bg-[#FF7700] origin-left"
                       style={{ transform: `scaleX(${fill.toFixed(3)})` }}

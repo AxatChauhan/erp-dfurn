@@ -19,7 +19,10 @@ test('showcase layout loads Geist font, white (#ffffff) + Dfurn orange (#ff7700)
   assert.match(css, /--d2c-bg:\s*#ffffff/i);
   assert.match(css, /--d2c-orange:\s*#ff7700/i);
   assert.match(css, /\.df-price-shimmer/);
-  assert.match(css, /\.df-fshad/);
+  assert.match(css, /\.df-nav-trailing-fade/);
+  assert.match(css, /\.df-footer-trailing-fade/);
+  assert.match(css, /\.df-wobble-prompt/);
+  assert.ok(!css.includes('.df-fshad'), 'levitating product shadow should stay removed');
   assert.match(css, /\.df-swatch-ghost-out/);
   assert.match(css, /transition-behavior:\s*allow-discrete/);
   assert.match(css, /@starting-style/);
@@ -36,8 +39,12 @@ test('restored legacy D2C features are wired (StageCraftOverlay, CustomizeModal,
   assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /--d2c-nav-h/);
   assert.match(read('src/components/showcase/ShowcaseNavbar.tsx'), /RollingNumber/);
   assert.match(read('src/components/showcase/ShowcaseProductCard.tsx'), /CrossfadeProductImage/);
-  assert.match(read('src/components/showcase/ShowcaseProductCard.tsx'), /df-fshad/);
+  assert.match(read('src/components/showcase/ShowcaseProductCard.tsx'), /bg-transparent/);
+  assert.ok(!read('src/components/showcase/ShowcaseProductCard.tsx').includes('df-fshad'));
   assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /StageCraftOverlay/);
+  assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /ProductDimensionsSection/);
+  assert.match(read('src/components/showcase/ProductDetailClient.tsx'), /DrapedMaterialSample/);
+  assert.match(read('src/components/showcase/QuoteBagDrawer.tsx'), /df-wobble-prompt/);
   assert.match(read('src/components/showcase/BestsellersSection.tsx'), /getBestsellerProducts\(3\)/);
   assert.match(read('src/components/showcase/ShowcaseClient.tsx'), /HomeSnapController/);
   for (const rel of [
@@ -60,6 +67,8 @@ test('zero em dashes appear across D2C storefront components', () => {
     'src/components/showcase/D2cFooter.tsx',
     'src/components/showcase/RoomWalkIntro.tsx',
     'src/components/showcase/ShowcaseProductCard.tsx',
+    'src/components/showcase/DrapedMaterialSample.tsx',
+    'src/components/showcase/ProductDimensionsSection.tsx',
     'src/components/showcase/CustomizeModal.tsx',
     'src/components/showcase/StageCraftOverlay.tsx',
     'src/components/showcase/RoomWipeHero.tsx',
@@ -140,7 +149,7 @@ test('auto-running motion components include keyboard-accessible Pause or Skip c
   assert.ok(!journeySrc.includes('<Image') && !journeySrc.includes('<img'), 'ProcessJourneySection must use zero photos');
 
   const custSrc = read('src/components/showcase/CustomizationFlexSection.tsx');
-  assert.match(custSrc, /computeKineticBandOffset/);
+  assert.match(custSrc, /df-marquee-track/);
   assert.match(custSrc, /d2c-kinetic-bands/);
   assert.ok(!custSrc.includes('<Image') && !custSrc.includes('<img'), 'CustomizationFlexSection must use zero photos');
 
