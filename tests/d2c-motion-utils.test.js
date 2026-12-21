@@ -188,4 +188,14 @@ test('computeContinuousDoodleScroll and computeKineticBandOffset interpolate smo
   assert.equal(computeKineticBandOffset(0, 160), -160);
   assert.equal(computeKineticBandOffset(0.5, 160), 0);
   assert.equal(computeKineticBandOffset(1, 160), 160);
+
+  // Verify sequential literal-scene activation across continuous progress
+  const p20 = computeContinuousDoodleScroll(0.2, 1200, 2400);
+  const p40 = computeContinuousDoodleScroll(0.4, 1200, 2400);
+  const p65 = computeContinuousDoodleScroll(0.65, 1200, 2400);
+  const p85 = computeContinuousDoodleScroll(0.85, 1200, 2400);
+  assert.ok(p20.sketchDrawFraction > 0.5 && p20.caliperDrawFraction < 0.2);
+  assert.ok(p40.caliperDrawFraction > 0.6 && p40.loomDrawFraction < 0.2);
+  assert.ok(p65.loomDrawFraction > 0.8 && p65.crateDrawFraction < 0.3);
+  assert.ok(p85.crateDrawFraction > 0.8 && p85.sunBeamScale < 0.5);
 });

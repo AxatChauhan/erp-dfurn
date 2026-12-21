@@ -9,16 +9,15 @@ import { useShowcase } from './ShowcaseContext';
 
 const TOTAL_COMBOS = computeTotalCombinationCount();
 
-const PROOF_METRICS = [
-  { value: TOTAL_COMBOS, suffix: '+', label: 'Finish combinations', sub: 'Ropes · Weaves · Coats · Timbers' },
-  { value: 55000, suffix: '+', label: 'Martindale rub test', sub: 'Spill-shield boucle & outdoor acrylic' },
-  { value: 2000, suffix: 'h', label: 'UV weather fade lock', sub: 'Marine polyolefin & TIG alloy' },
-  { value: 10, suffix: 'mm', label: 'Bespoke floorplan step', sub: 'Tailored depth, arm & span' },
+const QUIET_METRICS = [
+  { value: 42, suffix: '+', label: 'Weaves & fabrics' },
+  { value: 55000, suffix: '+', label: 'Martindale rub test' },
+  { value: 10, prefix: '±', suffix: ' mm', label: 'Tailored sizing' },
 ];
 
 /**
- * Zero-photo, oversized scroll-animated typography showcase flexing D'furn's
- * customization breadth (ropes, weaves, fabrics, powder coats, and custom sizing).
+ * Minimalistic zero-photo customization showcase: calm whitespace, single bold headline,
+ * soft edge-masked scroll glide line, and 3 quiet material metrics.
  */
 export function CustomizationFlexSection() {
   const { openCustomize } = useShowcase();
@@ -58,9 +57,7 @@ export function CustomizationFlexSection() {
     };
   }, []);
 
-  const driftOne = reducedMotion ? 0 : computeKineticBandOffset(scrollProgress, 120);
-  const driftTwo = reducedMotion ? 0 : -computeKineticBandOffset(scrollProgress, 145);
-  const driftThree = reducedMotion ? 0 : computeKineticBandOffset(scrollProgress, 95);
+  const glide = reducedMotion ? 0 : computeKineticBandOffset(scrollProgress, 72);
 
   return (
     <section
@@ -68,87 +65,69 @@ export function CustomizationFlexSection() {
       id="sec-customization"
       data-testid="d2c-customization-section"
       data-d2c-snap-section="true"
-      aria-label="Endless finish, weave, rope, and sizing customization"
-      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[880px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
+      aria-label="Custom weaves, ropes, fabrics, and tailored sizing"
+      className="bg-[#f7f6f4] text-[#141311] px-6 sm:px-10 lg:px-16 py-16 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[880px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1440px] w-full mx-auto flex flex-col justify-between gap-7 lg:gap-8">
-        {/* Bold Top Statement */}
-        <div className="space-y-3">
+      <div className="max-w-[1160px] w-full mx-auto flex flex-col justify-between gap-12 sm:gap-14">
+        <div className="space-y-4">
           <p className="text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
-            Endless customization · Zero compromise
+            Built to order
           </p>
-          <h2 className="text-[clamp(2.25rem,5.2vw,4.75rem)] font-medium tracking-[-0.045em] leading-[0.96]">
-            Every weave. Every rope.{' '}
-            <span className="block sm:inline">Every shade.</span>{' '}
+          <h2 className="text-[clamp(2.35rem,5.2vw,4.6rem)] font-medium tracking-[-0.04em] leading-[1.03]">
+            Over{' '}
             <span className="text-[#FF7700]">
-              <CipherText text="Built your way." inView durationMs={380} />
-            </span>
+              <CountUpNumber value={TOTAL_COMBOS} suffix="+" durationMs={520} />
+            </span>{' '}
+            ways
+            <br />
+            <CipherText text="to make it yours." inView durationMs={360} />
           </h2>
         </div>
 
-        {/* Scroll-Driven Kinetic Spec Ribbons (Zero Photos) */}
+        {/* Single soft edge-masked scroll-drifting line */}
         <div
           data-testid="d2c-kinetic-bands"
-          className="-mx-5 sm:-mx-8 lg:-mx-12 py-4 sm:py-5 border-y border-[#e6e3dd] space-y-2.5 sm:space-y-3 overflow-hidden select-none"
+          className="overflow-hidden py-5 border-y border-[#e6e3dd]/90 select-none"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+          }}
         >
-          <div
-            className="flex items-center justify-center whitespace-nowrap will-change-transform"
-            style={{ transform: `translate3d(${driftOne}px, 0, 0)` }}
+          <p
+            className="text-[clamp(1.05rem,1.9vw,1.5rem)] text-[#4b4842] tracking-[-0.02em] whitespace-nowrap text-center will-change-transform"
+            style={{ transform: `translate3d(${glide}px, 0, 0)` }}
           >
-            <p className="text-[clamp(1.35rem,3vw,2.65rem)] font-medium tracking-[-0.035em] leading-none text-[#141311]">
-              14+ BRAIDED ROPES &amp; WEAVES <span className="text-[#FF7700]">·</span> 28+ PERFORMANCE FABRICS{' '}
-              <span className="text-[#FF7700]">·</span> 30 POWDER COATS &amp; TIMBERS
-            </p>
-          </div>
-
-          <div
-            className="flex items-center justify-center whitespace-nowrap will-change-transform"
-            style={{ transform: `translate3d(${driftTwo}px, 0, 0)` }}
-          >
-            <p className="text-[clamp(1.35rem,3vw,2.65rem)] font-medium tracking-[-0.035em] leading-none text-[#4b4842]">
-              55,000+ MARTINDALE BOUCLE <span className="text-[#FF7700]">·</span> UV 2,000+ HR ACRYLIC{' '}
-              <span className="text-[#FF7700]">·</span> PFA-FREE SPILL SHIELD{' '}
-              <span className="text-[#FF7700]">·</span> 360° TIG MARINE ALUMINUM
-            </p>
-          </div>
-
-          <div
-            className="flex items-center justify-center whitespace-nowrap will-change-transform"
-            style={{ transform: `translate3d(${driftThree}px, 0, 0)` }}
-          >
-            <p className="text-[clamp(1.35rem,3vw,2.65rem)] font-medium tracking-[-0.035em] leading-none text-[#141311]">
-              1,260+ STUDIO COMBINATIONS <span className="text-[#FF7700]">·</span> ±10 MM CUSTOM SIZING{' '}
-              <span className="text-[#FF7700]">·</span> QUICK-DRY MONSOON CORE
-            </p>
-          </div>
+            Braided Star Ropes <span className="text-[#FF7700] mx-2">·</span> Flat Wicker{' '}
+            <span className="text-[#FF7700] mx-2">·</span> Spill-Shield Boucle{' '}
+            <span className="text-[#FF7700] mx-2">·</span> Marine Acrylic{' '}
+            <span className="text-[#FF7700] mx-2">·</span> Natural Teak{' '}
+            <span className="text-[#FF7700] mx-2">·</span> Matte Powder Coats{' '}
+            <span className="text-[#FF7700] mx-2">·</span> Bespoke Sizing
+          </p>
         </div>
 
-        {/* Bottom Big Numbers + Studio Customizer Trigger */}
-        <div className="grid grid-cols-2 lg:grid-cols-12 gap-6 items-end">
-          <div className="col-span-2 lg:col-span-9 grid grid-cols-2 sm:grid-cols-4 gap-5">
-            {PROOF_METRICS.map((m) => (
-              <div key={m.label} className="border-t border-[#cfcac0] pt-3 space-y-1">
-                <p className="text-[clamp(1.65rem,2.6vw,2.45rem)] font-medium tracking-[-0.035em] leading-none tabular-nums">
-                  {m.label === 'Bespoke floorplan step' ? '±' : ''}
-                  {m.label === 'UV weather fade lock' ? 'UV ' : ''}
-                  <CountUpNumber value={m.value} suffix={m.suffix} durationMs={520} />
+        {/* 3 quiet metrics + understated trigger */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-8">
+          <div className="grid grid-cols-3 gap-6 sm:gap-12">
+            {QUIET_METRICS.map((m) => (
+              <div key={m.label} className="space-y-1">
+                <p className="text-[clamp(1.5rem,2.4vw,2.2rem)] font-medium tracking-[-0.03em] leading-none tabular-nums">
+                  {m.prefix ?? ''}
+                  <CountUpNumber value={m.value} suffix={m.suffix} durationMs={480} />
                 </p>
-                <p className="text-[12.5px] font-medium text-[#141311]">{m.label}</p>
-                <p className="text-[11px] text-[#726d64]">{m.sub}</p>
+                <p className="text-[12px] text-[#726d64]">{m.label}</p>
               </div>
             ))}
           </div>
 
-          <div className="col-span-2 lg:col-span-3 flex lg:justify-end">
-            <button
-              type="button"
-              data-testid="d2c-customization-open"
-              onClick={(e) => openCustomize('olive-sofa', e.currentTarget)}
-              className="h-11 px-6 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[11.5px] font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors whitespace-nowrap"
-            >
-              Open studio customizer
-            </button>
-          </div>
+          <button
+            type="button"
+            data-testid="d2c-customization-open"
+            onClick={(e) => openCustomize('olive-sofa', e.currentTarget)}
+            className="self-start sm:self-end text-[13px] font-medium text-[#141311] border-b border-[#141311] hover:text-[#FF7700] hover:border-[#FF7700] pb-1 cursor-pointer transition-colors whitespace-nowrap"
+          >
+            Open customizer &rarr;
+          </button>
         </div>
       </div>
     </section>
