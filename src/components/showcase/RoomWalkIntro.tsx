@@ -145,10 +145,9 @@ export function RoomWalkIntro() {
       });
       gsap.set('.ri-piece-sofa', {
         opacity: 0,
-        y: -34,
-        scale: 0.88,
-        filter: 'blur(10px)',
-        clipPath: 'inset(14% 16% 24% 16% round 40% 40% 10% 10%)',
+        y: -26,
+        scale: 0.92,
+        filter: 'blur(8px)',
         transformOrigin: '29% 74%',
       });
       gsap.set('.ri-piece-side-table', {
@@ -256,7 +255,6 @@ export function RoomWalkIntro() {
             y: 0,
             scale: 1,
             filter: 'blur(0px)',
-            clipPath: 'inset(0% 0% 0% 0% round 0%)',
             duration: 0.98,
             ease: 'power3.out',
           },
@@ -502,7 +500,7 @@ export function RoomWalkIntro() {
           </div>
 
           {/* Morph Layer 2: Curved Olive Boucle Sofa */}
-          <div className="ri-piece-sofa absolute inset-0 will-change-[transform,opacity,clip-path,filter]">
+          <div className="ri-piece-sofa absolute inset-0 will-change-[transform,opacity,filter]">
             <Image
               src={D2C_MEDIA.intro.pieces.sofa}
               alt=""

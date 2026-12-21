@@ -215,3 +215,13 @@ test('intro sofa piece asset has no cutout holes where side table and coffee tab
   ].join('\n');
   execFileSync('python', ['-c', script], { cwd: ROOT, stdio: 'pipe' });
 });
+
+test('RoomWalkIntro does not crop the sofa layer with a stage-wide inset clipPath', () => {
+  const src = read('src/components/showcase/RoomWalkIntro.tsx');
+  const sofaBlock = src.match(/gsap\.set\('\.ri-piece-sofa',\s*\{[\s\S]*?\}\);/);
+  assert.ok(sofaBlock, 'expected .ri-piece-sofa gsap.set block');
+  assert.ok(
+    !sofaBlock[0].includes('clipPath'),
+    'ri-piece-sofa should animate via opacity/transform/blur without stage-wide inset clipPath cropping'
+  );
+});
