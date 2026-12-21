@@ -35,6 +35,12 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     // Blur keyboard focus back to page before mouse-scrolling down
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
 
+    // Scrolling down in Hero keeps transparent surface (never turns white before sliding up)
+    await page.mouse.wheel(0, 65);
+    await page.waitForTimeout(100);
+    const midBg = await nav.locator('> div').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(midBg).toBe('rgba(0, 0, 0, 0)');
+
     // Scroll down hides navbar, scroll up reveals
     await page.evaluate(() => window.scrollTo(0, 600));
     await page.waitForTimeout(180);
@@ -246,5 +252,40 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.waitForTimeout(450);
     const afterFooterScrollY = await page.evaluate(() => Math.round(window.scrollY));
     expect(afterFooterScrollY).toBeGreaterThanOrEqual(footerTop + 40);
+  });
+
+  test('Hybrid PDP Customizer updates SKU, live price, 17 fabric catalogue drawer, L-shape mirror, and Ahmedabad Own-Fabric pickup', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.addInitScript(() => sessionStorage.setItem('dfurn_d2c_intro_seen', '1'));
+    await page.goto(`${BASE}/showcase/products/olive-sofa`);
+
+    const initialSku = await page.getByTestId('d2c-pdp-sku').textContent();
+    expect(initialSku).toContain('DF-OLIVES-3S-');
+
+    // Switch to L-Shape Sectional + Right Facing orientation
+    await page.getByTestId('d2c-pdp-size-l').click();
+    await page.getByTestId('d2c-pdp-chaise-right').click();
+    await expect(page.getByTestId('d2c-pdp-sku')).toContainText('DF-OLIVES-L-R-');
+    await expect(page.getByTestId('d2c-pdp-live-price')).toContainText('89,500');
+
+    // Open BoConcept-style 17 Fabric Books drawer, pick NOVEL - Saddle Clay, apply
+    await page.getByTestId('d2c-open-fabric-drawer').click();
+    const drawer = page.getByTestId('d2c-fabric-drawer');
+    await expect(drawer).toBeVisible();
+    await page.getByTestId('d2c-drawer-tab-catalogues').click();
+    await drawer.getByRole('button', { name: 'Saddle Clay' }).click();
+    await drawer.getByRole('button', { name: 'Apply Finish' }).click();
+    await expect(drawer).toBeHidden();
+
+    // Honest shown-as note & SKU update
+    await expect(page.getByTestId('d2c-pdp-shown-chip')).toContainText('Saddle Clay');
+    await expect(page.getByTestId('d2c-pdp-sku')).toContainText('NOVEL07');
+
+    // Own Fabric credit + Ahmedabad pincode doorstep pickup
+    await page.getByTestId('d2c-pdp-own-fabric-btn').click();
+    await page.getByTestId('d2c-fabric-drawer').getByRole('button', { name: 'Apply Finish' }).click();
+    await page.getByTestId('d2c-pdp-pincode-input').fill('380015');
+    await page.getByTestId('d2c-pdp-pincode-check').click();
+    await expect(page.getByTestId('d2c-pdp-pincode-status')).toContainText('Own-Fabric pickup');
   });
 });

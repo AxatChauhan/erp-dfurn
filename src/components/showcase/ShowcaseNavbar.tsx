@@ -40,7 +40,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   const closeTimerRef = useRef<number | null>(null);
 
   const [hidden, setHidden] = useState(false);
-  const [atTop, setAtTop] = useState(true);
+  const [overHero, setOverHero] = useState(true);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<PrimaryCategoryMeta>(
@@ -69,7 +69,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
 
   const hideLogoForIntro = pathname === '/showcase' && introState === 'active';
   const atHeroTop = Boolean(
-    transparentAtTop && atTop && !megaOpen && !mobileOpen && !isOverlayOpen
+    transparentAtTop && overHero && !megaOpen && !mobileOpen && !isOverlayOpen
   );
 
   // Keep sticky sub-bars flush below navbar when visible and flush at top:0 when hidden
@@ -82,7 +82,11 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       const y = window.scrollY;
       const prevY = prevScrollRef.current;
       prevScrollRef.current = y;
-      setAtTop(y < 48);
+      const heroEl = transparentAtTop
+        ? document.querySelector<HTMLElement>('[data-testid="d2c-room-wipe-hero"]')
+        : null;
+      const heroBottom = heroEl ? heroEl.getBoundingClientRect().bottom : 0;
+      setOverHero(Boolean(transparentAtTop && (heroEl ? heroBottom > 72 : y < 720)));
       const hasKeyboardFocus = Boolean(headerRef.current?.querySelector(':focus-visible'));
       setHidden((prev) =>
         computeNavbarHidden({
@@ -99,7 +103,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     return () => window.removeEventListener('scroll', syncScroll);
-  }, [isOverlayOpen, megaOpen, mobileOpen]);
+  }, [transparentAtTop, isOverlayOpen, megaOpen, mobileOpen]);
 
   useEffect(() => {
     if (!megaOpen && !mobileOpen) return;
@@ -186,7 +190,9 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       }`}
     >
       <div
-        className={`relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 transition-colors duration-300 ${
+        className={`relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 ${
+          hidden ? '' : 'transition-colors duration-300'
+        } ${
           atHeroTop
             ? 'bg-gradient-to-b from-[#141311]/55 via-[#141311]/20 to-transparent text-white'
             : 'bg-white/94 backdrop-blur-md text-[#141311]'
