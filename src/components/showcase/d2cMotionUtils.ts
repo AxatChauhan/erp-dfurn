@@ -274,3 +274,55 @@ export function computeJourneyDoodleState(
     milestoneReached,
   };
 }
+
+export interface ContinuousDoodleScrollState {
+  progress: number;
+  counterPct: number;
+  panX: number;
+  pathTotalLength: number;
+  pathDashOffset: number;
+  sketchDrawFraction: number;
+  caliperDrawFraction: number;
+  loomDrawFraction: number;
+  crateDrawFraction: number;
+  sunBeamScale: number;
+  compassDeg: number;
+}
+
+/**
+ * Pure continuous-scrub interpolator for the 0 -> 100 panoramic SVG doodle journey.
+ * Avoids discrete stage swaps by interpolating every stroke and pan coordinate from p in [0..1].
+ */
+export function computeContinuousDoodleScroll(
+  progress01: number,
+  panMaxPx = 1200,
+  pathTotalLength = 2400
+): ContinuousDoodleScrollState {
+  const p = clamp01(progress01);
+  const seg = (start: number, end: number) => clamp01((p - start) / Math.max(0.001, end - start));
+
+  return {
+    progress: p,
+    counterPct: Math.round(p * 100),
+    panX: Math.round(p * panMaxPx * 100) / 100,
+    pathTotalLength,
+    pathDashOffset: Math.round((1 - p) * pathTotalLength * 100) / 100,
+    sketchDrawFraction: seg(0, 0.28),
+    caliperDrawFraction: seg(0.16, 0.48),
+    loomDrawFraction: seg(0.36, 0.68),
+    crateDrawFraction: seg(0.58, 0.88),
+    sunBeamScale: seg(0.76, 1),
+    compassDeg: Math.round(p * 360 * 10) / 10,
+  };
+}
+
+/**
+ * Maps scroll progress 0..1 symmetrically around center to [-maxShiftPx, +maxShiftPx].
+ */
+export function computeKineticBandOffset(
+  progress01: number,
+  maxShiftPx = 160
+): number {
+  const p = clamp01(progress01);
+  return Math.round((p - 0.5) * 2 * maxShiftPx * 100) / 100;
+}

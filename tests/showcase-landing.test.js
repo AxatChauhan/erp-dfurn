@@ -135,12 +135,14 @@ test('auto-running motion components include keyboard-accessible Pause or Skip c
   assert.match(read('src/components/showcase/AboutClient.tsx'), /Pause workshop film/);
 
   const journeySrc = read('src/components/showcase/ProcessJourneySection.tsx');
-  assert.match(journeySrc, /computeJourneyDoodleState/);
-  assert.ok(!journeySrc.includes('<Image'), 'ProcessJourneySection must use zero photos and render SVG doodles instead');
+  assert.match(journeySrc, /computeContinuousDoodleScroll/);
+  assert.match(journeySrc, /data-d2c-continuous-zone="true"/);
+  assert.ok(!journeySrc.includes('<Image') && !journeySrc.includes('<img'), 'ProcessJourneySection must use zero photos');
 
   const custSrc = read('src/components/showcase/CustomizationFlexSection.tsx');
-  assert.match(custSrc, /CUSTOMIZATION_DIMENSIONS/);
-  assert.match(custSrc, /d2c-customization-proofs/);
+  assert.match(custSrc, /computeKineticBandOffset/);
+  assert.match(custSrc, /d2c-kinetic-bands/);
+  assert.ok(!custSrc.includes('<Image') && !custSrc.includes('<img'), 'CustomizationFlexSection must use zero photos');
 
   const pdpSrc = read('src/components/showcase/ProductDetailClient.tsx');
   assert.match(pdpSrc, /df-carousel-marquee/);

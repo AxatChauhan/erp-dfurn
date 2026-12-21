@@ -164,3 +164,28 @@ test('computeJourneyDoodleState maps 0-100 progress to milestone index, stroke o
   assert.equal(end.pathDashOffset, 0);
   assert.deepEqual(end.milestoneReached, [true, true, true, true, true]);
 });
+
+test('computeContinuousDoodleScroll and computeKineticBandOffset interpolate smoothly across 0..1', () => {
+  const { computeContinuousDoodleScroll, computeKineticBandOffset } = require(utilsPath);
+  const s0 = computeContinuousDoodleScroll(0, 1200, 2400);
+  const sMid = computeContinuousDoodleScroll(0.5, 1200, 2400);
+  const s1 = computeContinuousDoodleScroll(1, 1200, 2400);
+
+  assert.equal(s0.panX, 0);
+  assert.equal(s0.pathDashOffset, 2400);
+  assert.equal(s0.counterPct, 0);
+
+  assert.equal(sMid.panX, 600);
+  assert.equal(sMid.pathDashOffset, 1200);
+  assert.equal(sMid.counterPct, 50);
+  assert.ok(sMid.loomDrawFraction > 0 && sMid.loomDrawFraction <= 1);
+
+  assert.equal(s1.panX, 1200);
+  assert.equal(s1.pathDashOffset, 0);
+  assert.equal(s1.counterPct, 100);
+  assert.equal(s1.sunBeamScale, 1);
+
+  assert.equal(computeKineticBandOffset(0, 160), -160);
+  assert.equal(computeKineticBandOffset(0.5, 160), 0);
+  assert.equal(computeKineticBandOffset(1, 160), 160);
+});

@@ -37,7 +37,29 @@ export function HomeSnapController() {
       const footerStartY = footer
         ? Math.round(footer.getBoundingClientRect().top + window.scrollY)
         : Infinity;
-      return { stops, heroBottomY, footerStartY };
+      const continuousZones = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-d2c-continuous-zone="true"]')
+      ).map((el) => {
+        const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
+        return { start: top, end: top + el.offsetHeight };
+      });
+      return { stops, heroBottomY, footerStartY, continuousZones };
+    };
+
+    const isInsideContinuousZone = (
+      y: number,
+      dir: 1 | -1,
+      zones: Array<{ start: number; end: number }>
+    ) => {
+      const vh = window.innerHeight;
+      for (const z of zones) {
+        const scrollMax = z.end - vh;
+        if (scrollMax <= z.start + 40) continue;
+        // Let wheel/scroll flow continuously everywhere inside the scrub track
+        if (dir > 0 && y >= z.start - 4 && y < scrollMax - 12) return true;
+        if (dir < 0 && y > z.start + 24 && y <= scrollMax + 24) return true;
+      }
+      return false;
     };
 
     const animateScrollTo = (targetY: number, durationMs = 620) => {
@@ -76,12 +98,16 @@ export function HomeSnapController() {
       if (isOverlayOpen || window.innerWidth < 1024) return;
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 2) return;
 
-      const { stops, heroBottomY, footerStartY } = getGeometry();
+      const { stops, heroBottomY, footerStartY, continuousZones } = getGeometry();
       if (stops.length === 0) return;
 
       const firstStop = stops[0];
       const lastStop = stops[stops.length - 1];
       const y = window.scrollY;
+      const wheelDir: 1 | -1 = e.deltaY > 0 ? 1 : -1;
+
+      // Never snap inside continuous-scroll scrub zones (e.g., 0-100 doodle journey)
+      if (isInsideContinuousZone(y, wheelDir, continuousZones)) return;
 
       // Stay free-scrolling inside Hero above post-hero boundary
       const enteringPostHero = e.deltaY > 0 && y >= heroBottomY - window.innerHeight * 0.45 && y < firstStop - 20;
@@ -136,11 +162,14 @@ export function HomeSnapController() {
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = window.setTimeout(() => {
         if (animatingRef.current || isOverlayOpen) return;
-        const { stops, footerStartY } = getGeometry();
+        const { stops, footerStartY, continuousZones } = getGeometry();
         if (stops.length === 0) return;
         const y = window.scrollY;
         const firstStop = stops[0];
         const lastStop = stops[stops.length - 1];
+        if (isInsideContinuousZone(y, 1, continuousZones) && isInsideContinuousZone(y, -1, continuousZones)) {
+          return;
+        }
         if (y < firstStop - 40 || y >= lastStop + 48 || y >= footerStartY - 80) return;
 
         let nearest = stops[0];

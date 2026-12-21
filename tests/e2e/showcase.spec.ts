@@ -63,12 +63,10 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     const swappedImg = await oliveCard.locator('img').first().getAttribute('src');
     expect(swappedImg).not.toBe(firstImg);
 
-    await expect(page.getByTestId('d2c-customization-section')).toBeVisible();
-    // Customization showcase exposes 5 dimension tabs and live fabric performance proofs
-    await page.getByTestId('d2c-custom-tab-fabrics').click();
-    await expect(page.getByTestId('d2c-customization-proofs')).toContainText('55,000+');
-    await page.getByTestId('d2c-custom-tab-sizing').click();
-    await expect(page.getByTestId('d2c-customization-proofs')).toContainText('±10 mm');
+    const custSec = page.getByTestId('d2c-customization-section');
+    await expect(custSec).toBeVisible();
+    await expect(custSec.locator('img')).toHaveCount(0);
+    await expect(page.getByTestId('d2c-kinetic-bands')).toBeVisible();
 
     const journey = page.getByTestId('d2c-process-journey');
     await expect(journey).toBeVisible();
@@ -192,17 +190,15 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.addInitScript(() => sessionStorage.setItem('dfurn_d2c_intro_seen', '1'));
     await page.goto(`${BASE}/showcase`);
 
-    // (a) Zero horizontal overlap between col-span-7 and col-span-5 in rigidity and customization sections
-    for (const tid of ['d2c-rigidity-section', 'd2c-customization-section']) {
-      const cols = await page.getByTestId(tid).evaluate((sec) => {
-        const left = sec.querySelector('.lg\\:col-span-7')?.getBoundingClientRect();
-        const right = sec.querySelector('.lg\\:col-span-5')?.getBoundingClientRect();
-        return { left, right };
-      });
-      expect(cols.left).toBeTruthy();
-      expect(cols.right).toBeTruthy();
-      expect(cols.left!.right).toBeLessThanOrEqual(cols.right!.left + 1);
-    }
+    // (a) Zero horizontal overlap between col-span-7 and col-span-5 in rigidity section
+    const cols = await page.getByTestId('d2c-rigidity-section').evaluate((sec) => {
+      const left = sec.querySelector('.lg\\:col-span-7')?.getBoundingClientRect();
+      const right = sec.querySelector('.lg\\:col-span-5')?.getBoundingClientRect();
+      return { left, right };
+    });
+    expect(cols.left).toBeTruthy();
+    expect(cols.right).toBeTruthy();
+    expect(cols.left!.right).toBeLessThanOrEqual(cols.right!.left + 1);
 
     // (b) Post-hero full-screen Home sections fit <= 720px at 1280x720
     for (const tid of [
@@ -216,7 +212,7 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
       expect(box!.height).toBeLessThanOrEqual(720);
     }
 
-    // (c) Wheel scroll inside post-hero snaps to next section; scrolling on #sec-footer does not snap back up
+    // (c) Wheel scroll inside post-hero snaps to next section; continuous scrub inside journey moves freely without discrete snap jumps
     const catTop = await page.getByTestId('d2c-category-accordion').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
     const rigTop = await page.getByTestId('d2c-rigidity-section').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), catTop);
@@ -225,6 +221,14 @@ test.describe('D\'furn D2C Showcase (/showcase)', () => {
     await page.waitForTimeout(800);
     const snappedY = await page.evaluate(() => Math.round(window.scrollY));
     expect(Math.abs(snappedY - rigTop)).toBeLessThanOrEqual(8);
+
+    const journeyTop = await page.getByTestId('d2c-process-journey').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    await page.evaluate((y) => window.scrollTo({ top: y + 180, behavior: 'instant' }), journeyTop);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(260);
+    const jCounter = Number(await page.getByTestId('d2c-journey-counter').textContent());
+    expect(jCounter).toBeGreaterThan(5);
+    expect(jCounter).toBeLessThan(35);
 
     const footerTop = await page.getByTestId('d2c-footer').first().evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
     await page.evaluate((y) => window.scrollTo({ top: y + 40, behavior: 'instant' }), footerTop);
