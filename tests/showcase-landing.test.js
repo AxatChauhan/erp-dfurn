@@ -199,3 +199,19 @@ test('review regressions stay fixed: checkout inline errors, filter Escape, swat
   const ctx = read('src/components/showcase/ShowcaseContext.tsx');
   assert.match(ctx, /usePathname/);
 });
+
+test('intro sofa piece asset has no cutout holes where side table and coffee table overlap', () => {
+  const { execFileSync } = require('node:child_process');
+  const script = [
+    'from PIL import Image',
+    'import numpy as np',
+    'im = Image.open("public/showcase/d2c/intro/pieces/sofa.webp").convert("RGBA")',
+    'assert im.size == (1344, 756), f"unexpected size {im.size}"',
+    'a = np.array(im)[:, :, 3]',
+    'left_arm = a[545:615, 120:175]',
+    'assert (left_arm > 200).mean() > 0.70, f"left arm hole detected: {(left_arm > 200).mean():.2f}"',
+    'center_hole = a[550:625, 405:565]',
+    'assert (center_hole > 200).mean() > 0.75, f"front cushion hole detected: {(center_hole > 200).mean():.2f}"',
+  ].join('\n');
+  execFileSync('python', ['-c', script], { cwd: ROOT, stdio: 'pipe' });
+});
