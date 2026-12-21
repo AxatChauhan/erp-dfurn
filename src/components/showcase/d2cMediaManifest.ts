@@ -25,7 +25,7 @@ export const D2C_MEDIA = {
     },
     bedroom: {
       empty: '/showcase/d2c/hero/bedroom-empty.jpg',
-      furnished: '/showcase/d2c/hero/bedroom-furnished.jpg',
+      furnished: '/showcase/d2c/hero/bedroom-furnished-v2.jpg',
     },
     outdoor: {
       empty: '/showcase/d2c/hero/outdoor-empty.jpg',
