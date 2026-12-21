@@ -28,6 +28,10 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
     openAccount,
     user,
     isOverlayOpen,
+    searchOpen,
+    accountOpen,
+    bagOpen,
+    customizeProductId,
     navigateWithOrigin,
     introState,
   } = useShowcase();
@@ -68,8 +72,9 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       };
 
   const hideLogoForIntro = pathname === '/showcase' && introState === 'active';
+  const userOverlayOpen = searchOpen || accountOpen || bagOpen || Boolean(customizeProductId);
   const atHeroTop = Boolean(
-    transparentAtTop && overHero && !megaOpen && !mobileOpen && !isOverlayOpen
+    transparentAtTop && overHero && !megaOpen && !mobileOpen && !userOverlayOpen
   );
 
   // Keep sticky sub-bars flush below navbar when visible and flush at top:0 when hidden
