@@ -249,7 +249,7 @@ export const D2C_PREVIEW_PRODUCTS: D2CProduct[] = [
     highlights: [
       'Lightweight footprint fits compact apartments',
       'Scratch-resistant satin polyurethane seal',
-      'Leveling brass feet for stone floors',
+      'Adjustable leveling feet for stone floors',
     ],
     timber: true,
     pairsWithIds: ['rekha-ergo-chair'],

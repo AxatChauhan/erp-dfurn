@@ -114,6 +114,15 @@ export function ShowcaseProductCard({
           className="object-cover opacity-0 scale-[1.02] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-100 group-hover/media:scale-100 group-focus-visible/media:opacity-100 group-focus-visible/media:scale-100"
         />
 
+        {'readyToDeliver' in product && (product as { readyToDeliver?: boolean }).readyToDeliver ? (
+          <span
+            data-testid={`product-ready-${product.id}`}
+            className="pointer-events-none absolute right-3 top-3 px-2.5 py-1 rounded-full bg-[#27AE60] text-white text-[10px] font-semibold uppercase tracking-[0.08em]"
+          >
+            Ready to deliver
+          </span>
+        ) : null}
+
         <span
           aria-hidden="true"
           className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/92 text-[#141311] text-[10px] font-medium uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover/media:opacity-100 group-hover/media:translate-y-0"

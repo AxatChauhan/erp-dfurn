@@ -68,22 +68,25 @@ Bulk Corporate Hiring Alerts      Bi-weekly    Naukri / LinkedIn Jobs    Company
 
 ---
 
-### 4. Sizing Batch Volumes to Sales Capacity
+### 4. Sizing Batch Volumes Dynamically to Demand & Sales Capacity
+
+> [!NOTE]
+> **Elastic Baseline (Unconfirmed):** Indicative planning expects roughly **200-300 scraped leads per month**, and this volume is **unconfirmed**. Treat every batch target, cadence, and compute estimate **dynamically** so scraping can run either **higher or lower** depending on actual sales demand.
 
 Never scrape more leads than your sales engineers can physically qualify and follow up. Over-scraping creates an unmonitored graveyard of decaying leads:
 
 ```
-SALES TEAM CAPACITY VS. SCRAPING INTAKE SIZING
+INDICATIVE ELASTIC CAPACITY BENCHMARK (SCALES DYNAMICALLY UP OR DOWN)
 
 SALES CAPACITY BENCHMARK:
 • 1 Senior Technical Sales Rep can handle: 15 high-touch phone calls + WhatsApp reviews per day.
 • That equals: ~75 high-touch contacts per week per rep.
-• If Dfurn has 2 dedicated commercial sales reps: Maximum capacity = 150 accounts / week.
+• Capacity scales proportionally with active reps and current pipeline backlog.
 
-RECOMMENDED PRODUCTION CAPS:
-├── Weekly Scraped Accounts Target: 60 to 80 newly discovered studios / firms per week.
-├── Monthly Pipeline Intake: 240 to 320 pre-qualified commercial accounts.
-└── Result: 100% of scraped accounts receive the physical sample card and follow-up within 7 days.
+INDICATIVE BASELINE (UNCONFIRMED · MORE OR LESS DEPENDING ON DEMAND):
+├── Typical Batch Target: 10 to 300 leads per run (never hardcoded)
+├── Indicative Monthly Intake: ~200 to 300 leads/month (unconfirmed, treat dynamically)
+└── Result: Trigger runs dynamically so 100% of scraped accounts receive timely follow-up.
 ```
 
 ---

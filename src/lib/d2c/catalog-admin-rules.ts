@@ -1,0 +1,54 @@
+import { computeSellingPaise } from './pricing-engine';
+
+export function buildVariantPriceEditPatch(input: {
+  mrpPaise: number;
+  discountPct: number;
+  actorId: string;
+  actorName: string;
+}) {
+  const safeMrp = Math.max(0, Math.round(input.mrpPaise));
+  const safePct = Math.max(0, Math.min(90, Math.round(input.discountPct)));
+  return {
+    mrpPaise: safeMrp,
+    discountPct: safePct,
+    sellingPaise: computeSellingPaise(safeMrp, safePct),
+    typedById: input.actorId,
+    typedByName: input.actorName,
+    typedAt: new Date(),
+    checkedById: null,
+    checkedByName: null,
+    checkedAt: null,
+    checkedMrpPaise: null,
+    checkedDiscountPct: null,
+  };
+}
+
+export function validateMakerCheckerApproval(input: {
+  typedById: string | null | undefined;
+  actorId: string;
+  actorRole: string;
+}): { ok: true } | { ok: false; status: number; error: string } {
+  if (input.typedById && input.typedById === input.actorId && input.actorRole !== 'SUPER_ADMIN') {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Maker-checker rule: another authorized staff member must verify a price you entered.',
+    };
+  }
+  return { ok: true };
+}
+
+export function validateDualPersonMediaApproval(input: {
+  uploadedById: string | null | undefined;
+  actorId: string;
+  actorRole: string;
+}): { ok: true } | { ok: false; status: number; error: string } {
+  if (input.uploadedById && input.uploadedById === input.actorId && input.actorRole !== 'SUPER_ADMIN') {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Dual-person approval rule: another authorized staff member must approve media you uploaded.',
+    };
+  }
+  return { ok: true };
+}

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import gsap from 'gsap';
-import { Pause, Play, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { useShowcase } from './ShowcaseContext';
 import { CipherText } from './CipherText';
@@ -38,7 +38,6 @@ export function RoomWalkIntro() {
   const centerLogoRef = useRef<HTMLDivElement | null>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const [beat, setBeat] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (introState !== 'active') return;
@@ -447,18 +446,6 @@ export function RoomWalkIntro() {
     };
   }, [introState, completeIntro]);
 
-  const togglePause = () => {
-    const tl = tlRef.current;
-    if (!tl) return;
-    if (paused) {
-      tl.play();
-      setPaused(false);
-    } else {
-      tl.pause();
-      setPaused(true);
-    }
-  };
-
   if (introState !== 'active') return null;
 
   return (
@@ -692,7 +679,7 @@ export function RoomWalkIntro() {
         className="ri-hud absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/50 via-black/15 to-transparent pointer-events-none z-10"
       />
 
-      {/* Bottom caption + WCAG Pause / Skip controls */}
+      {/* Bottom caption + Skip control */}
       <div className="ri-hud absolute inset-x-0 bottom-0 z-20 px-6 sm:px-10 pb-8 flex items-end justify-between gap-6">
         <div className="max-w-md space-y-1">
           <p className="text-[11px] uppercase tracking-[0.14em] text-[#ffffff]/72 tabular-nums">
@@ -708,19 +695,6 @@ export function RoomWalkIntro() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={togglePause}
-            aria-label={paused ? 'Play intro' : 'Pause intro'}
-            className="h-10 w-10 rounded-full bg-[#ffffff]/16 hover:bg-[#ffffff]/28 border border-[#ffffff]/35 text-[#ffffff] backdrop-blur-md flex items-center justify-center cursor-pointer transition-colors"
-          >
-            {paused ? (
-              <Play className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Pause className="w-4 h-4" aria-hidden="true" />
-            )}
-          </button>
-
           <button
             type="button"
             data-testid="d2c-skip-intro"

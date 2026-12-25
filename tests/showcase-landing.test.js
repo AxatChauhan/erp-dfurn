@@ -9,11 +9,15 @@ function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
-test('showcase layout loads Geist font, white (#ffffff) + Dfurn orange (#ff7700) tokens, and intro skip script', () => {
+test('showcase layout loads approved SIL OFL fonts, white (#ffffff) + Dfurn orange (#ff7700) tokens, and intro skip script', () => {
   const layout = read('src/app/showcase/layout.tsx');
-  assert.match(layout, /import \{ Geist \} from 'next\/font\/google'/);
+  assert.match(layout, /import \{ Plus_Jakarta_Sans, Outfit, JetBrains_Mono \} from 'next\/font\/google'/);
+  assert.ok(!layout.includes('Geist'), 'unapproved Geist font should be removed');
   assert.match(layout, /d2cEffects\.css/);
   assert.match(layout, /dfurn_d2c_intro_seen/);
+
+  const rootLayout = read('src/app/layout.tsx');
+  assert.match(rootLayout, /import \{ Google_Sans, Google_Sans_Code \} from "next\/font\/google"/);
 
   const css = read('src/components/showcase/d2cEffects.css');
   assert.match(css, /--d2c-bg:\s*#ffffff/i);
@@ -51,8 +55,9 @@ test('restored legacy D2C features are wired (StageCraftOverlay, CustomizeModal,
   assert.match(read('src/components/showcase/ShowcaseClient.tsx'), /HomeSnapController/);
   for (const rel of [
     'src/components/showcase/CategoryAccordionSection.tsx',
-    'src/components/showcase/OutdoorRigiditySection.tsx',
     'src/components/showcase/BestsellersSection.tsx',
+    'src/components/showcase/CraftProofReelSection.tsx',
+    'src/components/showcase/BrandStoryAndSpacesSection.tsx',
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
   ]) {
@@ -76,8 +81,12 @@ test('zero em dashes appear across D2C storefront components', () => {
     'src/components/showcase/StageCraftOverlay.tsx',
     'src/components/showcase/RoomWipeHero.tsx',
     'src/components/showcase/CategoryAccordionSection.tsx',
-    'src/components/showcase/OutdoorRigiditySection.tsx',
     'src/components/showcase/BestsellersSection.tsx',
+    'src/components/showcase/CraftProofReelSection.tsx',
+    'src/components/showcase/BrandStoryAndSpacesSection.tsx',
+    'src/components/showcase/PdpCraftPillarsSection.tsx',
+    'src/components/showcase/ComponentWarrantyCard.tsx',
+    'src/components/showcase/TrustPolicyModal.tsx',
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
     'src/components/showcase/HomeSnapController.tsx',
@@ -125,7 +134,8 @@ test('pricing shimmer is strictly scoped to cards, search hits, PDP, sticky bar,
     'src/components/showcase/RoomWalkIntro.tsx',
     'src/components/showcase/RoomWipeHero.tsx',
     'src/components/showcase/CategoryAccordionSection.tsx',
-    'src/components/showcase/OutdoorRigiditySection.tsx',
+    'src/components/showcase/CraftProofReelSection.tsx',
+    'src/components/showcase/BrandStoryAndSpacesSection.tsx',
     'src/components/showcase/CustomizationFlexSection.tsx',
     'src/components/showcase/ProcessJourneySection.tsx',
     'src/components/showcase/HomeSnapController.tsx',
@@ -139,17 +149,19 @@ test('pricing shimmer is strictly scoped to cards, search hits, PDP, sticky bar,
   }
 });
 
-test('auto-running motion components include keyboard-accessible Pause or Skip controls', () => {
+test('auto-running motion components remove pause button clutter while keeping Skip intro', () => {
   assert.match(read('src/components/showcase/RoomWalkIntro.tsx'), /Skip intro/);
-  assert.match(read('src/components/showcase/RoomWalkIntro.tsx'), /Pause intro/);
-  assert.match(read('src/components/showcase/CategoryAccordionSection.tsx'), /Pause category rotation/);
-  assert.match(read('src/components/showcase/OutdoorRigiditySection.tsx'), /Pause workshop film/);
-  assert.match(read('src/components/showcase/AboutClient.tsx'), /Pause workshop film/);
+  assert.ok(!read('src/components/showcase/RoomWalkIntro.tsx').includes('Pause intro'));
+  assert.ok(!read('src/components/showcase/CategoryAccordionSection.tsx').includes('d2c-accordion-pause'));
+  assert.ok(!read('src/components/showcase/CustomizationFlexSection.tsx').includes('d2c-marquee-pause'));
+  assert.ok(!read('src/components/showcase/AboutClient.tsx').includes('Pause workshop film'));
 
   const journeySrc = read('src/components/showcase/ProcessJourneySection.tsx');
   assert.match(journeySrc, /computeContinuousDoodleScroll/);
   assert.match(journeySrc, /data-d2c-continuous-zone="true"/);
-  assert.ok(!journeySrc.includes('<Image') && !journeySrc.includes('<img'), 'ProcessJourneySection must use zero photos');
+  assert.match(journeySrc, /D2C_MEDIA\.journey/);
+  assert.match(journeySrc, /Installed by Us/);
+  assert.ok(!journeySrc.includes('Pause order journey film'));
 
   const custSrc = read('src/components/showcase/CustomizationFlexSection.tsx');
   assert.match(custSrc, /df-marquee-track/);
@@ -187,11 +199,6 @@ test('review regressions stay fixed: checkout inline errors, filter Escape, swat
 
   const card = read('src/components/showcase/ShowcaseProductCard.tsx');
   assert.match(card, /group\/media/);
-
-  const rig = read('src/components/showcase/OutdoorRigiditySection.tsx');
-  assert.match(rig, /role="tabpanel"/);
-  assert.match(rig, /aria-controls=/);
-  assert.match(rig, /prefers-reduced-motion/);
 
   const about = read('src/components/showcase/AboutClient.tsx');
   assert.match(about, /prefers-reduced-motion/);

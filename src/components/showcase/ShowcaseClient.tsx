@@ -5,8 +5,9 @@ import { RoomWalkIntro } from './RoomWalkIntro';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { RoomWipeHero, RoomWipeHeroTopMirror } from './RoomWipeHero';
 import { CategoryAccordionSection } from './CategoryAccordionSection';
-import { OutdoorRigiditySection } from './OutdoorRigiditySection';
 import { BestsellersSection } from './BestsellersSection';
+import { CraftProofReelSection } from './CraftProofReelSection';
+import { BrandStoryAndSpacesSection } from './BrandStoryAndSpacesSection';
 import { CustomizationFlexSection } from './CustomizationFlexSection';
 import { ProcessJourneySection } from './ProcessJourneySection';
 import { HomeSnapController } from './HomeSnapController';
@@ -26,8 +27,9 @@ export function ShowcaseClient() {
       >
         <RoomWipeHero />
         <CategoryAccordionSection />
-        <OutdoorRigiditySection />
         <BestsellersSection />
+        <CraftProofReelSection />
+        <BrandStoryAndSpacesSection />
         <CustomizationFlexSection />
         <ProcessJourneySection />
       </InfiniteLoopShell>

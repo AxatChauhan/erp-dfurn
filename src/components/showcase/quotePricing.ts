@@ -1,10 +1,13 @@
 export interface QuoteLineInput {
   numericPrice: number;
   quantity: number;
+  originalUnitPrice?: number;
 }
 
 export interface QuotePriceBreakdown {
   subtotal: number;
+  originalSubtotal: number;
+  setSavingsTotal: number;
   deliveryFee: number;
   freeDeliveryThreshold: number;
   freeDeliveryRemaining: number;
@@ -131,9 +134,19 @@ export function computeQuoteBreakdown(items: QuoteLineInput[]): QuotePriceBreakd
     return sum + price * qty;
   }, 0);
 
+  const originalSubtotal = items.reduce((sum, item) => {
+    const qty = Math.max(0, Math.floor(item.quantity || 0));
+    const price = Math.max(0, item.originalUnitPrice ?? item.numericPrice ?? 0);
+    return sum + price * qty;
+  }, 0);
+
+  const setSavingsTotal = Math.max(0, originalSubtotal - subtotal);
+
   if (subtotal === 0) {
     return {
       subtotal: 0,
+      originalSubtotal: 0,
+      setSavingsTotal: 0,
       deliveryFee: 0,
       freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD_INR,
       freeDeliveryRemaining: FREE_DELIVERY_THRESHOLD_INR,
@@ -151,6 +164,8 @@ export function computeQuoteBreakdown(items: QuoteLineInput[]): QuotePriceBreakd
 
   return {
     subtotal,
+    originalSubtotal,
+    setSavingsTotal,
     deliveryFee,
     freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD_INR,
     freeDeliveryRemaining,

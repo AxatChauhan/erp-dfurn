@@ -11,7 +11,6 @@ import {
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
 import { D2cFooter } from './D2cFooter';
-import { InfiniteLoopShell } from './InfiniteLoopShell';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
 import { useShowcase } from './ShowcaseContext';
@@ -32,7 +31,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
   const searchParams = useSearchParams();
   const rangeParam = searchParams.get('range') ?? 'all';
 
-  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin } =
+  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin, catalogProducts } =
     useShowcase();
   const [density, setDensity] = useState<GridDensity>(3);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -50,9 +49,10 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
   const activeRange = category.ranges.some((r) => r.slug === rangeParam) ? rangeParam : 'all';
 
   const filtered = useMemo(() => {
-    const base = getProductsByCategoryAndRange(D2C_PRODUCTS, category.slug, activeRange);
+    const source = catalogProducts.length > 0 ? catalogProducts : D2C_PRODUCTS;
+    const base = getProductsByCategoryAndRange(source, category.slug, activeRange);
     return material === 'All' ? base : base.filter((p) => p.materialFamily === material);
-  }, [category.slug, activeRange, material]);
+  }, [catalogProducts, category.slug, activeRange, material]);
 
   const selectRange = (slug: string) => {
     const href =
@@ -69,22 +69,11 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
         ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
         : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
-  const topBand = (
-    <div className="bg-white text-[#141311] pt-28 pb-10 px-5 sm:px-8 lg:px-12">
-      <div className="max-w-[1440px] mx-auto space-y-3">
-        <p className="text-[clamp(2.5rem,5vw,4rem)] font-normal tracking-[-0.04em] leading-[1.02] max-w-2xl">
-          {category.title}
-        </p>
-        <p className="text-[15px] leading-relaxed text-[#4b4842] max-w-2xl">{category.description}</p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
-      <InfiniteLoopShell topBand={topBand} footer={<D2cFooter />}>
+      <main id="d2c-main-content">
         {/* Exact Lujo Category Landing Masthead */}
         <section className="pt-28 sm:pt-32 pb-10 px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -217,7 +206,9 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
             )}
           </div>
         </section>
-      </InfiniteLoopShell>
+      </main>
+
+      <D2cFooter />
 
       {filterOpen ? (
         <div role="dialog" aria-modal="true" aria-label="Filter category" className="fixed inset-0 z-[70] flex justify-end">

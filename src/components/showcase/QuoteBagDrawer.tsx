@@ -2,7 +2,19 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, Minus, Plus, X, Check, CheckCircle2, Copy, MapPin, MessageCircle } from 'lucide-react';
+import Link from 'next/link';
+import {
+  ChevronDown,
+  ChevronUp,
+  Minus,
+  Plus,
+  X,
+  Check,
+  CheckCircle2,
+  Copy,
+  MapPin,
+  MessageCircle,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import type { ShowcaseProduct } from './showcaseData';
 import type { SavedSwatchSample } from './ShowcaseContext';
@@ -19,11 +31,44 @@ import { computeClampedOriginVars, type TriggerOrigin } from './originUtils';
 import { CipherText } from './CipherText';
 import { CountUpNumber, CountUpPrice } from './CountUpValue';
 
-export interface QuoteBagEntry {
+export interface QuoteBagProductEntry {
+  kind?: 'product';
   product: ShowcaseProduct;
   swatchName: string;
   quantity: number;
+  shadeCode?: string | null;
+  sizeCode?: string;
+  sizeLabel?: string;
+  variantKey?: string;
+  sku?: string;
 }
+
+export interface QuoteBagSetPieceSnapshot {
+  productId: string;
+  name: string;
+  image: string;
+  swatchName: string;
+  shadeCode?: string | null;
+  sizeCode?: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface QuoteBagSetEntry {
+  kind: 'set';
+  setId: string;
+  setSlug: string;
+  setName: string;
+  categoryLabel: string;
+  heroImage: string;
+  individualPrice: number;
+  setPrice: number;
+  discountPct: number;
+  quantity: number;
+  items: QuoteBagSetPieceSnapshot[];
+}
+
+export type QuoteBagEntry = QuoteBagProductEntry | QuoteBagSetEntry;
 
 export type QuoteDrawerStep = 'bag' | 'request' | 'confirmed';
 export type BuyerMode = 'Residential (B2C)' | 'Architect / Trade (B2B)';
@@ -38,6 +83,7 @@ export interface QuoteBagDrawerProps {
   onRemoveSwatch?: (productId: string, swatchName: string) => void;
   onClearBag: () => void;
   onClose: () => void;
+  onProceedToCheckout?: (triggerEl?: HTMLElement | null) => void;
 }
 
 type PendingRemoveTarget =
@@ -80,6 +126,7 @@ export function QuoteBagDrawer({
   onRemoveSwatch,
   onClearBag,
   onClose,
+  onProceedToCheckout,
 }: QuoteBagDrawerProps) {
   const [step, setStep] = useState<QuoteDrawerStep>('bag');
   const [form, setForm] = useState<QuoteFormState>(INITIAL_FORM);
@@ -87,10 +134,12 @@ export function QuoteBagDrawer({
   const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
   const [selectedLocationMeta, setSelectedLocationMeta] = useState<LocationSuggestion | null>(null);
   const [referenceCode, setReferenceCode] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [assuranceOpen, setAssuranceOpen] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<PendingRemoveTarget | null>(null);
   const [wobbleNonce, setWobbleNonce] = useState(0);
+  const [collapsedSets, setCollapsedSets] = useState<Record<string, boolean>>({});
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -119,10 +168,18 @@ export function QuoteBagDrawer({
   const breakdown = useMemo(
     () =>
       computeQuoteBreakdown(
-        items.map((item) => ({
-          numericPrice: item.product.numericPrice,
-          quantity: item.quantity,
-        }))
+        items.map((item) =>
+          item.kind === 'set'
+            ? {
+                numericPrice: item.setPrice,
+                quantity: item.quantity,
+                originalUnitPrice: item.individualPrice,
+              }
+            : {
+                numericPrice: item.product.numericPrice,
+                quantity: item.quantity,
+              }
+        )
       ),
     [items]
   );
@@ -157,7 +214,7 @@ export function QuoteBagDrawer({
     setLocationDropdownOpen(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const fields: QuoteFieldName[] = ['name', 'phone', 'email', 'pincode', 'city', 'address'];
     const allTouched: Partial<Record<QuoteFieldName, boolean>> = {};
@@ -171,16 +228,83 @@ export function QuoteBagDrawer({
       toast.error('Please review highlighted fields.');
       return;
     }
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    setReferenceCode(`DF/REQ/${rand}`);
-    setStep('confirmed');
-    toast.success('Request preview submitted.');
+
+    const requestItems = items.flatMap((entry) => {
+      if (entry.kind === 'set') {
+        return entry.items.map((piece) => ({
+          name: `${entry.setName} · ${piece.name}`,
+          unitPriceInr: piece.unitPrice,
+          quantity: piece.quantity * entry.quantity,
+          swatchName: piece.swatchName,
+          shadeCode: piece.shadeCode ?? null,
+          sizeCode: piece.sizeCode ?? null,
+        }));
+      }
+      return [
+        {
+          name: entry.product.name,
+          unitPriceInr: entry.product.numericPrice,
+          quantity: entry.quantity,
+          swatchName: entry.swatchName,
+          shadeCode: entry.shadeCode ?? null,
+          sizeCode: entry.sizeCode ?? null,
+        },
+      ];
+    });
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/showcase/quote-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name,
+          phone: form.phone,
+          email: form.email,
+          pincode: form.pincode,
+          city: form.city,
+          state: form.state,
+          address: form.address,
+          buyerMode: form.buyerMode,
+          notes: form.notes,
+          items: requestItems,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        referenceCode?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(json.error || 'Could not submit quote request.');
+        return;
+      }
+      setReferenceCode(json.referenceCode || `DF_ENQ_${Math.floor(1000 + Math.random() * 9000)}`);
+      setStep('confirmed');
+      toast.success('Enquiry logged with D\'furn Sales.');
+    } catch {
+      toast.error('Network error while submitting enquiry.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const summaryText = [
     `D'furn Request ${referenceCode || 'DRAFT'}`,
     `Mode: ${form.buyerMode}`,
-    ...items.map((it) => `${it.product.name} (${it.swatchName}) x${it.quantity} · ${formatInr(it.product.numericPrice * it.quantity)}`),
+    ...items.flatMap((it) => {
+      if (it.kind === 'set') {
+        return [
+          `${it.setName} (Set · ${it.discountPct}% off) x${it.quantity} · ${formatInr(it.setPrice * it.quantity)}`,
+          ...it.items.map(
+            (sub) =>
+              `  · ${sub.name} (${sub.swatchName}) x${sub.quantity * it.quantity}`
+          ),
+        ];
+      }
+      return [
+        `${it.product.name} (${it.swatchName}) x${it.quantity} · ${formatInr(it.product.numericPrice * it.quantity)}`,
+      ];
+    }),
     `Grand Total (incl. 18% GST): ${formatInr(breakdown.grandTotal)}`,
   ].join('\n');
 
@@ -204,7 +328,7 @@ export function QuoteBagDrawer({
       className="fixed inset-0 z-[70] flex justify-end"
     >
       <div
-        className="absolute inset-0 bg-[#141311]/35 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-[#141311]/20"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -267,6 +391,169 @@ export function QuoteBagDrawer({
             ) : (
               <div className="divide-y divide-[#ded9cf]">
                 {items.map((entry, idx) => {
+                  if (entry.kind === 'set') {
+                    const setKey = `${entry.setId}-${idx}`;
+                    const isExpanded = !(collapsedSets[setKey] ?? false);
+                    const requestDeleteSet = () => {
+                      setPendingRemove({
+                        kind: 'bag',
+                        index: idx,
+                        name: entry.setName,
+                        subtitle: `${entry.items.length} pieces · ${entry.discountPct}% off`,
+                      });
+                      setWobbleNonce((n) => n + 1);
+                    };
+
+                    return (
+                      <div key={setKey} className="py-4 first:pt-1 space-y-3">
+                        <div className="flex gap-4">
+                          <Link
+                            href={`/showcase/sets/${entry.setSlug}`}
+                            onClick={onClose}
+                            className="relative w-20 h-20 bg-white shrink-0 overflow-hidden block"
+                          >
+                            <Image
+                              src={entry.heroImage}
+                              alt={entry.setName}
+                              fill
+                              sizes="80px"
+                              className="object-cover"
+                            />
+                          </Link>
+                          <div className="flex-1 min-w-0 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <Link
+                                    href={`/showcase/sets/${entry.setSlug}`}
+                                    onClick={onClose}
+                                    className="text-[14.5px] font-medium leading-snug text-[#141311] hover:text-[#FF7700] transition-colors block truncate"
+                                  >
+                                    {entry.setName}
+                                  </Link>
+                                  <span className="inline-flex items-center gap-1.5 mt-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#FF7700]">
+                                    Curated Set · {entry.discountPct}% off
+                                  </span>
+                                </div>
+                                <div className="flex flex-col items-end shrink-0">
+                                  <CountUpPrice
+                                    value={entry.setPrice * entry.quantity}
+                                    className="text-[14px] font-semibold block"
+                                  />
+                                  <span className="text-[11px] text-[#726d64] line-through tabular-nums mt-0.5">
+                                    {formatInr(entry.individualPrice * entry.quantity)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-3">
+                              <div className="inline-flex items-center gap-3 text-[12px] text-[#141311]">
+                                <button
+                                  type="button"
+                                  aria-label="Decrease set quantity"
+                                  onClick={() => {
+                                    if (entry.quantity <= 1) {
+                                      requestDeleteSet();
+                                    } else {
+                                      onUpdateQuantity(idx, -1);
+                                    }
+                                  }}
+                                  className="w-6 h-6 flex items-center justify-center cursor-pointer hover:text-[#FF7700]"
+                                >
+                                  <Minus className="w-3 h-3" aria-hidden="true" />
+                                </button>
+                                <span className="text-[12px] font-medium tabular-nums min-w-[12px] text-center">
+                                  {entry.quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label="Increase set quantity"
+                                  onClick={() => onUpdateQuantity(idx, 1)}
+                                  className="w-6 h-6 flex items-center justify-center cursor-pointer hover:text-[#FF7700]"
+                                >
+                                  <Plus className="w-3 h-3" aria-hidden="true" />
+                                </button>
+                              </div>
+
+                              <button
+                                type="button"
+                                data-testid={`d2c-cart-remove-${idx}`}
+                                aria-label={`Remove ${entry.setName}`}
+                                onClick={requestDeleteSet}
+                                className="text-[10.5px] uppercase tracking-[0.12em] text-[#5a564f] hover:text-[#141311] cursor-pointer transition-colors"
+                              >
+                                REMOVE
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Tabbed / indented individual products underneath */}
+                        <div className="ml-3 pl-3.5 border-l-2 border-[#ded9cf] space-y-2">
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() =>
+                              setCollapsedSets((prev) => ({
+                                ...prev,
+                                [setKey]: isExpanded,
+                              }))
+                            }
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4b4842] hover:text-[#FF7700] cursor-pointer transition-colors"
+                          >
+                            <span>Included products ({entry.items.length})</span>
+                            {isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+
+                          {isExpanded ? (
+                            <ul className="space-y-1.5">
+                              {entry.items.map((sub) => (
+                                <li
+                                  key={`${setKey}-${sub.productId}`}
+                                  className="flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg bg-white/80 border border-[#e6e3dd]"
+                                >
+                                  <Link
+                                    href={`/showcase/products/${sub.productId}`}
+                                    onClick={onClose}
+                                    className="relative w-9 h-9 bg-[#f7f6f4] shrink-0 overflow-hidden block"
+                                  >
+                                    <Image
+                                      src={sub.image}
+                                      alt={sub.name}
+                                      fill
+                                      sizes="36px"
+                                      className="object-contain p-1 df-ph-multiply"
+                                    />
+                                  </Link>
+                                  <div className="flex-1 min-w-0">
+                                    <Link
+                                      href={`/showcase/products/${sub.productId}`}
+                                      onClick={onClose}
+                                      className="text-[12.5px] font-medium text-[#141311] hover:text-[#FF7700] transition-colors block truncate"
+                                    >
+                                      {sub.name}
+                                    </Link>
+                                    <p className="text-[11px] text-[#6d675e] truncate">
+                                      {sub.swatchName} · Qty {sub.quantity * entry.quantity}
+                                    </p>
+                                  </div>
+                                  <span className="text-[11.5px] font-medium text-[#4b4842] tabular-nums shrink-0">
+                                    {formatInr(sub.unitPrice * sub.quantity * entry.quantity)}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  }
+
                   const swatchParts = entry.swatchName.split('·').map((s) => s.trim()).filter(Boolean);
                   const requestDelete = () => {
                     setPendingRemove({
@@ -361,7 +648,7 @@ export function QuoteBagDrawer({
                   );
                 })}
 
-                {/* Saved Material Samples shown with draped wavy texture & complimentary ₹0 pricing */}
+                {/* Saved Online Material Finishes shown for easy online comparison */}
                 {savedSwatches.map((sw) => (
                   <div
                     key={`sample-${sw.productId}-${sw.swatchName}`}
@@ -380,30 +667,29 @@ export function QuoteBagDrawer({
                           <p className="text-[14.5px] font-medium leading-snug text-[#141311] truncate">
                             {sw.swatchName}
                           </p>
-                          <div className="text-[13px] shrink-0 tabular-nums">
-                            <span className="line-through text-[#a39d92] mr-1.5">₹250</span>
-                            <span className="font-medium text-[#141311]">₹0</span>
+                          <div className="text-[11px] shrink-0 text-[#4b4842] font-medium">
+                            Online finish
                           </div>
                         </div>
                         <p className="text-[11.5px] text-[#6d675e] mt-1">
-                          Sample · {sw.productName}
+                          Shortlist · {sw.productName}
                         </p>
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-3">
-                        <span className="inline-flex items-center gap-3 text-[12px] text-[#4b4842] tabular-nums">
-                          <span>1</span>
+                        <span className="text-[11px] text-[#726d64]">
+                          Viewable online
                         </span>
                         {onRemoveSwatch ? (
                           <button
                             type="button"
-                            aria-label={`Remove ${sw.swatchName} sample`}
+                            aria-label={`Remove ${sw.swatchName} bookmark`}
                             onClick={() => {
                               setPendingRemove({
                                 kind: 'swatch',
                                 productId: sw.productId,
                                 swatchName: sw.swatchName,
-                                name: `${sw.swatchName} sample`,
+                                name: `${sw.swatchName} finish`,
                                 subtitle: sw.productName,
                               });
                               setWobbleNonce((n) => n + 1);
@@ -553,18 +839,8 @@ export function QuoteBagDrawer({
                 ) : null}
               </div>
 
-              <label className="flex items-center gap-2.5 text-[13px] text-[#5a564f] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.includeSwatches}
-                  onChange={(e) => setField('includeSwatches', e.target.checked)}
-                  className="accent-[#141311]"
-                />
-                <span>Include physical swatch pack prior to production</span>
-              </label>
-
               <p className="text-[11px] text-[#7c766d] pt-1">
-                Frontend preview: no payment is charged at this step.
+                Sent directly to our studio team. No payment is charged at this step.
               </p>
             </form>
           ) : (
@@ -573,7 +849,7 @@ export function QuoteBagDrawer({
                 <CheckCircle2 className="w-6 h-6 text-[#141311]" strokeWidth={1.6} aria-hidden="true" />
                 <div>
                   <p className="text-[16px] font-medium">Reference {referenceCode}</p>
-                  <p className="text-[13px] text-[#5a564f]">Saved in preview mode · ready for WhatsApp or studio follow-up</p>
+                  <p className="text-[13px] text-[#5a564f]">Saved in our system · ready for WhatsApp or team follow-up</p>
                 </div>
               </div>
               <div className="p-4 bg-[#f7f6f4] text-[12px] whitespace-pre-line font-mono text-[#141311]">
@@ -678,20 +954,45 @@ export function QuoteBagDrawer({
                 </span>
               </button>
               {assuranceOpen ? (
-                <div className="px-6 pb-3.5 text-[12px] text-[#5a564f] space-y-1">
-                  <p>5-year structural warranty across TIG-welded aluminum &amp; kiln-dried hardwood.</p>
-                  <p className="text-[#141311]">
+                <div className="px-6 pb-3.5 text-[12px] text-[#5a564f] space-y-1.5">
+                  <p>5-year frame warranty · 3-year seat foam coverage.</p>
+                  <p>Protected delivery + D&apos;furn team room setup.</p>
+                  <p>GST tax invoice issued when your order is confirmed.</p>
+                  <p className="text-[#141311] font-medium">
                     {breakdown.freeDeliveryRemaining <= 0
-                      ? 'Complimentary white-glove delivery unlocked.'
-                      : `Add ${formatInr(breakdown.freeDeliveryRemaining)} more for complimentary white-glove delivery.`}
+                      ? 'Free home delivery & setup unlocked.'
+                      : `Add ${formatInr(breakdown.freeDeliveryRemaining)} more for free home delivery & setup.`}
                   </p>
                 </div>
               ) : null}
             </div>
 
             <div className="px-6 py-5 space-y-2.5">
+              <div
+                data-testid="d2c-bag-trust-pills"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#5c564d] pb-1"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <Check className="w-3 h-3 text-[#27AE60]" aria-hidden="true" />
+                  5-Yr Warranty
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Check className="w-3 h-3 text-[#27AE60]" aria-hidden="true" />
+                  Crew Installed
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Check className="w-3 h-3 text-[#27AE60]" aria-hidden="true" />
+                  GST Invoice Ready
+                </span>
+              </div>
               {step === 'request' ? (
                 <div className="space-y-1 text-[12.5px] pb-2">
+                  {breakdown.setSavingsTotal > 0 ? (
+                    <div className="flex justify-between text-[#27AE60] font-medium">
+                      <span>Curated set savings (5%)</span>
+                      <span>-{formatInr(breakdown.setSavingsTotal)}</span>
+                    </div>
+                  ) : null}
                   <div className="flex justify-between text-[#5a564f]">
                     <span>Subtotal</span>
                     <CountUpPrice value={breakdown.subtotal} />
@@ -709,15 +1010,32 @@ export function QuoteBagDrawer({
 
               {step === 'bag' ? (
                 <>
+                  <Link
+                    href="/showcase/checkout"
+                    onClick={(e) => {
+                      if (onProceedToCheckout) {
+                        e.preventDefault();
+                        onProceedToCheckout(e.currentTarget);
+                      } else {
+                        onClose();
+                      }
+                    }}
+                    data-testid="d2c-bag-online-checkout"
+                    className="w-full h-12 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[12.5px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors flex items-center justify-center gap-2"
+                  >
+                    <span>PAY ONLINE ·</span>
+                    <CountUpPrice value={breakdown.subtotal} tone="light" />
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setStep('request')}
-                    className="w-full h-12 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[12.5px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors"
+                    data-testid="d2c-bag-request-quote"
+                    className="w-full h-10 rounded-full border border-[#ded9cf] hover:border-[#141311] bg-white text-[#141311] text-[11.5px] font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors"
                   >
-                    CHECKOUT - <CountUpPrice value={breakdown.subtotal} tone="light" />
+                    Request Custom Quote
                   </button>
-                  <p className="text-center text-[12px] text-[#5a564f]">
-                    Shipping calculated at checkout
+                  <p className="text-center text-[11.5px] text-[#5a564f]">
+                    Prices include 18% GST · Shipping calculated at checkout
                   </p>
                 </>
               ) : (
@@ -732,9 +1050,10 @@ export function QuoteBagDrawer({
                   <button
                     type="submit"
                     form="d2c-checkout-form"
-                    className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                    disabled={submitting}
+                    className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
                   >
-                    Submit request
+                    {submitting ? 'Submitting...' : 'Submit request'}
                   </button>
                 </div>
               )}

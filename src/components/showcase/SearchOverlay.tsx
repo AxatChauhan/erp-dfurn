@@ -19,14 +19,19 @@ export function SearchOverlay() {
     setSearchQuery,
     navOrigin,
     navigateWithOrigin,
+    catalogProducts,
   } = useShowcase();
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const deferredQuery = useDeferredValue(searchQuery);
 
   const results = useMemo(
-    () => filterProductsByQuery(D2C_PRODUCTS, deferredQuery).slice(0, 8),
-    [deferredQuery]
+    () =>
+      filterProductsByQuery(
+        catalogProducts.length > 0 ? catalogProducts : D2C_PRODUCTS,
+        deferredQuery
+      ).slice(0, 8),
+    [catalogProducts, deferredQuery]
   );
 
   useEffect(() => {

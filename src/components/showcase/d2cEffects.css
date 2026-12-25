@@ -25,14 +25,56 @@
   --glass-pill-hover: rgba(255, 255, 255, 0.98);
   --glass-dark-bg: rgba(20, 19, 17, 0.88);
   --glass-dark-shadow: 0 12px 28px rgba(20, 19, 17, 0.26);
-  --d2c-font: var(--font-geist), 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --d2c-font: var(--font-plus-jakarta), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --d2c-font-display: var(--font-outfit), var(--font-plus-jakarta), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --d2c-font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--d2c-font);
+  --font-display: var(--d2c-font-display);
+  --font-mono: var(--d2c-font-mono);
 
   background-color: var(--d2c-bg);
   color: var(--d2c-ink);
   font-family: var(--d2c-font);
+  font-size-adjust: from-font;
+  line-height: 1.55;
+  overflow-wrap: break-word;
   min-height: 100svh;
+  min-height: 100dvh;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+.df-d2c-root h1,
+.df-d2c-root h2 {
+  font-family: var(--d2c-font-display);
+  font-size-adjust: from-font;
+  text-wrap: balance;
+}
+
+.df-d2c-root h3 {
+  text-wrap: balance;
+}
+
+.df-d2c-root p {
+  text-wrap: pretty;
+}
+
+.df-d2c-root :where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+.df-d2c-root :where(img, video) {
+  max-inline-size: 100%;
+}
+
+.df-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (pointer: coarse) {
+  .df-d2c-root :where(button:not([data-df-compact]), select, input:not([type="checkbox"], [type="radio"]), textarea, [role="button"], nav a) {
+    min-block-size: 44px;
+  }
 }
 
 .df-d2c-root .tabular-nums {
@@ -669,4 +711,72 @@ dialog.df-d2c-dialog,
 
 [data-d2c-intro="skip"] [data-testid="d2c-navbar-logo"] {
   opacity: 1 !important;
+}
+
+/* Native modal dialog scroll-containment for Set Quick-View (Modern Web Guidance) */
+dialog.df-set-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(960px, calc(100dvw - 2rem));
+  max-height: min(88dvh, 840px);
+  width: 100%;
+  color: var(--d2c-ink);
+}
+
+dialog.df-set-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.df-set-dialog::backdrop {
+  background: rgba(20, 19, 17, 0.38);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Set card: once-only specular shine swipe strictly masked to products layer */
+@keyframes df-set-product-shine {
+  0% {
+    background-position: 140% 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    background-position: -60% 0;
+    opacity: 0;
+  }
+}
+
+.df-set-shine-layer {
+  background-image: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.58) 46%,
+    rgba(255, 214, 170, 0.78) 50%,
+    rgba(255, 255, 255, 0.55) 54%,
+    transparent 66%
+  );
+  background-size: 240% 100%;
+  background-position: 140% 0;
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover .df-set-shine-layer {
+    animation: df-set-product-shine 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-set-shine-layer {
+    display: none;
+  }
 }

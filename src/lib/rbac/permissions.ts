@@ -198,6 +198,78 @@ export const PERMISSION_MODULES: PermissionModuleDefinition[] = [
     ],
   },
   {
+    moduleKey: 'd2c',
+    label: 'D2C Storefront & E-Commerce',
+    description: 'Control /showcase catalog, pricing approvals, orders, inventory, promotions, logistics, support, and CMS',
+    features: [
+      {
+        key: 'd2c.view',
+        label: 'View D2C Overview & Analytics',
+        description: 'Open D2C executive KPIs, analytics reports, and read-only storefront screens',
+      },
+      {
+        key: 'd2c.catalog',
+        label: 'Manage Catalog, Products & Books',
+        description: 'Edit spaces, categories, products, sizes, master fabric books, and shades',
+      },
+      {
+        key: 'd2c.pricingApprove',
+        label: 'Verify Pricing & Approve Media',
+        description: 'Maker-checker verification of variant prices and dual-person lifestyle photo approval',
+      },
+      {
+        key: 'd2c.orders',
+        label: 'Manage D2C Orders & Invoices',
+        description: 'Advance order statuses, flag resolution, GST invoices, and ERP Job Order sync',
+      },
+      {
+        key: 'd2c.refunds',
+        label: 'Issue Refunds',
+        description: 'Process Razorpay refunds and credit notes (SUPER_ADMIN unlimited; others capped at ₹5,000)',
+      },
+      {
+        key: 'd2c.inventory',
+        label: 'Manage FG Inventory Ledger',
+        description: 'Post finished-goods stock inward and adjustment entries',
+      },
+      {
+        key: 'd2c.coupons',
+        label: 'Manage Coupons',
+        description: 'Create, toggle, and track D2C promo codes and discount rules',
+      },
+      {
+        key: 'd2c.sets',
+        label: 'Manage Curated Room Sets',
+        description: 'Create, edit, and activate multi-piece curated furniture sets',
+      },
+      {
+        key: 'd2c.promotions',
+        label: 'Manage Coupons & Room Sets (Combined)',
+        description: 'Combined access to both D2C coupons and curated room sets',
+      },
+      {
+        key: 'd2c.logistics',
+        label: 'Manage Delivery & Install Logistics',
+        description: 'Assign install crews, partners, and vehicles to orders',
+      },
+      {
+        key: 'd2c.support',
+        label: 'Manage Support & DPDP Requests',
+        description: 'Handle customer support tickets, dealer enquiries, and DPDP data copy/deletion requests',
+      },
+      {
+        key: 'd2c.cms',
+        label: 'Manage Storefront CMS & Settings',
+        description: 'Edit homepage sections, policies, brand GST info, delivery pincodes, and slot limits',
+      },
+      {
+        key: 'd2c.audit',
+        label: 'View D2C Audit Log',
+        description: 'Inspect immutable before/after audit history across all D2C admin actions',
+      },
+    ],
+  },
+  {
     moduleKey: 'mobileApp',
     label: 'Field App Launcher',
     description: 'Sidebar Android Field App (.apk) download and QR launcher',
@@ -387,6 +459,7 @@ export function getFirstAllowedRoute(permMap: PermissionMap | undefined | null):
   if (permMap['hrm.employees']) return '/hrm/employees';
   if (permMap['hrm.attendance']) return '/hrm/attendance';
   if (permMap['hrm.register']) return '/hrm/attendance-register';
+  if (permMap['d2c.view']) return '/d2c';
   if (permMap['users.manage']) return '/users';
   return '/lead-engine';
 }
@@ -406,6 +479,18 @@ export function getRequiredPermissionsForPagePath(pathname: string): string[] | 
   if (pathname === '/hrm' || pathname.startsWith('/hrm/')) return ['hrm.employees', 'hrm.attendance', 'hrm.register'];
   if (pathname === '/products/hierarchy' || pathname.startsWith('/products/hierarchy/')) return ['products.hierarchy'];
   if (pathname === '/products' || pathname.startsWith('/products/')) return ['products.catalogue'];
+  if (pathname === '/d2c/products' || pathname.startsWith('/d2c/products/') || pathname.startsWith('/d2c/categories/') || pathname.startsWith('/d2c/catalogues')) {
+    return ['d2c.view', 'd2c.catalog'];
+  }
+  if (pathname.startsWith('/d2c/inventory')) return ['d2c.view', 'd2c.inventory'];
+  if (pathname.startsWith('/d2c/orders')) return ['d2c.view', 'd2c.orders'];
+  if (pathname.startsWith('/d2c/coupons')) return ['d2c.view', 'd2c.coupons', 'd2c.promotions'];
+  if (pathname.startsWith('/d2c/sets')) return ['d2c.view', 'd2c.sets', 'd2c.promotions'];
+  if (pathname.startsWith('/d2c/promotions')) return ['d2c.view', 'd2c.coupons', 'd2c.sets', 'd2c.promotions'];
+  if (pathname.startsWith('/d2c/logistics')) return ['d2c.view', 'd2c.logistics'];
+  if (pathname.startsWith('/d2c/support')) return ['d2c.view', 'd2c.support'];
+  if (pathname.startsWith('/d2c/cms')) return ['d2c.view', 'd2c.cms'];
+  if (pathname === '/d2c' || pathname.startsWith('/d2c/')) return ['d2c.view'];
   if (pathname === '/app' || pathname.startsWith('/app/')) return ['mobileApp.view'];
   return null;
 }
@@ -422,6 +507,25 @@ export function getRequiredPermissionsForApiPath(pathname: string, method: strin
     return m === 'GET' ? ['quotations.view'] : ['quotations.edit'];
   }
   if (pathname.startsWith('/api/products')) return m === 'GET' ? ['products.catalogue', 'products.hierarchy'] : ['products.edit'];
+  if (pathname.startsWith('/api/d2c-admin/orders') && pathname.includes('/refund')) return ['d2c.refunds'];
+  if (pathname.startsWith('/api/d2c-admin/orders') || pathname.startsWith('/api/d2c-admin/job-orders')) {
+    return m === 'GET' ? ['d2c.view', 'd2c.orders'] : ['d2c.orders'];
+  }
+  if (pathname.includes('/variants/verify') || pathname.includes('/media/approve')) return ['d2c.pricingApprove'];
+  if (pathname.startsWith('/api/d2c-admin/products') || pathname.startsWith('/api/d2c-admin/categories') || pathname.startsWith('/api/d2c-admin/catalogues')) {
+    return m === 'GET' ? ['d2c.view', 'd2c.catalog'] : ['d2c.catalog'];
+  }
+  if (pathname.startsWith('/api/d2c-admin/inventory')) return m === 'GET' ? ['d2c.view', 'd2c.inventory'] : ['d2c.inventory'];
+  if (pathname.startsWith('/api/d2c-admin/coupons')) return m === 'GET' ? ['d2c.view', 'd2c.coupons', 'd2c.promotions'] : ['d2c.coupons', 'd2c.promotions'];
+  if (pathname.startsWith('/api/d2c-admin/sets')) return m === 'GET' ? ['d2c.view', 'd2c.sets', 'd2c.promotions'] : ['d2c.sets', 'd2c.promotions'];
+  if (pathname.startsWith('/api/d2c-admin/promotions')) return m === 'GET' ? ['d2c.view', 'd2c.coupons', 'd2c.sets', 'd2c.promotions'] : ['d2c.promotions'];
+  if (pathname.startsWith('/api/d2c-admin/logistics')) return m === 'GET' ? ['d2c.view', 'd2c.logistics'] : ['d2c.logistics'];
+  if (pathname.startsWith('/api/d2c-admin/support')) return m === 'GET' ? ['d2c.view', 'd2c.support'] : ['d2c.support'];
+  if (pathname.startsWith('/api/d2c-admin/cms') || pathname.startsWith('/api/d2c-admin/settings')) {
+    return m === 'GET' ? ['d2c.view', 'd2c.cms'] : ['d2c.cms'];
+  }
+  if (pathname.startsWith('/api/d2c-admin/audit')) return ['d2c.audit'];
+  if (pathname.startsWith('/api/d2c-admin')) return ['d2c.view'];
   if (pathname.startsWith('/api/lead-engine/analyst-metrics')) return ['leads.teamActivity'];
   if (pathname.startsWith('/api/lead-engine/today-activity')) return ['leads.todayActivity', 'leads.teamActivity'];
   if (pathname.startsWith('/api/lead-engine/status') && m === 'POST') return ['leads.edit'];

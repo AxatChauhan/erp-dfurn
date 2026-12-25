@@ -1,0 +1,4260 @@
+{
+  "schemaVersion": 1,
+  "fabricTypes": [
+    "upholstery",
+    "velvet",
+    "leatherette",
+    "outdoor",
+    "outdoor-rope"
+  ],
+  "tiers": [
+    "premium",
+    "semi-premium",
+    "standard"
+  ],
+  "tierRule": {
+    "premium": "B2B >= 425",
+    "semi-premium": "B2B 375-424",
+    "standard": "B2B < 375"
+  },
+  "catalogues": [
+    {
+      "id": "ALTRA",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "ALTRA.pdf",
+      "volume": "171",
+      "priceItem": "FABRIC ALTRA (VOL == 171)",
+      "type": "upholstery",
+      "tier": "premium",
+      "texture": "Chunky chenille weave",
+      "width": "54 in (140 cm)",
+      "weight": "320 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 822,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "ALTRA-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Pearl",
+          "hex": "#dfe0d6",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Pearl",
+          "hex": "#d8d6c6",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#bab2a0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#a79d8d",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Honey",
+          "hex": "#bf9755",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Sage",
+          "hex": "#98aa9b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Forest",
+          "hex": "#425344",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Oat",
+          "hex": "#c9c5b9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#9a9689",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#7d8386",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-11",
+          "serial": 11,
+          "page": 5,
+          "name": "Charcoal",
+          "hex": "#46494b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "ALTRA-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Terracotta",
+          "hex": "#b67038",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "DELTA",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "DELTA.pdf",
+      "volume": "173",
+      "priceItem": "FABRIC DELTA (VOL == 173)",
+      "type": "upholstery",
+      "tier": "premium",
+      "texture": "Textured jacquard weave",
+      "width": "54 in (140 cm)",
+      "weight": null,
+      "composition": "100% polyester",
+      "mrpPrinted": 850,
+      "features": [
+        "Azo-dye free",
+        "Heavy-metal free",
+        "Anti-microbial",
+        "High pilling resistance",
+        "Vegan",
+        "Good tear strength"
+      ],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "Feature icons read from the back page; small print"
+      ],
+      "shades": [
+        {
+          "code": "DELTA-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Pearl",
+          "hex": "#cdcdc9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#c7bcae",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Linen",
+          "hex": "#d2cabc",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b2a592",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Mushroom",
+          "hex": "#9f8f7e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#adada9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Pebble",
+          "hex": "#98968e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Pearl",
+          "hex": "#d1d1cb",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Camel",
+          "hex": "#bc9b6c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Rust",
+          "hex": "#9e5e4a",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-11",
+          "serial": 11,
+          "page": 5,
+          "name": "Silver",
+          "hex": "#9daeae",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Peacock",
+          "hex": "#28686d",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-13",
+          "serial": 13,
+          "page": 5,
+          "name": "Pebble",
+          "hex": "#768776",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DELTA-14",
+          "serial": 14,
+          "page": 5,
+          "name": "Olive",
+          "hex": "#858260",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "DIAMOND",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "DIOMOND.pdf",
+      "volume": "162",
+      "priceItem": "FABRIC DIAMOND (VOL == 162)",
+      "type": "velvet",
+      "tier": "standard",
+      "texture": "Embossed velvet with a line pattern",
+      "width": "54 in (140 cm)",
+      "weight": null,
+      "composition": "100% polyester",
+      "mrpPrinted": 600,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "File is spelt DIOMOND"
+      ],
+      "shades": [
+        {
+          "code": "DIAMOND-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Sand",
+          "hex": "#b29d83",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Camel",
+          "hex": "#ae9269",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#a19b98",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Slate",
+          "hex": "#7a7e87",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Sage",
+          "hex": "#8c9582",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Mushroom",
+          "hex": "#8a8a78",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Pebble",
+          "hex": "#767772",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Charcoal",
+          "hex": "#3c4245",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Plum",
+          "hex": "#72424a",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Olive",
+          "hex": "#617644",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-11",
+          "serial": 11,
+          "page": 4,
+          "name": "Aqua",
+          "hex": "#57a5a3",
+          "print": false,
+          "visible": false
+        },
+        {
+          "code": "DIAMOND-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Mocha",
+          "hex": "#6b3e24",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-13",
+          "serial": 13,
+          "page": 5,
+          "name": "Bottle green",
+          "hex": "#1b3025",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-14",
+          "serial": 14,
+          "page": 5,
+          "name": "Peacock",
+          "hex": "#346460",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-15",
+          "serial": 15,
+          "page": 5,
+          "name": "Ink",
+          "hex": "#060c22",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "DIAMOND-16",
+          "serial": 16,
+          "page": 5,
+          "name": "Wine",
+          "hex": "#572030",
+          "print": false,
+          "visible": false
+        },
+        {
+          "code": "DIAMOND-17",
+          "serial": 17,
+          "page": 5,
+          "name": "Espresso",
+          "hex": "#231d15",
+          "print": false,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "id": "GRACE",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "GRACE  E-CATLOG.pdf",
+      "volume": "500",
+      "priceItem": "FABRIC GOLD GRACE (500)",
+      "type": "leatherette",
+      "tier": "standard",
+      "texture": "Smooth rexine (PU leatherette)",
+      "width": "54 in (140 cm)",
+      "weight": null,
+      "composition": null,
+      "mrpPrinted": 500,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "Listed in the price list's REXINE section; codes run 501 to 534"
+      ],
+      "shades": [
+        {
+          "code": "GRACE-501",
+          "serial": 501,
+          "page": 3,
+          "name": "Teal",
+          "hex": "#5d91a2",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-502",
+          "serial": 502,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#c9c9bd",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-503",
+          "serial": 503,
+          "page": 3,
+          "name": "Scarlet",
+          "hex": "#e9485f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-504",
+          "serial": 504,
+          "page": 3,
+          "name": "Rose",
+          "hex": "#a06a81",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-505",
+          "serial": 505,
+          "page": 3,
+          "name": "Rose",
+          "hex": "#ca7f93",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-506",
+          "serial": 506,
+          "page": 3,
+          "name": "Blush",
+          "hex": "#e2acb0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-507",
+          "serial": 507,
+          "page": 3,
+          "name": "Pearl",
+          "hex": "#d4d5d0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-508",
+          "serial": 508,
+          "page": 3,
+          "name": "Slate",
+          "hex": "#69776f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-509",
+          "serial": 509,
+          "page": 3,
+          "name": "Mushroom",
+          "hex": "#a49e82",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-510",
+          "serial": 510,
+          "page": 3,
+          "name": "Denim",
+          "hex": "#536997",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-511",
+          "serial": 511,
+          "page": 3,
+          "name": "Lavender",
+          "hex": "#8f71a1",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-512",
+          "serial": 512,
+          "page": 3,
+          "name": "Peach",
+          "hex": "#dab281",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-513",
+          "serial": 513,
+          "page": 4,
+          "name": "Sand",
+          "hex": "#cab699",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-514",
+          "serial": 514,
+          "page": 4,
+          "name": "Sand",
+          "hex": "#c0b398",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-515",
+          "serial": 515,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#b6b2a8",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-516",
+          "serial": 516,
+          "page": 4,
+          "name": "Sand",
+          "hex": "#ae9f87",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-517",
+          "serial": 517,
+          "page": 4,
+          "name": "Sand",
+          "hex": "#c3a88c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-518",
+          "serial": 518,
+          "page": 4,
+          "name": "Camel",
+          "hex": "#ce9073",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-519",
+          "serial": 519,
+          "page": 4,
+          "name": "Blush",
+          "hex": "#b78783",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-520",
+          "serial": 520,
+          "page": 4,
+          "name": "Pebble",
+          "hex": "#847f82",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-521",
+          "serial": 521,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#adaea9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-522",
+          "serial": 522,
+          "page": 4,
+          "name": "Silver",
+          "hex": "#b9bbb9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-523",
+          "serial": 523,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#7e878d",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-524",
+          "serial": 524,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#676b73",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-525",
+          "serial": 525,
+          "page": 5,
+          "name": "Mushroom",
+          "hex": "#b3917c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-526",
+          "serial": 526,
+          "page": 5,
+          "name": "Clay",
+          "hex": "#9a6e66",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-527",
+          "serial": 527,
+          "page": 5,
+          "name": "Silver",
+          "hex": "#b3afad",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-528",
+          "serial": 528,
+          "page": 5,
+          "name": "Camel",
+          "hex": "#d29063",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-529",
+          "serial": 529,
+          "page": 5,
+          "name": "Mint",
+          "hex": "#bdc8a0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-530",
+          "serial": 530,
+          "page": 5,
+          "name": "Sage",
+          "hex": "#9fb5a2",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-531",
+          "serial": 531,
+          "page": 5,
+          "name": "Steel",
+          "hex": "#8ca8b2",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-532",
+          "serial": 532,
+          "page": 5,
+          "name": "Berry",
+          "hex": "#ae4e65",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-533",
+          "serial": 533,
+          "page": 5,
+          "name": "Denim",
+          "hex": "#5c85bc",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GRACE-534",
+          "serial": 534,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#577a8a",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "GREEN",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "GREEN.pdf",
+      "volume": "172",
+      "priceItem": "FABRIC GREEN (VOL == 172 )",
+      "type": "velvet",
+      "tier": "semi-premium",
+      "texture": "Soft chenille velvet",
+      "width": "54 in (140 cm)",
+      "weight": "370 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 700,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "GREEN-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Blush",
+          "hex": "#c5a7a9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Steel",
+          "hex": "#79a9a9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b4a38f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Silver",
+          "hex": "#c6c6c2",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#cec0b0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#a49a90",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Mushroom",
+          "hex": "#948c7f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Pebble",
+          "hex": "#877d77",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#a4a6a3",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#aaa9a8",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-11",
+          "serial": 11,
+          "page": 4,
+          "name": "Graphite",
+          "hex": "#595a5b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Coral",
+          "hex": "#d28375",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-13",
+          "serial": 13,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#587a8b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-14",
+          "serial": 14,
+          "page": 5,
+          "name": "Teal",
+          "hex": "#4d7b83",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-15",
+          "serial": 15,
+          "page": 5,
+          "name": "Forest",
+          "hex": "#1e5344",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "GREEN-16",
+          "serial": 16,
+          "page": 5,
+          "name": "Bottle green",
+          "hex": "#17443d",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "HILTON",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "HILTON PDF.pdf",
+      "volume": "178",
+      "priceItem": "FABRIC HILTON (178)",
+      "type": "upholstery",
+      "tier": "semi-premium",
+      "texture": "Heathered woven",
+      "width": "54 in (140 cm)",
+      "weight": "450 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 820,
+      "features": [
+        "Ultra soft",
+        "Premium quality",
+        "Breathable"
+      ],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "HILTON-01",
+          "serial": 1,
+          "page": 1,
+          "name": "Slate",
+          "hex": "#6f7e7e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-02",
+          "serial": 2,
+          "page": 1,
+          "name": "Silver",
+          "hex": "#b1b3ae",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-03",
+          "serial": 3,
+          "page": 1,
+          "name": "Silver",
+          "hex": "#c0c2bc",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-04",
+          "serial": 4,
+          "page": 1,
+          "name": "Pearl",
+          "hex": "#d8d8cf",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-05",
+          "serial": 5,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#d6d1c0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-06",
+          "serial": 6,
+          "page": 1,
+          "name": "Pearl",
+          "hex": "#d1cdc1",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-07",
+          "serial": 7,
+          "page": 1,
+          "name": "Pearl",
+          "hex": "#c9c8c1",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-08",
+          "serial": 8,
+          "page": 1,
+          "name": "Oat",
+          "hex": "#cec6b7",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-09",
+          "serial": 9,
+          "page": 1,
+          "name": "Oat",
+          "hex": "#bcb5a3",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-10",
+          "serial": 10,
+          "page": 1,
+          "name": "Clay",
+          "hex": "#a56857",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-11",
+          "serial": 11,
+          "page": 1,
+          "name": "Olive",
+          "hex": "#78855c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-12",
+          "serial": 12,
+          "page": 1,
+          "name": "Powder blue",
+          "hex": "#a1b4bc",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HILTON-13",
+          "serial": 13,
+          "page": 1,
+          "name": "Peach",
+          "hex": "#d29b85",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "KIARA",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "KIARA.pdf",
+      "volume": "154",
+      "priceItem": "FABRIC KIARA (154)",
+      "type": "leatherette",
+      "tier": "semi-premium",
+      "texture": "Fine-grain leather-look fabric",
+      "width": "54 in (140 cm)",
+      "weight": "370 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 750,
+      "features": [
+        "Water resistant"
+      ],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "A polyester fabric with a leather look, not rexine",
+        "Catalogue blurb describes burn-out fabric (copy appears reused from another collection)"
+      ],
+      "shades": [
+        {
+          "code": "KIARA-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Blush",
+          "hex": "#d1ab9b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Mint",
+          "hex": "#89b8b1",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Chalk",
+          "hex": "#dfe1de",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#c9c8bd",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#bebeae",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-06",
+          "serial": 6,
+          "page": 3,
+          "name": "Mushroom",
+          "hex": "#a7947a",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-07",
+          "serial": 7,
+          "page": 3,
+          "name": "Taupe",
+          "hex": "#857668",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-08",
+          "serial": 8,
+          "page": 3,
+          "name": "Clay",
+          "hex": "#8b644e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-09",
+          "serial": 9,
+          "page": 3,
+          "name": "Rust",
+          "hex": "#a2584e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-10",
+          "serial": 10,
+          "page": 3,
+          "name": "Rust",
+          "hex": "#813b19",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-11",
+          "serial": 11,
+          "page": 3,
+          "name": "Ochre",
+          "hex": "#b9953d",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-12",
+          "serial": 12,
+          "page": 3,
+          "name": "Olive",
+          "hex": "#7e8043",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-13",
+          "serial": 13,
+          "page": 4,
+          "name": "Sky",
+          "hex": "#7cb6c3",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-14",
+          "serial": 14,
+          "page": 4,
+          "name": "Sage",
+          "hex": "#659282",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-15",
+          "serial": 15,
+          "page": 4,
+          "name": "Sky",
+          "hex": "#85a8b3",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-16",
+          "serial": 16,
+          "page": 4,
+          "name": "Denim",
+          "hex": "#62879e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-17",
+          "serial": 17,
+          "page": 4,
+          "name": "Pearl",
+          "hex": "#c6d0ce",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-18",
+          "serial": 18,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#6c767c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "KIARA-19",
+          "serial": 19,
+          "page": 4,
+          "name": "Ink",
+          "hex": "#2b2f30",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "LOGAN",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "LOGAN.pdf",
+      "volume": "174",
+      "priceItem": "FABRIC LOGAN (VOL 174)",
+      "type": "velvet",
+      "tier": "standard",
+      "texture": "Crushed velvet",
+      "width": "54 in (140 cm)",
+      "weight": null,
+      "composition": "100% polyester",
+      "mrpPrinted": 700,
+      "features": [
+        "Soft on skin",
+        "Smooth",
+        "Breathable",
+        "Soft and velvety"
+      ],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "LOGAN-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#cdcabe",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b2ab9e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Taupe",
+          "hex": "#766c5c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Mocha",
+          "hex": "#5d5849",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Graphite",
+          "hex": "#514e50",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Ochre",
+          "hex": "#b78a48",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Moss",
+          "hex": "#567464",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Rust",
+          "hex": "#783a1c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Blush",
+          "hex": "#ceaea9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Teal",
+          "hex": "#557f79",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-11",
+          "serial": 11,
+          "page": 4,
+          "name": "Teal",
+          "hex": "#427876",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Silver",
+          "hex": "#c1c9c7",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-13",
+          "serial": 13,
+          "page": 5,
+          "name": "Pebble",
+          "hex": "#848485",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-14",
+          "serial": 14,
+          "page": 5,
+          "name": "Graphite",
+          "hex": "#58605c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-15",
+          "serial": 15,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#5c838f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "LOGAN-16",
+          "serial": 16,
+          "page": 5,
+          "name": "Navy",
+          "hex": "#22475b",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "NOVEL",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "NOVEL PDF.pdf",
+      "volume": "169",
+      "priceItem": "FABRIC NOVEL (VOL ===169 )",
+      "type": "upholstery",
+      "tier": "premium",
+      "texture": "Brushed, feathered texture",
+      "width": "54 in (140 cm)",
+      "weight": "450 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 800,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "Spec table names the design ARLO (catalogue typo)"
+      ],
+      "shades": [
+        {
+          "code": "NOVEL-01",
+          "serial": 1,
+          "page": 1,
+          "name": "Ivory",
+          "hex": "#eff0eb",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-02",
+          "serial": 2,
+          "page": 1,
+          "name": "Ivory",
+          "hex": "#f2efe3",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-03",
+          "serial": 3,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#d9d3c1",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-04",
+          "serial": 4,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#ede3c4",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-05",
+          "serial": 5,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#d7cdb6",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-06",
+          "serial": 6,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#ded1bd",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-07",
+          "serial": 7,
+          "page": 1,
+          "name": "Sand",
+          "hex": "#c0a27e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-08",
+          "serial": 8,
+          "page": 1,
+          "name": "Mocha",
+          "hex": "#554a3b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-09",
+          "serial": 9,
+          "page": 1,
+          "name": "Graphite",
+          "hex": "#50514b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-10",
+          "serial": 10,
+          "page": 1,
+          "name": "Chalk",
+          "hex": "#dee4e5",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-11",
+          "serial": 11,
+          "page": 1,
+          "name": "Steel",
+          "hex": "#878e93",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-12",
+          "serial": 12,
+          "page": 1,
+          "name": "Graphite",
+          "hex": "#585f63",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-13",
+          "serial": 13,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#a8a9a2",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-14",
+          "serial": 14,
+          "page": 1,
+          "name": "Peach",
+          "hex": "#e19783",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-15",
+          "serial": 15,
+          "page": 1,
+          "name": "Camel",
+          "hex": "#d28a60",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-16",
+          "serial": 16,
+          "page": 1,
+          "name": "Forest",
+          "hex": "#4e553f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-17",
+          "serial": 17,
+          "page": 1,
+          "name": "Sky",
+          "hex": "#79a6c5",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "NOVEL-18",
+          "serial": 18,
+          "page": 1,
+          "name": "Navy",
+          "hex": "#243a52",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "RUSK",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "RUSK.pdf",
+      "volume": "163",
+      "priceItem": "FABRIC RUSK (VOL == 163)",
+      "type": "velvet",
+      "tier": "standard",
+      "texture": "Ribbed velvet",
+      "width": "54 in (140 cm)",
+      "weight": null,
+      "composition": "100% polyester",
+      "mrpPrinted": 700,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "RUSK-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b5b0a6",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Linen",
+          "hex": "#d9cbbb",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#bdb2a7",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Chocolate",
+          "hex": "#42271d",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Black",
+          "hex": "#1d0f0f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Rose",
+          "hex": "#aa7879",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Teal",
+          "hex": "#518491",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Bottle green",
+          "hex": "#0f4548",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Navy",
+          "hex": "#0c2a3f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Steel",
+          "hex": "#8599a2",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-11",
+          "serial": 11,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#747671",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "RUSK-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Charcoal",
+          "hex": "#31373a",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "HAZEL",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "TF--HAZEL 1 TO LAST.pdf",
+      "volume": null,
+      "priceItem": "FABRIC HAZEL",
+      "type": "leatherette",
+      "tier": "premium",
+      "texture": "Pebble-grain leather-look fabric",
+      "width": "140 cm",
+      "weight": "520 g per linear metre",
+      "composition": "100% polyester",
+      "mrpPrinted": null,
+      "martindale": "50,000 rubs",
+      "features": [
+        "Easy to clean"
+      ],
+      "care": [
+        "See wash-care symbols on the back page"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "A polyester fabric with a leather look, not rexine",
+        "Supplier code range 90301 to 90320; catalogue shows 16 shades as Sr.no 01 to 16",
+        "Price list also has FABRIC HAZAL(2) at the same rate"
+      ],
+      "shades": [
+        {
+          "code": "HAZEL-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Ivory",
+          "hex": "#edede9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-02",
+          "serial": 2,
+          "page": 4,
+          "name": "Pearl",
+          "hex": "#d8d5cd",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-03",
+          "serial": 3,
+          "page": 5,
+          "name": "Oat",
+          "hex": "#c8c3b8",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-04",
+          "serial": 4,
+          "page": 6,
+          "name": "Stone",
+          "hex": "#a9a79c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-05",
+          "serial": 5,
+          "page": 7,
+          "name": "Sand",
+          "hex": "#b5a48f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-06",
+          "serial": 6,
+          "page": 8,
+          "name": "Camel",
+          "hex": "#c69d6e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-07",
+          "serial": 7,
+          "page": 9,
+          "name": "Mushroom",
+          "hex": "#9d8572",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-08",
+          "serial": 8,
+          "page": 10,
+          "name": "Blush",
+          "hex": "#b08986",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-09",
+          "serial": 9,
+          "page": 11,
+          "name": "Clay",
+          "hex": "#986352",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-10",
+          "serial": 10,
+          "page": 12,
+          "name": "Moss",
+          "hex": "#6b7e54",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-11",
+          "serial": 11,
+          "page": 13,
+          "name": "Steel",
+          "hex": "#83a9ab",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-12",
+          "serial": 12,
+          "page": 14,
+          "name": "Slate",
+          "hex": "#52777d",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-13",
+          "serial": 13,
+          "page": 15,
+          "name": "Denim",
+          "hex": "#345874",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-14",
+          "serial": 14,
+          "page": 16,
+          "name": "Steel",
+          "hex": "#a1a5a8",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-15",
+          "serial": 15,
+          "page": 17,
+          "name": "Slate",
+          "hex": "#737873",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "HAZEL-16",
+          "serial": 16,
+          "page": 18,
+          "name": "Charcoal",
+          "hex": "#47494c",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "TORANTO",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "TORANTO.pdf",
+      "volume": null,
+      "priceItem": "FABRIC TORANTO",
+      "type": "velvet",
+      "tier": "premium",
+      "texture": "Smooth plush velvet",
+      "width": "54 in (140 cm)",
+      "weight": "440 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 822,
+      "features": [
+        "Soft on skin",
+        "Smooth",
+        "Decorative textile",
+        "Breathable fabric"
+      ],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "TORANTO-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Chalk",
+          "hex": "#e7e6e4",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#c7c1b9",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Oat",
+          "hex": "#bfb59f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b0a18c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Camel",
+          "hex": "#ae946c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-06",
+          "serial": 6,
+          "page": 3,
+          "name": "Pebble",
+          "hex": "#9b978f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-07",
+          "serial": 7,
+          "page": 3,
+          "name": "Taupe",
+          "hex": "#817564",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-08",
+          "serial": 8,
+          "page": 3,
+          "name": "Mocha",
+          "hex": "#6d5f4f",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-09",
+          "serial": 9,
+          "page": 3,
+          "name": "Rust",
+          "hex": "#a55737",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-10",
+          "serial": 10,
+          "page": 3,
+          "name": "Rose",
+          "hex": "#c38283",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-11",
+          "serial": 11,
+          "page": 3,
+          "name": "Rose",
+          "hex": "#a8656b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-12",
+          "serial": 12,
+          "page": 3,
+          "name": "Silver",
+          "hex": "#c2c3be",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-13",
+          "serial": 13,
+          "page": 4,
+          "name": "Stone",
+          "hex": "#9f9f9b",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-14",
+          "serial": 14,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#72726c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-15",
+          "serial": 15,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#657374",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-16",
+          "serial": 16,
+          "page": 4,
+          "name": "Steel",
+          "hex": "#94afad",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-17",
+          "serial": 17,
+          "page": 4,
+          "name": "Sage",
+          "hex": "#629a8c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-18",
+          "serial": 18,
+          "page": 4,
+          "name": "Teal",
+          "hex": "#259aa1",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-19",
+          "serial": 19,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#4c6d64",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-20",
+          "serial": 20,
+          "page": 4,
+          "name": "Steel",
+          "hex": "#9a949a",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-21",
+          "serial": 21,
+          "page": 4,
+          "name": "Denim",
+          "hex": "#538197",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TORANTO-22",
+          "serial": 22,
+          "page": 4,
+          "name": "Denim",
+          "hex": "#416982",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "WAFFLE",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "WAFFLE PDF.pdf",
+      "volume": "177",
+      "priceItem": "FABRIC WAFFLE (177)",
+      "type": "upholstery",
+      "tier": "semi-premium",
+      "texture": "Linen-look weave, plus printed designs",
+      "width": "54 in (140 cm)",
+      "weight": "370 gsm",
+      "composition": "100% polyester",
+      "mrpPrinted": 800,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [
+        "Shades 03, 06, 08, 10, 12, 14, 17, 20, 22, 24, 26, 28 are prints (ikat, palms, waves)"
+      ],
+      "shades": [
+        {
+          "code": "WAFFLE-01",
+          "serial": 1,
+          "page": 1,
+          "name": "Pearl",
+          "hex": "#d9d7cc",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-02",
+          "serial": 2,
+          "page": 1,
+          "name": "Pearl",
+          "hex": "#d4d4c7",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-03",
+          "serial": 3,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#d5cdbf",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-04",
+          "serial": 4,
+          "page": 1,
+          "name": "Pearl",
+          "hex": "#d2ccc0",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-05",
+          "serial": 5,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#d2c5ab",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-06",
+          "serial": 6,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#b9b2a5",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-07",
+          "serial": 7,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#b8ab99",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-08",
+          "serial": 8,
+          "page": 1,
+          "name": "Linen",
+          "hex": "#dcd4bd",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-09",
+          "serial": 9,
+          "page": 1,
+          "name": "Honey",
+          "hex": "#cea956",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-10",
+          "serial": 10,
+          "page": 1,
+          "name": "Mushroom",
+          "hex": "#96897a",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-11",
+          "serial": 11,
+          "page": 1,
+          "name": "Terracotta",
+          "hex": "#b7683c",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-12",
+          "serial": 12,
+          "page": 1,
+          "name": "Mushroom",
+          "hex": "#9b8d79",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-13",
+          "serial": 13,
+          "page": 1,
+          "name": "Blush",
+          "hex": "#cc9c89",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-14",
+          "serial": 14,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#ada699",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-15",
+          "serial": 15,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#9fb1a8",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-16",
+          "serial": 16,
+          "page": 1,
+          "name": "Sage",
+          "hex": "#869674",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-17",
+          "serial": 17,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#989b94",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-18",
+          "serial": 18,
+          "page": 1,
+          "name": "Sky",
+          "hex": "#86a3ba",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-19",
+          "serial": 19,
+          "page": 1,
+          "name": "Slate",
+          "hex": "#648f96",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-20",
+          "serial": 20,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#a3a89f",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-21",
+          "serial": 21,
+          "page": 1,
+          "name": "Navy",
+          "hex": "#3b4f6a",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-22",
+          "serial": 22,
+          "page": 1,
+          "name": "Silver",
+          "hex": "#adb3ae",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-23",
+          "serial": 23,
+          "page": 1,
+          "name": "Silver",
+          "hex": "#babab7",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-24",
+          "serial": 24,
+          "page": 1,
+          "name": "Pebble",
+          "hex": "#7d7e7b",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-25",
+          "serial": 25,
+          "page": 1,
+          "name": "Silver",
+          "hex": "#b8b9b8",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-26",
+          "serial": 26,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#9d9e9a",
+          "print": true,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-27",
+          "serial": 27,
+          "page": 1,
+          "name": "Pebble",
+          "hex": "#8e908e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "WAFFLE-28",
+          "serial": 28,
+          "page": 1,
+          "name": "Stone",
+          "hex": "#aeafab",
+          "print": true,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "TOKYO",
+      "supplier": "Tirth Furnishing",
+      "sourceFile": "tokyo pdf.pdf",
+      "volume": "164",
+      "priceItem": "FABRIC TOKYO (VOL == 164 )",
+      "type": "upholstery",
+      "tier": "standard",
+      "texture": "Fine twill",
+      "width": "54 in (140 cm)",
+      "weight": null,
+      "composition": "100% polyester",
+      "mrpPrinted": 700,
+      "features": [],
+      "care": [
+        "Machine wash and tumble dry allowed",
+        "No bleach",
+        "Do not dry in the sun"
+      ],
+      "endUse": [
+        "Sofa",
+        "Chair"
+      ],
+      "notes": [],
+      "shades": [
+        {
+          "code": "TOKYO-01",
+          "serial": 1,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b2aca3",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-02",
+          "serial": 2,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b2aea3",
+          "print": false,
+          "visible": false
+        },
+        {
+          "code": "TOKYO-03",
+          "serial": 3,
+          "page": 3,
+          "name": "Stone",
+          "hex": "#b8b5ad",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Clay",
+          "hex": "#886856",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Taupe",
+          "hex": "#77736e",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-06",
+          "serial": 6,
+          "page": 4,
+          "name": "Camel",
+          "hex": "#d6905c",
+          "print": false,
+          "visible": false
+        },
+        {
+          "code": "TOKYO-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Honey",
+          "hex": "#c6a266",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Pebble",
+          "hex": "#868877",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#6a7b78",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-10",
+          "serial": 10,
+          "page": 4,
+          "name": "Blush",
+          "hex": "#bb968a",
+          "print": false,
+          "visible": false
+        },
+        {
+          "code": "TOKYO-11",
+          "serial": 11,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#6f8285",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#547777",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-13",
+          "serial": 13,
+          "page": 5,
+          "name": "Denim",
+          "hex": "#5c6f84",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-14",
+          "serial": 14,
+          "page": 5,
+          "name": "Silver",
+          "hex": "#b0b7b4",
+          "print": false,
+          "visible": true
+        },
+        {
+          "code": "TOKYO-15",
+          "serial": 15,
+          "page": 5,
+          "name": "Steel",
+          "hex": "#999ea4",
+          "print": false,
+          "visible": false
+        },
+        {
+          "code": "TOKYO-16",
+          "serial": 16,
+          "page": 5,
+          "name": "Steel",
+          "hex": "#9e9e9e",
+          "print": false,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "GARDEN",
+      "supplier": null,
+      "sourceFile": "Copy of Garden-pdf (3).pdf",
+      "volume": null,
+      "priceItem": null,
+      "type": "outdoor",
+      "tier": "standard",
+      "texture": "Solids, prints, textures and twills",
+      "width": "54 in (137 cm)",
+      "weight": "350 gsm (solids and prints), 300 gsm (textures, uniques and twills)",
+      "composition": "100% polyester",
+      "mrpPrinted": null,
+      "martindale": "Over 50,000 rubs",
+      "features": [
+        "All-weather treated",
+        "Colour fastness 5 to 6"
+      ],
+      "care": [
+        "Professional cleaning"
+      ],
+      "endUse": [],
+      "notes": [
+        "Not on the supplier price list yet: standard until its rates arrive (owner, 14 Dec 2026).",
+        "Six series, coded a hundred each: SOLID 100s, UNIQUE 200s, TEXTURE 300s, TWILL 400s, PRINT STRIPE 500s, FLOWER 600s; the last two digits are the supplier number",
+        "The catalogue has no FLOWER 20"
+      ],
+      "shades": [
+        {
+          "code": "GARDEN-100",
+          "serial": 100,
+          "page": 2,
+          "name": "Cream",
+          "hex": "#f7f4c9",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 00"
+        },
+        {
+          "code": "GARDEN-101",
+          "serial": 101,
+          "page": 2,
+          "name": "Butter",
+          "hex": "#fddc97",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 01"
+        },
+        {
+          "code": "GARDEN-102",
+          "serial": 102,
+          "page": 2,
+          "name": "Lemon",
+          "hex": "#f0d218",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 02"
+        },
+        {
+          "code": "GARDEN-103",
+          "serial": 103,
+          "page": 2,
+          "name": "Tangerine",
+          "hex": "#f0502e",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 03"
+        },
+        {
+          "code": "GARDEN-104",
+          "serial": 104,
+          "page": 2,
+          "name": "Emerald",
+          "hex": "#204833",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 04"
+        },
+        {
+          "code": "GARDEN-105",
+          "serial": 105,
+          "page": 2,
+          "name": "Royal blue",
+          "hex": "#142250",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 05"
+        },
+        {
+          "code": "GARDEN-106",
+          "serial": 106,
+          "page": 3,
+          "name": "Graphite",
+          "hex": "#696969",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 06"
+        },
+        {
+          "code": "GARDEN-107",
+          "serial": 107,
+          "page": 3,
+          "name": "Lilac",
+          "hex": "#aa81a1",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 07"
+        },
+        {
+          "code": "GARDEN-108",
+          "serial": 108,
+          "page": 3,
+          "name": "Fuchsia",
+          "hex": "#f3488e",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 08"
+        },
+        {
+          "code": "GARDEN-109",
+          "serial": 109,
+          "page": 3,
+          "name": "Peacock",
+          "hex": "#1d7488",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 09"
+        },
+        {
+          "code": "GARDEN-110",
+          "serial": 110,
+          "page": 3,
+          "name": "Sand",
+          "hex": "#ad8c77",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 10"
+        },
+        {
+          "code": "GARDEN-111",
+          "serial": 111,
+          "page": 3,
+          "name": "Ivory",
+          "hex": "#ededed",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 11"
+        },
+        {
+          "code": "GARDEN-112",
+          "serial": 112,
+          "page": 4,
+          "name": "Lime",
+          "hex": "#abf001",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 12"
+        },
+        {
+          "code": "GARDEN-113",
+          "serial": 113,
+          "page": 4,
+          "name": "Black",
+          "hex": "#212123",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 13"
+        },
+        {
+          "code": "GARDEN-114",
+          "serial": 114,
+          "page": 4,
+          "name": "Taupe",
+          "hex": "#816855",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 14"
+        },
+        {
+          "code": "GARDEN-115",
+          "serial": 115,
+          "page": 4,
+          "name": "Turquoise",
+          "hex": "#2bcfd1",
+          "print": false,
+          "visible": true,
+          "supplierName": "SOLID 15"
+        },
+        {
+          "code": "GARDEN-201",
+          "serial": 201,
+          "page": 5,
+          "name": "Slate",
+          "hex": "#70746d",
+          "print": false,
+          "visible": true,
+          "supplierName": "UNIQUE 1"
+        },
+        {
+          "code": "GARDEN-202",
+          "serial": 202,
+          "page": 5,
+          "name": "Taupe",
+          "hex": "#685b4a",
+          "print": false,
+          "visible": true,
+          "supplierName": "UNIQUE 2"
+        },
+        {
+          "code": "GARDEN-203",
+          "serial": 203,
+          "page": 5,
+          "name": "Olive",
+          "hex": "#4d502b",
+          "print": false,
+          "visible": true,
+          "supplierName": "UNIQUE 3"
+        },
+        {
+          "code": "GARDEN-204",
+          "serial": 204,
+          "page": 5,
+          "name": "Plum",
+          "hex": "#583f59",
+          "print": false,
+          "visible": true,
+          "supplierName": "UNIQUE 4"
+        },
+        {
+          "code": "GARDEN-205",
+          "serial": 205,
+          "page": 5,
+          "name": "Taupe",
+          "hex": "#716863",
+          "print": false,
+          "visible": true,
+          "supplierName": "UNIQUE 5"
+        },
+        {
+          "code": "GARDEN-206",
+          "serial": 206,
+          "page": 5,
+          "name": "Charcoal",
+          "hex": "#363633",
+          "print": false,
+          "visible": true,
+          "supplierName": "UNIQUE 6"
+        },
+        {
+          "code": "GARDEN-301",
+          "serial": 301,
+          "page": 6,
+          "name": "Slate",
+          "hex": "#70746d",
+          "print": false,
+          "visible": true,
+          "supplierName": "TEXTURE 1"
+        },
+        {
+          "code": "GARDEN-302",
+          "serial": 302,
+          "page": 6,
+          "name": "Peacock",
+          "hex": "#33585d",
+          "print": false,
+          "visible": true,
+          "supplierName": "TEXTURE 2"
+        },
+        {
+          "code": "GARDEN-303",
+          "serial": 303,
+          "page": 6,
+          "name": "Denim",
+          "hex": "#3a5e77",
+          "print": false,
+          "visible": true,
+          "supplierName": "TEXTURE 3"
+        },
+        {
+          "code": "GARDEN-304",
+          "serial": 304,
+          "page": 6,
+          "name": "Steel",
+          "hex": "#596a78",
+          "print": false,
+          "visible": true,
+          "supplierName": "TEXTURE 4"
+        },
+        {
+          "code": "GARDEN-305",
+          "serial": 305,
+          "page": 6,
+          "name": "Olive",
+          "hex": "#7c765a",
+          "print": false,
+          "visible": true,
+          "supplierName": "TEXTURE 5"
+        },
+        {
+          "code": "GARDEN-306",
+          "serial": 306,
+          "page": 6,
+          "name": "Mocha",
+          "hex": "#7d5c29",
+          "print": false,
+          "visible": true,
+          "supplierName": "TEXTURE 6"
+        },
+        {
+          "code": "GARDEN-401",
+          "serial": 401,
+          "page": 7,
+          "name": "Oat",
+          "hex": "#b7afa2",
+          "print": false,
+          "visible": true,
+          "supplierName": "TWILL 1"
+        },
+        {
+          "code": "GARDEN-402",
+          "serial": 402,
+          "page": 7,
+          "name": "Pebble",
+          "hex": "#938f81",
+          "print": false,
+          "visible": true,
+          "supplierName": "TWILL 2"
+        },
+        {
+          "code": "GARDEN-403",
+          "serial": 403,
+          "page": 7,
+          "name": "Sand",
+          "hex": "#b19176",
+          "print": false,
+          "visible": true,
+          "supplierName": "TWILL 3"
+        },
+        {
+          "code": "GARDEN-404",
+          "serial": 404,
+          "page": 7,
+          "name": "Charcoal",
+          "hex": "#4f4649",
+          "print": false,
+          "visible": true,
+          "supplierName": "TWILL 4"
+        },
+        {
+          "code": "GARDEN-405",
+          "serial": 405,
+          "page": 7,
+          "name": "Sage",
+          "hex": "#598d81",
+          "print": false,
+          "visible": true,
+          "supplierName": "TWILL 5"
+        },
+        {
+          "code": "GARDEN-406",
+          "serial": 406,
+          "page": 7,
+          "name": "Crimson",
+          "hex": "#761921",
+          "print": false,
+          "visible": true,
+          "supplierName": "TWILL 6"
+        },
+        {
+          "code": "GARDEN-501",
+          "serial": 501,
+          "page": 8,
+          "name": "Yellow and teal stripe",
+          "hex": "#afbe8f",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 01"
+        },
+        {
+          "code": "GARDEN-502",
+          "serial": 502,
+          "page": 8,
+          "name": "Lilac and green stripe",
+          "hex": "#b6bdaf",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 02"
+        },
+        {
+          "code": "GARDEN-503",
+          "serial": 503,
+          "page": 8,
+          "name": "Coral and grey stripe",
+          "hex": "#b68084",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 03"
+        },
+        {
+          "code": "GARDEN-504",
+          "serial": 504,
+          "page": 8,
+          "name": "Sky and grey stripe",
+          "hex": "#a8c2c9",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 04"
+        },
+        {
+          "code": "GARDEN-505",
+          "serial": 505,
+          "page": 8,
+          "name": "Pink and blue stripe",
+          "hex": "#aa8eac",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 05"
+        },
+        {
+          "code": "GARDEN-506",
+          "serial": 506,
+          "page": 8,
+          "name": "Red and grey stripe",
+          "hex": "#d6a2a1",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 06"
+        },
+        {
+          "code": "GARDEN-507",
+          "serial": 507,
+          "page": 9,
+          "name": "Peach and red stripe",
+          "hex": "#eacbb3",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 07"
+        },
+        {
+          "code": "GARDEN-508",
+          "serial": 508,
+          "page": 9,
+          "name": "Brown and white stripe",
+          "hex": "#c9c4c2",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 08"
+        },
+        {
+          "code": "GARDEN-509",
+          "serial": 509,
+          "page": 9,
+          "name": "Olive and cream stripe",
+          "hex": "#c8c6b2",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 09"
+        },
+        {
+          "code": "GARDEN-510",
+          "serial": 510,
+          "page": 9,
+          "name": "Teal and cream stripe",
+          "hex": "#c2c7be",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 10"
+        },
+        {
+          "code": "GARDEN-511",
+          "serial": 511,
+          "page": 9,
+          "name": "Lavender stripe",
+          "hex": "#9092a3",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 11"
+        },
+        {
+          "code": "GARDEN-512",
+          "serial": 512,
+          "page": 9,
+          "name": "Black and white stripe",
+          "hex": "#b6b5b4",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 12"
+        },
+        {
+          "code": "GARDEN-513",
+          "serial": 513,
+          "page": 10,
+          "name": "Multicolour stripe",
+          "hex": "#554a4a",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 13"
+        },
+        {
+          "code": "GARDEN-514",
+          "serial": 514,
+          "page": 10,
+          "name": "Sunset stripe",
+          "hex": "#bc934f",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 14"
+        },
+        {
+          "code": "GARDEN-515",
+          "serial": 515,
+          "page": 10,
+          "name": "Blue and black stripe",
+          "hex": "#526069",
+          "print": true,
+          "visible": true,
+          "supplierName": "PRINT STRIPE 15"
+        },
+        {
+          "code": "GARDEN-601",
+          "serial": 601,
+          "page": 11,
+          "name": "Hibiscus",
+          "hex": "#aaa396",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 01"
+        },
+        {
+          "code": "GARDEN-602",
+          "serial": 602,
+          "page": 11,
+          "name": "Geometric birds",
+          "hex": "#b6ab93",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 02"
+        },
+        {
+          "code": "GARDEN-603",
+          "serial": 603,
+          "page": 11,
+          "name": "Blue hexagons",
+          "hex": "#b8cfdd",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 03"
+        },
+        {
+          "code": "GARDEN-604",
+          "serial": 604,
+          "page": 11,
+          "name": "Palm fronds",
+          "hex": "#aaa297",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 04"
+        },
+        {
+          "code": "GARDEN-605",
+          "serial": 605,
+          "page": 11,
+          "name": "Black leaf",
+          "hex": "#b8a796",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 05"
+        },
+        {
+          "code": "GARDEN-606",
+          "serial": 606,
+          "page": 11,
+          "name": "Pastel shapes",
+          "hex": "#c9c8b4",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 06"
+        },
+        {
+          "code": "GARDEN-607",
+          "serial": 607,
+          "page": 12,
+          "name": "Bicycles",
+          "hex": "#d8c3a0",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 07"
+        },
+        {
+          "code": "GARDEN-608",
+          "serial": 608,
+          "page": 12,
+          "name": "Blue tropics",
+          "hex": "#3383b1",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 08"
+        },
+        {
+          "code": "GARDEN-609",
+          "serial": 609,
+          "page": 12,
+          "name": "Ikat",
+          "hex": "#c1b389",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 09"
+        },
+        {
+          "code": "GARDEN-610",
+          "serial": 610,
+          "page": 12,
+          "name": "Jungle",
+          "hex": "#9f9f80",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 10"
+        },
+        {
+          "code": "GARDEN-611",
+          "serial": 611,
+          "page": 12,
+          "name": "Teal chevron",
+          "hex": "#87c8b8",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 11"
+        },
+        {
+          "code": "GARDEN-612",
+          "serial": 612,
+          "page": 12,
+          "name": "Tropical bloom",
+          "hex": "#be9d9a",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 12"
+        },
+        {
+          "code": "GARDEN-613",
+          "serial": 613,
+          "page": 13,
+          "name": "Palm chevron",
+          "hex": "#c2b8a2",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 13"
+        },
+        {
+          "code": "GARDEN-614",
+          "serial": 614,
+          "page": 13,
+          "name": "Orange leaves",
+          "hex": "#d09d6a",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 14"
+        },
+        {
+          "code": "GARDEN-615",
+          "serial": 615,
+          "page": 13,
+          "name": "Lily lattice",
+          "hex": "#958b80",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 15"
+        },
+        {
+          "code": "GARDEN-616",
+          "serial": 616,
+          "page": 13,
+          "name": "Flamingo",
+          "hex": "#f9c1a2",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 16"
+        },
+        {
+          "code": "GARDEN-617",
+          "serial": 617,
+          "page": 13,
+          "name": "Owl",
+          "hex": "#888375",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 17"
+        },
+        {
+          "code": "GARDEN-618",
+          "serial": 618,
+          "page": 13,
+          "name": "Yellow deer",
+          "hex": "#e6ce1a",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 18"
+        },
+        {
+          "code": "GARDEN-619",
+          "serial": 619,
+          "page": 14,
+          "name": "Birch and birds",
+          "hex": "#a8a7a7",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 19"
+        },
+        {
+          "code": "GARDEN-621",
+          "serial": 621,
+          "page": 14,
+          "name": "Autumn birds",
+          "hex": "#9a8a5e",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 21"
+        },
+        {
+          "code": "GARDEN-622",
+          "serial": 622,
+          "page": 14,
+          "name": "Monstera",
+          "hex": "#978867",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 22"
+        },
+        {
+          "code": "GARDEN-623",
+          "serial": 623,
+          "page": 14,
+          "name": "Butterflies",
+          "hex": "#7b98a0",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 23"
+        },
+        {
+          "code": "GARDEN-624",
+          "serial": 624,
+          "page": 14,
+          "name": "Blue blossom",
+          "hex": "#84b0a5",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 24"
+        },
+        {
+          "code": "GARDEN-625",
+          "serial": 625,
+          "page": 14,
+          "name": "Night blossom",
+          "hex": "#6a6965",
+          "print": true,
+          "visible": true,
+          "supplierName": "FLOWER 25"
+        }
+      ]
+    },
+    {
+      "id": "PETALS",
+      "supplier": null,
+      "sourceFile": "2026 NEW PETALS E-CATALOGUE REPEAT SIZE.pdf",
+      "volume": null,
+      "priceItem": null,
+      "type": "outdoor",
+      "tier": "standard",
+      "texture": "Woven solids and stripes",
+      "width": "54 in (137 cm)",
+      "weight": null,
+      "composition": "100% polyester blend",
+      "mrpPrinted": null,
+      "martindale": "Over 75,000 rubs",
+      "features": [
+        "Water repellent",
+        "All-weather treated",
+        "UV and acrylic top print",
+        "Colour fastness to light 5+ (BS 1006)"
+      ],
+      "care": [
+        "Professional cleaning",
+        "Do not bleach",
+        "Keep in shade when not in use"
+      ],
+      "endUse": [],
+      "notes": [
+        "Not on the supplier price list yet: standard until its rates arrive (owner, 14 Dec 2026).",
+        "Sold as Garden Petals",
+        "Stripes repeat every 18 in (running); plain shades have no repeat"
+      ],
+      "shades": [
+        {
+          "code": "PETALS-01",
+          "serial": 1,
+          "page": 2,
+          "name": "Grey and green stripe",
+          "hex": "#6e7370",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 01"
+        },
+        {
+          "code": "PETALS-02",
+          "serial": 2,
+          "page": 2,
+          "name": "Grey stripe",
+          "hex": "#5d6566",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 02"
+        },
+        {
+          "code": "PETALS-03",
+          "serial": 3,
+          "page": 2,
+          "name": "Teal and cream stripe",
+          "hex": "#6b7e7c",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 03"
+        },
+        {
+          "code": "PETALS-04",
+          "serial": 4,
+          "page": 3,
+          "name": "Grey and wine stripe",
+          "hex": "#675d60",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 04"
+        },
+        {
+          "code": "PETALS-05",
+          "serial": 5,
+          "page": 3,
+          "name": "Grey and teal stripe",
+          "hex": "#617577",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 05"
+        },
+        {
+          "code": "PETALS-06",
+          "serial": 6,
+          "page": 3,
+          "name": "Navy",
+          "hex": "#254250",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 06"
+        },
+        {
+          "code": "PETALS-07",
+          "serial": 7,
+          "page": 4,
+          "name": "Oat",
+          "hex": "#bcb9b2",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 07"
+        },
+        {
+          "code": "PETALS-08",
+          "serial": 8,
+          "page": 4,
+          "name": "Slate",
+          "hex": "#7a7a78",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 08"
+        },
+        {
+          "code": "PETALS-09",
+          "serial": 9,
+          "page": 4,
+          "name": "Graphite",
+          "hex": "#646967",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 09"
+        },
+        {
+          "code": "PETALS-10",
+          "serial": 10,
+          "page": 5,
+          "name": "Lime and teal stripe",
+          "hex": "#7c8649",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 10"
+        },
+        {
+          "code": "PETALS-11",
+          "serial": 11,
+          "page": 5,
+          "name": "Lime and grey stripe",
+          "hex": "#5f6b44",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 11"
+        },
+        {
+          "code": "PETALS-12",
+          "serial": 12,
+          "page": 5,
+          "name": "Lime",
+          "hex": "#9fa255",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 12"
+        },
+        {
+          "code": "PETALS-13",
+          "serial": 13,
+          "page": 6,
+          "name": "Peacock",
+          "hex": "#34686a",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 13"
+        },
+        {
+          "code": "PETALS-14",
+          "serial": 14,
+          "page": 6,
+          "name": "Bottle green",
+          "hex": "#2c3f38",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 14"
+        },
+        {
+          "code": "PETALS-15",
+          "serial": 15,
+          "page": 6,
+          "name": "Teal",
+          "hex": "#377e88",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 15"
+        },
+        {
+          "code": "PETALS-16",
+          "serial": 16,
+          "page": 7,
+          "name": "Black and red stripe",
+          "hex": "#81706a",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 16"
+        },
+        {
+          "code": "PETALS-17",
+          "serial": 17,
+          "page": 7,
+          "name": "Orange and grey stripe",
+          "hex": "#a6826e",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 17"
+        },
+        {
+          "code": "PETALS-18",
+          "serial": 18,
+          "page": 7,
+          "name": "Mustard",
+          "hex": "#e3aa4c",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 18"
+        },
+        {
+          "code": "PETALS-19",
+          "serial": 19,
+          "page": 8,
+          "name": "Crimson",
+          "hex": "#9c2437",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 19"
+        },
+        {
+          "code": "PETALS-20",
+          "serial": 20,
+          "page": 8,
+          "name": "Terracotta",
+          "hex": "#b06137",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 20"
+        },
+        {
+          "code": "PETALS-21",
+          "serial": 21,
+          "page": 8,
+          "name": "Teal and white stripe",
+          "hex": "#7f8986",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 21"
+        },
+        {
+          "code": "PETALS-22",
+          "serial": 22,
+          "page": 9,
+          "name": "Slate and white stripe",
+          "hex": "#7f8782",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 22"
+        },
+        {
+          "code": "PETALS-23",
+          "serial": 23,
+          "page": 9,
+          "name": "Brown and grey stripe",
+          "hex": "#4f4640",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 23"
+        },
+        {
+          "code": "PETALS-24",
+          "serial": 24,
+          "page": 9,
+          "name": "Brown and teal stripe",
+          "hex": "#6c6255",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 24"
+        },
+        {
+          "code": "PETALS-25",
+          "serial": 25,
+          "page": 10,
+          "name": "Chocolate and teal stripe",
+          "hex": "#494845",
+          "print": true,
+          "visible": true,
+          "supplierName": "SHADE 25"
+        },
+        {
+          "code": "PETALS-26",
+          "serial": 26,
+          "page": 10,
+          "name": "Cream",
+          "hex": "#e8d2af",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 26"
+        },
+        {
+          "code": "PETALS-27",
+          "serial": 27,
+          "page": 10,
+          "name": "Peach",
+          "hex": "#e9cfaa",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 27"
+        },
+        {
+          "code": "PETALS-28",
+          "serial": 28,
+          "page": 11,
+          "name": "Taupe",
+          "hex": "#918270",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 28"
+        },
+        {
+          "code": "PETALS-29",
+          "serial": 29,
+          "page": 11,
+          "name": "Mocha",
+          "hex": "#664d3d",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 29"
+        },
+        {
+          "code": "PETALS-30",
+          "serial": 30,
+          "page": 11,
+          "name": "Taupe",
+          "hex": "#6e5c47",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 30"
+        },
+        {
+          "code": "PETALS-31",
+          "serial": 31,
+          "page": 12,
+          "name": "Graphite",
+          "hex": "#5b524c",
+          "print": false,
+          "visible": true,
+          "supplierName": "SHADE 31"
+        }
+      ]
+    },
+    {
+      "id": "BHF",
+      "supplier": "Bharat Hosiery Factory (Bharat Rope)",
+      "sourceFile": "BHF COLOUR BUNCH new_compressed.pdf",
+      "volume": null,
+      "priceItem": null,
+      "type": "outdoor-rope",
+      "tier": "standard",
+      "texture": "Braided outdoor rope, chunky knit look",
+      "width": null,
+      "weight": null,
+      "composition": null,
+      "mrpPrinted": null,
+      "features": [],
+      "care": [],
+      "endUse": [],
+      "notes": [
+        "Not on the supplier price list yet: standard until its rates arrive.",
+        "Codes are the supplier's own BHF numbers: 100s are solid colours, 200s are two-tone mixes (marked print, so show the swatch, not the colour dot).",
+        "supplierName keeps the supplier's printed name. Several carry FR or BR suffixes whose meaning is not confirmed; do not claim fire retardant until BHF confirms.",
+        "Marked NEW in the colour bunch: BHF-125 to BHF-129, BHF-211, BHF-212.",
+        "Colour bunch gives no composition, thickness or care details; ask BHF.",
+        "Swatches are cut from a compressed one-page PDF, so the 720 px large images are upscaled and soft. Ask BHF for original photos.",
+        "Supplier permission to use these images on the site is not confirmed yet (see README rule)."
+      ],
+      "shades": [
+        {
+          "code": "BHF-101",
+          "serial": 101,
+          "page": 1,
+          "name": "Black",
+          "hex": "#161a1c",
+          "print": false,
+          "visible": true,
+          "supplierName": "BLACK"
+        },
+        {
+          "code": "BHF-102",
+          "serial": 102,
+          "page": 1,
+          "name": "Charcoal",
+          "hex": "#393c3b",
+          "print": false,
+          "visible": true,
+          "supplierName": "DS GREY"
+        },
+        {
+          "code": "BHF-103",
+          "serial": 103,
+          "page": 1,
+          "name": "Slate Grey",
+          "hex": "#5e6261",
+          "print": false,
+          "visible": true,
+          "supplierName": "INTRA GREY"
+        },
+        {
+          "code": "BHF-104",
+          "serial": 104,
+          "page": 1,
+          "name": "Stone Grey",
+          "hex": "#7d7b71",
+          "print": false,
+          "visible": true,
+          "supplierName": "I GREY"
+        },
+        {
+          "code": "BHF-105",
+          "serial": 105,
+          "page": 1,
+          "name": "Silk Grey",
+          "hex": "#8a8270",
+          "print": false,
+          "visible": true,
+          "supplierName": "SILK GREY FR"
+        },
+        {
+          "code": "BHF-106",
+          "serial": 106,
+          "page": 1,
+          "name": "Silver",
+          "hex": "#86969f",
+          "print": false,
+          "visible": true,
+          "supplierName": "SILVER FR"
+        },
+        {
+          "code": "BHF-107",
+          "serial": 107,
+          "page": 1,
+          "name": "Natural",
+          "hex": "#b7aea1",
+          "print": false,
+          "visible": true,
+          "supplierName": "NATURAL"
+        },
+        {
+          "code": "BHF-108",
+          "serial": 108,
+          "page": 1,
+          "name": "White",
+          "hex": "#d2cbc0",
+          "print": false,
+          "visible": true,
+          "supplierName": "WHITE"
+        },
+        {
+          "code": "BHF-109",
+          "serial": 109,
+          "page": 1,
+          "name": "Dark Brown",
+          "hex": "#2e2a27",
+          "print": false,
+          "visible": true,
+          "supplierName": "DC BROWN"
+        },
+        {
+          "code": "BHF-110",
+          "serial": 110,
+          "page": 1,
+          "name": "Golden Brown",
+          "hex": "#764a27",
+          "print": false,
+          "visible": true,
+          "supplierName": "GOLDEN BROWN FR"
+        },
+        {
+          "code": "BHF-111",
+          "serial": 111,
+          "page": 1,
+          "name": "Beige",
+          "hex": "#7c5d45",
+          "print": false,
+          "visible": true,
+          "supplierName": "SUPER BEIGE"
+        },
+        {
+          "code": "BHF-112",
+          "serial": 112,
+          "page": 1,
+          "name": "Jute",
+          "hex": "#827159",
+          "print": false,
+          "visible": true,
+          "supplierName": "Dark SF JUTE"
+        },
+        {
+          "code": "BHF-113",
+          "serial": 113,
+          "page": 1,
+          "name": "Red",
+          "hex": "#8d0c1f",
+          "print": false,
+          "visible": true,
+          "supplierName": "TRUE RED BR"
+        },
+        {
+          "code": "BHF-114",
+          "serial": 114,
+          "page": 1,
+          "name": "Terracotta",
+          "hex": "#903129",
+          "print": false,
+          "visible": true,
+          "supplierName": "TAN FR"
+        },
+        {
+          "code": "BHF-115",
+          "serial": 115,
+          "page": 1,
+          "name": "Orange",
+          "hex": "#e24c04",
+          "print": false,
+          "visible": true,
+          "supplierName": "D ORANGE"
+        },
+        {
+          "code": "BHF-116",
+          "serial": 116,
+          "page": 1,
+          "name": "Yellow",
+          "hex": "#e7c210",
+          "print": false,
+          "visible": true,
+          "supplierName": "LIGHT YELLOW"
+        },
+        {
+          "code": "BHF-117",
+          "serial": 117,
+          "page": 1,
+          "name": "Navy",
+          "hex": "#121928",
+          "print": false,
+          "visible": true,
+          "supplierName": "PERSIAN BLUE"
+        },
+        {
+          "code": "BHF-118",
+          "serial": 118,
+          "page": 1,
+          "name": "Periwinkle",
+          "hex": "#6176ae",
+          "print": false,
+          "visible": true,
+          "supplierName": "BRAID BLUE"
+        },
+        {
+          "code": "BHF-119",
+          "serial": 119,
+          "page": 1,
+          "name": "Lilac",
+          "hex": "#c09cc1",
+          "print": false,
+          "visible": true,
+          "supplierName": "LIGHT VIOLET"
+        },
+        {
+          "code": "BHF-120",
+          "serial": 120,
+          "page": 1,
+          "name": "Pink",
+          "hex": "#b97683",
+          "print": false,
+          "visible": true,
+          "supplierName": "PINK BR"
+        },
+        {
+          "code": "BHF-121",
+          "serial": 121,
+          "page": 1,
+          "name": "Forest Green",
+          "hex": "#0b292a",
+          "print": false,
+          "visible": true,
+          "supplierName": "FOREST GREEN"
+        },
+        {
+          "code": "BHF-122",
+          "serial": 122,
+          "page": 1,
+          "name": "Olive",
+          "hex": "#575d35",
+          "print": false,
+          "visible": true,
+          "supplierName": "OLIVE FR"
+        },
+        {
+          "code": "BHF-123",
+          "serial": 123,
+          "page": 1,
+          "name": "Mint",
+          "hex": "#a7bf95",
+          "print": false,
+          "visible": true,
+          "supplierName": "LIGHT OLIVE"
+        },
+        {
+          "code": "BHF-124",
+          "serial": 124,
+          "page": 1,
+          "name": "Aqua",
+          "hex": "#23c2ba",
+          "print": false,
+          "visible": true,
+          "supplierName": "WATER GREEN"
+        },
+        {
+          "code": "BHF-125",
+          "serial": 125,
+          "page": 1,
+          "name": "Maroon",
+          "hex": "#401e24",
+          "print": false,
+          "visible": true,
+          "supplierName": "DARK MEHROON"
+        },
+        {
+          "code": "BHF-126",
+          "serial": 126,
+          "page": 1,
+          "name": "Azure Blue",
+          "hex": "#086dc1",
+          "print": false,
+          "visible": true,
+          "supplierName": "FEROZI"
+        },
+        {
+          "code": "BHF-127",
+          "serial": 127,
+          "page": 1,
+          "name": "Clay",
+          "hex": "#814d2a",
+          "print": false,
+          "visible": true,
+          "supplierName": "CLAY-FR"
+        },
+        {
+          "code": "BHF-128",
+          "serial": 128,
+          "page": 1,
+          "name": "Slate Blue",
+          "hex": "#5c6d7f",
+          "print": false,
+          "visible": true,
+          "supplierName": "SLATE BLUE FR"
+        },
+        {
+          "code": "BHF-129",
+          "serial": 129,
+          "page": 1,
+          "name": "Denim Blue",
+          "hex": "#1b4167",
+          "print": false,
+          "visible": true,
+          "supplierName": "DARK BRILL BLUE"
+        },
+        {
+          "code": "BHF-201",
+          "serial": 201,
+          "page": 1,
+          "name": "Black and Silver",
+          "hex": "#1f2328",
+          "print": true,
+          "visible": true,
+          "supplierName": "BLACK SILVER"
+        },
+        {
+          "code": "BHF-202",
+          "serial": 202,
+          "page": 1,
+          "name": "Beige and Ivory",
+          "hex": "#73726a",
+          "print": true,
+          "visible": true,
+          "supplierName": "DARK BEIGE IVORY"
+        },
+        {
+          "code": "BHF-203",
+          "serial": 203,
+          "page": 1,
+          "name": "Grey and Ivory",
+          "hex": "#636867",
+          "print": true,
+          "visible": true,
+          "supplierName": "DARK GREY IVORY"
+        },
+        {
+          "code": "BHF-204",
+          "serial": 204,
+          "page": 1,
+          "name": "Ivory and Silver",
+          "hex": "#a1a698",
+          "print": true,
+          "visible": true,
+          "supplierName": "IVORY SILVER"
+        },
+        {
+          "code": "BHF-205",
+          "serial": 205,
+          "page": 1,
+          "name": "Brown and Black",
+          "hex": "#322619",
+          "print": true,
+          "visible": true,
+          "supplierName": "G. Brown Black"
+        },
+        {
+          "code": "BHF-206",
+          "serial": 206,
+          "page": 1,
+          "name": "Dark Brown and Ivory",
+          "hex": "#615e5b",
+          "print": true,
+          "visible": true,
+          "supplierName": "DARK BROWN IVORY"
+        },
+        {
+          "code": "BHF-207",
+          "serial": 207,
+          "page": 1,
+          "name": "Golden Brown and Ivory",
+          "hex": "#8a7661",
+          "print": true,
+          "visible": true,
+          "supplierName": "G BROWN IVORY"
+        },
+        {
+          "code": "BHF-208",
+          "serial": 208,
+          "page": 1,
+          "name": "Khaki and Silver",
+          "hex": "#857b69",
+          "print": true,
+          "visible": true,
+          "supplierName": "KHAKHI SILVER"
+        },
+        {
+          "code": "BHF-209",
+          "serial": 209,
+          "page": 1,
+          "name": "Navy and Blue",
+          "hex": "#283650",
+          "print": true,
+          "visible": true,
+          "supplierName": "PERSIAN BLUE LN BLUE"
+        },
+        {
+          "code": "BHF-210",
+          "serial": 210,
+          "page": 1,
+          "name": "Red and Black",
+          "hex": "#48151e",
+          "print": true,
+          "visible": true,
+          "supplierName": "SF RED BLACK"
+        },
+        {
+          "code": "BHF-211",
+          "serial": 211,
+          "page": 1,
+          "name": "Jute and Silver",
+          "hex": "#888e92",
+          "print": true,
+          "visible": true,
+          "supplierName": "LT. JUTE/ SILVER"
+        },
+        {
+          "code": "BHF-212",
+          "serial": 212,
+          "page": 1,
+          "name": "Olive and Black",
+          "hex": "#3b3c2c",
+          "print": true,
+          "visible": true,
+          "supplierName": "Olive SF/Black"
+        }
+      ]
+    }
+  ]
+}

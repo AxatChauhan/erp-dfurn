@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import React from 'react';
 import { computeTotalCombinationCount } from './d2cCustomizationOptions';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
@@ -11,8 +10,8 @@ const TOTAL_COMBOS = computeTotalCombinationCount();
 
 const QUIET_METRICS = [
   { value: 42, suffix: '+', label: 'Weaves & fabrics' },
-  { value: 55000, suffix: '+', label: 'Martindale rub test' },
-  { value: 10, prefix: '±', suffix: ' mm', label: 'Tailored sizing' },
+  { value: 55000, suffix: '+', label: 'Fabric wear-test cycles' },
+  { value: 10, prefix: '±', suffix: ' mm', label: 'Custom sizing' },
 ];
 
 const MATERIAL_ITEMS = [
@@ -49,7 +48,6 @@ function MarqueeSequence({ ariaHidden }: { ariaHidden?: boolean }) {
  */
 export function CustomizationFlexSection() {
   const { openCustomize } = useShowcase();
-  const [paused, setPaused] = useState(false);
 
   return (
     <section
@@ -86,28 +84,11 @@ export function CustomizationFlexSection() {
                 'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
             }}
           >
-            <div
-              data-paused={paused ? 'true' : 'false'}
-              className="df-marquee-track"
-            >
+            <div className="df-marquee-track">
               <MarqueeSequence />
               <MarqueeSequence ariaHidden />
             </div>
           </div>
-
-          <button
-            type="button"
-            data-testid="d2c-marquee-pause"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? 'Play material ticker' : 'Pause material ticker'}
-            className="shrink-0 w-8 h-8 rounded-full border border-[#cfcac0] bg-[#f7f6f4] hover:border-[#FF7700] hover:text-[#FF7700] text-[#4b4842] flex items-center justify-center cursor-pointer transition-colors"
-          >
-            {paused ? (
-              <Play className="w-3.5 h-3.5" aria-hidden="true" />
-            ) : (
-              <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-          </button>
         </div>
 
         {/* 3 quiet metrics + understated trigger */}

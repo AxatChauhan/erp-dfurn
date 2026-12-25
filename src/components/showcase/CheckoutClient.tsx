@@ -1,0 +1,599 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { CheckCircle2, MapPin, ShieldCheck, Truck } from 'lucide-react';
+import { toast } from 'sonner';
+import { ShowcaseNavbar } from './ShowcaseNavbar';
+import { D2cFooter } from './D2cFooter';
+import { useShowcase } from './ShowcaseContext';
+import { formatInr } from './quotePricing';
+
+const INDIA_STATES: Array<{ name: string; code: string }> = [
+  { name: 'Gujarat', code: '24' },
+  { name: 'Maharashtra', code: '27' },
+  { name: 'Madhya Pradesh', code: '23' },
+  { name: 'Delhi', code: '07' },
+  { name: 'Karnataka', code: '29' },
+  { name: 'Tamil Nadu', code: '33' },
+  { name: 'Telangana', code: '36' },
+  { name: 'Rajasthan', code: '08' },
+  { name: 'Uttar Pradesh', code: '09' },
+  { name: 'Haryana', code: '06' },
+  { name: 'West Bengal', code: '19' },
+  { name: 'Kerala', code: '32' },
+];
+
+interface DeliveryResponse {
+  serviceable: boolean;
+  pin: string;
+  tierName: string | null;
+  note: string;
+  leadDays: number;
+  deliveryFeeInr: number;
+  freeShippingThresholdInr: number;
+  slots: Array<{
+    date: string;
+    times: Array<{ time: string; remaining: number; full: boolean }>;
+  }>;
+}
+
+interface SavedAddressItem {
+  id: string;
+  tag: string;
+  line1: string;
+  landmark: string;
+  city: string;
+  state: string;
+  stateCode: string;
+  pincode: string;
+  floor: string;
+  hasLift: boolean;
+}
+
+interface PricingPreviewResponse {
+  subtotalInr: number;
+  setDiscountInr: number;
+  appliedCouponCode: string | null;
+  couponDiscountInr: number;
+  couponError: string | null;
+  deliveryFeeInr: number;
+  gstInr: number;
+  totalInr: number;
+}
+
+export function CheckoutClient() {
+  const router = useRouter();
+  const { bagItems, user, openBag } = useShowcase();
+  const requestIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `req-${Date.now()}`
+  );
+
+  const [pincode, setPincode] = useState('');
+  const [checkingPin, setCheckingPin] = useState(false);
+  const [delivery, setDelivery] = useState<DeliveryResponse | null>(null);
+  const [installDate, setInstallDate] = useState('');
+  const [installTime, setInstallTime] = useState('');
+
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressItem[]>([]);
+  const [customerName, setCustomerName] = useState(user?.name || '');
+  const [mobile, setMobile] = useState(user?.mobile || '');
+  const [customerEmail, setCustomerEmail] = useState(user?.email || '');
+  const [buyerGstin, setBuyerGstin] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [previewPricing, setPreviewPricing] = useState<PricingPreviewResponse | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+
+  const [line1, setLine1] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [city, setCity] = useState('');
+  const [stateName, setStateName] = useState('Gujarat');
+  const [floor, setFloor] = useState('');
+  const [hasLift, setHasLift] = useState(true);
+  const [placing, setPlacing] = useState(false);
+
+  const flattenedItems = useMemo(() => {
+    return bagItems.flatMap((entry) => {
+      if (entry.kind === 'set') {
+        return entry.items.map((piece) => ({
+          slug: piece.productId,
+          sizeCode: piece.sizeCode,
+          shadeCode: piece.shadeCode ?? null,
+          swatchName: piece.swatchName,
+          qty: piece.quantity * entry.quantity,
+        }));
+      }
+      return [
+        {
+          slug: entry.product.id,
+          sizeCode: entry.sizeCode,
+          shadeCode: entry.shadeCode ?? null,
+          swatchName: entry.swatchName,
+          qty: entry.quantity,
+        },
+      ];
+    });
+  }, [bagItems]);
+
+  const subtotalInr = useMemo(
+    () =>
+      bagItems.reduce((sum, entry) => {
+        if (entry.kind === 'set') return sum + entry.setPrice * entry.quantity;
+        return sum + entry.product.numericPrice * entry.quantity;
+      }, 0),
+    [bagItems]
+  );
+
+  const runPinCheck = useCallback(async (rawPin: string) => {
+    const clean = rawPin.replace(/\D/g, '').slice(0, 6);
+    if (clean.length !== 6) {
+      toast.error('Enter a 6-digit Indian pincode.');
+      return;
+    }
+    setCheckingPin(true);
+    try {
+      const res = await fetch('/api/showcase/delivery/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pincode: clean }),
+      });
+      const json = (await res.json()) as DeliveryResponse;
+      setDelivery(json);
+      if (json.serviceable && json.slots.length > 0) {
+        const firstOpenDay = json.slots.find((s) => s.times.some((t) => !t.full));
+        if (firstOpenDay) {
+          setInstallDate(firstOpenDay.date);
+          const firstOpenTime = firstOpenDay.times.find((t) => !t.full);
+          if (firstOpenTime) setInstallTime(firstOpenTime.time);
+        }
+      } else {
+        setInstallDate('');
+        setInstallTime('');
+      }
+    } finally {
+      setCheckingPin(false);
+    }
+  }, []);
+
+  const handleCheckPin = () => runPinCheck(pincode);
+
+  const refreshPreview = useCallback(
+    async (codeToTry: string) => {
+      if (flattenedItems.length === 0) return;
+      const st = INDIA_STATES.find((s) => s.name === stateName) ?? INDIA_STATES[0];
+      const res = await fetch('/api/showcase/checkout/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: flattenedItems,
+          pincode: delivery?.pin || pincode || null,
+          couponCode: codeToTry.trim() || null,
+          mobile,
+          stateCode: st.code,
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | (PricingPreviewResponse & { ok?: boolean; error?: string })
+        | null;
+      if (!res.ok || !json) {
+        if (codeToTry && json?.error) toast.error(json.error);
+        return;
+      }
+      setPreviewPricing(json);
+      if (codeToTry && json.couponError) {
+        toast.error(json.couponError);
+      } else if (codeToTry && json.appliedCouponCode) {
+        setAppliedCoupon(json.appliedCouponCode);
+        toast.success(`Coupon ${json.appliedCouponCode} applied.`);
+      }
+    },
+    [flattenedItems, stateName, delivery?.pin, pincode, mobile]
+  );
+
+  useEffect(() => {
+    fetch('/api/showcase/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { customer?: { name?: string; email?: string; mobile?: string; buyerGstin?: string | null; addresses?: SavedAddressItem[] } | null } | null) => {
+        const cust = json?.customer;
+        if (!cust) return;
+        setCustomerName((prev) => prev || cust.name || '');
+        setMobile((prev) => prev || cust.mobile || '');
+        setCustomerEmail((prev) => prev || cust.email || '');
+        setBuyerGstin((prev) => prev || cust.buyerGstin || '');
+        if (Array.isArray(cust.addresses) && cust.addresses.length > 0) {
+          setSavedAddresses(cust.addresses);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (flattenedItems.length > 0) {
+      refreshPreview(appliedCoupon).catch(() => {});
+    }
+  }, [flattenedItems, delivery?.pin, stateName, appliedCoupon, refreshPreview]);
+
+  const applySavedAddress = (addr: SavedAddressItem) => {
+    setLine1(addr.line1 || '');
+    setLandmark(addr.landmark || '');
+    setCity(addr.city || '');
+    if (addr.state) setStateName(addr.state);
+    setFloor(addr.floor || '');
+    setHasLift(Boolean(addr.hasLift));
+    if (addr.pincode) {
+      setPincode(addr.pincode);
+      runPinCheck(addr.pincode);
+    }
+  };
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!delivery?.serviceable) {
+      toast.error('Verify a serviceable delivery pincode first.');
+      return;
+    }
+    if (flattenedItems.length === 0) {
+      toast.error('Your cart is empty.');
+      return;
+    }
+    const st = INDIA_STATES.find((s) => s.name === stateName) ?? INDIA_STATES[0];
+    setPlacing(true);
+    try {
+      const res = await fetch('/api/showcase/checkout/place-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId: requestIdRef.current,
+          mobile,
+          customerName,
+          customerEmail,
+          buyerGstin: buyerGstin || null,
+          couponCode: couponCode || null,
+          installDate: installDate || null,
+          installTime: installTime || null,
+          address: {
+            line1,
+            landmark,
+            city,
+            state: st.name,
+            stateCode: st.code,
+            pincode: delivery.pin,
+            floor,
+            hasLift,
+          },
+          items: flattenedItems,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        orderId?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.orderId) {
+        toast.error(json.error || 'Could not place order.');
+        return;
+      }
+      router.push(`/showcase/checkout/pay?orderId=${encodeURIComponent(json.orderId)}`);
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white text-[#141311]">
+      <ShowcaseNavbar />
+      <main id="d2c-main-content" className="pt-28 pb-20 px-5 sm:px-8 lg:px-12">
+        <div className="max-w-5xl mx-auto space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e6e3dd] pb-5">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
+                Online Checkout · 18% GST Inclusive
+              </p>
+              <h1 className="text-[clamp(1.85rem,3.4vw,2.75rem)] font-normal tracking-[-0.03em]">
+                Delivery slot &amp; GST details
+              </h1>
+            </div>
+            <Link href="/showcase/cart" className="text-xs uppercase tracking-[0.08em] text-[#5a564f]">
+              Edit bag
+            </Link>
+          </div>
+
+          {bagItems.length === 0 ? (
+            <div className="border border-[#e6e3dd] p-8 space-y-4">
+              <p className="text-sm text-[#5a564f]">Your bag is empty. Add furniture pieces before checking out.</p>
+              <Link
+                href="/showcase/products"
+                className="inline-flex h-11 px-6 rounded-full bg-[#FF7700] text-white text-xs font-semibold uppercase tracking-[0.08em] items-center"
+              >
+                Browse Products
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-8 space-y-6">
+                {/* Step 1: Pincode & Delivery Slot */}
+                <section className="border border-[#e6e3dd] p-6 space-y-4">
+                  <h2 className="text-base font-semibold flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-[#FF7700]" aria-hidden="true" />
+                    <span>1. Verify Delivery Pincode &amp; Install Window</span>
+                  </h2>
+                  <div className="flex gap-3">
+                    <input
+                      data-testid="d2c-checkout-pincode"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit pincode (e.g. 380009)"
+                      className="flex-1 min-w-0 h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={checkingPin}
+                      onClick={handleCheckPin}
+                      className="h-11 px-6 rounded-full bg-[#141311] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer"
+                    >
+                      {checkingPin ? 'Checking...' : 'Check'}
+                    </button>
+                  </div>
+
+                  {delivery ? (
+                    delivery.serviceable ? (
+                      <div className="p-4 bg-[#FAF8F5] space-y-3">
+                        <p className="text-xs font-semibold text-[#27AE60] flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>
+                            {delivery.tierName} · {delivery.note} (Lead time: {delivery.leadDays} days)
+                          </span>
+                        </p>
+                        <div className="space-y-2">
+                          <p className="text-[11px] uppercase tracking-[0.1em] text-[#726d64]">
+                            Choose preferred crew installation window
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {delivery.slots.slice(0, 4).map((slot) => (
+                              <div key={slot.date} className="border border-[#e6e3dd] bg-white p-2.5 space-y-1.5">
+                                <p className="text-xs font-semibold">{slot.date}</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {slot.times.map((t) => (
+                                    <button
+                                      key={t.time}
+                                      type="button"
+                                      disabled={t.full}
+                                      onClick={() => {
+                                        setInstallDate(slot.date);
+                                        setInstallTime(t.time);
+                                      }}
+                                      className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer ${
+                                        installDate === slot.date && installTime === t.time
+                                          ? 'bg-[#141311] text-white border-[#141311]'
+                                          : t.full
+                                            ? 'opacity-40 cursor-not-allowed border-[#e6e3dd]'
+                                            : 'border-[#cfc7b8] text-[#4b4842]'
+                                      }`}
+                                    >
+                                      {t.time} ({t.remaining})
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 border border-[#FF7700] bg-[#fff8f1] space-y-2">
+                        <p className="text-xs text-[#141311] font-medium">{delivery.note}</p>
+                        <button
+                          type="button"
+                          onClick={(e) => openBag(e.currentTarget)}
+                          className="text-xs font-semibold text-[#FF7700] underline cursor-pointer"
+                        >
+                          Open Quote Bag for B2B / Freight Quote
+                        </button>
+                      </div>
+                    )
+                  ) : null}
+                </section>
+
+                {/* Step 2: Buyer & Address */}
+                <section className="border border-[#e6e3dd] p-6 space-y-4">
+                  <h2 className="text-base font-semibold flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#FF7700]" aria-hidden="true" />
+                    <span>2. Your Details &amp; Delivery Address</span>
+                  </h2>
+                  {savedAddresses.length > 0 ? (
+                    <div className="space-y-2 pb-1">
+                      <p className="text-[11px] uppercase tracking-[0.08em] text-[#726d64]">
+                        Use a saved address
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {savedAddresses.map((addr) => (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            onClick={() => applySavedAddress(addr)}
+                            className="px-3.5 py-2 rounded-full border border-[#cfc7b8] hover:border-[#141311] text-xs text-left bg-[#FAF8F5] cursor-pointer"
+                          >
+                            <strong>{addr.tag}</strong> · {addr.city} ({addr.pincode})
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <input
+                      required
+                      autoComplete="name"
+                      placeholder="Full Name *"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                    <input
+                      required
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      placeholder="10-Digit Mobile Number *"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      placeholder="Email (for Receipt & GST Invoice)"
+                      value={customerEmail}
+                      onChange={(e) => setCustomerEmail(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                    <input
+                      placeholder="Company GSTIN (optional)"
+                      value={buyerGstin}
+                      onChange={(e) => setBuyerGstin(e.target.value.toUpperCase())}
+                      className="h-11 border-b border-[#cfc7b8] text-sm font-mono focus:outline-none"
+                    />
+                    <input
+                      required
+                      autoComplete="street-address"
+                      placeholder="House / Flat / Street Address *"
+                      value={line1}
+                      onChange={(e) => setLine1(e.target.value)}
+                      className="sm:col-span-2 h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                    <input
+                      required
+                      placeholder="City *"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                    <select
+                      value={stateName}
+                      onChange={(e) => setStateName(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] bg-transparent text-sm focus:outline-none"
+                    >
+                      {INDIA_STATES.map((s) => (
+                        <option key={s.code} value={s.name}>
+                          {s.name} (State {s.code})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      placeholder="Landmark"
+                      value={landmark}
+                      onChange={(e) => setLandmark(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                    <input
+                      placeholder="Floor (e.g. 4th)"
+                      value={floor}
+                      onChange={(e) => setFloor(e.target.value)}
+                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[#4b4842] pt-1">
+                    <input
+                      type="checkbox"
+                      checked={hasLift}
+                      onChange={(e) => setHasLift(e.target.checked)}
+                    />
+                    <span>Service lift available for sofa / table entry</span>
+                  </label>
+                </section>
+              </div>
+
+              <aside className="lg:col-span-4 border border-[#e6e3dd] bg-[#FAF8F5] p-6 space-y-5 h-fit">
+                <h2 className="text-base font-semibold">Order Summary</h2>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Items Total (Incl. GST)</span>
+                    <span>{formatInr(previewPricing?.subtotalInr ?? subtotalInr)}</span>
+                  </div>
+                  {(previewPricing?.setDiscountInr ?? 0) > 0 ? (
+                    <div className="flex justify-between text-[#27AE60]">
+                      <span>Room Set Savings</span>
+                      <span>-{formatInr(previewPricing!.setDiscountInr)}</span>
+                    </div>
+                  ) : null}
+                  {(previewPricing?.couponDiscountInr ?? 0) > 0 ? (
+                    <div className="flex justify-between text-[#27AE60]">
+                      <span>Coupon ({previewPricing?.appliedCouponCode})</span>
+                      <span>-{formatInr(previewPricing!.couponDiscountInr)}</span>
+                    </div>
+                  ) : null}
+                  {delivery?.serviceable ? (
+                    <div className="flex justify-between text-[#5a564f]">
+                      <span>Delivery &amp; Room Setup</span>
+                      <span>
+                        {(previewPricing?.deliveryFeeInr ?? 0) === 0 &&
+                        (subtotalInr >= delivery.freeShippingThresholdInr || delivery.deliveryFeeInr === 0)
+                          ? 'Free'
+                          : formatInr(previewPricing?.deliveryFeeInr ?? delivery.deliveryFeeInr)}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between pt-2 border-t border-[#e6e3dd] font-semibold">
+                    <span>Total to Pay (Incl. GST)</span>
+                    <span>{formatInr(previewPricing?.totalInr ?? subtotalInr)}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] uppercase tracking-[0.1em] text-[#726d64]">
+                    Coupon Code (optional)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                      placeholder="WELCOME5"
+                      className="flex-1 min-w-0 h-10 bg-transparent border-b border-[#cfc7b8] text-sm font-mono focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={applyingCoupon || !couponCode.trim()}
+                      onClick={async () => {
+                        setApplyingCoupon(true);
+                        try {
+                          await refreshPreview(couponCode);
+                        } finally {
+                          setApplyingCoupon(false);
+                        }
+                      }}
+                      className="px-4 h-10 rounded-full border border-[#141311] text-xs font-semibold cursor-pointer disabled:opacity-40"
+                    >
+                      {applyingCoupon ? '...' : 'Apply'}
+                    </button>
+                  </div>
+                  {previewPricing?.couponError ? (
+                    <p className="text-[11px] text-[#9e3f2d]">{previewPricing.couponError}</p>
+                  ) : null}
+                </div>
+
+                <p className="text-[11.5px] text-[#5a564f] flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#27AE60] shrink-0" />
+                  <span>Prices include 18% GST. Best available set or coupon discount is applied automatically.</span>
+                </p>
+
+                <button
+                  type="submit"
+                  disabled={placing || !delivery?.serviceable}
+                  data-testid="d2c-checkout-place-order"
+                  className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors"
+                >
+                  {placing ? 'Securing Slot...' : 'Continue to Payment'}
+                </button>
+              </aside>
+            </form>
+          )}
+        </div>
+      </main>
+      <D2cFooter />
+    </div>
+  );
+}

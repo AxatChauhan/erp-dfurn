@@ -73,30 +73,33 @@ export function AccountSheet() {
             <div className="space-y-6">
               <div className="p-4 bg-[#f7f6f4] space-y-1">
                 <p className="text-[13px] font-medium">{user.name}</p>
-                <p className="text-[13px] text-[#5a564f]">{user.email}</p>
+                <p className="text-[13px] text-[#5a564f]">
+                  {user.mobile ? `+91 ${user.mobile}` : user.email}
+                </p>
                 <p className="text-[11px] uppercase tracking-[0.08em] text-[#7c766d] pt-1">
-                  Frontend preview session
+                  {user.mobile ? 'Verified customer session' : 'Member session'}
                 </p>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.08em] text-[#5a564f]">
-                  <span>Demo orders</span>
-                  <CountUpNumber value={1} />
-                </div>
-                <div className="border border-[#e6e3dd] p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-[13px] font-medium">
-                    <Package className="w-4 h-4 text-[#5a564f]" strokeWidth={1.6} aria-hidden="true" />
-                    <span>DF/D2C/2026-27/0108</span>
-                  </div>
-                  <p className="text-[13px] text-[#5a564f]">Kumo sofa · Oat Linen · In factory craft</p>
-                </div>
+              <div className="space-y-2.5">
+                <Link
+                  href="/showcase/account"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    closeAccount();
+                    navigateWithOrigin('/showcase/account', e.currentTarget);
+                  }}
+                  className="w-full h-11 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[12px] font-medium uppercase tracking-[0.08em] flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Package className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+                  <span>Orders, Addresses &amp; Invoices</span>
+                </Link>
               </div>
             </div>
           ) : (
             <div className="space-y-4">
               <p className="text-[15px] leading-relaxed text-[#5a564f]">
-                Sign in to save material samples, track bespoke orders, and return to your curated room sets.
+                Sign in to save bespoke finishes, track made-to-order builds, and return to curated room sets.
               </p>
               <div className="flex flex-col gap-2.5 pt-2">
                 <Link
@@ -125,16 +128,16 @@ export function AccountSheet() {
             </div>
           )}
 
-          {/* Saved fabric/material samples */}
+          {/* Saved digital finishes */}
           <div className="pt-4 border-t border-[#e6e3dd] space-y-3">
             <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.08em] text-[#5a564f]">
-              <span>Saved samples</span>
+              <span>Saved finishes</span>
               <CountUpNumber value={savedSwatches.length} />
             </div>
 
             {savedSwatches.length === 0 ? (
               <p className="text-[13px] text-[#7c766d]">
-                Tap &ldquo;Request a sample&rdquo; on any product page to collect finishes here.
+                Tap &ldquo;Save finish to shortlist&rdquo; on any product page to compare finishes online.
               </p>
             ) : (
               <ul className="space-y-2.5">

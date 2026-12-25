@@ -34,13 +34,17 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
     customizeProductId,
     navigateWithOrigin,
     introState,
+    catalogSpaces,
   } = useShowcase();
+
+  const spaces = catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES;
 
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement | null>(null);
   const megaTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const prevScrollRef = useRef<number>(0);
+  const suppressRevealUntilRef = useRef<number>(0);
   const closeTimerRef = useRef<number | null>(null);
 
   const [hidden, setHidden] = useState(false);
@@ -48,7 +52,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<PrimaryCategoryMeta>(
-    D2C_PRIMARY_CATEGORIES[2] ?? D2C_PRIMARY_CATEGORIES[0]
+    spaces[2] ?? spaces[0]
   );
   const [hoveredRangeSlug, setHoveredRangeSlug] = useState<string>('all');
 
@@ -90,9 +94,21 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       const heroEl = transparentAtTop
         ? document.querySelector<HTMLElement>('[data-testid="d2c-room-wipe-hero"]')
         : null;
-      const heroBottom = heroEl ? heroEl.getBoundingClientRect().bottom : 0;
-      setOverHero(Boolean(transparentAtTop && (heroEl ? heroBottom > 72 : y < 720)));
+      const pdpSheetEl =
+        transparentAtTop && !heroEl
+          ? document.querySelector<HTMLElement>('[data-testid="d2c-pdp-sheet"]')
+          : null;
+      const overTopZone = heroEl
+        ? heroEl.getBoundingClientRect().bottom > 72
+        : pdpSheetEl
+          ? pdpSheetEl.getBoundingClientRect().top > 88
+          : y < 720;
+      setOverHero(Boolean(transparentAtTop && overTopZone));
       const hasKeyboardFocus = Boolean(headerRef.current?.querySelector(':focus-visible'));
+      if (performance.now() < suppressRevealUntilRef.current) {
+        setHidden(true);
+        return;
+      }
       setHidden((prev) =>
         computeNavbarHidden({
           scrollY: y,
@@ -104,10 +120,21 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       );
     };
 
+    const onHideNavbar = () => {
+      suppressRevealUntilRef.current = performance.now() + 850;
+      setMegaOpen(false);
+      setMobileOpen(false);
+      setHidden(true);
+    };
+
     prevScrollRef.current = window.scrollY;
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
-    return () => window.removeEventListener('scroll', syncScroll);
+    window.addEventListener('df-d2c-hide-navbar', onHideNavbar);
+    return () => {
+      window.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('df-d2c-hide-navbar', onHideNavbar);
+    };
   }, [transparentAtTop, isOverlayOpen, megaOpen, mobileOpen]);
 
   useEffect(() => {
@@ -167,6 +194,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
 
   const isProductsActive =
     pathname.startsWith('/showcase/products') || pathname.startsWith('/showcase/categories');
+  const isSetsActive = pathname.startsWith('/showcase/sets');
   const isAboutActive = pathname.startsWith('/showcase/about');
 
   const handleLinkNav = (
@@ -254,6 +282,19 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
                 Products
               </button>
             </div>
+
+            <Link
+              href="/showcase/sets"
+              aria-current={isSetsActive ? 'page' : undefined}
+              onClick={(e) => handleLinkNav(e, '/showcase/sets')}
+              className={`py-2 transition-colors hover:text-[#FF7700] ${
+                isSetsActive
+                  ? 'text-[#FF7700] underline underline-offset-[6px] decoration-2 decoration-[#FF7700]'
+                  : ''
+              }`}
+            >
+              Sets
+            </Link>
 
             <Link
               href="/showcase/about"
@@ -374,7 +415,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               {/* Column 1: Primary Categories + Shop all */}
               <div className="w-[168px] lg:w-[188px]">
                 <ul className="space-y-2 text-[13.5px] leading-[1.45]">
-                  {D2C_PRIMARY_CATEGORIES.map((cat) => {
+                  {spaces.map((cat) => {
                     const active = hoveredCategory.slug === cat.slug;
                     return (
                       <li key={cat.slug}>
@@ -408,13 +449,20 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
                   })}
                 </ul>
 
-                <div className="pt-6">
+                <div className="pt-6 space-y-2">
                   <Link
                     href="/showcase/products"
                     onClick={(e) => handleLinkNav(e, '/showcase/products')}
-                    className="inline-block text-[13.5px] text-[#a39e95] hover:text-[#141311] transition-colors"
+                    className="block text-[13.5px] text-[#a39e95] hover:text-[#141311] transition-colors"
                   >
                     Shop all
+                  </Link>
+                  <Link
+                    href="/showcase/sets"
+                    onClick={(e) => handleLinkNav(e, '/showcase/sets')}
+                    className="block text-[13.5px] text-[#FF7700] font-medium hover:text-[#141311] transition-colors"
+                  >
+                    Curated sets
                   </Link>
                 </div>
               </div>
@@ -529,7 +577,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
           <div className="space-y-3">
             <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold">Rooms</p>
             <ul className="space-y-2.5 text-[18px] font-normal">
-              {D2C_PRIMARY_CATEGORIES.map((cat) => (
+              {spaces.map((cat) => (
                 <li key={cat.slug}>
                   <Link
                     href={`/showcase/categories/${cat.slug}`}
@@ -564,9 +612,12 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#e6e3dd] flex items-center gap-6 text-[15px] font-medium">
+          <div className="pt-4 border-t border-[#e6e3dd] flex flex-wrap items-center gap-6 text-[15px] font-medium">
             <Link href="/showcase/products" onClick={(e) => handleLinkNav(e, '/showcase/products')} className="hover:text-[#FF7700]">
               Shop all
+            </Link>
+            <Link href="/showcase/sets" onClick={(e) => handleLinkNav(e, '/showcase/sets')} className="hover:text-[#FF7700]">
+              Sets
             </Link>
             <Link href="/showcase/about" onClick={(e) => handleLinkNav(e, '/showcase/about')} className="hover:text-[#FF7700]">
               About

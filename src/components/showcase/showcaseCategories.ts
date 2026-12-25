@@ -10,6 +10,7 @@ export type PrimaryCategorySlug =
 export interface CategoryRangeOption {
   slug: string;
   label: string;
+  previewImage?: string;
 }
 
 export interface PrimaryCategoryMeta {
@@ -45,10 +46,10 @@ export const D2C_PRIMARY_CATEGORIES: PrimaryCategoryMeta[] = [
     heroFurnishedImage: D2C_MEDIA.hero.living.furnished,
     stripImage: D2C_MEDIA.categories.living,
     ranges: [
-      { slug: 'sofas', label: 'Indoor Sofas' },
-      { slug: 'lounge-chairs', label: 'Lounge Chairs' },
-      { slug: 'swings', label: 'Swings' },
-      { slug: 'side-tables', label: 'Side Tables' },
+      { slug: 'sofas', label: 'Indoor Sofas', previewImage: D2C_MEDIA.lifestyle.living },
+      { slug: 'lounge-chairs', label: 'Lounge Chairs', previewImage: D2C_MEDIA.categories.living },
+      { slug: 'swings', label: 'Swings', previewImage: D2C_MEDIA.lifestyle.balconyLounge },
+      { slug: 'side-tables', label: 'Side Tables', previewImage: D2C_MEDIA.hero.living.furnished },
     ],
   },
   {
@@ -63,10 +64,10 @@ export const D2C_PRIMARY_CATEGORIES: PrimaryCategoryMeta[] = [
     heroFurnishedImage: D2C_MEDIA.hero.bedroom.furnished,
     stripImage: D2C_MEDIA.categories.bedroom,
     ranges: [
-      { slug: 'beds', label: 'Upholstered Beds' },
-      { slug: 'bedside-tables', label: 'Bedside Tables' },
-      { slug: 'bedroom-benches', label: 'Bedroom Benches' },
-      { slug: 'reading-chairs', label: 'Reading Chairs' },
+      { slug: 'beds', label: 'Upholstered Beds', previewImage: D2C_MEDIA.categories.bedroom },
+      { slug: 'bedside-tables', label: 'Bedside Tables', previewImage: D2C_MEDIA.hero.bedroom.furnished },
+      { slug: 'bedroom-benches', label: 'Bedroom Benches', previewImage: D2C_MEDIA.lifestyle.bedroom },
+      { slug: 'reading-chairs', label: 'Reading Chairs', previewImage: D2C_MEDIA.hero.bedroom.furnished },
     ],
   },
   {
@@ -81,11 +82,11 @@ export const D2C_PRIMARY_CATEGORIES: PrimaryCategoryMeta[] = [
     heroFurnishedImage: D2C_MEDIA.hero.outdoor.furnished,
     stripImage: D2C_MEDIA.categories.outdoor,
     ranges: [
-      { slug: 'outdoor-loungers', label: 'Outdoor Loungers' },
-      { slug: 'outdoor-sofas', label: 'Outdoor Sofas' },
-      { slug: 'outdoor-chairs', label: 'Outdoor Lounge Chairs' },
-      { slug: 'outdoor-tables', label: 'Outdoor Tables' },
-      { slug: 'swings', label: 'Swings' },
+      { slug: 'outdoor-loungers', label: 'Outdoor Loungers', previewImage: D2C_MEDIA.lifestyle.pool },
+      { slug: 'outdoor-sofas', label: 'Outdoor Sofas', previewImage: D2C_MEDIA.lifestyle.terrace },
+      { slug: 'outdoor-chairs', label: 'Outdoor Lounge Chairs', previewImage: D2C_MEDIA.lifestyle.outdoor },
+      { slug: 'outdoor-tables', label: 'Outdoor Tables', previewImage: D2C_MEDIA.lifestyle.balconyLounge },
+      { slug: 'swings', label: 'Swings', previewImage: D2C_MEDIA.categories.outdoor },
     ],
   },
   {
@@ -100,10 +101,10 @@ export const D2C_PRIMARY_CATEGORIES: PrimaryCategoryMeta[] = [
     heroFurnishedImage: D2C_MEDIA.hero.wfh.furnished,
     stripImage: D2C_MEDIA.categories.wfh,
     ranges: [
-      { slug: 'work-desks', label: 'Work Desks' },
-      { slug: 'ergonomic-chairs', label: 'Ergonomic Chairs' },
-      { slug: 'credenzas', label: 'Credenzas & Shelving' },
-      { slug: 'task-tables', label: 'Task Tables' },
+      { slug: 'work-desks', label: 'Work Desks', previewImage: D2C_MEDIA.categories.wfh },
+      { slug: 'ergonomic-chairs', label: 'Ergonomic Chairs', previewImage: D2C_MEDIA.lifestyle.wfh },
+      { slug: 'credenzas', label: 'Credenzas & Shelving', previewImage: D2C_MEDIA.hero.wfh.furnished },
+      { slug: 'task-tables', label: 'Task Tables', previewImage: D2C_MEDIA.hero.wfh.furnished },
     ],
   },
   {
@@ -118,10 +119,10 @@ export const D2C_PRIMARY_CATEGORIES: PrimaryCategoryMeta[] = [
     heroFurnishedImage: D2C_MEDIA.hero.foyers.furnished,
     stripImage: D2C_MEDIA.categories.foyers,
     ranges: [
-      { slug: 'console-tables', label: 'Console Tables' },
-      { slug: 'entry-benches', label: 'Entry Benches' },
-      { slug: 'shoe-cabinets', label: 'Shoe Cabinets' },
-      { slug: 'accent-poufs', label: 'Accent Poufs' },
+      { slug: 'console-tables', label: 'Console Tables', previewImage: D2C_MEDIA.categories.foyers },
+      { slug: 'entry-benches', label: 'Entry Benches', previewImage: D2C_MEDIA.lifestyle.foyers },
+      { slug: 'shoe-cabinets', label: 'Shoe Cabinets', previewImage: D2C_MEDIA.hero.foyers.furnished },
+      { slug: 'accent-poufs', label: 'Accent Poufs', previewImage: D2C_MEDIA.hero.foyers.furnished },
     ],
   },
 ];

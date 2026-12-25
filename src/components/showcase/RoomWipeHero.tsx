@@ -17,12 +17,12 @@ import { useShowcase } from './ShowcaseContext';
  * Zero middle arched doorway and zero prices inside hero overlays.
  */
 export function RoomWipeHero() {
-  const { navigateWithOrigin } = useShowcase();
+  const { navigateWithOrigin, catalogSpaces } = useShowcase();
   const trackRef = useRef<HTMLElement | null>(null);
   const [state, setState] = useState({ roomIndex: 0, wipeProgress: 0, roomTransitionProgress: 0 });
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const rooms = D2C_PRIMARY_CATEGORIES;
+  const rooms = catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES;
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -267,8 +267,9 @@ export function RoomWipeHero() {
  * so scrolling past the footer dissolves & loops seamlessly with zero UI pop-in.
  */
 export function RoomWipeHeroTopMirror() {
-  const first = D2C_PRIMARY_CATEGORIES[0];
-  const rooms = D2C_PRIMARY_CATEGORIES;
+  const { catalogSpaces } = useShowcase();
+  const rooms = catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES;
+  const first = rooms[0];
   return (
     <div className="relative h-[100svh] w-full overflow-hidden bg-[#141311]">
       <Image src={first.heroEmptyImage} alt="" fill sizes="100vw" className="object-cover" />

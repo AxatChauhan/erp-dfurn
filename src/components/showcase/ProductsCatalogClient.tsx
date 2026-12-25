@@ -16,7 +16,6 @@ import { filterProductsByQuery } from './searchUtils';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
 import { D2cFooter } from './D2cFooter';
-import { InfiniteLoopShell } from './InfiniteLoopShell';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
 import { useShowcase } from './ShowcaseContext';
@@ -43,8 +42,15 @@ function ProductsCatalogInner() {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get('q') ?? '';
 
-  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin } =
-    useShowcase();
+  const {
+    selectedSwatches,
+    selectSwatch,
+    addToBag,
+    openCustomize,
+    navigateWithOrigin,
+    catalogProducts,
+    catalogSpaces,
+  } = useShowcase();
   const [activeCat, setActiveCat] = useState<PrimaryCategorySlug | 'all'>('all');
   const [density, setDensity] = useState<GridDensity>(3);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -62,12 +68,13 @@ function ProductsCatalogInner() {
   }, [filterOpen]);
 
   const filtered = useMemo(() => {
-    const base = getProductsByCategoryAndRange(D2C_PRODUCTS, activeCat);
+    const source = catalogProducts.length > 0 ? catalogProducts : D2C_PRODUCTS;
+    const base = getProductsByCategoryAndRange(source, activeCat);
     const byQuery = query.trim() ? filterProductsByQuery(base, query) : base;
     const byMat = material === 'All' ? byQuery : byQuery.filter((p) => p.materialFamily === material);
     const bucket = PRICE_BUCKETS.find((b) => b.id === priceBucket) ?? PRICE_BUCKETS[0];
     return byMat.filter((p) => p.numericPrice >= bucket.min && p.numericPrice <= bucket.max);
-  }, [activeCat, query, material, priceBucket]);
+  }, [catalogProducts, activeCat, query, material, priceBucket]);
 
   const gridClass =
     density === 2
@@ -76,24 +83,11 @@ function ProductsCatalogInner() {
         ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
         : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
-  const topMasthead = (
-    <div className="bg-white text-[#141311] pt-28 pb-10 px-5 sm:px-8 lg:px-12">
-      <div className="max-w-[1440px] mx-auto space-y-3">
-        <p className="text-[clamp(2.5rem,5vw,4rem)] font-normal tracking-[-0.04em] leading-[1.02] max-w-2xl">
-          All Products
-        </p>
-        <p className="text-[15px] leading-relaxed text-[#4b4842] max-w-2xl">
-          Modular living, bedroom, outdoor, workspace, and foyer furniture crafted to order in India.
-        </p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
-      <InfiniteLoopShell topBand={topMasthead} footer={<D2cFooter />}>
+      <main id="d2c-main-content">
         {/* Lujo masthead */}
         <section className="pt-28 sm:pt-32 pb-10 px-5 sm:px-8 lg:px-12">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -131,7 +125,7 @@ function ProductsCatalogInner() {
               >
                 All
               </button>
-              {D2C_PRIMARY_CATEGORIES.map((cat) => (
+              {(catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES).map((cat) => (
                 <button
                   key={cat.slug}
                   type="button"
@@ -232,7 +226,9 @@ function ProductsCatalogInner() {
             )}
           </div>
         </section>
-      </InfiniteLoopShell>
+      </main>
+
+      <D2cFooter />
 
       {/* Slide-over Filter Drawer */}
       {filterOpen ? (

@@ -1,0 +1,732 @@
+{
+ "supplier": "Tirth Furnishing",
+ "source": "PRICE LIST.pdf",
+ "units": "per metre, before GST",
+ "columns": {
+  "oldRate": "OLD RATE",
+  "b2b": "NEW RATE (what d'furn pays)",
+  "mrp": "FILE PRINT RATE (printed MRP, customer price)"
+ },
+ "items": [
+  {
+   "item": "FABIRC JUGUAR (4) 111",
+   "section": "fabric",
+   "volume": "111",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC ARIZONA (142)",
+   "section": "fabric",
+   "volume": "142",
+   "oldRate": 350.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC CARBON (112)",
+   "section": "fabric",
+   "volume": "112",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC CUBA (124)",
+   "section": "fabric",
+   "volume": "124",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC HAZEL",
+   "section": "fabric",
+   "volume": null,
+   "oldRate": 425.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC NAPOLEON-2 (115)",
+   "section": "fabric",
+   "volume": "115",
+   "oldRate": 490.0,
+   "b2b": 490.0,
+   "mrp": 980.0
+  },
+  {
+   "item": "FABRIC NOVEL (VOL ===169 )",
+   "section": "fabric",
+   "volume": "169",
+   "oldRate": 400.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC RELISH (117)",
+   "section": "fabric",
+   "volume": "117",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC SIGN (147)",
+   "section": "fabric",
+   "volume": "147",
+   "oldRate": 190.0,
+   "b2b": 200.0,
+   "mrp": 400.0
+  },
+  {
+   "item": "FABRIC TESLA (89)",
+   "section": "fabric",
+   "volume": "89",
+   "oldRate": 300.0,
+   "b2b": 300.0,
+   "mrp": 600.0
+  },
+  {
+   "item": "FABRIC WAFFLE (177)",
+   "section": "fabric",
+   "volume": "177",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC ADEN (150)",
+   "section": "fabric",
+   "volume": "150",
+   "oldRate": 375.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC AERROW (130)",
+   "section": "fabric",
+   "volume": "130",
+   "oldRate": 250.0,
+   "b2b": 275.0,
+   "mrp": 550.0
+  },
+  {
+   "item": "FABRIC ALEXA VOL (167)",
+   "section": "fabric",
+   "volume": "167",
+   "oldRate": 425.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC ALTRA (VOL == 171)",
+   "section": "fabric",
+   "volume": "171",
+   "oldRate": 411.0,
+   "b2b": 430.0,
+   "mrp": 860.0
+  },
+  {
+   "item": "FABRIC AMAR (148)",
+   "section": "fabric",
+   "volume": "148",
+   "oldRate": 170.0,
+   "b2b": 185.0,
+   "mrp": 370.0
+  },
+  {
+   "item": "FABRIC AMAVI (181 )",
+   "section": "fabric",
+   "volume": "181",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC ASPEN (149)",
+   "section": "fabric",
+   "volume": "149",
+   "oldRate": 400.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC ASPEN PRINT (149)",
+   "section": "fabric",
+   "volume": "149",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC AUSTRIA (143)",
+   "section": "fabric",
+   "volume": "143",
+   "oldRate": 490.0,
+   "b2b": 490.0,
+   "mrp": 980.0
+  },
+  {
+   "item": "FABRIC BUGATI (102)",
+   "section": "fabric",
+   "volume": "102",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC CAMPA (152)",
+   "section": "fabric",
+   "volume": "152",
+   "oldRate": 325.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC CLOUD - 2 (140)",
+   "section": "fabric",
+   "volume": "140",
+   "oldRate": 190.0,
+   "b2b": 200.0,
+   "mrp": 400.0
+  },
+  {
+   "item": "FABRIC CLOUD (135)",
+   "section": "fabric",
+   "volume": "135",
+   "oldRate": 190.0,
+   "b2b": 200.0,
+   "mrp": 400.0
+  },
+  {
+   "item": "FABRIC CLOUD 3 VOL==144",
+   "section": "fabric",
+   "volume": "144",
+   "oldRate": 190.0,
+   "b2b": 200.0,
+   "mrp": 400.0
+  },
+  {
+   "item": "FABRIC DELTA (VOL == 173)",
+   "section": "fabric",
+   "volume": "173",
+   "oldRate": 425.0,
+   "b2b": 450.0,
+   "mrp": 900.0
+  },
+  {
+   "item": "FABRIC DIAMOND (VOL == 162)",
+   "section": "fabric",
+   "volume": "162",
+   "oldRate": 300.0,
+   "b2b": 300.0,
+   "mrp": 600.0
+  },
+  {
+   "item": "FABRIC DOVE (133)",
+   "section": "fabric",
+   "volume": "133",
+   "oldRate": 325.0,
+   "b2b": 325.0,
+   "mrp": 650.0
+  },
+  {
+   "item": "FABRIC EMPIRE (122)",
+   "section": "fabric",
+   "volume": "122",
+   "oldRate": 300.0,
+   "b2b": 300.0,
+   "mrp": 600.0
+  },
+  {
+   "item": "FABRIC GALAXY (126)",
+   "section": "fabric",
+   "volume": "126",
+   "oldRate": 225.0,
+   "b2b": 225.0,
+   "mrp": 450.0
+  },
+  {
+   "item": "FABRIC GLANZA (119)",
+   "section": "fabric",
+   "volume": "119",
+   "oldRate": 350.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC GLEN",
+   "section": "fabric",
+   "volume": null,
+   "oldRate": 425.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC GREEN (VOL == 172 )",
+   "section": "fabric",
+   "volume": "172",
+   "oldRate": 350.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC HAZAL(2)",
+   "section": "fabric",
+   "volume": null,
+   "oldRate": 425.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC HILTON (178)",
+   "section": "fabric",
+   "volume": "178",
+   "oldRate": 410.0,
+   "b2b": 410.0,
+   "mrp": 820.0
+  },
+  {
+   "item": "FABRIC JAGUAR (53)",
+   "section": "fabric",
+   "volume": "53",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC JAGUAR =(3) (97)",
+   "section": "fabric",
+   "volume": "97",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC JAGUAR 2 (73)",
+   "section": "fabric",
+   "volume": "73",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC JAGUAR-4 (116)",
+   "section": "fabric",
+   "volume": "116",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC JAVA (128)",
+   "section": "fabric",
+   "volume": "128",
+   "oldRate": 325.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC KABRON (182 )",
+   "section": "fabric",
+   "volume": "182",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC KIARA (154)",
+   "section": "fabric",
+   "volume": "154",
+   "oldRate": 375.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC KITKAT( VOL == 159)",
+   "section": "fabric",
+   "volume": "159",
+   "oldRate": 170.0,
+   "b2b": 185.0,
+   "mrp": 370.0
+  },
+  {
+   "item": "FABRIC LIZA (113)",
+   "section": "fabric",
+   "volume": "113",
+   "oldRate": 325.0,
+   "b2b": 325.0,
+   "mrp": 650.0
+  },
+  {
+   "item": "FABRIC LOGAN (VOL 174)",
+   "section": "fabric",
+   "volume": "174",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC LONDON (179)",
+   "section": "fabric",
+   "volume": "179",
+   "oldRate": 425.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC LUXURY (121)",
+   "section": "fabric",
+   "volume": "121",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC MAX (108)",
+   "section": "fabric",
+   "volume": "108",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC MERCURY PLAINS (134)",
+   "section": "fabric",
+   "volume": "134",
+   "oldRate": 275.0,
+   "b2b": 275.0,
+   "mrp": 550.0
+  },
+  {
+   "item": "FABRIC MICASA COLLECTION (123)",
+   "section": "fabric",
+   "volume": "123",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC MYNTRA VOL (166)",
+   "section": "fabric",
+   "volume": "166",
+   "oldRate": 325.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC NAPOLEON (95)",
+   "section": "fabric",
+   "volume": "95",
+   "oldRate": 490.0,
+   "b2b": 490.0,
+   "mrp": 980.0
+  },
+  {
+   "item": "FABRIC NEO (157)",
+   "section": "fabric",
+   "volume": "157",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC NEW SKIN (127)",
+   "section": "fabric",
+   "volume": "127",
+   "oldRate": 450.0,
+   "b2b": 450.0,
+   "mrp": 900.0
+  },
+  {
+   "item": "FABRIC ORIO (183 )",
+   "section": "fabric",
+   "volume": "183",
+   "oldRate": 275.0,
+   "b2b": 275.0,
+   "mrp": 550.0
+  },
+  {
+   "item": "FABRIC ORLY (91)",
+   "section": "fabric",
+   "volume": "91",
+   "oldRate": 250.0,
+   "b2b": 250.0,
+   "mrp": 500.0
+  },
+  {
+   "item": "FABRIC PANTHAR (161)",
+   "section": "fabric",
+   "volume": "161",
+   "oldRate": 170.0,
+   "b2b": 185.0,
+   "mrp": 370.0
+  },
+  {
+   "item": "FABRIC PIXEL (136)",
+   "section": "fabric",
+   "volume": "136",
+   "oldRate": 275.0,
+   "b2b": 300.0,
+   "mrp": 600.0
+  },
+  {
+   "item": "FABRIC PLUS ONE(125)",
+   "section": "fabric",
+   "volume": "125",
+   "oldRate": 200.0,
+   "b2b": 200.0,
+   "mrp": 400.0
+  },
+  {
+   "item": "FABRIC POPCORN (118)",
+   "section": "fabric",
+   "volume": "118",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC RIVER (155)",
+   "section": "fabric",
+   "volume": "155",
+   "oldRate": 325.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC ROLEX (107)",
+   "section": "fabric",
+   "volume": "107",
+   "oldRate": 250.0,
+   "b2b": 250.0,
+   "mrp": 500.0
+  },
+  {
+   "item": "FABRIC ROMANIA (103)",
+   "section": "fabric",
+   "volume": "103",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC RUSK (VOL == 163)",
+   "section": "fabric",
+   "volume": "163",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC SELTOS (98)",
+   "section": "fabric",
+   "volume": "98",
+   "oldRate": 490.0,
+   "b2b": 490.0,
+   "mrp": 980.0
+  },
+  {
+   "item": "FABRIC SONET (80)",
+   "section": "fabric",
+   "volume": "80",
+   "oldRate": 275.0,
+   "b2b": 275.0,
+   "mrp": 550.0
+  },
+  {
+   "item": "FABRIC SPLENDOR (146)",
+   "section": "fabric",
+   "volume": "146",
+   "oldRate": 190.0,
+   "b2b": 200.0,
+   "mrp": 400.0
+  },
+  {
+   "item": "FABRIC TOKYO (VOL == 164 )",
+   "section": "fabric",
+   "volume": "164",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC TORANTO",
+   "section": "fabric",
+   "volume": null,
+   "oldRate": 411.0,
+   "b2b": 430.0,
+   "mrp": 860.0
+  },
+  {
+   "item": "FABRIC TULIP(180)",
+   "section": "fabric",
+   "volume": "180",
+   "oldRate": 325.0,
+   "b2b": 325.0,
+   "mrp": 650.0
+  },
+  {
+   "item": "FABRIC TURKISH VELVET (81)",
+   "section": "fabric",
+   "volume": "81",
+   "oldRate": 300.0,
+   "b2b": 300.0,
+   "mrp": 600.0
+  },
+  {
+   "item": "FABRIC VEGA (151)",
+   "section": "fabric",
+   "volume": "151",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC WINDSOR (VOL == 160 )",
+   "section": "fabric",
+   "volume": "160",
+   "oldRate": 170.0,
+   "b2b": 185.0,
+   "mrp": 370.0
+  },
+  {
+   "item": "FABRIC YONEX (156)",
+   "section": "fabric",
+   "volume": "156",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "REXIN LEPAR (1200)",
+   "section": "rexine",
+   "volume": "1200",
+   "oldRate": 650.0,
+   "b2b": 650.0,
+   "mrp": 1300.0
+  },
+  {
+   "item": "GOLD BENTLEY (800)",
+   "section": "rexine",
+   "volume": "800",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "Fabrics Halol Crush Black",
+   "section": "rexine",
+   "volume": null,
+   "oldRate": 170.0,
+   "b2b": 170.0,
+   "mrp": 340.0
+  },
+  {
+   "item": "Fabrics Halol Crush Colour",
+   "section": "rexine",
+   "volume": null,
+   "oldRate": 170.0,
+   "b2b": 170.0,
+   "mrp": 340.0
+  },
+  {
+   "item": "FABRIC RYDER 900",
+   "section": "rexine",
+   "volume": "900",
+   "oldRate": 375.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC KENZI VOL (1100)",
+   "section": "rexine",
+   "volume": "1100",
+   "oldRate": 300.0,
+   "b2b": 300.0,
+   "mrp": 600.0
+  },
+  {
+   "item": "FABRIC GOLD VERA (300)",
+   "section": "rexine",
+   "volume": "300",
+   "oldRate": 375.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "FABRIC GOLDEN REXINE",
+   "section": "rexine",
+   "volume": null,
+   "oldRate": 500.0,
+   "b2b": 500.0,
+   "mrp": 1000.0
+  },
+  {
+   "item": "FABRIC GOLD GRACE (500)",
+   "section": "rexine",
+   "volume": "500",
+   "oldRate": 275.0,
+   "b2b": 275.0,
+   "mrp": 550.0
+  },
+  {
+   "item": "FABRIC GOLD RAINBOW (VOL===600)",
+   "section": "rexine",
+   "volume": "600",
+   "oldRate": 350.0,
+   "b2b": 350.0,
+   "mrp": 700.0
+  },
+  {
+   "item": "FABRIC COCO (400)",
+   "section": "rexine",
+   "volume": "400",
+   "oldRate": 450.0,
+   "b2b": 450.0,
+   "mrp": 900.0
+  },
+  {
+   "item": "FABRIC COACH (100)",
+   "section": "rexine",
+   "volume": "100",
+   "oldRate": 375.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC CANDY (1300)",
+   "section": "rexine",
+   "volume": "1300",
+   "oldRate": 425.0,
+   "b2b": 425.0,
+   "mrp": 850.0
+  },
+  {
+   "item": "FABRIC GOLD EROS 700",
+   "section": "rexine",
+   "volume": "700",
+   "oldRate": 375.0,
+   "b2b": 375.0,
+   "mrp": 750.0
+  },
+  {
+   "item": "FABRIC CASPER (200)",
+   "section": "rexine",
+   "volume": "200",
+   "oldRate": 400.0,
+   "b2b": 400.0,
+   "mrp": 800.0
+  },
+  {
+   "item": "HEAVY CRAP",
+   "section": "crepe",
+   "volume": null,
+   "oldRate": 145.0,
+   "b2b": 150.0,
+   "mrp": 300.0
+  }
+ ]
+}

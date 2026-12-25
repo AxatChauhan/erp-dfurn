@@ -24,12 +24,19 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/downloads/') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/showcase') ||
+    pathname.startsWith('/api/showcase') ||
+    pathname === '/api/webhooks/razorpay' ||
+    pathname === '/api/cron/d2c-expire-unpaid' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/robots.txt' ||
+    pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
     pathname === '/favicon.ico' ||
     pathname === '/manifest.json' ||
     pathname === '/sw.js' ||
     (!pathname.startsWith('/uploads/') &&
       !pathname.startsWith('/data/') &&
-      /\.(png|jpg|jpeg|svg|webp|ico|gif|css|js|json|apk)$/i.test(pathname))
+      /\.(png|jpg|jpeg|svg|webp|ico|gif|css|js|json|apk|glb|gltf)$/i.test(pathname))
   ) {
     return NextResponse.next();
   }

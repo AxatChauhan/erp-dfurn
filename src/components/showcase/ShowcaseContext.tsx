@@ -17,7 +17,28 @@ import {
   type D2CProduct,
 } from './d2cCatalogEnrichment';
 import type { ShowcaseProductId } from './showcaseData';
-import { QuoteBagDrawer, type QuoteBagEntry } from './QuoteBagDrawer';
+import type { PrimaryCategoryMeta } from './showcaseCategories';
+import {
+  getShowcaseSetBySlug,
+  D2C_SHOWCASE_SETS,
+  type ResolvedShowcaseSet,
+} from './showcaseSets';
+import type {
+  StorefrontCatalogPayload,
+  StorefrontProduct,
+} from '@/lib/d2c/storefront-service';
+import type {
+  ShowcaseCmsBootstrap,
+  ShowcaseCmsSectionDto,
+  ShowcasePolicyDto,
+  ShowcaseSiteConfigDto,
+} from '@/lib/d2c/showcase-hydrator';
+import { D2C_PRIMARY_CATEGORIES } from './showcaseCategories';
+import {
+  QuoteBagDrawer,
+  type QuoteBagEntry,
+  type QuoteBagSetPieceSnapshot,
+} from './QuoteBagDrawer';
 import { CustomizeModal } from './CustomizeModal';
 import { OriginBeaconLayer } from './ShowcaseMicroUI';
 import { ShowcasePointer } from './ShowcasePointer';
@@ -32,7 +53,6 @@ export const INTRO_STORAGE_KEY = 'dfurn_d2c_intro_seen';
 export const BAG_STORAGE_KEY = 'dfurn_d2c_bag_v1';
 export const SWATCHES_STORAGE_KEY = 'dfurn_d2c_swatches_v1';
 export const RECENT_STORAGE_KEY = 'dfurn_d2c_recent_v1';
-export const USER_STORAGE_KEY = 'dfurn_d2c_user_v1';
 
 export type D2CIntroState = 'active' | 'done';
 
@@ -50,15 +70,43 @@ export interface SavedSwatchSample {
 export interface D2CMockUser {
   name: string;
   email: string;
+  mobile?: string;
   signedInAt: number;
 }
 
 interface ShowcaseContextValue {
+  catalogProducts: (D2CProduct | StorefrontProduct)[];
+  catalogSpaces: PrimaryCategoryMeta[];
+  catalogCategories: StorefrontCatalogPayload['categories'];
+  fabricBooks: StorefrontCatalogPayload['fabricBooks'];
+  liveSets: ResolvedShowcaseSet[];
+  siteConfig: ShowcaseSiteConfigDto | null;
+  cmsSections: ShowcaseCmsSectionDto[];
+  policies: ShowcasePolicyDto[];
+  getProductById: (id: string) => D2CProduct | StorefrontProduct | undefined;
+  getSetBySlug: (slug: string) => ResolvedShowcaseSet | undefined;
   selectedSwatches: Record<ShowcaseProductId, number>;
+  selectedShadeCodes: Record<string, string | null>;
   selectSwatch: (productId: ShowcaseProductId, swatchIndex: number) => void;
+  selectShadeCode: (productId: string, shadeCode: string | null) => void;
   bagItems: BagEntry[];
   bagCount: number;
-  addToBag: (product: D2CProduct, swatchName: string) => void;
+  addToBag: (
+    product: D2CProduct,
+    swatchName: string,
+    configuredPriceOverride?: number,
+    meta?: {
+      shadeCode?: string | null;
+      sizeCode?: string;
+      sizeLabel?: string;
+      variantKey?: string;
+      sku?: string;
+    }
+  ) => void;
+  addSetToBag: (
+    set: ResolvedShowcaseSet,
+    swatchIndicesByProductId?: Record<string, number>
+  ) => void;
   updateBagQuantity: (index: number, delta: number) => void;
   removeFromBag: (index: number) => void;
   clearBag: () => void;
@@ -83,8 +131,7 @@ interface ShowcaseContextValue {
   closeBag: () => void;
   isOverlayOpen: boolean;
   user: D2CMockUser | null;
-  signIn: (email: string, name?: string) => void;
-  signUp: (name: string, email: string) => void;
+  setAuthenticatedUser: (user: D2CMockUser | null) => void;
   signOut: () => void;
   navOrigin: TriggerOrigin | null;
   captureNavOrigin: (triggerEl?: HTMLElement | null, productId?: string) => void;
@@ -107,15 +154,52 @@ function safeReadJson<T>(storage: Storage, key: string, fallback: T): T {
   }
 }
 
-export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
+export interface ShowcaseProviderProps {
+  children: React.ReactNode;
+  initialCatalog?: StorefrontCatalogPayload;
+  initialCms?: ShowcaseCmsBootstrap;
+  initialSets?: ResolvedShowcaseSet[];
+}
+
+export function ShowcaseProvider({
+  children,
+  initialCatalog,
+  initialCms,
+  initialSets,
+}: ShowcaseProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const catalogProducts = useMemo<(D2CProduct | StorefrontProduct)[]>(
+    () => (initialCatalog?.products?.length ? initialCatalog.products : D2C_PRODUCTS),
+    [initialCatalog]
+  );
+  const catalogSpaces = useMemo<PrimaryCategoryMeta[]>(
+    () => (initialCatalog?.spaces?.length ? initialCatalog.spaces : D2C_PRIMARY_CATEGORIES),
+    [initialCatalog]
+  );
+  const catalogCategories = useMemo(
+    () => initialCatalog?.categories ?? [],
+    [initialCatalog]
+  );
+  const fabricBooks = useMemo(
+    () => initialCatalog?.fabricBooks ?? [],
+    [initialCatalog]
+  );
+  const liveSets = useMemo<ResolvedShowcaseSet[]>(
+    () => (initialSets?.length ? initialSets : D2C_SHOWCASE_SETS),
+    [initialSets]
+  );
+  const siteConfig = initialCms?.config ?? null;
+  const cmsSections = useMemo(() => initialCms?.sections ?? [], [initialCms]);
+  const policies = useMemo(() => initialCms?.policies ?? [], [initialCms]);
+
   const [selectedSwatches, setSelectedSwatches] = useState<Record<string, number>>({
     'olive-sofa': 0,
     'terracotta-daybed': 0,
     'woven-chair': 0,
     'round-table': 0,
   });
+  const [selectedShadeCodes, setSelectedShadeCodes] = useState<Record<string, string | null>>({});
   const [bagItems, setBagItems] = useState<BagEntry[]>([]);
   const [savedSwatches, setSavedSwatches] = useState<SavedSwatchSample[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
@@ -137,14 +221,25 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       try {
-        setBagItems(safeReadJson<BagEntry[]>(window.localStorage, BAG_STORAGE_KEY, []));
-        setSavedSwatches(
-          safeReadJson<SavedSwatchSample[]>(window.localStorage, SWATCHES_STORAGE_KEY, [])
+        const storedBag = safeReadJson<BagEntry[]>(window.localStorage, BAG_STORAGE_KEY, []);
+        if (storedBag.length > 0) {
+          setBagItems((prev) => (prev.length > 0 ? [...storedBag, ...prev] : storedBag));
+        }
+        const storedSwatches = safeReadJson<SavedSwatchSample[]>(
+          window.localStorage,
+          SWATCHES_STORAGE_KEY,
+          []
         );
-        setRecentlyViewedIds(
-          safeReadJson<string[]>(window.localStorage, RECENT_STORAGE_KEY, [])
-        );
-        setUser(safeReadJson<D2CMockUser | null>(window.sessionStorage, USER_STORAGE_KEY, null));
+        if (storedSwatches.length > 0) {
+          setSavedSwatches((prev) => (prev.length > 0 ? prev : storedSwatches));
+        }
+        const storedRecent = safeReadJson<string[]>(window.localStorage, RECENT_STORAGE_KEY, []);
+        if (storedRecent.length > 0) {
+          setRecentlyViewedIds((prev) => (prev.length > 0 ? prev : storedRecent));
+        }
+        // Clean up any legacy client-side PII cache
+        window.sessionStorage.removeItem('dfurn_d2c_user_v1');
+        window.localStorage.removeItem('dfurn_d2c_user_v1');
 
         const seen = window.sessionStorage.getItem(INTRO_STORAGE_KEY) === '1';
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -160,6 +255,25 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       }
     });
     return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/showcase/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { customer?: { name: string; email: string; mobile: string } | null } | null) => {
+        if (!active || !json?.customer) return;
+        setUser({
+          name: json.customer.name || "D'furn Member",
+          email: json.customer.email || '',
+          mobile: json.customer.mobile,
+          signedInAt: Date.now(),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -190,25 +304,40 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   }, [recentlyViewedIds, hydrated]);
 
   useEffect(() => {
-    if (!hydrated) return;
-    try {
-      if (user) {
-        window.sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-      } else {
-        window.sessionStorage.removeItem(USER_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore quota errors
-    }
-  }, [user, hydrated]);
-
-  useEffect(() => {
     return () => {
       if (beaconTimerRef.current !== null) {
         window.clearTimeout(beaconTimerRef.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/showcase/account', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.customer) return;
+        setUser({
+          name: data.customer.name || "D'furn Member",
+          email: data.customer.email || '',
+          mobile: data.customer.mobile,
+          signedInAt: Date.now(),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pathname) return;
+    fetch('/api/showcase/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: pathname }),
+    }).catch(() => {});
+  }, [pathname]);
 
   useEffect(() => {
     if (!pendingFocusRef.current) return;
@@ -245,6 +374,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       captureNavOrigin(triggerEl, productId);
       setSearchOpen(false);
       setAccountOpen(false);
+      setBagOpen(false);
       setCustomizeProductId(null);
       pendingFocusRef.current = true;
       router.push(href);
@@ -252,24 +382,186 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
     [captureNavOrigin, router]
   );
 
-  const selectSwatch = useCallback((productId: string, swatchIndex: number) => {
-    setSelectedSwatches((prev) => ({ ...prev, [productId]: swatchIndex }));
-  }, []);
+  const resolveCatalogProductById = useCallback(
+    (id: string) =>
+      catalogProducts.find((p) => p.id === id) ?? getD2CProductById(id),
+    [catalogProducts]
+  );
 
-  const addToBag = useCallback((product: D2CProduct, swatchName: string) => {
-    setBagItems((prev) => {
-      const idx = prev.findIndex(
-        (entry) => entry.product.id === product.id && entry.swatchName === swatchName
-      );
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + 1 };
-        return copy;
+  const resolveCatalogSetBySlug = useCallback(
+    (slug: string) =>
+      liveSets.find((s) => s.slug === slug) ?? getShowcaseSetBySlug(slug),
+    [liveSets]
+  );
+
+  const selectSwatch = useCallback(
+    (productId: string, swatchIndex: number) => {
+      setSelectedSwatches((prev) => ({ ...prev, [productId]: swatchIndex }));
+      const prod = resolveCatalogProductById(productId);
+      const offered =
+        prod && 'offeredShadeCodes' in prod && Array.isArray((prod as StorefrontProduct).offeredShadeCodes)
+          ? (prod as StorefrontProduct).offeredShadeCodes
+          : null;
+      if (offered && offered[swatchIndex]) {
+        setSelectedShadeCodes((prev) => ({
+          ...prev,
+          [productId]: offered[swatchIndex],
+        }));
       }
-      return [...prev, { product, swatchName, quantity: 1 }];
-    });
-    toast.success(`Added ${product.name} · ${swatchName}`);
-  }, []);
+    },
+    [resolveCatalogProductById]
+  );
+
+  const selectShadeCode = useCallback(
+    (productId: string, shadeCode: string | null) => {
+      setSelectedShadeCodes((prev) => ({ ...prev, [productId]: shadeCode }));
+      if (!shadeCode) return;
+      const prod = resolveCatalogProductById(productId);
+      const offered =
+        prod && 'offeredShadeCodes' in prod && Array.isArray((prod as StorefrontProduct).offeredShadeCodes)
+          ? (prod as StorefrontProduct).offeredShadeCodes
+          : null;
+      if (offered) {
+        const idx = offered.indexOf(shadeCode);
+        if (idx >= 0) {
+          setSelectedSwatches((prev) => ({ ...prev, [productId]: idx }));
+        }
+      }
+    },
+    [resolveCatalogProductById]
+  );
+
+  const addToBag = useCallback(
+    (
+      product: D2CProduct,
+      swatchName: string,
+      configuredPriceOverride?: number,
+      meta?: {
+        shadeCode?: string | null;
+        sizeCode?: string;
+        sizeLabel?: string;
+        variantKey?: string;
+        sku?: string;
+      }
+    ) => {
+      const nextPrice =
+        typeof configuredPriceOverride === 'number' &&
+        Number.isFinite(configuredPriceOverride) &&
+        configuredPriceOverride > 0
+          ? Math.round(configuredPriceOverride)
+          : product.numericPrice;
+
+      const bagProduct: D2CProduct =
+        nextPrice !== product.numericPrice
+          ? {
+              ...product,
+              numericPrice: nextPrice,
+              priceLabel: `₹${nextPrice.toLocaleString('en-IN')}`,
+            }
+          : product;
+
+      setBagItems((prev) => {
+        const idx = prev.findIndex(
+          (entry) =>
+            entry.kind !== 'set' &&
+            entry.product.id === bagProduct.id &&
+            entry.swatchName === swatchName &&
+            entry.sizeCode === meta?.sizeCode &&
+            entry.shadeCode === meta?.shadeCode &&
+            entry.product.numericPrice === bagProduct.numericPrice
+        );
+        if (idx >= 0) {
+          const copy = [...prev];
+          const existing = copy[idx];
+          if (existing.kind !== 'set') {
+            copy[idx] = { ...existing, quantity: existing.quantity + 1 };
+          }
+          return copy;
+        }
+        return [
+          ...prev,
+          {
+            kind: 'product',
+            product: bagProduct,
+            swatchName,
+            quantity: 1,
+            shadeCode: meta?.shadeCode,
+            sizeCode: meta?.sizeCode,
+            sizeLabel: meta?.sizeLabel,
+            variantKey: meta?.variantKey,
+            sku: meta?.sku,
+          },
+        ];
+      });
+      toast.success(`Added ${product.name} · ${swatchName}`);
+    },
+    []
+  );
+
+  const addSetToBag = useCallback(
+    (set: ResolvedShowcaseSet, swatchIndicesByProductId?: Record<string, number>) => {
+      const itemsSnapshot: QuoteBagSetPieceSnapshot[] = set.resolvedPieces.map((piece) => {
+        const idx = swatchIndicesByProductId?.[piece.productId] ?? piece.defaultSwatchIndex;
+        const sw = piece.product.swatches[idx] ?? piece.product.swatches[0];
+        const offered =
+          'offeredShadeCodes' in piece.product &&
+          Array.isArray((piece.product as StorefrontProduct).offeredShadeCodes)
+            ? (piece.product as StorefrontProduct).offeredShadeCodes
+            : [];
+        const dbSizes =
+          'sizes' in piece.product && Array.isArray((piece.product as StorefrontProduct).sizes)
+            ? (piece.product as StorefrontProduct).sizes
+            : [];
+        return {
+          productId: piece.productId,
+          name: piece.product.name,
+          image: sw.image || piece.product.image,
+          swatchName: sw.name,
+          shadeCode: offered[idx] ?? null,
+          sizeCode: dbSizes[0]?.code ?? undefined,
+          quantity: piece.quantity,
+          unitPrice: piece.product.numericPrice,
+        };
+      });
+
+      const signature = itemsSnapshot.map((i) => `${i.productId}:${i.swatchName}`).join('|');
+
+      setBagItems((prev) => {
+        const idx = prev.findIndex(
+          (entry) =>
+            entry.kind === 'set' &&
+            entry.setId === set.id &&
+            entry.items.map((i) => `${i.productId}:${i.swatchName}`).join('|') === signature
+        );
+        if (idx >= 0) {
+          const copy = [...prev];
+          const existing = copy[idx];
+          if (existing.kind === 'set') {
+            copy[idx] = { ...existing, quantity: existing.quantity + 1 };
+          }
+          return copy;
+        }
+        return [
+          ...prev,
+          {
+            kind: 'set',
+            setId: set.id,
+            setSlug: set.slug,
+            setName: set.name,
+            categoryLabel: set.categoryTitle,
+            heroImage: set.heroImage,
+            individualPrice: set.pricing.individualTotal,
+            setPrice: set.pricing.setPrice,
+            discountPct: set.pricing.discountPct,
+            quantity: 1,
+            items: itemsSnapshot,
+          },
+        ];
+      });
+      toast.success(`Added ${set.name} · ${set.pricing.discountPct}% set savings`);
+    },
+    []
+  );
 
   const updateBagQuantity = useCallback((index: number, delta: number) => {
     setBagItems((prev) => {
@@ -297,10 +589,10 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
         (item) => item.productId === sample.productId && item.swatchName === sample.swatchName
       );
       if (exists) {
-        toast.info(`${sample.swatchName} sample already saved`);
+        toast.info(`${sample.swatchName} finish already bookmarked`);
         return prev;
       }
-      toast.success(`Sample saved · ${sample.swatchName}`);
+      toast.success(`Finish shortlisted · ${sample.swatchName}`);
       return [{ ...sample, savedAt: Date.now() }, ...prev];
     });
   }, []);
@@ -371,29 +663,9 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
 
   const closeBag = useCallback(() => setBagOpen(false), []);
 
-  const signIn = useCallback((email: string, name?: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const displayName = name?.trim() || cleanEmail.split('@')[0] || 'Member';
-    setUser({
-      name: displayName.charAt(0).toUpperCase() + displayName.slice(1),
-      email: cleanEmail,
-      signedInAt: Date.now(),
-    });
-    toast.success(`Signed in as ${displayName}`);
-  }, []);
-
-  const signUp = useCallback((name: string, email: string) => {
-    const cleanName = name.trim() || 'Member';
-    setUser({
-      name: cleanName,
-      email: email.trim().toLowerCase(),
-      signedInAt: Date.now(),
-    });
-    toast.success(`Account created · Welcome, ${cleanName}`);
-  }, []);
-
   const signOut = useCallback(() => {
     setUser(null);
+    fetch('/api/showcase/auth/logout', { method: 'POST' }).catch(() => {});
     toast.success('Signed out');
   }, []);
 
@@ -430,8 +702,8 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
   );
 
   const customizeProduct = useMemo(
-    () => (customizeProductId ? getD2CProductById(customizeProductId) ?? null : null),
-    [customizeProductId]
+    () => (customizeProductId ? resolveCatalogProductById(customizeProductId) ?? null : null),
+    [customizeProductId, resolveCatalogProductById]
   );
 
   const isOverlayOpen =
@@ -443,11 +715,24 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<ShowcaseContextValue>(
     () => ({
+      catalogProducts,
+      catalogSpaces,
+      catalogCategories,
+      fabricBooks,
+      liveSets,
+      siteConfig,
+      cmsSections,
+      policies,
+      getProductById: resolveCatalogProductById,
+      getSetBySlug: resolveCatalogSetBySlug,
       selectedSwatches,
+      selectedShadeCodes,
       selectSwatch,
+      selectShadeCode,
       bagItems,
       bagCount,
       addToBag,
+      addSetToBag,
       updateBagQuantity,
       removeFromBag,
       clearBag,
@@ -472,8 +757,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       closeBag,
       isOverlayOpen,
       user,
-      signIn,
-      signUp,
+      setAuthenticatedUser: setUser,
       signOut,
       navOrigin,
       captureNavOrigin,
@@ -484,11 +768,24 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       replayIntro,
     }),
     [
+      catalogProducts,
+      catalogSpaces,
+      catalogCategories,
+      fabricBooks,
+      liveSets,
+      siteConfig,
+      cmsSections,
+      policies,
+      resolveCatalogProductById,
+      resolveCatalogSetBySlug,
       selectedSwatches,
+      selectedShadeCodes,
       selectSwatch,
+      selectShadeCode,
       bagItems,
       bagCount,
       addToBag,
+      addSetToBag,
       updateBagQuantity,
       removeFromBag,
       clearBag,
@@ -512,8 +809,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
       closeBag,
       isOverlayOpen,
       user,
-      signIn,
-      signUp,
+      setUser,
       signOut,
       navOrigin,
       captureNavOrigin,
@@ -550,6 +846,7 @@ export function ShowcaseProvider({ children }: { children: React.ReactNode }) {
         items={bagItems}
         savedSwatches={savedSwatches}
         onClose={closeBag}
+        onProceedToCheckout={(el) => navigateWithOrigin('/showcase/checkout', el)}
         onUpdateQuantity={updateBagQuantity}
         onRemove={removeFromBag}
         onRemoveSwatch={removeSavedSwatch}

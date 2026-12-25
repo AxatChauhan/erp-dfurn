@@ -167,7 +167,7 @@ export function HomeSnapController() {
         const y = window.scrollY;
         const firstStop = stops[0];
         const lastStop = stops[stops.length - 1];
-        if (isInsideContinuousZone(y, 1, continuousZones) && isInsideContinuousZone(y, -1, continuousZones)) {
+        if (isInsideContinuousZone(y, 1, continuousZones) || isInsideContinuousZone(y, -1, continuousZones)) {
           return;
         }
         if (y < firstStop - 40 || y >= lastStop + 48 || y >= footerStartY - 80) return;

@@ -9,10 +9,17 @@ import { useShowcase } from './ShowcaseContext';
 import { CipherText } from './CipherText';
 
 export function BestsellersSection() {
-  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin } =
+  const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin, catalogProducts } =
     useShowcase();
-  // User requested exactly 3 best sellers (all 3 support real live color-variant cutouts)
-  const bestsellers = useMemo(() => getBestsellerProducts(3), []);
+  const bestsellers = useMemo(() => {
+    const live = catalogProducts.filter((p) => p.isBestseller);
+    if (live.length >= 3) return live.slice(0, 3);
+    if (catalogProducts.length > 0) {
+      const rest = catalogProducts.filter((p) => !p.isBestseller);
+      return [...live, ...rest].slice(0, 3);
+    }
+    return getBestsellerProducts(3);
+  }, [catalogProducts]);
 
   return (
     <section
@@ -20,7 +27,7 @@ export function BestsellersSection() {
       data-testid="d2c-bestsellers"
       data-d2c-snap-section="true"
       aria-label="Bestselling furniture"
-      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[520px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
     >
       <div className="max-w-[1440px] w-full mx-auto space-y-5 lg:space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">

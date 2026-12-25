@@ -57,11 +57,12 @@ export const D2C_MEDIA = {
     weaveDetail: '/showcase/d2c/custom/weave-detail.jpg',
   },
   journey: [
-    '/showcase/d2c/journey/step-00-order.jpg',
-    '/showcase/d2c/journey/step-25-blueprint.jpg',
+    '/showcase/d2c/journey/journey-00-order.jpg',
+    '/showcase/d2c/pages/about-workshop.jpg',
     '/showcase/d2c/journey/step-50-craft.jpg',
-    '/showcase/d2c/journey/step-75-dispatch.webp',
-    '/showcase/d2c/journey/step-100-home.jpg',
+    '/showcase/d2c/journey/journey-60-dispatch.jpg',
+    '/showcase/d2c/journey/step-00-order.jpg',
+    '/showcase/d2c/journey/journey-100-installed.jpg',
   ],
   lifestyle: {
     living: '/showcase/d2c/lifestyle/living-in-use.jpg',
@@ -76,6 +77,14 @@ export const D2C_MEDIA = {
   pages: {
     aboutWorkshop: '/showcase/d2c/pages/about-workshop.jpg',
     loginEditorial: '/showcase/d2c/pages/login-editorial.jpg',
+  },
+  trust: {
+    bwBenchStitching: '/showcase/d2c/trust/bw-bench-stitching.jpg',
+    bwTigJoinery: '/showcase/d2c/trust/bw-tig-joinery.jpg',
+    workshopSerialPlate: '/showcase/d2c/trust/workshop-serial-plate.jpg',
+    spaceVillaTerrace: '/showcase/d2c/lifestyle/terrace-in-use.jpg',
+    spaceAhmedabadResidence: '/showcase/d2c/lifestyle/living-in-use.jpg',
+    spaceWorkplaceStudy: '/showcase/d2c/lifestyle/wfh-in-use.jpg',
   },
   previewProducts: {
     bedBoucle: '/showcase/d2c/preview-products/bed-boucle.png',

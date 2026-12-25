@@ -5,6 +5,10 @@
     {
       "path": "/api/telephony/daily-digest",
       "schedule": "45 12 * * *"
+    },
+    {
+      "path": "/api/cron/d2c-expire-unpaid",
+      "schedule": "0 * * * *"
     }
   ]
 }

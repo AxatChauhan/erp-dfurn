@@ -27,6 +27,7 @@ model User {
   activityLogs        AgentActivityLog[]
   deviceTokens        DeviceToken[]
   notificationSetting AdminNotificationSetting?
+  d2cAuditLogs        D2cAuditLog[]
 
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
@@ -75,6 +76,8 @@ model Client {
   quotations         Quotation[]
   jobOrders          JobOrder[]
   callSessions       TelephonyCallSession[]
+  d2cCustomers       D2cCustomer[]
+  d2cOrders          D2cOrder[]
   
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
@@ -146,6 +149,8 @@ model Enquiry {
   leadEngineItem   LeadEngineItem?
   callSessions     TelephonyCallSession[]
   siteVisits       LeadSiteVisit[]
+  d2cOrders        D2cOrder[]
+  d2cDealerEnquiries D2cDealerEnquiry[]
   
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -501,6 +506,7 @@ model JobOrder {
   projectManagerName String?
   salespersonName    String?
   boqLines           Json?      // Array of { name, quantity, unit, lineTotal, refId }
+  d2cOrders          D2cOrder[]
   
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
@@ -558,6 +564,7 @@ model MasterProduct {
   packingList          Json?         // { configured: boolean, boxes: any[] }
   
   variants             Variant[]
+  d2cProducts          D2cProduct[]
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @default(now()) @updatedAt
 
@@ -594,6 +601,7 @@ model Variant {
   costing              Json?              // { materialCost, labourCost, energyCost, overheadsPct, commissionPct, totalCost, marginPct }
   
   semiFinishedGoods    SemiFinishedGood[]
+  d2cVariants          D2cProductVariant[]
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @default(now()) @updatedAt
 
@@ -606,6 +614,7 @@ model StandardCatalogue {
   description String?
   facets      Json             // [{ key: string, name: string, values: string[] }]
   entries     CatalogueEntry[]
+  d2cFabricBooks D2cFabricBook[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @default(now()) @updatedAt
 }
@@ -621,6 +630,7 @@ model CatalogueEntry {
   attributes  Json?             // { [facetKey]: string }
   materialIds String[]          // Linked raw material inventory codes/IDs
   isActive    Boolean           @default(true)
+  d2cShades   D2cShade[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @default(now()) @updatedAt
 
@@ -1040,5 +1050,762 @@ model AdminNotificationSetting {
   lastDigestSentDate        String?
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
+}
+
+// =============================================================
+// D2C STOREFRONT (/showcase) & ADMIN PANEL DOMAIN
+// =============================================================
+
+model D2cSpace {
+  id                 String        @id @default(uuid())
+  slug               String        @unique
+  name               String
+  indexLabel         String        @default("01")
+  eyebrow            String        @default("")
+  description        String        @db.Text
+  heroEmptyImage     String        @default("")
+  heroFurnishedImage String        @default("")
+  stripImage         String        @default("")
+  sortOrder          Int           @default(0)
+  isActive           Boolean       @default(true)
+  categories         D2cCategory[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model D2cCategory {
+  id                 String       @id @default(uuid())
+  spaceId            String
+  space              D2cSpace     @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  slug               String       @unique
+  name               String
+  tagline            String       @default("")
+  description        String       @default("") @db.Text
+  previewImage       String       @default("")
+  sceneType          String       @default("day") // day | door | fill | rise | sun
+  hsnCode            String       @default("9403")
+  sortOrder          Int          @default(0)
+  isActive           Boolean      @default(true)
+  showComingSoon     Boolean      @default(false)
+  masterSpecsJson    Json?        // SpecParam[]
+  collectRegionsJson Json?        // [{ name, pincodes[] }]
+  seoTitle           String?
+  seoDescription     String?
+  products           D2cProduct[]
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([spaceId, sortOrder])
+  @@index([isActive])
+}
+
+model D2cFabricBook {
+  id                  String             @id @default(uuid())
+  code                String             @unique
+  name                String
+  tier                String             @default("Standard") // Standard | Premium | Ultra Premium
+  tierSurchargePaise  Int                @default(0)
+  materialFamily      String             @default("Boucle")
+  cardCategory        String             @default("fabric") // fabric | powder-coat
+  supplierName        String?
+  martindale          String?
+  composition         String?
+  weatherSpec         String?
+  careNote            String?
+  indoorSafe          Boolean            @default(true)
+  outdoorSafe         Boolean            @default(false)
+  b2bRateInr          Int                @default(0)
+  mrpRateInr          Int                @default(0)
+  oldRateInr          Int?
+  standardCatalogueId String?
+  standardCatalogue   StandardCatalogue? @relation(fields: [standardCatalogueId], references: [id], onDelete: SetNull)
+  isActive            Boolean            @default(true)
+  sortOrder           Int                @default(0)
+  shades              D2cShade[]
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@index([standardCatalogueId])
+}
+
+model D2cShade {
+  id               String          @id @default(uuid())
+  fabricBookId     String
+  fabricBook       D2cFabricBook   @relation(fields: [fabricBookId], references: [id], onDelete: Cascade)
+  code             String          @unique // Immutable e.g. NOVEL-07, BHF-101
+  name             String
+  hex              String          @default("#888888")
+  swatchImageUrl   String?
+  macroImageUrl    String?
+  isTwoTone        Boolean         @default(false)
+  isHidden         Boolean         @default(false)
+  catalogueEntryId String?
+  catalogueEntry   CatalogueEntry? @relation(fields: [catalogueEntryId], references: [id], onDelete: SetNull)
+  sortOrder        Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([fabricBookId, isHidden, sortOrder])
+  @@index([catalogueEntryId])
+}
+
+model D2cProduct {
+  id                       String              @id @default(uuid())
+  slug                     String              @unique
+  name                     String
+  tagline                  String              @default("")
+  categoryId               String
+  category                 D2cCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  secondarySpaceIds        String[]            @default([])
+  masterProductId          String?
+  masterProduct            MasterProduct?      @relation(fields: [masterProductId], references: [id], onDelete: SetNull)
+  kind                     String              @default("sofa")
+  materialFamily           String              @default("Boucle")
+  hsnCode                  String?
+  allowExtendedFabricBooks Boolean             @default(true)
+  isBestseller             Boolean             @default(false)
+  bestsellerRank           Int?
+  isPaused                 Boolean             @default(false)
+  everLive                 Boolean             @default(false)
+  isLegacyColours          Boolean             @default(false)
+  isPreviewPricing         Boolean             @default(false)
+  pairsWithSlugs           String[]            @default([])
+  shownConfigJson          Json?               // { sizeCode, side? }
+  photoScale               Float               @default(1.0)
+  sketchUrl                String?
+  calloutsJson             Json?               // JoineryCallout[]
+  intro                    String              @default("") @db.Text
+  descriptionParagraphs    String[]            @default([])
+  highlights               String[]            @default([])
+  faqsJson                 Json?               // [{ q, a }]
+  specsValuesJson          Json?               // Record<string, string>
+  hiddenSpecs              String[]            @default([])
+  extraSpecsJson           Json?               // ExtraSpec[]
+  sizesJson                Json?               // [{ code, label, lMm, bMm, hMm, fabricMeters?, note? }]
+  leadTimeText             String              @default("14 to 18 Business Days")
+  warrantyText             String              @default("5-Year Structural Warranty")
+  weatherRating            String              @default("Indoor Architectural")
+  stockOptionLabel         String              @default("Finish & Fabric")
+  offeredShadeCodes        String[]            @default([])
+  ownFabricSend            Boolean             @default(false)
+  ownFabricCollect         Boolean             @default(false)
+  extraOptionsJson         Json?               // ExtraOption[]
+  seoTitle                 String?
+  seoDescription           String?
+  mainVariantKey           String?
+  altTextsJson             Json?               // Record<string, string> keyed by lower(shadeCode)
+  readinessCacheJson       Json?               // { state, checks }
+  variants                 D2cProductVariant[]
+  media                    D2cMediaAsset[]
+  stockEntries             D2cStockEntry[]
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  @@index([categoryId])
+  @@index([masterProductId])
+  @@index([isPaused, isBestseller])
+}
+
+model D2cProductVariant {
+  id                 String    @id @default(uuid())
+  productId          String
+  product            D2cProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantKey         String    // e.g. 3s:NOVEL-07 or 3s:own
+  sku                String    @unique
+  sizeCode           String
+  sizeLabel          String
+  shadeCode          String?
+  shadeName          String
+  isOwnFabric        Boolean   @default(false)
+  erpVariantId       String?
+  erpVariant         Variant?  @relation(fields: [erpVariantId], references: [id], onDelete: SetNull)
+  mrpPaise           Int?
+  discountPct        Int       @default(0)
+  sellingPaise       Int?
+  typedById          String?
+  typedByName        String?
+  typedAt            DateTime?
+  checkedById        String?
+  checkedByName      String?
+  checkedAt          DateTime?
+  checkedMrpPaise    Int?
+  checkedDiscountPct Int?
+  cutoutImageUrl     String?
+  widthPx            Int?
+  heightPx           Int?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([productId, variantKey])
+  @@index([productId, isActive])
+  @@index([erpVariantId])
+  @@index([shadeCode])
+}
+
+model D2cMediaAsset {
+  id             String        @id @default(uuid())
+  productId      String?
+  product        D2cProduct?   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  setId          String?
+  set            D2cBundleSet? @relation(fields: [setId], references: [id], onDelete: Cascade)
+  kind           String        @default("room") // room | closeup | drawing | video | banner | swatch
+  url            String
+  shadeCode      String?
+  altText        String        @default("")
+  uses           String[]      @default([]) // gallery | category | home | share
+  sortOrder      Int           @default(0)
+  uploadedById   String?
+  uploadedByName String?
+  approved       Boolean       @default(false)
+  approvedById   String?
+  approvedByName String?
+  approvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([productId, approved, sortOrder])
+  @@index([setId])
+}
+
+model D2cStockEntry {
+  id            String     @id @default(uuid())
+  sku           String
+  productId     String
+  product       D2cProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sizeCode      String
+  shadeCode     String
+  qty           Int
+  unitCostPaise Int        @default(0)
+  sourceType    String     @default("MANUAL") // MANUAL | ERP_JOB_ORDER | ORDER_DISPATCH | ORDER_CANCEL_RETURN | ADJUSTMENT
+  referenceId   String?
+  note          String     @default("")
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime   @default(now())
+
+  @@index([sku, createdAt])
+  @@index([productId])
+  @@index([referenceId])
+}
+
+model D2cBundleSet {
+  id               String          @id @default(uuid())
+  slug             String          @unique
+  name             String
+  eyebrow          String          @default("Curated Room Set")
+  tagline          String          @default("")
+  about            String          @default("") @db.Text
+  categorySlug     String          @default("living")
+  roomFootprint    String          @default("")
+  leadTime         String          @default("14 to 18 Business Days")
+  warranty         String          @default("5-Year Structural Warranty")
+  highlights       String[]        @default([])
+  piecesJson       Json            // [{ productId, slug, sizeCode, shadeCode, qty, roleLabel?, hotspot? }]
+  discountType     String          @default("percent") // percent | flat
+  discountPct      Int?            @default(5)
+  discountOffPaise Int?
+  active           Boolean         @default(false)
+  fromDay          String?
+  toDay            String?
+  posterUrl        String?
+  squareUrl        String?
+  galleryUrls      String[]        @default([])
+  posterAlt        String          @default("")
+  createdById      String?
+  media            D2cMediaAsset[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([active])
+  @@index([categorySlug])
+}
+
+model D2cCoupon {
+  code          String   @id
+  mobile        String?
+  discountType  String   @default("percent") // percent | flat
+  pct           Int?
+  offPaise      Int?
+  capPaise      Int?
+  minOrderPaise Int      @default(0)
+  fromDay       String?
+  toDay         String?
+  maxUses       Int?
+  perMobile     Int      @default(1)
+  active        Boolean  @default(true)
+  note          String   @default("")
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@index([active])
+}
+
+model D2cPageSection {
+  id          String   @id @default(uuid())
+  pageKey     String   // home | about | craft | footer
+  sectionKey  String
+  title       String   @default("")
+  subtitle    String   @default("")
+  payloadJson Json
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([pageKey, sectionKey])
+  @@index([pageKey, isActive, sortOrder])
+}
+
+model D2cPolicyPage {
+  id             String   @id @default(uuid())
+  slug           String   @unique
+  title          String
+  contentMarkdown String  @db.Text
+  seoTitle       String?
+  seoDescription String?
+  isPublished    Boolean  @default(true)
+  updatedById    String?
+  updatedAt      DateTime @updatedAt
+}
+
+model D2cSiteConfig {
+  id                         String   @id @default("default")
+  brandName                  String   @default("d'furn")
+  tagline                    String   @default("Architectural Living & Outdoor Furniture")
+  whatsappNumber             String   @default("")
+  supportPhone               String   @default("")
+  supportEmail               String   @default("")
+  sellerLegalName            String   @default("D'furn Modular Systems")
+  sellerGstin                String   @default("")
+  sellerCin                  String   @default("")
+  sellerStateCode            String   @default("24")
+  sellerAddress              String   @default("")
+  grievanceOfficerName       String   @default("")
+  grievanceOfficerEmail      String   @default("")
+  grievanceOfficerPhone      String   @default("")
+  announcementText           String   @default("")
+  announcementHref           String   @default("")
+  announcementActive         Boolean  @default(false)
+  defaultSeoTitle            String   @default("D'furn · Architectural Furniture Crafted in India")
+  defaultSeoDescription      String   @default("Modular sofas, beds, outdoor lounges, workspace and foyer furniture made to order in India.")
+  ogImageUrl                 String?
+  ga4Id                      String?
+  metaPixelId                String?
+  freeShippingThresholdPaise Int      @default(5000000)
+  perSlotCapacity            Int      @default(2)
+  installLeadDays            Int      @default(14)
+  installTimeSlots           String[] @default(["10:00 AM to 1:00 PM", "2:00 PM to 5:00 PM"])
+  updatedAt                  DateTime @updatedAt
+}
+
+model D2cDeliveryTier {
+  id               String   @id @default(uuid())
+  name             String   @unique
+  note             String   @default("")
+  extraLeadDays    Int      @default(0)
+  deliveryFeePaise Int      @default(0)
+  pincodes         String[] @default([])
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  updatedAt        DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model D2cNewsletterSub {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  source       String   @default("footer")
+  isActive     Boolean  @default(true)
+  subscribedAt DateTime @default(now())
+}
+
+model D2cCustomer {
+  id              String               @id @default(uuid())
+  mobile          String               @unique
+  name            String               @default("")
+  email           String               @default("")
+  buyerGstin      String?
+  marketingOptIn  Boolean              @default(false)
+  whatsappUpdates Boolean              @default(false)
+  sessionKey      String               @default(uuid())
+  erpClientId     String?
+  erpClient       Client?              @relation(fields: [erpClientId], references: [id], onDelete: SetNull)
+  addresses       D2cCustomerAddress[]
+  orders          D2cOrder[]
+  tickets         D2cSupportTicket[]
+  dataRequests    D2cDataRequest[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([erpClientId])
+}
+
+model D2cCustomerAddress {
+  id         String      @id @default(uuid())
+  customerId String
+  customer   D2cCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tag        String      @default("Home")
+  line1      String
+  landmark   String      @default("")
+  city       String
+  state      String
+  stateCode  String
+  pincode    String
+  floor      String      @default("")
+  hasLift    Boolean     @default(false)
+  isDefault  Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+
+  @@index([customerId])
+}
+
+model D2cOtpChallenge {
+  id        String   @id @default(uuid())
+  mobile    String
+  purpose   String   // sign_in | checkout | change_mobile
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([mobile, createdAt])
+}
+
+model D2cOrder {
+  id                  String                 @id // e.g. DFW-100001
+  requestId           String?                @unique
+  customerId          String?
+  customer            D2cCustomer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  mobile              String
+  customerName        String
+  customerEmail       String                 @default("")
+  buyerGstin          String?
+  status              String                 @default("awaiting_payment") // awaiting_payment | confirmed | in_production | ready_to_ship | out_for_installation | installed | cancelled
+  flag                String?                // amount_mismatch | late_payment | manual_review
+  flagClearedNote     String?
+  flagClearedById     String?
+  subtotalPaise       Int                    @default(0)
+  setDiscountPaise    Int                    @default(0)
+  couponCode          String?
+  couponDiscountPaise Int                    @default(0)
+  deliveryFeePaise    Int                    @default(0)
+  taxablePaise        Int                    @default(0)
+  gstPaise            Int                    @default(0)
+  totalPaise          Int
+  paidPaise           Int                    @default(0)
+  refundedPaise       Int                    @default(0)
+  appliedSetsJson     Json?
+  addressSnapshotJson Json
+  stateCode           String
+  installDate         String?
+  installTime         String?
+  trafficSource       String?
+  utmCampaign         String?
+  placedAt            DateTime               @default(now())
+  paidAt              DateTime?
+  cancelUntil         DateTime?
+  cancelledAt         DateTime?
+  cancelReason        String?
+  erpClientId         String?
+  erpClient           Client?                @relation(fields: [erpClientId], references: [id], onDelete: SetNull)
+  erpJobOrderId       String?
+  erpJobOrder         JobOrder?              @relation(fields: [erpJobOrderId], references: [id], onDelete: SetNull)
+  erpEnquiryId        String?
+  erpEnquiry          Enquiry?               @relation(fields: [erpEnquiryId], references: [id], onDelete: SetNull)
+  lines               D2cOrderLine[]
+  payments            D2cPayment[]
+  refunds             D2cRefund[]
+  documents           D2cDocument[]
+  notes               D2cOrderNote[]
+  installAssignment   D2cInstallAssignment?
+  tickets             D2cSupportTicket[]
+
+  @@index([mobile])
+  @@index([customerId])
+  @@index([status, placedAt(sort: Desc)])
+  @@index([installDate, installTime])
+  @@index([couponCode])
+  @@index([erpJobOrderId])
+}
+
+model D2cOrderLine {
+  id                  String   @id @default(uuid())
+  orderId             String
+  order               D2cOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position            Int      @default(0)
+  productId           String?
+  slug                String
+  title               String
+  hsnCode             String   @default("9403")
+  sizeCode            String   @default("")
+  sizeLabel           String   @default("")
+  shadeCode           String?
+  shadeName           String   @default("")
+  shadeHex            String?
+  isOwnFabric         Boolean  @default(false)
+  selectedOptionsJson Json?
+  mrpPaise            Int?
+  discountPct         Int?
+  qty                 Int
+  unitPaise           Int
+  linePaise           Int
+  couponSharePaise    Int      @default(0)
+  setSharePaise       Int      @default(0)
+  stagesJson          Json?
+  currentStageIndex   Int      @default(0)
+  photoUrl            String?
+
+  @@index([orderId])
+}
+
+model D2cPayment {
+  id               String   @id @default(uuid())
+  orderId          String
+  order            D2cOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountPaise      Int
+  gateway          String   @default("razorpay")
+  gatewayOrderId   String?
+  gatewayPaymentId String?  @unique
+  status           String   @default("pending") // pending | paid | failed | amount_mismatch | late
+  method           String?
+  error            String?
+  isDuplicate      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([gatewayOrderId])
+}
+
+model D2cRefund {
+  id               String        @id @default(uuid())
+  orderId          String
+  order            D2cOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gatewayPaymentId String?
+  gatewayRefundId  String?       @unique
+  amountPaise      Int
+  status           String        @default("pending") // pending | processed | failed
+  reason           String        @default("")
+  initiatedById    String?
+  documents        D2cDocument[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([orderId])
+}
+
+model D2cDocument {
+  id           String     @id @default(uuid())
+  number       String     @unique
+  kind         String     // receipt | invoice | credit_note
+  orderId      String
+  order        D2cOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refundId     String?
+  refund       D2cRefund? @relation(fields: [refundId], references: [id], onDelete: SetNull)
+  fy           String
+  issuedAt     DateTime   @default(now())
+  snapshotJson Json
+
+  @@index([orderId, kind])
+  @@index([refundId])
+}
+
+model D2cDocCounter {
+  kind       String
+  fy         String
+  lastNumber Int    @default(0)
+
+  @@id([kind, fy])
+}
+
+model D2cOrderNote {
+  id         String   @id @default(uuid())
+  orderId    String
+  order      D2cOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  authorId   String?
+  authorName String   @default("Staff")
+  text       String   @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model D2cPaymentEvent {
+  eventId    String   @id
+  kind       String
+  receivedAt DateTime @default(now())
+}
+
+model D2cOrderAttempt {
+  id        String   @id @default(uuid())
+  ip        String
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+}
+
+model D2cFormAttempt {
+  id        String   @id @default(uuid())
+  form      String
+  ip        String
+  createdAt DateTime @default(now())
+
+  @@index([form, ip, createdAt])
+}
+
+model D2cLogisticsPartner {
+  id          String                 @id @default(uuid())
+  name        String
+  kind        String                 @default("install") // install | transport
+  covers      String                 @default("")
+  rate        String                 @default("")
+  contact     String                 @default("")
+  active      Boolean                @default(true)
+  crew        D2cLogisticsCrew[]
+  assignments D2cInstallAssignment[]
+  createdAt   DateTime               @default(now())
+}
+
+model D2cLogisticsCrew {
+  id        String               @id @default(uuid())
+  name      String
+  role      String               @default("both") // driver | fitter | both
+  mobile    String               @default("")
+  partnerId String?
+  partner   D2cLogisticsPartner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  licence   String               @default("")
+  licenceTo String?              // YYYY-MM-DD
+  areas     String               @default("")
+  active    Boolean              @default(true)
+  createdAt DateTime             @default(now())
+
+  @@index([partnerId])
+}
+
+model D2cLogisticsVehicle {
+  id          String                 @id @default(uuid())
+  number      String                 @unique
+  kind        String                 @default("")
+  fits        String                 @default("")
+  insuranceTo String?                // YYYY-MM-DD
+  pucTo       String?                // YYYY-MM-DD
+  active      Boolean                @default(true)
+  assignments D2cInstallAssignment[]
+  createdAt   DateTime               @default(now())
+}
+
+model D2cInstallAssignment {
+  orderId   String               @id
+  order     D2cOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  crewIds   String[]             @default([])
+  vehicleId String?
+  vehicle   D2cLogisticsVehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  partnerId String?
+  partner   D2cLogisticsPartner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  updatedAt DateTime             @updatedAt
+
+  @@index([vehicleId])
+  @@index([partnerId])
+}
+
+model D2cSupportTicket {
+  id                String       @id @default(uuid())
+  ticketCode        String       @unique
+  customerId        String?
+  customer          D2cCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  mobile            String
+  orderId           String?
+  order             D2cOrder?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  topic             String
+  message           String       @db.Text
+  preferredContact  String       @default("wa") // wa | call
+  status            String       @default("Open") // Open | Replied | Resolved
+  assignedToId      String?
+  internalReplyNote String?      @db.Text
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([mobile])
+  @@index([orderId])
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model D2cDealerEnquiry {
+  id           String   @id @default(uuid())
+  name         String
+  firm         String   @default("")
+  mobile       String
+  email        String   @default("")
+  city         String   @default("")
+  gstin        String   @default("")
+  message      String   @default("") @db.Text
+  status       String   @default("NEW") // NEW | CONTACTED | CONVERTED
+  erpEnquiryId String?
+  erpEnquiry   Enquiry? @relation(fields: [erpEnquiryId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([erpEnquiryId])
+}
+
+model D2cDataRequest {
+  id          String       @id @default(uuid())
+  customerId  String?
+  customer    D2cCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  mobile      String
+  kind        String       // copy | deletion
+  status      String       @default("open") // open | done
+  dueAt       DateTime
+  handledAt   DateTime?
+  handledById String?
+  notes       String?      @db.Text
+  createdAt   DateTime     @default(now())
+
+  @@index([status, dueAt])
+}
+
+model D2cPageView {
+  day      String
+  path     String
+  country  String @default("")
+  region   String @default("")
+  city     String @default("")
+  source   String @default("")
+  campaign String @default("")
+  device   String @default("")
+  views    Int    @default(0)
+
+  @@id([day, path, country, region, city, source, campaign, device])
+  @@index([day])
+}
+
+model D2cUnservedPin {
+  pin    String   @id
+  checks Int      @default(0)
+  lastAt DateTime @default(now())
+}
+
+model D2cAuditLog {
+  id          String   @id @default(uuid())
+  actorUserId String?
+  actorUser   User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorName   String
+  area        String
+  action      String
+  entity      String
+  entityId    String
+  beforeJson  Json?
+  afterJson   Json?
+  createdAt   DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([area, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
 }
 

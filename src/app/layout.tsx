@@ -56,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${googleSans.className} h-full bg-[#f5f6f8] text-slate-800 font-sans overflow-x-hidden antialiased`}>
         <ServiceWorkerRegister />
         {children}
-        <Toaster position="top-right" richColors />
+        <Toaster position="bottom-left" richColors />
       </body>
     </html>
   );

@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { D2CProduct } from './d2cCatalogEnrichment';
+import { easeInOutCubic } from './d2cMotionUtils';
 
 export interface ParsedProductDimensions {
   lengthMm: number;
@@ -221,35 +222,163 @@ function DimensionBracket({
   );
 }
 
+export interface ProductDimensionsSectionProps {
+  product: D2CProduct;
+  overrideDimensions?: string;
+  pieceCount?: number;
+  pieceSummary?: string;
+  doorwayMinMm?: number;
+}
+
 /**
  * Two-column technical orthographic Dimensions section rendered beneath the
- * PDP product showcase, matching the dual mm/inch architectural schematic layout.
+ * PDP product showcase, matching the dual mm/inch architectural schematic layout
+ * with Castlery Overall vs Modular Pieces + dfurn-d2c-main doorway clearance check.
  */
-export function ProductDimensionsSection({ product }: { product: D2CProduct }) {
-  const dims = parseProductDimensions(product.dimensions);
+export function ProductDimensionsSection({
+  product,
+  overrideDimensions,
+  pieceCount = 1,
+  pieceSummary,
+  doorwayMinMm,
+}: ProductDimensionsSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const animatingRef = useRef(false);
+  const cooldownUntilRef = useRef(0);
+
+  const displayDimensions = overrideDimensions ?? product.dimensions;
+  const dims = parseProductDimensions(displayDimensions);
   const archetype = resolveArchetype(product);
+  const minDoorway = doorwayMinMm ?? Math.min(dims.breadthMm, dims.heightMm) + 40;
+
+  // Gentle arrival snap on desktop wheel scroll so the full schematics + fit bar frame cleanly in view
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const easeScrollTo = (targetY: number, durationMs = 460) => {
+      const startY = window.scrollY;
+      const diff = targetY - startY;
+      if (Math.abs(diff) < 4) return;
+      animatingRef.current = true;
+      cooldownUntilRef.current = Date.now() + durationMs + 320;
+      const startedAt = performance.now();
+
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startedAt) / durationMs);
+        window.scrollTo({ top: startY + diff * easeInOutCubic(t), behavior: 'instant' });
+        if (t < 1) {
+          window.requestAnimationFrame(step);
+        } else {
+          animatingRef.current = false;
+        }
+      };
+
+      window.requestAnimationFrame(step);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (window.innerWidth < 1024 || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 2) return;
+      const el = sectionRef.current;
+      if (!el) return;
+
+      if (animatingRef.current) {
+        e.preventDefault();
+        return;
+      }
+      if (Date.now() < cooldownUntilRef.current) return;
+
+      const vh = window.innerHeight || 720;
+      const stickyBar = document.querySelector<HTMLElement>('[data-testid="d2c-pdp-sticky-bar"]');
+      const barH = stickyBar ? Math.round(stickyBar.getBoundingClientRect().height) : 64;
+      const navbarOffset = e.deltaY < 0 ? 64 : 0;
+      const sectionTop = Math.round(el.getBoundingClientRect().top + window.scrollY);
+      const snapTargetY = Math.max(0, sectionTop - barH - navbarOffset);
+      const y = window.scrollY;
+
+      const approachingDown =
+        e.deltaY > 0 && y >= snapTargetY - vh * 0.48 && y < snapTargetY - 10;
+      const approachingUp =
+        e.deltaY < 0 && y > snapTargetY + 18 && y <= snapTargetY + el.offsetHeight * 0.48;
+
+      if (approachingDown || approachingUp) {
+        e.preventDefault();
+        easeScrollTo(snapTargetY);
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, []);
 
   return (
     <section
+      ref={sectionRef}
       data-testid="d2c-pdp-dimensions"
       aria-label="Product dimensions schematic"
-      className="bg-white border-t border-[#e6e3dd] pt-10 sm:pt-12"
+      className="bg-white border-t border-[#e6e3dd] pt-5 sm:pt-6 scroll-mt-16 lg:h-[calc(100svh-4rem)] lg:min-h-[520px] lg:max-h-[820px] flex flex-col justify-between overflow-hidden"
     >
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-6 sm:pb-8 flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-medium tracking-[-0.03em] leading-none text-[#141311]">
-          Dimensions
-        </h2>
-        <p className="text-[12px] uppercase tracking-[0.12em] text-[#726d64]">
-          {product.dimensions}
-        </p>
+      <div className="max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pb-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="space-y-1">
+          <h2 className="text-[clamp(1.45rem,2.3vw,2.05rem)] font-medium tracking-[-0.03em] leading-none text-[#141311]">
+            Will it fit? · Dimensions
+          </h2>
+          <p className="text-[11.5px] uppercase tracking-[0.12em] text-[#726d64]">
+            {displayDimensions} · Doorway / lift clearance &gt;= {minDoorway} mm
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 bg-[#f5f3ee] border-y border-[#e6e3dd] divide-y md:divide-y-0 md:divide-x divide-[#e6e3dd]">
+      {/* Always visible delivery packaging, doorway fit & white-glove assembly bar */}
+      <div
+        data-testid="d2c-pdp-fit-card"
+        className="max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pb-4 shrink-0"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 bg-[#FAF8F5] border border-[#e6e3dd] rounded-2xl p-3.5 sm:p-4">
+          <div>
+            <span className="text-[10.5px] uppercase tracking-[0.1em] text-[#726d64] block">
+              Delivery Packaging ({pieceCount})
+            </span>
+            <strong className="text-[14px] sm:text-[15px] font-semibold text-[#141311] mt-0.5 block">
+              {pieceCount} {pieceCount === 1 ? 'Single Assembly' : 'Modular Sections'}
+            </strong>
+            <span className="text-[12px] text-[#4b4842] mt-0.5 block">
+              {pieceSummary ?? 'Packed with protective corner edge guards.'}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10.5px] uppercase tracking-[0.1em] text-[#726d64] block">
+              Doorway &amp; Elevator Check
+            </span>
+            <strong className="text-[14px] sm:text-[15px] font-semibold text-[#141311] mt-0.5 block">
+              Min {minDoorway} mm ({Math.round(minDoorway / 25.4)} in)
+            </strong>
+            <span className="text-[12px] text-[#4b4842] mt-0.5 block">
+              Diagonal entry clears standard 760 mm apartment doorways cleanly.
+            </span>
+          </div>
+          <div>
+            <span className="text-[10.5px] uppercase tracking-[0.1em] text-[#726d64] block">
+              In-Home Assembly
+            </span>
+            <strong className="text-[14px] sm:text-[15px] font-semibold text-[#27AE60] mt-0.5 block">
+              Fitted by D&apos;furn Crew
+            </strong>
+            <span className="text-[12px] text-[#4b4842] mt-0.5 block">
+              Includes steel alligator-clip locks and floor-safe nylon glides.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-[250px] grid grid-cols-1 md:grid-cols-2 bg-[#f5f3ee] border-y border-[#e6e3dd] divide-y md:divide-y-0 md:divide-x divide-[#e6e3dd]">
         {/* Left panel: Breadth / Front Orthographic View */}
-        <div className="py-12 sm:py-16 px-6 sm:px-10 flex items-center justify-center">
+        <div className="py-5 sm:py-6 px-6 sm:px-10 flex items-center justify-center">
           <svg
             viewBox="0 0 240 190"
-            className="w-full max-w-[300px] h-auto"
+            className="w-full max-w-[260px] lg:max-h-[290px] h-auto"
             role="img"
             aria-label={`Front breadth schematic: ${dims.breadthMm} mm (${dims.breadthIn} inches)`}
           >
@@ -266,10 +395,10 @@ export function ProductDimensionsSection({ product }: { product: D2CProduct }) {
         </div>
 
         {/* Right panel: Overall Length & Height Profile View */}
-        <div className="py-12 sm:py-16 px-6 sm:px-10 flex items-center justify-center">
+        <div className="py-5 sm:py-6 px-6 sm:px-10 flex items-center justify-center">
           <svg
             viewBox="0 0 360 190"
-            className="w-full max-w-[440px] h-auto"
+            className="w-full max-w-[390px] lg:max-h-[290px] h-auto"
             role="img"
             aria-label={`Side profile schematic: length ${dims.lengthMm} mm (${dims.lengthIn} inches), height ${dims.heightMm} mm (${dims.heightIn} inches)`}
           >

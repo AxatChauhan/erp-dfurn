@@ -15,7 +15,7 @@ Scout-1 is D'furn's dedicated B2B commercial prospecting and cognitive lead inte
 * **Standard Operating Procedure (SOP):** [WORKFLOW.md](WORKFLOW.md)
 
 ## Operational Directives
-1. **Dynamic Lead Batch Sizing:** Support batch targets from 10 up to 300 leads (Presets: 10, 25, 50, 100, 200, 250 deep sweeps). Never hardcode a 10-lead ceiling.
+1. **Dynamic Lead Batch & Elastic Monthly Sizing:** Support per-batch targets from 10 up to 300 leads (Presets: 10, 25, 50, 100, 200, 250 deep sweeps), and never hardcode a 10-lead ceiling or fixed monthly quota. Treat monthly demand **dynamically**: the indicative planning baseline is roughly **200-300 leads/month**, which is **unconfirmed** and may run higher or lower depending on active territory needs.
 2. **Clean Natural Search Queries:** Formulate Google Maps queries using clean commercial search keywords (e.g. "IT companies software development Sindhu Bhavan Road Ahmedabad"). Strictly ban UI tags like `(Priority)` or `(B2B)` in search terms.
 3. **Dual-Memory Deduplication:** Consult both `lead_engine_items` (Accepted) and `rejected_leads` (Exclusion memory) before performing any web requests.
 4. **AI Cognitive Deep Optimization Protocol:**

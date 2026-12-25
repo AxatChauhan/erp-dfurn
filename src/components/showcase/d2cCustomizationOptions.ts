@@ -2,48 +2,125 @@ export interface WeaveRopeStyleOption {
   id: string;
   label: string;
   spec: string;
+  priceDelta: number;
+  leadTimeDeltaDays: number;
+  indoorSafe: boolean;
+  outdoorSafe: boolean;
 }
 
 export interface ColorOption {
   id: string;
   name: string;
   hex: string;
+  priceDelta?: number;
+  finishKind?: 'wood' | 'powder-coat';
+  indoorSafe?: boolean;
+  outdoorSafe?: boolean;
 }
 
 export interface CushionProfileOption {
   id: string;
   name: string;
   detail: string;
+  priceDelta: number;
+  leadTimeDeltaDays: number;
+  comfortFirmness: number; // 1 (Plush) to 5 (Firm)
+  drainageSpeed: string;
+  indoorSafe: boolean;
+  outdoorSafe: boolean;
 }
 
 export const WEAVE_ROPE_STYLES: WeaveRopeStyleOption[] = [
-  { id: 'star-rope', label: 'Star Rope (7mm)', spec: 'Hand-braided UV2000+ polyolefin core rope' },
-  { id: 'flat-wicker', label: 'Flat Wicker (12mm)', spec: 'All-weather extruded synthetic rattan strip' },
-  { id: 'round-cord', label: 'Round Cord (5mm)', spec: 'Tensioned marine-grade polypropylene cord' },
-  { id: 'open-cane', label: 'Open Lattice Weave', spec: 'Hand-knotted breathable architectural cane' },
+  {
+    id: 'star-rope',
+    label: 'Star Rope (7mm)',
+    spec: 'Hand-braided UV2000+ polyolefin core rope',
+    priceDelta: 0,
+    leadTimeDeltaDays: 0,
+    indoorSafe: true,
+    outdoorSafe: true,
+  },
+  {
+    id: 'flat-wicker',
+    label: 'Flat Wicker (12mm)',
+    spec: 'All-weather extruded synthetic rattan strip',
+    priceDelta: 1800,
+    leadTimeDeltaDays: 2,
+    indoorSafe: true,
+    outdoorSafe: true,
+  },
+  {
+    id: 'round-cord',
+    label: 'Round Cord (5mm)',
+    spec: 'Tensioned marine-grade polypropylene cord',
+    priceDelta: 1200,
+    leadTimeDeltaDays: 1,
+    indoorSafe: true,
+    outdoorSafe: true,
+  },
+  {
+    id: 'open-cane',
+    label: 'Open Lattice Weave',
+    spec: 'Hand-knotted breathable architectural cane',
+    priceDelta: 2400,
+    leadTimeDeltaDays: 3,
+    indoorSafe: true,
+    outdoorSafe: false,
+  },
 ];
 
 export const ROPE_WEAVE_COLORS: ColorOption[] = [
-  { id: 'warm-taupe', name: 'Warm Taupe', hex: '#a49582' },
-  { id: 'charcoal', name: 'Deep Charcoal', hex: '#2e2d2b' },
-  { id: 'forest-moss', name: 'Forest Moss', hex: '#445243' },
-  { id: 'terracotta', name: 'Terracotta Clay', hex: '#9e5c44' },
-  { id: 'ivory-cord', name: 'Ivory Cord', hex: '#e5ddd0' },
-  { id: 'espresso-bark', name: 'Espresso Bark', hex: '#46372d' },
+  { id: 'warm-taupe', name: 'Warm Taupe', hex: '#a49582', priceDelta: 0, indoorSafe: true, outdoorSafe: true },
+  { id: 'charcoal', name: 'Deep Charcoal', hex: '#2e2d2b', priceDelta: 0, indoorSafe: true, outdoorSafe: true },
+  { id: 'forest-moss', name: 'Forest Moss', hex: '#445243', priceDelta: 0, indoorSafe: true, outdoorSafe: true },
+  { id: 'terracotta', name: 'Terracotta Clay', hex: '#9e5c44', priceDelta: 600, indoorSafe: true, outdoorSafe: true },
+  { id: 'ivory-cord', name: 'Ivory Cord', hex: '#e5ddd0', priceDelta: 0, indoorSafe: true, outdoorSafe: true },
+  { id: 'espresso-bark', name: 'Espresso Bark', hex: '#46372d', priceDelta: 0, indoorSafe: true, outdoorSafe: true },
 ];
 
 export const FRAME_FINISH_OPTIONS: ColorOption[] = [
-  { id: 'natural-teak', name: 'Natural Teak', hex: '#9c744c' },
-  { id: 'smoked-walnut', name: 'Smoked Walnut', hex: '#4b382a' },
-  { id: 'matte-black', name: 'AkzoNobel Matte Black', hex: '#1c1b19' },
-  { id: 'desert-sand', name: 'Desert Sand Coat', hex: '#c8b9a3' },
-  { id: 'sage-coat', name: 'Sage Powder Coat', hex: '#5b6355' },
+  { id: 'natural-teak', name: 'Natural Teak', hex: '#9c744c', priceDelta: 0, finishKind: 'wood', indoorSafe: true, outdoorSafe: true },
+  { id: 'smoked-walnut', name: 'Smoked Walnut', hex: '#4b382a', priceDelta: 1500, finishKind: 'wood', indoorSafe: true, outdoorSafe: false },
+  { id: 'charcoal-plinth', name: 'Charcoal Ash Plinth', hex: '#262422', priceDelta: 900, finishKind: 'wood', indoorSafe: true, outdoorSafe: false },
+  { id: 'matte-black', name: 'AkzoNobel Matte Black', hex: '#1c1b19', priceDelta: 0, finishKind: 'powder-coat', indoorSafe: true, outdoorSafe: true },
+  { id: 'desert-sand', name: 'Desert Sand Coat', hex: '#c8b9a3', priceDelta: 800, finishKind: 'powder-coat', indoorSafe: true, outdoorSafe: true },
+  { id: 'sage-coat', name: 'Sage Powder Coat', hex: '#5b6355', priceDelta: 800, finishKind: 'powder-coat', indoorSafe: true, outdoorSafe: true },
 ];
 
 export const CUSHION_PROFILE_OPTIONS: CushionProfileOption[] = [
-  { id: 'cloud-soft', name: 'Cloud Soft', detail: 'Pocketed fiber-wrap plush lounge comfort' },
-  { id: 'quick-dry', name: 'Quick-Dry Monsoon', detail: 'Reticulated open-cell foam drains rapidly' },
-  { id: 'architectural', name: 'Architectural Firm', detail: 'Triple-density high-resilience core' },
+  {
+    id: 'cloud-soft',
+    name: 'Cloud Soft',
+    detail: 'Pocketed fiber-wrap plush lounge comfort',
+    priceDelta: 0,
+    leadTimeDeltaDays: 0,
+    comfortFirmness: 2,
+    drainageSpeed: 'Indoor breathable',
+    indoorSafe: true,
+    outdoorSafe: false,
+  },
+  {
+    id: 'quick-dry',
+    name: 'Quick-Dry Monsoon',
+    detail: 'Reticulated open-cell foam drains rapidly',
+    priceDelta: 2200,
+    leadTimeDeltaDays: 2,
+    comfortFirmness: 3,
+    drainageSpeed: '45 min rapid drain',
+    indoorSafe: true,
+    outdoorSafe: true,
+  },
+  {
+    id: 'architectural',
+    name: 'Architectural Firm',
+    detail: 'Triple-density high-resilience core',
+    priceDelta: 1500,
+    leadTimeDeltaDays: 0,
+    comfortFirmness: 5,
+    drainageSpeed: 'High-resilience HR',
+    indoorSafe: true,
+    outdoorSafe: true,
+  },
 ];
 
 export interface CustomConfigInput {
@@ -175,14 +252,14 @@ export const CUSTOMIZATION_DIMENSIONS: CustomizationDimensionSpec[] = [
     tabLabel: 'Weaves & Ropes',
     title: 'Braided Star Rope, Flat Wicker & Lattice Cord',
     summary:
-      'Choose cord diameter (5mm, 7mm, or 12mm flat), tension pattern, and solution-dyed marine polyolefin colorways engineered never to sag or fray outdoors.',
+      'Choose cord thickness (5mm, 7mm, or 12mm flat), weave pattern, and sun-safe outdoor colors made never to sag or fray outdoors.',
     previewImage: '/showcase/d2c/custom/weave-detail.jpg',
     demoProductId: 'woven-chair',
     variantLabel: '14+ weave & rope patterns',
-    gradeHeadline: 'UV 2,000+ Hr Marine Polyolefin',
-    gradeSubtext: 'Tested to 150 kg woven deck tension with mildew & chlorine resistance.',
+    gradeHeadline: 'Sun-Safe Outdoor Cord (2,000+ Hours)',
+    gradeSubtext: 'Tested up to 150 kg seat tension with weather and mildew resistance.',
     proofBadges: [
-      { metric: 'UV 2,000+ hr', label: 'Zero fade rating' },
+      { metric: '2,000+ hr', label: 'Sun-safe color' },
       { metric: '150 kg', label: 'Zero-sag cord load' },
       { metric: '4 Profiles', label: '5mm to 12mm weaves' },
     ],
@@ -200,21 +277,21 @@ export const CUSTOMIZATION_DIMENSIONS: CustomizationDimensionSpec[] = [
   },
   {
     id: 'fabrics',
-    tabLabel: 'Performance Fabrics',
-    title: 'Boucle, Solution-Dyed Acrylic & Spill-Shield Linen',
+    tabLabel: 'Easy-Clean Fabrics',
+    title: 'Boucle, Outdoor Acrylic & Spill-Resistant Linen',
     summary:
-      'High-Martindale indoor boucle and exterior acrylic weaves treated for coffee, wine, and monsoon splashes with zip-off washable tailoring.',
+      'Heavy-duty indoor and outdoor fabrics made to resist coffee, wine, and monsoon splashes, with zip-off washable cushion covers.',
     previewImage: '/showcase/d2c/custom/swatches-flatlay.jpg',
     demoProductId: 'olive-sofa',
-    variantLabel: '28+ upholstery textiles & shades',
-    gradeHeadline: '55,000+ Martindale Rub Rating',
-    gradeSubtext: 'PFA-free spill barrier · OEKO-TEX® certified · zip-off tailored piping.',
+    variantLabel: '28+ fabric weaves & shades',
+    gradeHeadline: '55,000+ Wear-Test Rub Rating',
+    gradeSubtext: 'Spill-resistant finish · Safe indoor textiles · Zip-off tailored covers.',
     proofBadges: [
-      { metric: '55,000+', label: 'Martindale rub cycles' },
-      { metric: 'PFA-Free', label: 'Hydrophobic shield' },
-      { metric: 'ISO 4-5', label: 'Wet & dry crocking' },
+      { metric: '55,000+', label: 'Wear-test cycles' },
+      { metric: 'Spill-Safe', label: 'Water-beading finish' },
+      { metric: 'Washable', label: 'Zip-off covers' },
     ],
-    subOptions: ['Heavyweight Boucle', 'Solution-Dyed Acrylic', 'Performance Linen', 'Olefin Weave'],
+    subOptions: ['Heavyweight Boucle', 'Outdoor Acrylic', 'Easy-Clean Linen', 'Textured Weave'],
     swatches: [
       { name: 'Moss Olive', hex: '#737D61' },
       { name: 'Oatmeal Linen', hex: '#DDD6C9' },
@@ -228,21 +305,21 @@ export const CUSTOMIZATION_DIMENSIONS: CustomizationDimensionSpec[] = [
   },
   {
     id: 'frames',
-    tabLabel: 'Timber & Powder Coats',
-    title: '6063-T5 Aluminum Coats & Kiln-Seasoned Timber',
+    tabLabel: 'Wood & Powder Coats',
+    title: 'Rust-Proof Aluminum Coats & Dried Solid Wood',
     summary:
-      'Architectural frames powder-coated with AkzoNobel Interpon matte texture or crafted from kiln-dried hardwood and natural teak.',
+      'Sturdy frames finished in smooth matte outdoor powder coats or crafted from dried solid wood and natural teak.',
     previewImage: '/showcase/d2c/rigidity/aluminum-weld.jpg',
     demoProductId: 'round-table',
-    variantLabel: '18 powder coats · 12 timber stains',
-    gradeHeadline: '2.0mm TIG-Welded + Interpon Coat',
-    gradeSubtext: 'Coastal salt-spray resistant aluminum alongside kiln-seasoned acacia & teak.',
+    variantLabel: '18 powder coats · 12 wood stains',
+    gradeHeadline: '2.0mm Welded Frame + Matte Coat',
+    gradeSubtext: 'Weather-resistant aluminum alongside dried solid acacia & teak.',
     proofBadges: [
-      { metric: '2.0mm Tube', label: '6063-T5 marine alloy' },
-      { metric: '360° TIG', label: 'Continuous seam weld' },
-      { metric: '12 Stains', label: 'Hand-oiled timber' },
+      { metric: '2.0mm Tube', label: 'Rust-proof aluminum' },
+      { metric: 'Full Weld', label: 'Strong joint welds' },
+      { metric: '12 Stains', label: 'Hand-oiled wood' },
     ],
-    subOptions: ['AkzoNobel Matte Coat', 'Kiln-Seasoned Teak', 'Smoked Walnut Stain', 'Brush-Sealed Brass Accent'],
+    subOptions: ['Matte Powder Coat', 'Natural Teak Finish', 'Smoked Walnut Stain', 'Matte Hardware Accent'],
     swatches: [
       { name: 'Natural Teak', hex: '#9c744c' },
       { name: 'Smoked Walnut', hex: '#4b382a' },

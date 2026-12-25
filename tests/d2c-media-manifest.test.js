@@ -40,7 +40,7 @@ test('D2C_MEDIA manifest references existing non-empty files under /showcase/d2c
 
   const introBeats = Object.keys(D2C_MEDIA.intro).filter((k) => k !== 'pieces');
   assert.equal(introBeats.length, 7);
-  assert.equal(D2C_MEDIA.journey.length, 5);
+  assert.equal(D2C_MEDIA.journey.length, 6);
   assert.ok(getLifestyleFallbackForCategory('outdoor').startsWith('/showcase/d2c/'));
   assert.ok(getLifestyleFallbackForCategory('bedroom').startsWith('/showcase/d2c/'));
 });

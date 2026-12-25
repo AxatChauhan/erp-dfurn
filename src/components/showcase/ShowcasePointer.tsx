@@ -101,18 +101,18 @@ export function ShowcasePointer() {
         />
       ))}
 
-      {/* Small stemless chevron/arrowhead in #FF7700 */}
+      {/* Medium stemless chevron/arrowhead in #FF7700 */}
       <div
         ref={cursorRef}
-        style={{ opacity: visible ? 1 : 0, left: -2, top: -2 }}
+        style={{ opacity: visible ? 1 : 0, left: -3, top: -3 }}
         className="fixed will-change-transform transition-opacity duration-150"
       >
         <svg
-          width="19"
-          height="19"
+          width="26"
+          height="26"
           viewBox="0 0 20 20"
           fill="none"
-          className={`transition-transform duration-75 ease-out origin-[2px_2px] drop-shadow-[0_1px_3px_rgba(20,19,17,0.3)] ${
+          className={`transition-transform duration-75 ease-out origin-[3px_3px] drop-shadow-[0_1px_3px_rgba(20,19,17,0.3)] ${
             clicking ? 'scale-[0.84]' : 'scale-100'
           }`}
         >

@@ -146,6 +146,10 @@ The business owner has refined and approved these non-negotiable rules. Any viol
   - Icons: Square brand icons `icon-192.png` and `icon-512.png` with `"purpose": "any maskable"`.
   - Service Worker: `public/sw.js` registered on load via `ServiceWorkerRegister.tsx`.
 
+### G. Lead Engine & Elastic Discovery Baseline (`/lead-engine`, `/leads`)
+* **Autonomous Scraper (`Scout-1`)**: `/api/lead-engine/jobs` runs Playwright/Chromium discovery sweeps (`targetLimit`: configurable `1-300` per batch; presets `10, 25, 50, 100, 200, 250`), with optional external worker delegation via `LEAD_DISCOVERY_WORKER_URL`.
+* **Expected Monthly Scraping Volume (Unconfirmed & Elastic)**: Current planning assumes roughly **200-300 leads per month** as an indicative baseline, and this number is **unconfirmed**. Do not hardcode monthly lead quotas, cron frequencies, or infrastructure sizing around a fixed figure. All scraping pipelines and hosting calculations must treat volume **dynamically** (able to run either **lower** or **higher** based on live sales demand).
+
 ---
 
 ## 4. Authentication, Roles & Test Credentials

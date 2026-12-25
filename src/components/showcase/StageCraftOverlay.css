@@ -278,6 +278,61 @@
   color: var(--c-orange);
 }
 
+.sco-swatch-row {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(20, 19, 17, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sco-swatch-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.sco-swatch-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sco-swatch-btn:hover {
+  background: rgba(20, 19, 17, 0.08);
+}
+
+.sco-swatch-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 19, 17, 0.25);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sco-swatch-btn.selected .sco-swatch-dot {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--c-orange);
+}
+
+.sco-swatch-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(20, 19, 17, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Bottom-left minimal glass HUD */
 .sco-hud {
   position: absolute;

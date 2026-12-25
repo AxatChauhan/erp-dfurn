@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import React, { useRef, useState } from 'react';
+import Link from 'next/link';
 import { resolveCalloutDirection } from './d2cMotionUtils';
 import './StageCraftOverlay.css';
 
@@ -20,8 +21,16 @@ export interface JoineryCallout {
   dy?: -1 | 1;
   /** Optional product reference for clickable section callouts (Shop the Look / Hero). */
   productId?: string;
+  /** Optional direct navigation href rendered inside the active glass pop-up card. */
+  href?: string;
   /** Optional button label rendered inside the active glass pop-up card. */
   actionLabel?: string;
+  /** Optional interactive color/fabric swatches rendered directly inside the popup card. */
+  swatches?: { name: string; hex: string }[];
+  /** Selected swatch index for interactive popup swatches. */
+  selectedSwatchIndex?: number;
+  /** Callback when a swatch is clicked inside the overlay popup card. */
+  onSelectSwatch?: (index: number) => void;
 }
 
 export interface StageCraftOverlayProps {
@@ -46,7 +55,12 @@ export interface StageCraftOverlayProps {
   /** Callback when a callout pinpoint is activated. */
   onActiveChange?: (callout: JoineryCallout) => void;
   /** Callback when user clicks the action inside an interactive callout pop-up. */
-  onCalloutAction?: (callout: JoineryCallout) => void;
+  onCalloutAction?: (callout: JoineryCallout, triggerEl?: HTMLElement | null) => void;
+  /** Optional custom labels for the bottom-left inspect toggle pill. */
+  inspectLabel?: string;
+  hideLabel?: string;
+  /** Hide the bottom-left HUD pill (e.g. when pins are always shown). */
+  hideHud?: boolean;
   /** Custom class overrides for HUD positioning. */
   hudClassName?: string;
   /** Responsive class overrides on .sco-root (e.g. max-sm:[--ox:0.68] for mobile focal point). */
@@ -97,15 +111,16 @@ export function StageCraftOverlay({
   activeCalloutId,
   onActiveChange,
   onCalloutAction,
+  inspectLabel = 'Inspect craft',
+  hideLabel = 'Hide callouts',
+  hideHud = false,
   hudClassName = '',
   rootClassName = '',
 }: StageCraftOverlayProps) {
   const planeRef = useRef<HTMLDivElement | null>(null);
-  const [inspectOn, setInspectOn] = useState(defaultInspect);
+  const [inspectOn, setInspectOn] = useState(false);
   const [stageHover, setStageHover] = useState(false);
-  const [internalActiveId, setInternalActiveId] = useState<string | null>(
-    defaultInspect ? (callouts[0]?.id ?? null) : null
-  );
+  const [internalActiveId, setInternalActiveId] = useState<string | null>(null);
   const [draftOn, setDraftOn] = useState(false);
   const [wipe, setWipe] = useState(0.46);
 
@@ -113,6 +128,7 @@ export function StageCraftOverlay({
   const activeId = activeCalloutId ?? internalActiveId;
   const effectiveActive = visible ? (activeId ?? callouts[0]?.id ?? null) : null;
   const resolvedAspect = imageAspect ?? (layout === 'cover' ? 1.7778 : 1.6);
+  void defaultInspect;
 
   const setSelected = (callout: JoineryCallout) => {
     setInternalActiveId(callout.id);
@@ -128,6 +144,12 @@ export function StageCraftOverlay({
 
     if (draftOn && (e.pointerType === 'mouse' || e.buttons > 0)) {
       setWipe(nx);
+    }
+
+    // Keep the current popup locked while the pointer aims at a link/button inside .sco-glass
+    const targetEl = e.target as HTMLElement | null;
+    if (targetEl?.closest('.sco-glass')) {
+      return;
     }
 
     if (e.pointerType === 'mouse' && callouts.length > 0) {
@@ -165,7 +187,8 @@ export function StageCraftOverlay({
       onPointerMove={updatePointer}
       onPointerLeave={() => {
         setStageHover(false);
-        if (!inspectOn && !showAllCards) setInternalActiveId(null);
+        setInspectOn(false);
+        if (!showAllCards) setInternalActiveId(null);
       }}
     >
       <div ref={planeRef} className="sco-plane">
@@ -212,12 +235,15 @@ export function StageCraftOverlay({
                     setSelected(c);
                   }}
                   onFocus={() => {
-                    setInspectOn(true);
+                    setStageHover(true);
                     setSelected(c);
+                  }}
+                  onBlur={() => {
+                    setStageHover(false);
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setInspectOn(true);
+                    setStageHover(true);
                     setSelected(c);
                   }}
                 >
@@ -237,23 +263,75 @@ export function StageCraftOverlay({
 
                 <div
                   className="sco-glass"
-                  data-interactive={onCalloutAction && c.actionLabel ? 'true' : undefined}
+                  data-interactive={
+                    c.href || (onCalloutAction && c.actionLabel) || (c.swatches && c.swatches.length > 0)
+                      ? 'true'
+                      : undefined
+                  }
                   role="status"
                 >
                   <span className="sco-part">{c.part}</span>
                   <span className="sco-detail">{c.detail}</span>
-                  {onCalloutAction && c.actionLabel && (
+                  {c.swatches && c.swatches.length > 0 && c.onSelectSwatch ? (
+                    <div
+                      className="sco-swatch-row"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="sco-swatch-dots">
+                        {c.swatches.slice(0, 6).map((sw, idx) => {
+                          const isSelected = idx === (c.selectedSwatchIndex ?? 0);
+                          return (
+                            <button
+                              key={sw.name}
+                              type="button"
+                              title={sw.name}
+                              aria-label={`Change ${c.part} color to ${sw.name}`}
+                              aria-pressed={isSelected}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                c.onSelectSwatch?.(idx);
+                              }}
+                              className={`sco-swatch-btn${isSelected ? ' selected' : ''}`}
+                            >
+                              <span
+                                className="sco-swatch-dot"
+                                style={{ backgroundColor: sw.hex }}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <span className="sco-swatch-label">
+                        {c.swatches[c.selectedSwatchIndex ?? 0]?.name}
+                      </span>
+                    </div>
+                  ) : null}
+                  {c.href && c.actionLabel ? (
+                    <Link
+                      href={c.href}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onCalloutAction && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+                          e.preventDefault();
+                          onCalloutAction(c, e.currentTarget);
+                        }
+                      }}
+                      className="sco-action-btn"
+                    >
+                      {c.actionLabel} →
+                    </Link>
+                  ) : onCalloutAction && c.actionLabel ? (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onCalloutAction(c);
+                        onCalloutAction(c, e.currentTarget);
                       }}
                       className="sco-action-btn"
                     >
                       {c.actionLabel} →
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             );
@@ -261,34 +339,37 @@ export function StageCraftOverlay({
         </div>
       </div>
 
-      <div className={`sco-hud ${hudClassName}`.trim()}>
-        <button
-          type="button"
-          className="sco-pill"
-          aria-pressed={inspectOn}
-          onClick={() => {
-            const next = !inspectOn;
-            setInspectOn(next);
-            if (next && !activeId && callouts[0]) {
-              setSelected(callouts[0]);
-            }
-          }}
-        >
-          <span className="sco-pill-dot" aria-hidden="true" />
-          {inspectOn ? 'Hide callouts' : 'Inspect craft'}
-        </button>
-
-        {layout === 'contain' && sketchSrc && (
+      {!hideHud && (
+        <div className={`sco-hud ${hudClassName}`.trim()}>
           <button
             type="button"
             className="sco-pill"
-            aria-pressed={draftOn}
-            onClick={() => setDraftOn((v) => !v)}
+            aria-pressed={inspectOn}
+            onClick={(e) => {
+              e.stopPropagation();
+              const next = !inspectOn;
+              setInspectOn(next);
+              if (next && !activeId && callouts[0]) {
+                setSelected(callouts[0]);
+              }
+            }}
           >
-            {draftOn ? 'Exit draft wipe' : 'Drafting wipe'}
+            <span className="sco-pill-dot" aria-hidden="true" />
+            {inspectOn ? hideLabel : inspectLabel}
           </button>
-        )}
-      </div>
+
+          {layout === 'contain' && sketchSrc && (
+            <button
+              type="button"
+              className="sco-pill"
+              aria-pressed={draftOn}
+              onClick={() => setDraftOn((v) => !v)}
+            >
+              {draftOn ? 'Exit draft wipe' : 'Drafting wipe'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

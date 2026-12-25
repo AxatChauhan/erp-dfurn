@@ -6,14 +6,17 @@ import Link from 'next/link';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { D2C_PRIMARY_CATEGORIES, MEGA_MENU_RANGES } from './showcaseCategories';
+import { TrustPolicyModal, type TrustPolicyTopic } from './TrustPolicyModal';
 import { useShowcase } from './ShowcaseContext';
 
 export function D2cFooter() {
-  const { replayIntro, navigateWithOrigin } = useShowcase();
+  const { replayIntro, navigateWithOrigin, catalogSpaces, policies, siteConfig } = useShowcase();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [policyTopic, setPolicyTopic] = useState<TrustPolicyTopic | null>(null);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
@@ -21,8 +24,25 @@ export function D2cFooter() {
       return;
     }
     setError('');
-    setEmail('');
-    toast.success('Subscribed to D\'furn releases and material notes.');
+    setSubscribing(true);
+    try {
+      const res = await fetch('/api/showcase/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleaned }),
+      });
+      if (!res.ok) {
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(j.error || 'Could not subscribe right now.');
+        return;
+      }
+      setEmail('');
+      toast.success("Subscribed to D'furn releases and material notes.");
+    } catch {
+      setError('Network error while subscribing.');
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   const handleNav = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -55,7 +75,7 @@ export function D2cFooter() {
               />
             </div>
             <p className="text-[15px] leading-relaxed text-[#4b4842] max-w-sm">
-              Architectural indoor and all-weather outdoor furniture crafted to order in our own Indian workshop.
+              Made-to-order indoor and all-weather outdoor furniture built in our own Indian workshops.
             </p>
             <form onSubmit={handleSubscribe} className="max-w-sm space-y-2" noValidate>
               <label htmlFor="d2c-footer-email" className="block text-[11px] uppercase tracking-[0.12em] text-[#726d64]">
@@ -75,9 +95,10 @@ export function D2cFooter() {
                 />
                 <button
                   type="submit"
-                  className="text-[12px] uppercase tracking-[0.1em] text-[#FF7700] hover:text-[#141311] flex items-center gap-1 cursor-pointer shrink-0 transition-colors font-medium"
+                  disabled={subscribing}
+                  className="text-[12px] uppercase tracking-[0.1em] text-[#FF7700] hover:text-[#141311] disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0 transition-colors font-medium"
                 >
-                  <span>Join</span>
+                  <span>{subscribing ? 'Joining...' : 'Join'}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -86,11 +107,11 @@ export function D2cFooter() {
           </div>
 
           {/* Columns */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-10 text-[14px]">
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-8 text-[14px]">
             <div className="space-y-3">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#726d64]">Rooms</p>
               <ul className="space-y-2 text-[#4b4842]">
-                {D2C_PRIMARY_CATEGORIES.map((cat) => (
+                {(catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES).map((cat) => (
                   <li key={cat.slug}>
                     <Link
                       href={`/showcase/categories/${cat.slug}`}
@@ -124,11 +145,59 @@ export function D2cFooter() {
             </div>
 
             <div className="space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#726d64]">Care &amp; Trust</p>
+              <ul className="space-y-2 text-[#4b4842]">
+                <li>
+                  <button
+                    type="button"
+                    data-testid="d2c-footer-warranty-trigger"
+                    onClick={() => setPolicyTopic('warranty')}
+                    className="text-left hover:text-[#FF7700] transition-colors cursor-pointer"
+                  >
+                    5-Yr Warranty &amp; Quality
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyTopic('timeline')}
+                    className="text-left hover:text-[#FF7700] transition-colors cursor-pointer"
+                  >
+                    15+ Day Build
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyTopic('delivery')}
+                    className="text-left hover:text-[#FF7700] transition-colors cursor-pointer"
+                  >
+                    Delivery &amp; Room Fit
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyTopic('trade')}
+                    className="text-left hover:text-[#FF7700] transition-colors cursor-pointer"
+                  >
+                    Architect &amp; Trade
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#726d64]">Studio</p>
               <ul className="space-y-2 text-[#4b4842]">
                 <li>
                   <Link href="/showcase/products" onClick={(e) => handleNav(e, '/showcase/products')} className="hover:text-[#FF7700] transition-colors">
                     All Products
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/showcase/sets" onClick={(e) => handleNav(e, '/showcase/sets')} className="hover:text-[#FF7700] transition-colors">
+                    Curated Sets
                   </Link>
                 </li>
                 <li>
@@ -141,6 +210,32 @@ export function D2cFooter() {
                     Sign in
                   </Link>
                 </li>
+                <li>
+                  <Link href="/showcase/help" onClick={(e) => handleNav(e, '/showcase/help')} className="hover:text-[#FF7700] transition-colors">
+                    Help &amp; Support
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/showcase/dealer" onClick={(e) => handleNav(e, '/showcase/dealer')} className="hover:text-[#FF7700] transition-colors">
+                    Dealer &amp; Trade
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/showcase/policies" onClick={(e) => handleNav(e, '/showcase/policies')} className="hover:text-[#FF7700] transition-colors">
+                    Policies &amp; Legal
+                  </Link>
+                </li>
+                {policies.map((pol) => (
+                  <li key={pol.slug}>
+                    <Link
+                      href={`/showcase/policies/${pol.slug}`}
+                      onClick={(e) => handleNav(e, `/showcase/policies/${pol.slug}`)}
+                      className="hover:text-[#FF7700] transition-colors"
+                    >
+                      {pol.title}
+                    </Link>
+                  </li>
+                ))}
                 <li className="pt-2">
                   <button
                     type="button"
@@ -158,10 +253,16 @@ export function D2cFooter() {
         </div>
 
         <div className="pt-8 border-t border-[#ded9cf] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[12px] text-[#726d64]">
-          <p>© 2026 D&apos;furn Modular Systems · Made in India</p>
-          <p>Pan-India white-glove delivery · Preview pricing &amp; specs pending final catalogue sign-off</p>
+          <p>© 2026 {siteConfig?.sellerLegalName || "D'furn Modular Systems"} · Made in India</p>
+          <p>Pan-India room delivery &amp; setup · 14-point quality check on every piece</p>
         </div>
       </div>
+
+      <TrustPolicyModal
+        openTopic={policyTopic}
+        onSelectTopic={setPolicyTopic}
+        onClose={() => setPolicyTopic(null)}
+      />
     </footer>
   );
 }

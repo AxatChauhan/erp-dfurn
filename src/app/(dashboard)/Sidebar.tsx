@@ -21,6 +21,15 @@ import {
   CalendarDays,
   Package,
   GitBranch,
+  Store,
+  BarChart3,
+  ShoppingBag,
+  BookOpen,
+  Boxes,
+  TicketPercent,
+  Truck,
+  LifeBuoy,
+  Sliders,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -140,6 +149,27 @@ export default function Sidebar({
   const canProductsCat = hasPermission(permMap, 'products.catalogue');
   const canProductsHier = hasPermission(permMap, 'products.hierarchy');
   const canProductsAny = canProductsCat || canProductsHier;
+  const canD2cView = hasPermission(permMap, 'd2c.view');
+  const canD2cCatalog = hasPermission(permMap, 'd2c.catalog');
+  const canD2cInventory = hasPermission(permMap, 'd2c.inventory');
+  const canD2cOrders = hasPermission(permMap, 'd2c.orders');
+  const canD2cCoupons =
+    hasPermission(permMap, 'd2c.coupons') || hasPermission(permMap, 'd2c.promotions');
+  const canD2cSets =
+    hasPermission(permMap, 'd2c.sets') || hasPermission(permMap, 'd2c.promotions');
+  const canD2cLogistics = hasPermission(permMap, 'd2c.logistics');
+  const canD2cSupport = hasPermission(permMap, 'd2c.support');
+  const canD2cCms = hasPermission(permMap, 'd2c.cms');
+  const canD2cAny =
+    canD2cView ||
+    canD2cCatalog ||
+    canD2cInventory ||
+    canD2cOrders ||
+    canD2cCoupons ||
+    canD2cSets ||
+    canD2cLogistics ||
+    canD2cSupport ||
+    canD2cCms;
   const canUsers = hasPermission(permMap, 'users.manage');
   const canMobileApp = hasPermission(permMap, 'mobileApp.view');
 
@@ -173,20 +203,25 @@ export default function Sidebar({
     activePath.includes('lead-engine');
   const isHrmActive = activePath.includes('/hrm');
   const isProductsActive = activePath.includes('/products');
+  const isD2cActive = activePath === '/d2c' || activePath.startsWith('/d2c/');
 
   // Accordion state: keep active section open by default
-  const [openSection, setOpenSection] = useState<'sales' | 'hrm' | 'products' | null>(() => {
+  const [openSection, setOpenSection] = useState<'sales' | 'hrm' | 'products' | 'd2c' | null>(() => {
+    if ((pathname === '/d2c' || pathname.startsWith('/d2c/')) && canD2cAny) return 'd2c';
     if (pathname.includes('/hrm') && canHrmAny) return 'hrm';
     if (pathname.includes('/products') && canProductsAny) return 'products';
     if (canSalesAny) return 'sales';
     if (canHrmAny) return 'hrm';
     if (canProductsAny) return 'products';
+    if (canD2cAny) return 'd2c';
     return null;
   });
 
   // Sync accordion with active page route
   useEffect(() => {
-    if (activePath.includes('/hrm') && canHrmAny) {
+    if ((activePath === '/d2c' || activePath.startsWith('/d2c/')) && canD2cAny) {
+      setOpenSection('d2c');
+    } else if (activePath.includes('/hrm') && canHrmAny) {
       setOpenSection('hrm');
     } else if (activePath.includes('/products') && canProductsAny) {
       setOpenSection('products');
@@ -200,11 +235,12 @@ export default function Sidebar({
     ) {
       setOpenSection('sales');
     }
-  }, [activePath, canHrmAny, canProductsAny, canSalesAny]);
+  }, [activePath, canD2cAny, canHrmAny, canProductsAny, canSalesAny]);
 
   const handleNavClick = (href: string) => {
     setPendingPath(href);
-    if (href.includes('/hrm')) setOpenSection('hrm');
+    if (href === '/d2c' || href.startsWith('/d2c/')) setOpenSection('d2c');
+    else if (href.includes('/hrm')) setOpenSection('hrm');
     else if (href.includes('/products')) setOpenSection('products');
     else if (href.includes('enquiries') || href.includes('quotations') || href.includes('clients') || href.includes('/leads') || href.includes('lead-engine')) setOpenSection('sales');
   };
@@ -528,6 +564,170 @@ export default function Sidebar({
                         expanded={isHovered}
                         onPrefetch={() => router.prefetch('/products/hierarchy')}
                         onSelect={() => handleNavClick('/products/hierarchy')}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+              {(canD2cAny || canUsers) && <SidebarDivider expanded={isHovered} />}
+            </>
+          )}
+
+          {/* D2C STOREFRONT ADMIN SECTION */}
+          {canD2cAny && (
+            <>
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(openSection === 'd2c' ? null : 'd2c')}
+                  title="D2C Storefront"
+                  className="w-full h-11 flex items-center px-4 transition-colors group cursor-pointer"
+                >
+                  <div
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      isD2cActive
+                        ? 'bg-[#000000] text-white'
+                        : 'text-[#6B7280] group-hover:bg-[#FAF8F5] group-hover:text-[#000000]'
+                    }`}
+                  >
+                    <Store size={19} />
+                  </div>
+                  {isHovered && (
+                    <div className="flex items-center justify-between flex-1 min-w-0 pl-3.5 pr-1">
+                      <span
+                        className={`text-[14.5px] truncate ${
+                          isD2cActive
+                            ? 'font-bold text-[#000000]'
+                            : 'font-semibold text-[#333333] group-hover:text-[#000000]'
+                        }`}
+                      >
+                        D2C Storefront
+                      </span>
+                      {openSection === 'd2c' ? (
+                        <ChevronDown size={15} className="text-[#6B7280] shrink-0" />
+                      ) : (
+                        <ChevronRight size={15} className="text-[#9CA3AF] shrink-0" />
+                      )}
+                    </div>
+                  )}
+                </button>
+
+                {openSection === 'd2c' && (
+                  <div
+                    className={`flex flex-col mt-1 mb-1 gap-1 relative ${
+                      isHovered
+                        ? "before:content-[''] before:absolute before:left-[34px] before:top-1.5 before:bottom-1.5 before:w-px before:bg-[#E5DFD3]"
+                        : ''
+                    }`}
+                  >
+                    {canD2cView && (
+                      <SubNavLink
+                        href="/d2c"
+                        label="Overview & Analytics"
+                        icon={BarChart3}
+                        active={activePath === '/d2c' || activePath.startsWith('/d2c/analytics')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c')}
+                        onSelect={() => handleNavClick('/d2c')}
+                      />
+                    )}
+                    {(canD2cView || canD2cCatalog) && (
+                      <SubNavLink
+                        href="/d2c/products"
+                        label="D2C Products"
+                        icon={Package}
+                        active={activePath.startsWith('/d2c/products') || activePath.startsWith('/d2c/categories')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/products')}
+                        onSelect={() => handleNavClick('/d2c/products')}
+                      />
+                    )}
+                    {(canD2cView || canD2cCatalog) && (
+                      <SubNavLink
+                        href="/d2c/catalogues"
+                        label="Fabric Books"
+                        icon={BookOpen}
+                        active={activePath.startsWith('/d2c/catalogues')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/catalogues')}
+                        onSelect={() => handleNavClick('/d2c/catalogues')}
+                      />
+                    )}
+                    {(canD2cView || canD2cInventory) && (
+                      <SubNavLink
+                        href="/d2c/inventory"
+                        label="FG Inventory"
+                        icon={Boxes}
+                        active={activePath.startsWith('/d2c/inventory')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/inventory')}
+                        onSelect={() => handleNavClick('/d2c/inventory')}
+                      />
+                    )}
+                    {(canD2cView || canD2cOrders) && (
+                      <SubNavLink
+                        href="/d2c/orders"
+                        label="D2C Orders"
+                        icon={ShoppingBag}
+                        active={activePath.startsWith('/d2c/orders')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/orders')}
+                        onSelect={() => handleNavClick('/d2c/orders')}
+                      />
+                    )}
+                    {(canD2cView || canD2cCoupons) && (
+                      <SubNavLink
+                        href="/d2c/coupons"
+                        label="Coupons"
+                        icon={TicketPercent}
+                        active={activePath.startsWith('/d2c/coupons') || activePath.startsWith('/d2c/promotions')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/coupons')}
+                        onSelect={() => handleNavClick('/d2c/coupons')}
+                      />
+                    )}
+                    {(canD2cView || canD2cSets) && (
+                      <SubNavLink
+                        href="/d2c/sets"
+                        label="Room Sets"
+                        icon={Layers}
+                        active={activePath.startsWith('/d2c/sets')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/sets')}
+                        onSelect={() => handleNavClick('/d2c/sets')}
+                      />
+                    )}
+                    {(canD2cView || canD2cLogistics) && (
+                      <SubNavLink
+                        href="/d2c/logistics"
+                        label="Delivery & Crew"
+                        icon={Truck}
+                        active={activePath.startsWith('/d2c/logistics')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/logistics')}
+                        onSelect={() => handleNavClick('/d2c/logistics')}
+                      />
+                    )}
+                    {(canD2cView || canD2cSupport) && (
+                      <SubNavLink
+                        href="/d2c/support"
+                        label="Support & DPDP"
+                        icon={LifeBuoy}
+                        active={activePath.startsWith('/d2c/support')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/support')}
+                        onSelect={() => handleNavClick('/d2c/support')}
+                      />
+                    )}
+                    {(canD2cView || canD2cCms) && (
+                      <SubNavLink
+                        href="/d2c/cms"
+                        label="CMS & Settings"
+                        icon={Sliders}
+                        active={activePath.startsWith('/d2c/cms')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/cms')}
+                        onSelect={() => handleNavClick('/d2c/cms')}
                       />
                     )}
                   </div>

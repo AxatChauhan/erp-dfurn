@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Pause, Play, Plus } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import { D2C_PRIMARY_CATEGORIES } from './showcaseCategories';
 import { CipherText } from './CipherText';
 import { useShowcase } from './ShowcaseContext';
@@ -13,23 +13,23 @@ import { useShowcase } from './ShowcaseContext';
  * accordion explore pattern, adapted cleanly to #ffffff editorial framing.
  */
 export function CategoryAccordionSection() {
-  const { navigateWithOrigin } = useShowcase();
+  const { navigateWithOrigin, catalogSpaces } = useShowcase();
+  const spaces = catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES;
   const [activeIndex, setActiveIndex] = useState(0);
-  const [autoPaused, setAutoPaused] = useState(false);
 
-  const count = D2C_PRIMARY_CATEGORIES.length;
+  const count = spaces.length;
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (autoPaused || prefersReduced) return;
+    if (prefersReduced) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % count);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [autoPaused, count]);
+  }, [count]);
 
   return (
     <section
@@ -37,7 +37,7 @@ export function CategoryAccordionSection() {
       data-testid="d2c-category-accordion"
       data-d2c-snap-section="true"
       aria-label="Explore furniture categories by room"
-      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
+      className="bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 lg:py-0 lg:h-[100svh] lg:min-h-[520px] lg:max-h-[920px] flex flex-col justify-center overflow-hidden"
     >
       <div className="max-w-[1440px] w-full mx-auto space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -52,31 +52,11 @@ export function CategoryAccordionSection() {
               className="text-[clamp(1.65rem,2.9vw,2.65rem)] font-medium tracking-[-0.035em] leading-[1.05]"
             />
           </div>
-
-          <button
-            type="button"
-            data-testid="d2c-accordion-pause"
-            onClick={() => setAutoPaused((p) => !p)}
-            aria-label={autoPaused ? 'Play category rotation' : 'Pause category rotation'}
-            className="h-9 px-4 rounded-full border border-[#cfcac0] hover:border-[#FF7700] hover:text-[#FF7700] text-[11px] font-medium uppercase tracking-[0.1em] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            {autoPaused ? (
-              <>
-                <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Play</span>
-              </>
-            ) : (
-              <>
-                <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Pause</span>
-              </>
-            )}
-          </button>
         </div>
 
         {/* Desktop horizontal auto-expanding strips (never pauses on mouse hover) */}
         <div className="hidden lg:flex gap-3 h-[clamp(300px,46vh,405px)]">
-          {D2C_PRIMARY_CATEGORIES.map((cat, idx) => {
+          {spaces.map((cat, idx) => {
             const expanded = idx === activeIndex;
             return (
               <div
@@ -152,7 +132,7 @@ export function CategoryAccordionSection() {
 
         {/* Tablet & Mobile clean stack */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:hidden">
-          {D2C_PRIMARY_CATEGORIES.map((cat) => (
+          {spaces.map((cat) => (
             <Link
               key={cat.slug}
               href={`/showcase/categories/${cat.slug}`}
