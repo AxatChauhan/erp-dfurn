@@ -62,7 +62,7 @@ export function assertSafeWebhookUrl(rawUrl: string): URL {
 
 /**
  * Verifies either an authenticated ERP user session cookie OR a matching
- * TELEPHONY_DEVICE_SECRET header for background Android Dialer & Sync uploads.
+ * TELEPHONY_DEVICE_SECRET header for background d'furn Android App sync uploads.
  */
 export async function verifyTelephonyDeviceAuth(req: Request): Promise<SessionPayload | 'DEVICE' | null> {
   const session = await getAuthenticatedSession(req);

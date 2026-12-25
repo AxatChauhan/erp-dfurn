@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!buffer || buffer.length === 0) {
-      // Raw binary stream (from D'furn Dialer & Sync "File" body)
+      // Raw binary stream (from d'furn Android Field App "File" body)
       const arrayBuffer = await req.arrayBuffer().catch(() => null);
       if (arrayBuffer && arrayBuffer.byteLength > 0) {
         buffer = Buffer.from(arrayBuffer);

@@ -91,7 +91,7 @@ function formatShiftTime(dateString: string): string {
 }
 
 const PRESET_STATUSES = [
-  "Working on D'furn Dialer & Sync app",
+  "Working on D'furn App & D2C Storefront",
   'Testing ERP modules',
   'Building API endpoints',
   'Fixing UI bugs',

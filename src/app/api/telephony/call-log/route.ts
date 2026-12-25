@@ -55,7 +55,7 @@ async function extractPayload(req: Request): Promise<Record<string, any>> {
 }
 
 async function processCallLog(payload: Record<string, any>) {
-  // Support D'furn Dialer & Sync and various webhook parameter formats
+  // Support d'furn Android Field App and standard payload parameter formats
   const rawPhone = String(
     payload.phone ||
     payload.call_number ||

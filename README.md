@@ -1,103 +1,104 @@
-# D'furn Modular Systems ERP
+# D'furn Modular Systems
 
-An enterprise-grade ERP and manufacturing operations platform built specifically for modular furniture manufacturing, sales pipelines, client relationships, quoting workflows, and factory shop-floor human resource management.
+Monorepo powering the three active platforms of **D'furn Modular Systems**:
 
-🚀 **Live Production URL:** [https://optimistic-carson-blush.vercel.app](https://optimistic-carson-blush.vercel.app)
+1. **D'furn ERP** · Sales pipelines, Leads (`LeadEngine`), Clients, Enquiries, multi-version Quotations, Product Hierarchy, HRM & Attendance, RBAC, and the D2C Admin Portal (`/d2c`).
+2. **d'furn Android App** (`dfurn-telephony-android/`, package `com.dfurn.app` v3.0.2) · Standalone mobile field CRM and call-activity client distributed via `/download-app`.
+3. **D'furn D2C Storefront** (`/showcase`) · Public architectural furniture showroom with curated collections, 2-per-category interactive sets (`/showcase/sets`), real-time catalog variant switching, modular finish configurator PDPs (`/showcase/products`), Razorpay checkout, and customer account portal.
 
----
-
-## 🔑 Demo Access Credentials
-
-The system comes pre-configured with multi-tier role-based authentication. You can log in using any of the following credentials (or use the 1-click Quick-Fill buttons on the login page):
-
-| Role | Username | Password | Permissions & Capabilities |
-| :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin` | `admin` | Full system access; directly creates, saves, approves, and rejects quotations; manages users |
-| **Sales Rep** | `Tester_User` | `Tester_User` | Creates enquiries & draft quotes; submits quotations for admin verification |
-| **Sales Rep** | `sales` | `sales` | Standard sales workflow and client interaction |
-| **Factory Manager** | `manager` | `manager` | Factory floor operations, attendance registers, and job orders |
-
-*Note: Username matching is case-insensitive and trims whitespace automatically.*
+Production URL: [https://optimistic-carson-one.vercel.app](https://optimistic-carson-one.vercel.app)
 
 ---
 
-## 🏗️ Core Modules
+## 1. D'furn ERP (`src/app/(dashboard)`)
 
-### 1. Clients Management (`/clients`)
-- **Intelligent Client Directory**: High-density view with responsive insight metrics (Total Clients, Active Pipeline, GST Registered, Pending Followups).
-- **In-Place Row Expansion**: Smooth CSS Grid transition drawer for client details without layout shift.
-- **1-Click WhatsApp & Phone Calling**: Instant communication triggers directly from contact pills.
-- **GSTIN & PAN Parsing**: Auto-detects state code and validates tax ID format.
-- **Duplicate Detection**: Real-time validation preventing duplicate phone numbers.
-- **Bulk CSV Import & Template**: Downloadable schema template and validation commit engine.
-
-### 2. Quotations & Pricing Workflow (`/quotations`)
-- **Role-Based Approval Workflow**:
-  - **Super Admin**: Saves and approves quotes directly without requiring verification.
-  - **Sales Users**: Quotes default to `PENDING_APPROVAL` and require Super Admin approval.
-- **Multi-Version Quoting**: Create revisions (V1, V2...) while maintaining historical audit records.
-- **Financial Calculations**: Real-time discount (percentage or fixed amount), extra costs, and GST calculation.
-
-### 3. Enquiries Pipeline (`/enquiries`)
-- Lead tracking board with status stages (`NEW`, `IN_PROGRESS`, `QUALIFIED`, `CONVERTED`, `DROPPED`).
-- Instant 1-click conversion from qualified lead to a draft Quotation.
-
-### 4. Human Resource Management (`/hrm`)
-- **Department Management**: Carpentry, Edge Banding, Finishing & Polish, Assembly, Metal Fabrication, Office & Sales.
-- **Daily Attendance Floor Board**: Real-time status buckets (Not Checked In, On-Going / Working, Checked Out).
-- **Monthly Mustard Roll Register**: Grid matrix (1–31 days) with quick attendance toggles (Present, Absent, Half-Day) and overtime hour tracking.
-
-### 5. Layout & Ergonomics
-- **Hover-Expand Navigation**: Sidebar expands smoothly on hover with 0ms dashboard layout shift using a fixed anchor.
-- **Non-Scrollable Chrome**: Factory desktop ergonomics designed for ultra-wide monitors and high contrast shop-floor viewing.
+- **Leads Pipeline (`/lead-engine`, `/leads`)** · Filtered lead workspace with follow-up queues, WhatsApp & call outreach logging, manager notes, site visit records, and conversion into Enquiries (with forward-only stage progression and RBAC isolation).
+- **Clients (`/clients`)** · B2B, B2B2C, and B2C directory (`DF/C/...` numbering), structured Indian/international addresses, GSTIN/PAN parsing, shared phone numbers permitted on manual entry, and CSV import.
+- **Enquiries (`/enquiries`, mobile `/app/enquiries`)** · Dual-axis funnel (`stage` + `outcome`), scoped catalog line items (`ProductCatalogPickerModal`) with `L × B × H mm` dimensions, and 1-click conversion into draft Quotations.
+- **Quotations (`/quotations`, mobile `/app/quotations`)** · Financial-year numbering (`DF/Q/2026-27/...`), immutable version history (`v0`, `v1`, ...), exact pricing order (`Gross -> Overall Discount -> Discounted + Additional Charges + 18% GST -> Grand Total`), Super Admin verification, and print/PDF output.
+- **Products & Hierarchy (`/products`)** · Factory catalog hierarchy, master products, finishes/swatches, CBM & millimeter (`L × B × H mm`) specifications.
+- **HRM & Attendance (`/hrm`)** · Employee directory, department assignments, daily floor check-in board, and monthly muster roll register.
+- **Users & RBAC (`/users`)** · `SUPER_ADMIN` user management, role defaults (`SUPER_ADMIN`, `SALES`, `LEAD_ANALYST`, `MANAGER`, `INVENTORY`, `FINANCE`), and granular per-user permission overrides.
+- **D2C Admin Portal (`/d2c`)** · End-to-end storefront operations covering Catalogues, Category Specs, Products & Maker-Checker Price Readiness, Curated Sets, FIFO Inventory, Orders & Refunds, Coupons, Promotions, Delivery/Logistics, Support Tickets, CMS, and Analytics.
 
 ---
 
-## 🛠️ Tech Stack
+## 2. d'furn Android App (`dfurn-telephony-android/`)
 
-- **Framework**: [Next.js 16.4 (App Router)](https://nextjs.org/)
-- **Runtime**: React 19 / Turbopack
-- **Language**: TypeScript 5
-- **Styling**: Tailwind CSS
-- **Database ORM**: [Prisma ORM 5.20](https://www.prisma.io/)
-- **Database**: PostgreSQL (Supabase Connection Pooler)
-- **Deployment**: Vercel Serverless Platform
+- Native Kotlin Android client (`com.dfurn.app`, `versionName "3.0.2"`, distributed at `/download-app` via `/api/mobile/download`).
+- Authenticates directly with ERP credentials (`POST /api/auth/login`) and communicates over HTTPS with signed ERP session tokens and offline Room sync (`MutationSyncWorker`).
+- Supports assigned lead queues, call state & duration logging, native call recording upload + AI transcription, duty toggle & GPS location telemetry, WhatsApp greeting dispatch, product catalog selection, site visit capture, and lead-to-enquiry conversion.
+- See [dfurn-telephony-android/README.md](dfurn-telephony-android/README.md) for Android build and signing details.
 
 ---
 
-## 💻 Local Development Setup
+## 3. D'furn D2C Storefront (`/showcase`)
 
-1. **Clone the repository:**
+- **Flagship Showroom (`/showcase`)** · Architectural scroll experience across `Living`, `Bedroom`, `Outdoor`, `Work from Home`, and `Foyers`.
+- **Curated Sets (`/showcase/sets` & `/showcase/sets/[slug]`)** · 2 sets per category (10 total) with hover-only furniture highlight + empty-room lift plate, 5% curated bundle savings, interactive piece pins (`StageCraftOverlay`), and live per-piece catalog variant switching (`LiveSetStage`).
+- **Products & Configurator (`/showcase/products`)** · Interactive swatches, modular configuration, `L × B × H mm` specs, fabric library drawer, and PDP craft overlays.
+- **Cart, Checkout & Account (`/showcase/cart`, `/showcase/checkout`, `/showcase/account`)** · Mixed product + curated-set quote bag, pincode delivery checks, Razorpay payment & webhook verification (`/api/webhooks/razorpay`), OTP customer login, and downloadable receipts.
+
+---
+
+## Authentication & Security Model
+
+- Passwords are stored in PostgreSQL as salted `pbkdf2:` hashes (`src/lib/auth.ts`) and verified server-side. Never commit or document real user passwords in Git.
+- Authenticated sessions use HMAC-SHA256 signed `auth_token` cookies verified cryptographically (`src/lib/session.ts`, `src/middleware.ts`), paired with database-resolved RBAC (`src/lib/rbac/`).
+- Production builds enforce strictly database-backed accounts (`NODE_ENV === 'production'` disables any fallback login shortcuts). Create, reset, or rotate staff credentials inside `/users` as a `SUPER_ADMIN` or update the `User` table in PostgreSQL.
+- Local development only: `next dev` exposes dev quick-fill helpers on `/login` for local testing.
+
+---
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router, Turbopack, Cache Components)
+- **Frontend**: React 19, TypeScript 5, Tailwind CSS v4, Lucide React
+- **Database**: PostgreSQL (Supabase) + Prisma ORM 5.20
+- **Mobile App**: Kotlin, ViewBinding, Room, WorkManager, Firebase Cloud Messaging
+- **Payments & Storage**: Razorpay, Supabase Storage
+
+---
+
+## Local Development Setup
+
+1. Clone the repository:
    ```bash
    git clone https://github.com/AxatChauhan/erp-dfurn.git
    cd erp-dfurn
    ```
 
-2. **Install dependencies:**
+2. Install dependencies:
    ```bash
    npm install
    ```
 
-3. **Configure Environment Variables:**
-   Create `.env` in the root directory:
+3. Configure `.env` in the repository root with your local secrets (never commit `.env`):
    ```env
    DATABASE_URL="postgresql://user:password@host:6543/postgres?pgbouncer=true"
    DIRECT_URL="postgresql://user:password@host:5432/postgres"
+   SESSION_SECRET="replace-with-strong-random-secret"
+   SUPABASE_SERVICE_ROLE_KEY="..."
+   RAZORPAY_KEY_ID="..."
+   RAZORPAY_KEY_SECRET="..."
+   RAZORPAY_WEBHOOK_SECRET="..."
    ```
 
-4. **Initialize Prisma Client:**
+4. Validate Prisma schema and start the dev server:
    ```bash
    npx prisma generate
-   ```
-
-5. **Start Dev Server:**
-   ```bash
+   npm run verify
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+5. Run tests:
+   ```bash
+   npm test
+   npm run test:sync
+   ```
 
 ---
 
-## 📄 License
+## License
 
-Proprietary — Built for D'furn Modular Systems.
+Proprietary · Built for D'furn Modular Systems.

@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
 import { getIstDayWindow } from '@/lib/dates';
-import { assertSafeWebhookUrl } from '@/lib/telephony/webhook-security';
 import { OUTCOME_LABELS, resolveDispositionLeadUpdate } from '@/lib/telephony/disposition-mapper';
 import { invalidateLeadKpiCache } from '@/lib/lead-engine/lead-service';
 import { hashPhoneForSuppression, normalizeCompanySuppressionKey } from '@/lib/lead-engine/compliance';
@@ -100,22 +99,6 @@ export async function POST(req: Request) {
         ...(callSession.endedAt ? {} : { endedAt: new Date() }),
       },
     });
-
-    // Notify handset to dismiss floating mobile disposition prompt if active
-    try {
-      const rep = callSession.repId
-        ? await prisma.employee.findUnique({ where: { id: callSession.repId }, select: { telephonyWebhookUrl: true } })
-        : null;
-      const webhook =
-        rep?.telephonyWebhookUrl ||
-        (callSession.userId
-          ? (await prisma.user.findUnique({ where: { id: callSession.userId }, select: { telephonyWebhookUrl: true } }))?.telephonyWebhookUrl
-          : null);
-      if (webhook) {
-        const phoneHost = assertSafeWebhookUrl(webhook.replace(/\/dial.*$/, '')).toString();
-        fetch(`${phoneHost}/dismiss-hud`, { method: 'POST', signal: AbortSignal.timeout(1500) }).catch(() => {});
-      }
-    } catch {}
 
     // 2. Lead Pipeline Updates (unified status, nextFollowUpAt, leadStageDates, auditLog)
     if (callSession.leadId && callSession.lead) {
