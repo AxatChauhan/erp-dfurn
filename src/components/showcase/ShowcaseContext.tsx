@@ -140,6 +140,10 @@ interface ShowcaseContextValue {
   completeIntro: () => void;
   skipIntro: () => void;
   replayIntro: () => void;
+  trackD2cEvent: (
+    eventType: string,
+    extra?: { productSlug?: string; searchQuery?: string; meta?: Record<string, unknown> }
+  ) => void;
 }
 
 const ShowcaseContext = createContext<ShowcaseContextValue | null>(null);
@@ -358,14 +362,70 @@ export function ShowcaseProvider({
     };
   }, []);
 
+  const getVisitorAndSession = useCallback(() => {
+    if (typeof window === 'undefined') {
+      return { visitorId: 'ssr', sessionId: 'ssr', source: 'Direct', campaign: '' };
+    }
+    let visitorId = window.localStorage.getItem('df_d2c_vid') || '';
+    if (!visitorId) {
+      visitorId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `vid-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      window.localStorage.setItem('df_d2c_vid', visitorId);
+    }
+    const now = Date.now();
+    let sessionId = '';
+    try {
+      const raw = window.sessionStorage.getItem('df_d2c_sid');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { id: string; exp: number };
+        if (parsed.id && parsed.exp > now) sessionId = parsed.id;
+      }
+      if (!sessionId) {
+        sessionId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `sid-${now}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      window.sessionStorage.setItem('df_d2c_sid', JSON.stringify({ id: sessionId, exp: now + 30 * 60_000 }));
+    } catch {
+      sessionId = `sid-${now}`;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const source = params.get('utm_source') || (document.referrer ? new URL(document.referrer).hostname : 'Direct');
+    const campaign = params.get('utm_campaign') || '';
+    return { visitorId, sessionId, source, campaign };
+  }, []);
+
+  const trackD2cEvent = useCallback(
+    (
+      eventType: string,
+      extra?: { productSlug?: string; searchQuery?: string; meta?: Record<string, unknown> }
+    ) => {
+      const ids = getVisitorAndSession();
+      fetch('/api/showcase/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          eventType,
+          path: pathname || '/showcase',
+          visitorId: ids.visitorId,
+          sessionId: ids.sessionId,
+          source: ids.source,
+          campaign: ids.campaign,
+          ...extra,
+        }),
+      }).catch(() => {});
+    },
+    [getVisitorAndSession, pathname]
+  );
+
   useEffect(() => {
     if (!pathname) return;
-    fetch('/api/showcase/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: pathname }),
-    }).catch(() => {});
-  }, [pathname]);
+    trackD2cEvent('page_view');
+  }, [pathname, trackD2cEvent]);
 
   useEffect(() => {
     if (!pendingFocusRef.current) return;
@@ -522,8 +582,9 @@ export function ShowcaseProvider({
         ];
       });
       toast.success(`Added ${product.name} · ${swatchName}`);
+      trackD2cEvent('add_to_cart', { productSlug: product.id });
     },
-    []
+    [trackD2cEvent]
   );
 
   const addSetToBag = useCallback(
@@ -794,6 +855,7 @@ export function ShowcaseProvider({
       completeIntro,
       skipIntro,
       replayIntro,
+      trackD2cEvent,
     }),
     [
       catalogProducts,
@@ -846,6 +908,7 @@ export function ShowcaseProvider({
       completeIntro,
       skipIntro,
       replayIntro,
+      trackD2cEvent,
     ]
   );
 

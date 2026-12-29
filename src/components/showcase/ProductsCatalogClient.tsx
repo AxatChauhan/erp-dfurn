@@ -56,6 +56,7 @@ function ProductsCatalogInner() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [material, setMaterial] = useState<'All' | MaterialFamily>('All');
   const [priceBucket, setPriceBucket] = useState<string>('all');
+  const [readyOnly, setReadyOnly] = useState(false);
   const [query, setQuery] = useState(initialQ);
 
   useEffect(() => {
@@ -72,9 +73,29 @@ function ProductsCatalogInner() {
     const base = getProductsByCategoryAndRange(source, activeCat);
     const byQuery = query.trim() ? filterProductsByQuery(base, query) : base;
     const byMat = material === 'All' ? byQuery : byQuery.filter((p) => p.materialFamily === material);
+    const byReady = readyOnly
+      ? byMat.filter((p) => 'readyToDeliver' in p && Boolean((p as { readyToDeliver?: boolean }).readyToDeliver))
+      : byMat;
     const bucket = PRICE_BUCKETS.find((b) => b.id === priceBucket) ?? PRICE_BUCKETS[0];
-    return byMat.filter((p) => p.numericPrice >= bucket.min && p.numericPrice <= bucket.max);
-  }, [catalogProducts, activeCat, query, material, priceBucket]);
+    return byReady.filter((p) => p.numericPrice >= bucket.min && p.numericPrice <= bucket.max);
+  }, [catalogProducts, activeCat, query, material, readyOnly, priceBucket]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || filtered.length > 0) return;
+    const timer = window.setTimeout(() => {
+      fetch('/api/showcase/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventType: 'search_zero_result',
+          path: '/showcase/products',
+          searchQuery: q,
+        }),
+      }).catch(() => {});
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [query, filtered.length]);
 
   const gridClass =
     density === 2

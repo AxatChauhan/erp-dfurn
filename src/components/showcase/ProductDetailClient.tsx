@@ -64,6 +64,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     recentlyViewedIds,
     recordRecentlyViewed,
     catalogProducts,
+    trackD2cEvent,
   } = useShowcase();
   const productCatalog = catalogProducts.length > 0 ? catalogProducts : D2C_PRODUCTS;
 
@@ -162,6 +163,10 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
       setCheckingPincode(false);
     }
   }, []);
+
+  useEffect(() => {
+    trackD2cEvent('product_view', { productSlug: product.id });
+  }, [product.id, trackD2cEvent]);
 
   const weaveStyle = WEAVE_ROPE_STYLES[weaveStyleIdx] ?? WEAVE_ROPE_STYLES[0];
   const ropeColor = ROPE_WEAVE_COLORS[ropeColorIdx] ?? ROPE_WEAVE_COLORS[0];

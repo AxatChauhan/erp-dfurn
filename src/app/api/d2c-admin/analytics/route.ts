@@ -1,25 +1,43 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import { requireAnyPermissionApi } from '@/lib/rbac/server-access';
+import { getFullD2cAnalytics } from '@/lib/d2c/analytics-service';
+import type { AnalyticsPeriod } from '@/lib/d2c/analytics-rules';
+import { prisma } from '@/lib/prisma';
+
+const VALID_PERIODS: AnalyticsPeriod[] = ['7d', '30d', '90d', 'fy'];
 
 export async function GET(req: Request) {
-  const auth = await requireAnyPermissionApi(req, ['d2c.view']);
+  const auth = await requireAnyPermissionApi(req, ['d2c.view', 'd2c.analytics']);
   if (auth.errorResponse) return auth.errorResponse;
 
   const { searchParams } = new URL(req.url);
+  const rawPeriod = searchParams.get('period') as AnalyticsPeriod | null;
+  const period: AnalyticsPeriod =
+    rawPeriod && VALID_PERIODS.includes(rawPeriod) ? rawPeriod : '30d';
   const format = searchParams.get('format');
 
-  const [orders, unservedPins, pageViews] = await Promise.all([
-    prisma.d2cOrder.findMany({
-      take: 500,
-      orderBy: { placedAt: 'desc' },
-      include: { lines: true },
-    }),
-    prisma.d2cUnservedPin.findMany({ take: 50, orderBy: { checks: 'desc' } }),
-    prisma.d2cPageView.findMany({ take: 200, orderBy: { day: 'desc' } }),
-  ]);
-
   if (format === 'csv') {
+    const tab = searchParams.get('tab') || 'orders';
+    const data = await getFullD2cAnalytics(period);
+
+    if (tab === 'traffic') {
+      const header = 'Day,Views,Paid Orders,Revenue INR\n';
+      const body = data.dailySeries
+        .map((d) => `${d.day},${d.views},${d.orders},${Math.round(d.revenuePaise / 100)}`)
+        .join('\n');
+      return new NextResponse('\uFEFF' + header + body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="dfurn-d2c-traffic-${period}.csv"`,
+        },
+      });
+    }
+
+    const orders = await prisma.d2cOrder.findMany({
+      take: 1000,
+      orderBy: { placedAt: 'desc' },
+    });
     const header = 'Order ID,Placed At,Customer,Status,Total INR,Paid INR,Refunded INR,Source\n';
     const body = orders
       .map((o) =>
@@ -35,7 +53,7 @@ export async function GET(req: Request) {
         ].join(',')
       )
       .join('\n');
-    return new NextResponse(header + body, {
+    return new NextResponse('\uFEFF' + header + body, {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
@@ -44,20 +62,6 @@ export async function GET(req: Request) {
     });
   }
 
-  const paidOrders = orders.filter((o) => o.paidPaise > 0 && o.status !== 'cancelled');
-  const netRevenuePaise = paidOrders.reduce((s, o) => s + Math.max(0, o.paidPaise - o.refundedPaise), 0);
-  const unpaidCount = orders.filter((o) => o.status === 'awaiting_payment').length;
-
-  return NextResponse.json({
-    ok: true,
-    kpis: {
-      netRevenuePaise,
-      paidOrderCount: paidOrders.length,
-      averageOrderPaise: paidOrders.length ? Math.round(netRevenuePaise / paidOrders.length) : 0,
-      unpaidCount,
-      totalOrders: orders.length,
-    },
-    unservedPins,
-    pageViews,
-  });
+  const analytics = await getFullD2cAnalytics(period);
+  return NextResponse.json({ ok: true, analytics });
 }

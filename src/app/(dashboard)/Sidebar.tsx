@@ -635,12 +635,23 @@ export default function Sidebar({
                     {canD2cView && (
                       <SubNavLink
                         href="/d2c"
-                        label="Overview & Analytics"
-                        icon={BarChart3}
-                        active={activePath === '/d2c' || activePath.startsWith('/d2c/analytics')}
+                        label="D2C Overview"
+                        icon={Store}
+                        active={activePath === '/d2c'}
                         expanded={isHovered}
                         onPrefetch={() => router.prefetch('/d2c')}
                         onSelect={() => handleNavClick('/d2c')}
+                      />
+                    )}
+                    {canD2cView && (
+                      <SubNavLink
+                        href="/d2c/analytics"
+                        label="Site Analytics"
+                        icon={BarChart3}
+                        active={activePath.startsWith('/d2c/analytics')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/d2c/analytics')}
+                        onSelect={() => handleNavClick('/d2c/analytics')}
                       />
                     )}
                     {(canD2cView || canD2cCatalog) && (

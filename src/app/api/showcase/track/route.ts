@@ -1,43 +1,46 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getAuthenticatedD2cCustomer } from '@/lib/d2c/customer-session-server';
+import { recordStorefrontEvent } from '@/lib/d2c/analytics-service';
+
+const ALLOWED_EVENTS = new Set([
+  'page_view',
+  'product_view',
+  'add_to_cart',
+  'begin_checkout',
+  'otp_verified',
+  'payment_attempt',
+  'purchase',
+  'search_zero_result',
+]);
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
+  const rawEvent = String(body?.eventType || 'page_view');
+  const eventType = ALLOWED_EVENTS.has(rawEvent) ? rawEvent : 'page_view';
   const rawPath = String(body?.path || '/showcase').slice(0, 120);
   const source = String(body?.source || 'Direct').slice(0, 40);
   const campaign = String(body?.campaign || '').slice(0, 60);
+  const visitorId = String(body?.visitorId || '').slice(0, 64) || crypto.randomUUID();
+  const sessionId = String(body?.sessionId || '').slice(0, 64) || crypto.randomUUID();
+
   const ua = req.headers.get('user-agent') || '';
   const device = /mobile|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
-  const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  const customer = await getAuthenticatedD2cCustomer().catch(() => null);
 
-  await prisma.d2cPageView
-    .upsert({
-      where: {
-        day_path_country_region_city_source_campaign_device: {
-          day,
-          path: rawPath,
-          country: 'IN',
-          region: '',
-          city: '',
-          source,
-          campaign,
-          device,
-        },
-      },
-      create: {
-        day,
-        path: rawPath,
-        country: 'IN',
-        region: '',
-        city: '',
-        source,
-        campaign,
-        device,
-        views: 1,
-      },
-      update: { views: { increment: 1 } },
-    })
-    .catch(() => null);
+  await recordStorefrontEvent({
+    sessionId,
+    visitorId,
+    customerId: customer?.id ?? null,
+    eventType,
+    path: rawPath,
+    productSlug: body?.productSlug ? String(body.productSlug).slice(0, 80) : null,
+    searchQuery: body?.searchQuery ? String(body.searchQuery).slice(0, 120) : null,
+    source,
+    campaign,
+    device,
+    metaJson: body?.meta && typeof body.meta === 'object' ? body.meta : undefined,
+  });
 
   return NextResponse.json({ ok: true });
 }

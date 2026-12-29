@@ -65,7 +65,13 @@ interface PricingPreviewResponse {
 
 export function CheckoutClient() {
   const router = useRouter();
-  const { bagItems, user, setAuthenticatedUser, openBag } = useShowcase();
+  const { bagItems, user, setAuthenticatedUser, openBag, trackD2cEvent } = useShowcase();
+
+  useEffect(() => {
+    if (bagItems.length > 0) {
+      trackD2cEvent('begin_checkout');
+    }
+  }, [bagItems.length, trackD2cEvent]);
   const requestIdRef = useRef<string>(
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
