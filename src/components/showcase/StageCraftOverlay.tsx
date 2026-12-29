@@ -2,7 +2,9 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
+import { X } from 'lucide-react';
 import { resolveCalloutDirection } from './d2cMotionUtils';
+import { useMediaMatches } from './usePhoneLayout';
 import './StageCraftOverlay.css';
 
 export interface JoineryCallout {
@@ -118,13 +120,14 @@ export function StageCraftOverlay({
   rootClassName = '',
 }: StageCraftOverlayProps) {
   const planeRef = useRef<HTMLDivElement | null>(null);
+  const isTouchLike = useMediaMatches('(hover: none), (pointer: coarse)', false);
   const [inspectOn, setInspectOn] = useState(false);
   const [stageHover, setStageHover] = useState(false);
   const [internalActiveId, setInternalActiveId] = useState<string | null>(null);
   const [draftOn, setDraftOn] = useState(false);
   const [wipe, setWipe] = useState(0.46);
 
-  const visible = inspectOn || stageHover || showAllCards;
+  const visible = inspectOn || stageHover || showAllCards || (hideHud && isTouchLike);
   const activeId = activeCalloutId ?? internalActiveId;
   const effectiveActive = visible ? (activeId ?? callouts[0]?.id ?? null) : null;
   const resolvedAspect = imageAspect ?? (layout === 'cover' ? 1.7778 : 1.6);
@@ -185,10 +188,16 @@ export function StageCraftOverlay({
         if (e.pointerType === 'mouse') setStageHover(true);
       }}
       onPointerMove={updatePointer}
-      onPointerLeave={() => {
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
         setStageHover(false);
         setInspectOn(false);
         if (!showAllCards) setInternalActiveId(null);
+      }}
+      onClick={() => {
+        if (isTouchLike && !showAllCards && internalActiveId) {
+          setInternalActiveId(null);
+        }
       }}
     >
       <div ref={planeRef} className="sco-plane">
@@ -235,15 +244,19 @@ export function StageCraftOverlay({
                     setSelected(c);
                   }}
                   onFocus={() => {
-                    setStageHover(true);
+                    if (!isTouchLike) setStageHover(true);
                     setSelected(c);
                   }}
                   onBlur={() => {
-                    setStageHover(false);
+                    if (!isTouchLike) setStageHover(false);
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setStageHover(true);
+                    if (isTouchLike) {
+                      setInspectOn(true);
+                    } else {
+                      setStageHover(true);
+                    }
                     setSelected(c);
                   }}
                 >
@@ -370,6 +383,111 @@ export function StageCraftOverlay({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+export interface StageCraftMobileCardProps {
+  callout: JoineryCallout | null;
+  onAction?: (callout: JoineryCallout, triggerEl?: HTMLElement | null) => void;
+  onDismiss?: () => void;
+  className?: string;
+}
+
+/**
+ * Mobile (< 640px) companion readout card rendered cleanly below interactive stages
+ * so tapped hotspot details, swatches, and links never overflow tiny stage frames.
+ */
+export function StageCraftMobileCard({
+  callout,
+  onAction,
+  onDismiss,
+  className = '',
+}: StageCraftMobileCardProps) {
+  if (!callout) return null;
+
+  return (
+    <div
+      role="status"
+      data-testid="sco-mobile-card"
+      className={`sm:hidden rounded-xl border border-[#e6e3dd] bg-white/95 backdrop-blur-md p-3.5 shadow-[0_8px_24px_rgba(20,19,17,0.08)] space-y-2.5 ${className}`.trim()}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#FF7700]">
+            {callout.part}
+          </p>
+          <p className="text-[13px] text-[#141311] leading-snug">{callout.detail}</p>
+        </div>
+
+        {onDismiss ? (
+          <button
+            type="button"
+            data-df-compact="true"
+            aria-label="Close craft detail"
+            onClick={onDismiss}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[#726d64] hover:bg-black/5 shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      {callout.swatches && callout.swatches.length > 0 && callout.onSelectSwatch ? (
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#efece6]">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {callout.swatches.slice(0, 6).map((sw, idx) => {
+              const selected = idx === (callout.selectedSwatchIndex ?? 0);
+              return (
+                <button
+                  key={sw.name}
+                  type="button"
+                  data-df-compact="true"
+                  aria-label={`Change ${callout.part} color to ${sw.name}`}
+                  aria-pressed={selected}
+                  onClick={() => callout.onSelectSwatch?.(idx)}
+                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={`w-4 h-4 rounded-full border border-black/15 ${
+                      selected ? 'ring-2 ring-offset-2 ring-[#FF7700]' : ''
+                    }`}
+                    style={{ backgroundColor: sw.hex }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[11px] text-[#726d64] truncate">
+            {callout.swatches[callout.selectedSwatchIndex ?? 0]?.name}
+          </span>
+        </div>
+      ) : null}
+
+      {callout.href && callout.actionLabel ? (
+        <Link
+          href={callout.href}
+          onClick={(e) => {
+            if (onAction && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+              e.preventDefault();
+              onAction(callout, e.currentTarget);
+            }
+          }}
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#FF7700]"
+        >
+          <span>{callout.actionLabel}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      ) : onAction && callout.actionLabel ? (
+        <button
+          type="button"
+          onClick={(e) => onAction(callout, e.currentTarget)}
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#FF7700] cursor-pointer"
+        >
+          <span>{callout.actionLabel}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      ) : null}
     </div>
   );
 }

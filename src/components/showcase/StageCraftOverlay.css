@@ -402,6 +402,26 @@
   }
 }
 
+@media (pointer: coarse) {
+  .sco-dot-btn {
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    margin-top: -22px;
+  }
+  .sco-pill {
+    min-height: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sco-line,
+  .sco-glass {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sco-node,
   .sco-line,
