@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requirePagePermission } from '@/lib/rbac/server-access';
-import { D2cAdminHeader, formatRupeesFromPaise } from '@/components/d2c-admin/AdminUIPrimitives';
+import { D2cAdminHeader } from '@/components/d2c-admin/AdminUIPrimitives';
+import { formatRupeesFromPaise } from '@/lib/d2c/format';
 
 export default async function D2cOverviewAnalyticsPage() {
   await requirePagePermission('d2c.view');
