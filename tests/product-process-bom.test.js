@@ -117,3 +117,23 @@ test('Task 3 RED: calculateOrderMaterialRequirements honors wastagePct across mu
   assert.equal(evalRes.materialsRequired.length, 1);
   assert.equal(evalRes.materialsRequired[0].requiredQty, 4.4);
 });
+
+test('Task 4 RED: buildInitialProcessChartAndBom builds initial processChart and BOM from wizard selections', async () => {
+  const rules = await import('../src/lib/products/process-bom-rules.ts');
+  const out = rules.buildInitialProcessChartAndBom({
+    productCode: 'PRD-SOFA-01',
+    selectedProcesses: [
+      { id: 'p1', code: 'PRC-CARP-01', name: 'Panel Cutting', departmentId: 'd1', defaultMinutes: 35, laborCostInr: 220, energyCostInr: 65 },
+    ],
+    selectedMaterials: [
+      { materialId: 'm1', materialCode: 'RM-HDHMR-18', materialName: '18mm HDHMR Board', uom: 'Sheets', qtyPerUnit: 2.5, wastagePct: 5 },
+    ],
+  });
+
+  assert.equal(out.processChart['d1'].length, 1);
+  assert.equal(out.processChart['d1'][0].code, 'PRC-CARP-01');
+  assert.equal(out.bom.configured, true);
+  assert.equal(out.bom.sections.consumables.parts.length, 1);
+  assert.equal(out.bom.sections.consumables.parts[0].materialId, 'm1');
+  assert.equal(out.bom.sections.consumables.parts[0].qtyPerUnit, 2.5);
+});

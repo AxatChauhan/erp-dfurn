@@ -166,6 +166,8 @@ export async function POST(req: NextRequest) {
       code,
       thumbnail,
       images,
+      processChart,
+      bom,
     } = body;
 
     // 1. Validation
@@ -246,8 +248,8 @@ export async function POST(req: NextRequest) {
         moq: typeof moq === 'number' ? moq : 1,
         thumbnail: thumbnail || null,
         images: images || [],
-        processChart: {},
-        bom: { configured: false, sections: {} },
+        processChart: processChart && typeof processChart === 'object' ? processChart : {},
+        bom: bom && typeof bom === 'object' ? bom : { configured: false, sections: {} },
         packingList: { configured: false, boxes: [] },
       },
     });

@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { 
   X, Settings2, Plus, ExternalLink, Box, Tag, Layers, CheckCircle2, 
-  AlertCircle, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, Loader2 
+  AlertCircle, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, Loader2, Store
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { formatLbh } from '@/lib/products/measures';
 
 interface ProductDetailModalProps {
@@ -23,10 +25,35 @@ export default function ProductDetailModal({
   onOpenWorkspace,
   onOpenNewVariant,
 }: ProductDetailModalProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'gallery' | 'specs' | 'dimensions' | 'variants' | 'setup'>('overview');
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [fullProduct, setFullProduct] = useState<any>(product);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [publishingD2c, setPublishingD2c] = useState(false);
+
+  const handlePublishToD2c = async () => {
+    if (!fullProduct?.id && !product?.id) return;
+    setPublishingD2c(true);
+    try {
+      const id = (fullProduct || product).id;
+      const res = await fetch(`/api/products/master-products/${id}/publish-d2c`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        toast.error(data.error || 'Could not push product to D2C.');
+        return;
+      }
+      toast.success(
+        data.alreadyLinked ? 'Opening linked D2C product editor...' : 'Created D2C product draft. Opening editor...'
+      );
+      onClose();
+      router.push(data.d2cUrl);
+    } finally {
+      setPublishingD2c(false);
+    }
+  };
 
   useEffect(() => {
     if (!product) return;
@@ -116,6 +143,15 @@ export default function ProductDetailModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handlePublishToD2c}
+              disabled={publishingD2c}
+              className="px-3.5 py-2 bg-[#000000] hover:bg-[#333333] text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+            >
+              <Store size={14} />
+              <span>{publishingD2c ? 'Syncing...' : 'Open in D2C'}</span>
+            </button>
             <button
               onClick={() => onOpenWorkspace(currentProd.id, 'master-products')}
               className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"

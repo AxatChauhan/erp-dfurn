@@ -1,14 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { X, ChevronRight, Check, AlertCircle, Upload, Plus, Trash2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { X, ChevronRight, Check, AlertCircle, Upload, Plus, Trash2, Workflow, Boxes } from 'lucide-react';
 import { autoCode } from '@/lib/products/codeGen';
 import { computeCbm, dimensionsInInches, DELIVERY_MODES, UNITS, CREATION_MODES } from '@/lib/products/measures';
+import { buildInitialProcessChartAndBom, type ProcessCatalogRef } from '@/lib/products/process-bom-rules';
 
 interface MasterProductWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (openWorkspaceProductId?: string) => void;
   departments: { id: string; name: string; isProduction: boolean }[];
   catalogues: { id: string; name: string }[];
 }
@@ -56,10 +57,20 @@ export default function MasterProductWizardModal({
   const [leadTimeDays, setLeadTimeDays] = useState<number>(7);
   const [moq, setMoq] = useState<number>(1);
 
-  // Step 5: Images
+  // Step 5: Premade Processes & Initial Raw Materials
+  const [availableProcesses, setAvailableProcesses] = useState<ProcessCatalogRef[]>([]);
+  const [rawMaterials, setRawMaterials] = useState<
+    Array<{ id: string; code: string; name: string; category: string; uom: string; availableQty: number; unitCostPaise: number }>
+  >([]);
+  const [selectedProcessIds, setSelectedProcessIds] = useState<string[]>([]);
+  const [selectedMaterials, setSelectedMaterials] = useState<
+    Array<{ materialId: string; materialCode: string; materialName: string; uom: string; qtyPerUnit: number; wastagePct: number }>
+  >([]);
+
+  // Step 6: Images
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  // Load hierarchy
+  // Load hierarchy + premade processes + raw materials
   useEffect(() => {
     if (!isOpen) return;
     fetch('/api/products/hierarchy')
@@ -76,6 +87,18 @@ export default function MasterProductWizardModal({
           }
         }
       });
+    fetch('/api/products/processes?activeOnly=1')
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.ok && Array.isArray(d.processes)) setAvailableProcesses(d.processes);
+      })
+      .catch(() => {});
+    fetch('/api/inventory/raw-materials')
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.ok && Array.isArray(d.rows)) setRawMaterials(d.rows);
+      })
+      .catch(() => {});
   }, [isOpen]);
 
   const activeSegment = segments.find((s) => s.id === selectedSegmentId);
@@ -118,10 +141,28 @@ export default function MasterProductWizardModal({
   const nakedInches = dimensionsInInches(nakedMm);
   const boxInches = dimensionsInInches(boxMm);
 
-  const handleSubmit = async () => {
+  const deptFilteredProcesses = useMemo(() => {
+    if (selectedDeptIds.length === 0) return availableProcesses;
+    return availableProcesses.filter((p) => selectedDeptIds.includes(p.departmentId));
+  }, [availableProcesses, selectedDeptIds]);
+
+  const toggleProcessSelection = (id: string) => {
+    setSelectedProcessIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleSubmit = async (openWorkspaceAfter = false) => {
     try {
       setIsSubmitting(true);
       setError(null);
+
+      const pickedProcesses = availableProcesses.filter((p) => selectedProcessIds.includes(p.id));
+      const { processChart, bom } = buildInitialProcessChartAndBom({
+        productCode: code.trim() || 'PRD',
+        selectedProcesses: pickedProcesses,
+        selectedMaterials,
+      });
 
       const res = await fetch('/api/products/master-products', {
         method: 'POST',
@@ -142,6 +183,8 @@ export default function MasterProductWizardModal({
           leadTimeDays,
           moq,
           thumbnail: imagePreview,
+          processChart,
+          bom,
         }),
       });
 
@@ -151,7 +194,7 @@ export default function MasterProductWizardModal({
         return;
       }
 
-      onSuccess();
+      onSuccess(openWorkspaceAfter ? data.product?.id : undefined);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Creation failed');
@@ -165,7 +208,8 @@ export default function MasterProductWizardModal({
     { n: 2, title: 'Specifications' },
     { n: 3, title: 'Dimensions' },
     { n: 4, title: 'Pricing & Logistics' },
-    { n: 5, title: 'Images & Confirm' },
+    { n: 5, title: 'Processes & Raw Materials' },
+    { n: 6, title: 'Images & Confirm' },
   ];
 
   return (
@@ -175,7 +219,7 @@ export default function MasterProductWizardModal({
         <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between shrink-0">
           <div>
             <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-orange-600 mb-0.5">
-              <span>Step {currentStep} of 5</span>
+              <span>Step {currentStep} of 6</span>
               <span>·</span>
               <span>{steps[currentStep - 1].title}</span>
             </div>
@@ -635,8 +679,162 @@ export default function MasterProductWizardModal({
             </div>
           )}
 
-          {/* STEP 5: IMAGES & CONFIRM */}
+          {/* STEP 5: PREMADE PROCESSES & RAW MATERIALS */}
           {currentStep === 5 && (
+            <div className="flex flex-col gap-5">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                    <Workflow size={14} className="text-[#FF7700]" />
+                    <span>Select Premade Manufacturing Processes ({selectedProcessIds.length} picked)</span>
+                  </span>
+                </div>
+                {deptFilteredProcesses.length === 0 ? (
+                  <div className="p-4 rounded-xl border border-dashed border-gray-300 text-xs text-gray-500">
+                    No premade processes found for selected departments yet. You can add steps later in Configuration.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {deptFilteredProcesses.map((proc) => {
+                      const picked = selectedProcessIds.includes(proc.id);
+                      return (
+                        <button
+                          type="button"
+                          key={proc.id}
+                          onClick={() => toggleProcessSelection(proc.id)}
+                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                            picked
+                              ? 'bg-[#000000] text-white border-[#000000]'
+                              : 'bg-gray-50 text-gray-800 border-gray-200 hover:border-gray-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                            <span className="truncate">{proc.name}</span>
+                            <span className="font-mono text-[10px] opacity-80 shrink-0">{proc.code}</span>
+                          </div>
+                          <div className={`text-[10.5px] mt-0.5 ${picked ? 'text-gray-300' : 'text-gray-500'}`}>
+                            {proc.defaultMinutes} mins · Labor ₹{proc.laborCostInr} · Energy ₹{proc.energyCostInr}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-gray-100">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                    <Boxes size={14} className="text-[#FF7700]" />
+                    <span>Select Raw Materials Used ({selectedMaterials.length})</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={rawMaterials.length === 0}
+                    onClick={() => {
+                      const first = rawMaterials[0];
+                      if (!first) return;
+                      setSelectedMaterials((prev) => [
+                        ...prev,
+                        {
+                          materialId: first.id,
+                          materialCode: first.code,
+                          materialName: first.name,
+                          uom: first.uom,
+                          qtyPerUnit: 1,
+                          wastagePct: 5,
+                        },
+                      ]);
+                    }}
+                    className="h-7 px-2.5 rounded-lg border border-gray-300 bg-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  >
+                    <Plus size={12} /> Add Material
+                  </button>
+                </div>
+
+                {rawMaterials.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-[11px] text-gray-500">
+                    No raw materials added in /inventory yet. Add materials there or map them after creation.
+                  </div>
+                ) : selectedMaterials.length === 0 ? (
+                  <div className="p-4 rounded-xl border border-dashed border-gray-300 text-xs text-gray-500">
+                    Click &quot;Add Material&quot; to assign boards, foam, fabric, metal, or hardware used to make one unit.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedMaterials.map((sm, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-gray-50 border border-gray-200">
+                        <select
+                          value={sm.materialId}
+                          onChange={(e) => {
+                            const mat = rawMaterials.find((m) => m.id === e.target.value);
+                            if (!mat) return;
+                            setSelectedMaterials((prev) =>
+                              prev.map((row, i) =>
+                                i === idx
+                                  ? {
+                                      ...row,
+                                      materialId: mat.id,
+                                      materialCode: mat.code,
+                                      materialName: mat.name,
+                                      uom: mat.uom,
+                                    }
+                                  : row
+                              )
+                            );
+                          }}
+                          className="col-span-6 h-8 px-2 rounded-lg border border-gray-200 bg-white text-[11.5px]"
+                        >
+                          {rawMaterials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              [{m.category}] {m.code} · {m.name} ({m.availableQty} {m.uom})
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min={0.1}
+                          value={sm.qtyPerUnit}
+                          onChange={(e) =>
+                            setSelectedMaterials((prev) =>
+                              prev.map((row, i) => (i === idx ? { ...row, qtyPerUnit: Number(e.target.value || 0) } : row))
+                            )
+                          }
+                          className="col-span-2 h-8 px-2 rounded-lg border border-gray-200 bg-white text-xs"
+                          title="Qty per unit"
+                        />
+                        <input
+                          type="number"
+                          step="0.5"
+                          min={0}
+                          max={100}
+                          value={sm.wastagePct}
+                          onChange={(e) =>
+                            setSelectedMaterials((prev) =>
+                              prev.map((row, i) => (i === idx ? { ...row, wastagePct: Number(e.target.value || 0) } : row))
+                            )
+                          }
+                          className="col-span-3 h-8 px-2 rounded-lg border border-gray-200 bg-white text-xs"
+                          title="Wastage %"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMaterials((prev) => prev.filter((_, i) => i !== idx))}
+                          className="col-span-1 text-red-500 flex justify-center cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 6: IMAGES & CONFIRM */}
+          {currentStep === 6 && (
             <div className="flex flex-col gap-4">
               <div>
                 <span className="text-xs font-bold text-gray-800 block mb-1.5">Primary Product Image</span>
@@ -689,6 +887,8 @@ export default function MasterProductWizardModal({
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div><span className="text-gray-400">Code:</span> <span className="font-mono font-bold text-gray-900">{code}</span></div>
                   <div><span className="text-gray-400">Rate:</span> <span className="font-bold text-gray-900">₹{baseSellingRate}</span></div>
+                  <div><span className="text-gray-400">Processes:</span> <span className="font-bold text-gray-900">{selectedProcessIds.length} operations</span></div>
+                  <div><span className="text-gray-400">Raw Materials:</span> <span className="font-bold text-gray-900">{selectedMaterials.length} items</span></div>
                   <div><span className="text-gray-400">Delivery:</span> <span className="font-medium text-gray-800">{deliveryMode}</span></div>
                   <div><span className="text-gray-400">CBM:</span> <span className="font-mono text-gray-800">{cbm || 0} m³</span></div>
                 </div>
@@ -708,7 +908,7 @@ export default function MasterProductWizardModal({
             Back
           </button>
 
-          {currentStep < 5 ? (
+          {currentStep < 6 ? (
             <button
               type="button"
               disabled={
@@ -721,15 +921,25 @@ export default function MasterProductWizardModal({
               <ChevronRight size={14} />
             </button>
           ) : (
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={handleSubmit}
-              className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
-            >
-              <span>{isSubmitting ? 'Creating Product...' : 'Save & Finish'}</span>
-              <Check size={14} />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleSubmit(true)}
+                className="px-4 py-2 bg-[#000000] hover:bg-[#333333] text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                Create &amp; Configure Cut-List
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleSubmit(false)}
+                className="px-5 py-2 bg-[#FF7700] hover:bg-[#e56a00] text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              >
+                <span>{isSubmitting ? 'Creating Product...' : 'Save & Finish'}</span>
+                <Check size={14} />
+              </button>
+            </div>
           )}
         </div>
       </div>

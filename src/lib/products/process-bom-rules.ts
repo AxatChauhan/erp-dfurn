@@ -212,3 +212,68 @@ export function collectAllBomParts(rawBom: unknown): StructuredBomPart[] {
   }
   return out;
 }
+
+export function buildInitialProcessChartAndBom(input: {
+  productCode: string;
+  selectedProcesses?: ProcessCatalogRef[];
+  selectedMaterials?: Array<{
+    materialId: string;
+    materialCode: string;
+    materialName: string;
+    uom?: string;
+    qtyPerUnit: number;
+    wastagePct?: number;
+  }>;
+}): {
+  processChart: Record<string, StructuredProcessStep[]>;
+  bom: {
+    configured: boolean;
+    sections: {
+      assembly: { parts: StructuredBomPart[] };
+      consumables: { parts: StructuredBomPart[] };
+    };
+  };
+} {
+  const processChart: Record<string, StructuredProcessStep[]> = {};
+  for (const proc of input.selectedProcesses || []) {
+    if (!proc || !proc.departmentId) continue;
+    const list = processChart[proc.departmentId] ?? [];
+    list.push({
+      processId: proc.id,
+      code: proc.code,
+      name: proc.name,
+      minutes: Number(proc.defaultMinutes || 0),
+      laborCostInr: Number(proc.laborCostInr || 0),
+      energyCostInr: Number(proc.energyCostInr || 0),
+    });
+    processChart[proc.departmentId] = list;
+  }
+
+  const consumableParts: StructuredBomPart[] = (input.selectedMaterials || [])
+    .filter((m) => m && m.materialId && Number(m.qtyPerUnit) > 0)
+    .map((m, idx) => ({
+      code: `${input.productCode || 'PRD'}-M${String(idx + 1).padStart(2, '0')}`,
+      name: m.materialName,
+      l: 0,
+      w: 0,
+      thk: 0,
+      sourcing: 'in-house',
+      materialId: m.materialId,
+      materialCode: m.materialCode,
+      materialName: m.materialName,
+      uom: m.uom || 'Units',
+      qtyPerUnit: Number(m.qtyPerUnit),
+      wastagePct: Number(m.wastagePct ?? 0),
+    }));
+
+  return {
+    processChart,
+    bom: {
+      configured: consumableParts.length > 0,
+      sections: {
+        assembly: { parts: [] },
+        consumables: { parts: consumableParts },
+      },
+    },
+  };
+}

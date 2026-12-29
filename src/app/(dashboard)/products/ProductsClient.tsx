@@ -697,7 +697,17 @@ export default function ProductsClient({
           onClose={() => setIsWizardOpen(false)}
           departments={departments}
           catalogues={catalogues}
-          onSuccess={() => refreshProducts()}
+          onSuccess={(openWorkspaceProductId?: string) => {
+            refreshProducts();
+            if (openWorkspaceProductId) {
+              setWorkspaceState({
+                open: true,
+                entityId: openWorkspaceProductId,
+                entityType: 'master-products',
+                initialStep: 'process',
+              });
+            }
+          }}
         />
       )}
 
