@@ -334,10 +334,10 @@ export function QuoteBagDrawer({
       />
       <aside
         style={originVars}
-        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-[#f4f1ea] text-[#141311] border-l border-[#ded9cf] h-full flex flex-col"
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full sm:max-w-md bg-[#f4f1ea] text-[#141311] sm:border-l border-[#ded9cf] h-[100dvh] flex flex-col"
       >
         {/* Header matching minimal studio cart layout */}
-        <div className="px-6 py-4 bg-[#f8f6f1] border-b border-[#ded9cf] flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 py-4 bg-[#f8f6f1] border-b border-[#ded9cf] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-baseline gap-2">
             <h2 className="text-[18px] font-medium tracking-[-0.02em]">
               <CipherText
@@ -371,15 +371,16 @@ export function QuoteBagDrawer({
               type="button"
               aria-label="Close cart"
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1 hover:bg-black/5 cursor-pointer"
             >
-              <X className="w-4.5 h-4.5" strokeWidth={1.6} aria-hidden="true" />
+              <X className="w-4.5 h-4.5" strokeWidth={1.65} aria-hidden="true" />
+              <span className="text-[11px] font-medium sm:sr-only">Close</span>
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div className="flex-1 overscroll-contain overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
           {step === 'bag' ? (
             items.length === 0 && savedSwatches.length === 0 ? (
               <div className="py-16 text-center space-y-2">
@@ -727,11 +728,11 @@ export function QuoteBagDrawer({
 
               {(
                 [
-                  { key: 'name', label: 'Full name', type: 'text', placeholder: 'Aarav Mehta' },
-                  { key: 'phone', label: 'Phone', type: 'tel', placeholder: '98200 12345' },
-                  { key: 'email', label: 'Email', type: 'email', placeholder: 'you@domain.com' },
+                  { key: 'name', label: 'Full name', type: 'text', autoComplete: 'name', inputMode: 'text', placeholder: 'Aarav Mehta' },
+                  { key: 'phone', label: 'Phone', type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '98200 12345' },
+                  { key: 'email', label: 'Email', type: 'email', autoComplete: 'email', inputMode: 'email', placeholder: 'you@domain.com' },
                 ] as const
-              ).map(({ key, label, type, placeholder }) => {
+              ).map(({ key, label, type, autoComplete, inputMode, placeholder }) => {
                 const check = validateQuoteField(key, form[key]);
                 return (
                   <div key={key}>
@@ -740,11 +741,13 @@ export function QuoteBagDrawer({
                     </label>
                     <input
                       type={type}
+                      autoComplete={autoComplete}
+                      inputMode={inputMode}
                       value={form[key]}
                       placeholder={placeholder}
                       onBlur={() => setTouched((p) => ({ ...p, [key]: true }))}
                       onChange={(e) => setField(key, e.target.value)}
-                      className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
+                      className="w-full h-11 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-base sm:text-[14px]"
                     />
                     {touched[key] && !check.valid ? (
                       <p className="text-[11px] text-[#9e3f2d] mt-1">{check.message}</p>
@@ -761,6 +764,8 @@ export function QuoteBagDrawer({
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
                     value={form.pincode}
                     placeholder="400050"
                     onFocus={() => setLocationDropdownOpen(true)}
@@ -772,15 +777,16 @@ export function QuoteBagDrawer({
                       setField('pincode', e.target.value);
                       setLocationDropdownOpen(true);
                     }}
-                    className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
+                    className="w-full h-11 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-base sm:text-[14px]"
                   />
                   <input
                     type="text"
+                    autoComplete="address-level2"
                     value={form.city}
                     placeholder="Mumbai"
                     onBlur={() => setTouched((p) => ({ ...p, city: true }))}
                     onChange={(e) => setField('city', e.target.value)}
-                    className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
+                    className="w-full h-11 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-base sm:text-[14px]"
                   />
                 </div>
                 {locationDropdownOpen && locationSuggestions.length > 0 ? (
@@ -938,15 +944,15 @@ export function QuoteBagDrawer({
           </div>
         ) : null}
 
-        {/* Sticky Warranty Assurance Bar & Checkout CTA Footer */}
+        {/* Sticky Warranty Assurance Bar & Early Shipping/Total CTA Footer */}
         {(items.length > 0 || savedSwatches.length > 0) && step !== 'confirmed' ? (
-          <div className="bg-[#f4f1ea] border-t border-[#ded9cf]">
+          <div className="bg-[#f4f1ea] border-t border-[#ded9cf] df-safe-bottom shrink-0">
             <div className="border-b border-[#ded9cf]">
               <button
                 type="button"
                 aria-expanded={assuranceOpen}
                 onClick={() => setAssuranceOpen((v) => !v)}
-                className="w-full px-6 py-3.5 flex items-center justify-between text-[13px] text-[#141311] hover:text-[#FF7700] cursor-pointer transition-colors"
+                className="w-full px-4 sm:px-6 py-3 flex items-center justify-between text-[13px] text-[#141311] hover:text-[#FF7700] cursor-pointer transition-colors"
               >
                 <span>Enduring design. Backed with confidence.</span>
                 <span className="shrink-0 ml-2">
@@ -954,59 +960,39 @@ export function QuoteBagDrawer({
                 </span>
               </button>
               {assuranceOpen ? (
-                <div className="px-6 pb-3.5 text-[12px] text-[#5a564f] space-y-1.5">
+                <div className="px-4 sm:px-6 pb-3.5 text-[12px] text-[#5a564f] space-y-1.5">
                   <p>5-year frame warranty · 3-year seat foam coverage.</p>
                   <p>Protected delivery + D&apos;furn team room setup.</p>
                   <p>GST tax invoice issued when your order is confirmed.</p>
-                  <p className="text-[#141311] font-medium">
-                    {breakdown.freeDeliveryRemaining <= 0
-                      ? 'Free home delivery & setup unlocked.'
-                      : `Add ${formatInr(breakdown.freeDeliveryRemaining)} more for free home delivery & setup.`}
-                  </p>
                 </div>
               ) : null}
             </div>
 
-            <div className="px-6 py-5 space-y-2.5">
-              <div
-                data-testid="d2c-bag-trust-pills"
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#5c564d] pb-1"
-              >
-                <span className="inline-flex items-center gap-1">
-                  <Check className="w-3 h-3 text-[#27AE60]" aria-hidden="true" />
-                  5-Yr Warranty
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Check className="w-3 h-3 text-[#27AE60]" aria-hidden="true" />
-                  Crew Installed
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Check className="w-3 h-3 text-[#27AE60]" aria-hidden="true" />
-                  GST Invoice Ready
-                </span>
-              </div>
-              {step === 'request' ? (
-                <div className="space-y-1 text-[12.5px] pb-2">
-                  {breakdown.setSavingsTotal > 0 ? (
-                    <div className="flex justify-between text-[#27AE60] font-medium">
-                      <span>Curated set savings (5%)</span>
-                      <span>-{formatInr(breakdown.setSavingsTotal)}</span>
-                    </div>
-                  ) : null}
-                  <div className="flex justify-between text-[#5a564f]">
-                    <span>Subtotal</span>
-                    <CountUpPrice value={breakdown.subtotal} />
+            <div className="px-4 sm:px-6 py-4 space-y-2.5">
+              {/* Early upfront shipping & GST-inclusive total breakdown */}
+              <div className="space-y-1 text-[12px] pb-1">
+                {breakdown.setSavingsTotal > 0 ? (
+                  <div className="flex justify-between text-[#27AE60] font-medium">
+                    <span>Curated set savings (5%)</span>
+                    <span>-{formatInr(breakdown.setSavingsTotal)}</span>
                   </div>
-                  <div className="flex justify-between text-[#5a564f]">
-                    <span>GST (18%)</span>
-                    <CountUpPrice value={breakdown.gstAmount} />
-                  </div>
-                  <div className="flex justify-between pt-1.5 border-t border-[#ded9cf] text-[14px] font-medium">
-                    <span>Total incl. GST</span>
-                    <CountUpPrice value={breakdown.grandTotal} />
-                  </div>
+                ) : null}
+                <div className="flex justify-between text-[#5a564f]">
+                  <span>Delivery &amp; room setup</span>
+                  <span className={breakdown.deliveryFee === 0 ? 'text-[#27AE60] font-medium' : ''}>
+                    {breakdown.deliveryFee === 0 ? 'Free' : formatInr(breakdown.deliveryFee)}
+                  </span>
                 </div>
-              ) : null}
+                <div className="flex justify-between pt-1 border-t border-[#ded9cf] text-[13.5px] font-semibold text-[#141311]">
+                  <span>Estimated Total (incl. 18% GST)</span>
+                  <CountUpPrice value={breakdown.grandTotal} />
+                </div>
+                {breakdown.freeDeliveryRemaining > 0 ? (
+                  <p className="text-[11px] text-[#5a564f]">
+                    Add {formatInr(breakdown.freeDeliveryRemaining)} more for free room delivery.
+                  </p>
+                ) : null}
+              </div>
 
               {step === 'bag' ? (
                 <>
@@ -1021,29 +1007,26 @@ export function QuoteBagDrawer({
                       }
                     }}
                     data-testid="d2c-bag-online-checkout"
-                    className="w-full h-12 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[12.5px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12.5px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors flex items-center justify-center gap-2 df-squash-press"
                   >
-                    <span>PAY ONLINE ·</span>
-                    <CountUpPrice value={breakdown.subtotal} tone="light" />
+                    <span>Checkout ·</span>
+                    <CountUpPrice value={breakdown.grandTotal} tone="light" />
                   </Link>
                   <button
                     type="button"
                     onClick={() => setStep('request')}
                     data-testid="d2c-bag-request-quote"
-                    className="w-full h-10 rounded-full border border-[#ded9cf] hover:border-[#141311] bg-white text-[#141311] text-[11.5px] font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors"
+                    className="w-full min-h-[44px] rounded-full border border-[#ded9cf] hover:border-[#141311] bg-white text-[#141311] text-[11.5px] font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors"
                   >
                     Request Custom Quote
                   </button>
-                  <p className="text-center text-[11.5px] text-[#5a564f]">
-                    Prices include 18% GST · Shipping calculated at checkout
-                  </p>
                 </>
               ) : (
                 <div className="flex gap-2.5">
                   <button
                     type="button"
                     onClick={() => setStep('bag')}
-                    className="px-5 h-12 rounded-full border border-[#ded9cf] hover:border-[#141311] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
+                    className="px-5 min-h-[48px] rounded-full border border-[#ded9cf] hover:border-[#141311] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
                   >
                     Back
                   </button>
@@ -1051,7 +1034,7 @@ export function QuoteBagDrawer({
                     type="submit"
                     form="d2c-checkout-form"
                     disabled={submitting}
-                    className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                    className="flex-1 min-h-[48px] rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press"
                   >
                     {submitting ? 'Submitting...' : 'Submit request'}
                   </button>

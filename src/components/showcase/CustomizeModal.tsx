@@ -157,7 +157,7 @@ export function CustomizeModal({
       aria-modal="true"
       aria-labelledby="customize-modal-title"
       data-testid="d2c-customize-modal"
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/35 p-4"
+      className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/35 p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -166,9 +166,9 @@ export function CustomizeModal({
         style={originVars}
         className={`df-origin-panel ${
           isClosing ? 'df-origin-panel-exit' : 'df-origin-panel-enter'
-        } bg-white text-[#141311] rounded-2xl max-w-xl w-full max-h-[92svh] flex flex-col overflow-hidden shadow-2xl border border-[#e6e3dd]`}
+        } bg-white text-[#141311] rounded-t-2xl sm:rounded-2xl max-w-xl w-full max-h-[94dvh] sm:max-h-[92svh] flex flex-col overflow-hidden shadow-2xl border border-[#e6e3dd]`}
       >
-        <div className="px-5 py-3.5 border-b border-[#e6e3dd] flex items-center justify-between gap-4 bg-[#FAF8F5] shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#e6e3dd] flex items-center justify-between gap-4 bg-[#FAF8F5] shrink-0">
           <div>
             <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#FF7700]">
               Studio Customizer · {product.rangeLabel}
@@ -181,13 +181,13 @@ export function CustomizeModal({
             type="button"
             onClick={onClose}
             aria-label="Close customize modal"
-            className="w-8 h-8 rounded-full bg-white border border-[#e6e3dd] hover:border-[#141311] flex items-center justify-center transition cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:w-8 sm:h-8 sm:min-w-0 sm:min-h-0 rounded-full bg-white border border-[#e6e3dd] hover:border-[#141311] flex items-center justify-center transition cursor-pointer"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="w-4 h-4" strokeWidth={1.65} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-3.5 flex-1 min-h-0 overflow-y-auto">
+        <div className="p-4 sm:p-5 space-y-3.5 flex-1 min-h-0 overscroll-contain overflow-y-auto">
           <div className="bg-white border border-[#e6e3dd] rounded-xl p-3 flex items-center justify-center h-36 sm:h-40 relative overflow-hidden">
             <LiveProductPreview
               src={resolved.variantImage || activeSwatch.image || product.image}
@@ -552,7 +552,7 @@ export function CustomizeModal({
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-[#e6e3dd] bg-[#FAF8F5] flex flex-col sm:flex-row gap-2.5 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-[#e6e3dd] bg-[#FAF8F5] df-safe-bottom flex flex-col sm:flex-row gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -574,17 +574,17 @@ export function CustomizeModal({
               });
               onClose();
             }}
-            className="flex-1 py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold transition cursor-pointer"
+            className="flex-1 min-h-[44px] py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold transition cursor-pointer df-squash-press"
           >
             Add to Cart · <CountUpPrice value={resolved.configuredPriceInr} tone="light" />
           </button>
           <Link
             href={`/showcase/products/${product.id}`}
             onClick={onClose}
-            className="px-4 py-2.5 rounded-full border border-[#e6e3dd] hover:border-[#141311] bg-white text-xs font-medium text-[#141311] flex items-center justify-center gap-1.5 transition"
+            className="min-h-[44px] px-4 py-2.5 rounded-full border border-[#e6e3dd] hover:border-[#141311] bg-white text-xs font-medium text-[#141311] flex items-center justify-center gap-1.5 transition"
           >
             <span>Full Studio Specs</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.65} aria-hidden="true" />
           </Link>
         </div>
       </div>

@@ -52,7 +52,7 @@ export function AccountSheet() {
       />
       <aside
         style={originVars}
-        className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-md bg-white text-[#141311] border-l border-[#e6e3dd] h-full flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
+        className="df-origin-panel df-origin-panel-enter relative z-10 w-full sm:max-w-md bg-white text-[#141311] sm:border-l border-[#e6e3dd] h-[100dvh] flex flex-col justify-between p-5 sm:p-8 df-safe-bottom overscroll-contain overflow-y-auto"
       >
         <div className="space-y-8">
           <div className="flex items-center justify-between border-b border-[#e6e3dd] pb-4">
@@ -63,9 +63,9 @@ export function AccountSheet() {
               type="button"
               onClick={closeAccount}
               aria-label="Close account panel"
-              className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
             >
-              <X className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
+              <X className="w-5 h-5" strokeWidth={1.65} aria-hidden="true" />
             </button>
           </div>
 
@@ -161,9 +161,9 @@ export function AccountSheet() {
                       type="button"
                       aria-label={`Remove ${sample.swatchName} sample`}
                       onClick={() => removeSavedSwatch(sample.productId, sample.swatchName)}
-                      className="p-1.5 text-[#5a564f] hover:text-[#141311] cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5a564f] hover:text-[#141311] cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.65} aria-hidden="true" />
                     </button>
                   </li>
                 ))}

@@ -125,15 +125,15 @@ export function FabricLibraryDrawer({
       aria-modal="true"
       aria-label="More Fabric Options"
       data-testid="d2c-fabric-drawer"
-      className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-5 bg-black/30"
+      className="fixed inset-0 z-[80] flex items-end md:items-center justify-center p-0 md:p-5 bg-black/35"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white text-[#141311] w-full max-w-5xl h-[min(92svh,700px)] rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl border border-[#e6e3dd]">
-        {/* Left Pane: Simultaneous Live Piece Preview + Tactile Fabric Swatch + Apply Footer */}
+      <div className="df-origin-panel df-origin-panel-enter bg-white text-[#141311] w-full max-w-5xl h-[94dvh] md:h-[min(92svh,700px)] rounded-t-2xl md:rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl border border-[#e6e3dd]">
+        {/* Left Pane: Desktop 2-Pane Split Preview + Compact Mobile Top Strip */}
         <div className="md:w-[42%] bg-[#FAF8F5] border-b md:border-b-0 md:border-r border-[#e6e3dd] flex flex-col shrink-0">
-          <div className="px-5 py-3.5 border-b border-[#e6e3dd] flex items-center justify-between gap-3 bg-white md:bg-[#FAF8F5]">
+          <div className="px-4 sm:px-5 py-3 border-b border-[#e6e3dd] flex items-center justify-between gap-3 bg-white md:bg-[#FAF8F5]">
             <div className="min-w-0">
               <p className="text-[10.5px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold">
                 Live Upholstery Studio
@@ -147,14 +147,46 @@ export function FabricLibraryDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close fabric studio"
-              className="md:hidden w-8 h-8 rounded-full bg-white border border-[#c7c0b5] hover:border-[#141311] flex items-center justify-center cursor-pointer"
+              className="md:hidden min-w-[44px] min-h-[44px] px-2.5 rounded-full bg-white border border-[#c7c0b5] hover:border-[#141311] flex items-center justify-center gap-1 cursor-pointer"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-4 h-4" strokeWidth={1.65} aria-hidden="true" />
+              <span className="text-[11px] font-medium">Close</span>
             </button>
           </div>
 
-          {/* Crisp Unblurred Piece + Cloth Pair */}
-          <div className="p-4 sm:p-5 space-y-3 flex-1 min-h-0 flex flex-col justify-between">
+          {/* Mobile Compact Horizontal Preview Bar (< md: keeps >= 65% vertical space for fabric books) */}
+          <div className="md:hidden px-4 py-2.5 flex items-center gap-3 bg-[#FAF8F5]">
+            <div className="relative w-20 h-16 rounded-lg bg-white border border-[#e6e3dd] overflow-hidden shrink-0">
+              <LiveProductPreview
+                src={previewImageSrc}
+                alt={`${product.name} preview in ${previewLabel}`}
+                tintHex={previewTintHex}
+                applyLiveTint={previewNeedsTint}
+                isCalico={fabricMode === 'own'}
+                mirrorImage={previewMirrorImage}
+                sizes="120px"
+                className="object-contain p-1"
+              />
+            </div>
+            <div className="relative w-11 h-11 rounded-lg overflow-hidden border border-[#c7c0b5] shrink-0">
+              <DrapedMaterialSample hex={previewHex} family={previewFamily} name={previewLabel} variant="thumb" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12.5px] font-semibold text-[#141311] truncate">{previewLabel}</p>
+              <p className="text-[11px] text-[#5c564d] truncate">{previewBookName}</p>
+              <p className="text-[13px] font-semibold text-[#141311] tabular-nums">{formatInr(previewPriceInr)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] px-4 rounded-full bg-[#FF7700] text-white text-[11.5px] font-semibold uppercase tracking-[0.08em] shrink-0 df-squash-press"
+            >
+              Done
+            </button>
+          </div>
+
+          {/* Desktop Crisp Unblurred Piece + Cloth Pair */}
+          <div className="hidden md:flex p-5 space-y-3 flex-1 min-h-0 flex-col justify-between">
             <div className="space-y-3">
               <div className="relative h-40 sm:h-52 w-full rounded-xl bg-white border border-[#e6e3dd] overflow-hidden">
                 <LiveProductPreview
@@ -227,19 +259,21 @@ export function FabricLibraryDrawer({
         {/* Right Pane: Clean Search + Segmented Category Tabs + Tactile Swatch Grids */}
         <div className="md:w-[58%] flex flex-col min-h-0 flex-1 bg-white">
           {/* Top Controls */}
-          <div className="px-5 py-3.5 border-b border-[#e6e3dd] space-y-3 shrink-0">
-            <div className="flex items-center justify-between gap-3">
-              <div className="relative flex-1">
+          <div className="px-4 sm:px-5 py-3 border-b border-[#e6e3dd] space-y-2.5 shrink-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+              <div className="relative flex-1 min-w-[180px]">
                 <Search
                   className="w-4 h-4 text-[#726d64] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  strokeWidth={1.65}
                   aria-hidden="true"
                 />
                 <input
                   type="search"
+                  autoComplete="off"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search color, velvet, linen, pet-friendly..."
-                  className="w-full h-9 pl-10 pr-4 rounded-full bg-[#FAF8F5] border border-[#c7c0b5] text-[12.5px] focus:outline-none focus:border-[#141311] focus:bg-white"
+                  className="w-full h-10 md:h-9 pl-10 pr-4 rounded-full bg-[#FAF8F5] border border-[#c7c0b5] text-base md:text-[12.5px] focus:outline-none focus:border-[#141311] focus:bg-white"
                 />
               </div>
 
@@ -250,7 +284,7 @@ export function FabricLibraryDrawer({
                 id="d2c-fabric-tier-select"
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value as TierFilter)}
-                className="h-9 px-3 rounded-full bg-[#FAF8F5] border border-[#c7c0b5] text-[11.5px] font-medium text-[#141311] cursor-pointer focus:outline-none focus:border-[#141311]"
+                className="h-10 md:h-9 px-3 rounded-full bg-[#FAF8F5] border border-[#c7c0b5] text-base md:text-[11.5px] font-medium text-[#141311] cursor-pointer focus:outline-none focus:border-[#141311]"
               >
                 <option value="all">All Tiers</option>
                 <option value="Standard">Included (Standard)</option>
@@ -268,8 +302,8 @@ export function FabricLibraryDrawer({
               </button>
             </div>
 
-            {/* Single Clean Underline Tab Strip (Zero Pill Soup) */}
-            <div className="flex items-center gap-5 border-t border-[#f0ede7] pt-2.5 overflow-x-auto df-no-scrollbar">
+            {/* Single Clean Underline Tab Strip (masked scroll edges) */}
+            <div className="flex items-center gap-5 border-t border-[#f0ede7] pt-2 overflow-x-auto df-no-scrollbar df-mask-edges-x">
               {categoryTabs.map(([id, label]) => {
                 const active = typeFilter === id;
                 return (
@@ -292,7 +326,7 @@ export function FabricLibraryDrawer({
           </div>
 
           {/* Tactile Swatch Grids per Book */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-5">
+          <div className="flex-1 min-h-0 overscroll-contain overflow-y-auto px-4 sm:px-5 py-4 pb-8 df-safe-bottom space-y-5">
             {filteredCatalogues.length === 0 ? (
               <div className="py-12 text-center space-y-2">
                 <p className="text-[13px] text-[#5c564d]">
