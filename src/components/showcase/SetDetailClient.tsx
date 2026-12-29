@@ -8,12 +8,16 @@ import {
   getShowcaseSetsByCategory,
   type ResolvedShowcaseSet,
 } from './showcaseSets';
-import { formatInr } from './quotePricing';
+import {
+  FREE_DELIVERY_THRESHOLD_INR,
+  STANDARD_DELIVERY_FEE_INR,
+  formatInr,
+} from './quotePricing';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseSetCard } from './ShowcaseSetCard';
 import { LiveSetStage } from './LiveSetStage';
 import { D2cFooter } from './D2cFooter';
-import { StageCraftOverlay, type JoineryCallout } from './StageCraftOverlay';
+import { StageCraftMobileCard, StageCraftOverlay, type JoineryCallout } from './StageCraftOverlay';
 import {
   CrossfadeProductImage,
   MorphIcon,
@@ -97,6 +101,15 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
       ] ?? focusedPiece.product.swatches[0]
     : null;
 
+  const activePinCallout = useMemo(
+    () => callouts.find((c) => c.id === activePinId) ?? null,
+    [callouts, activePinId]
+  );
+
+  const estimatedShippingInr =
+    set.pricing.setPrice >= FREE_DELIVERY_THRESHOLD_INR ? 0 : STANDARD_DELIVERY_FEE_INR;
+  const estimatedOrderTotalInr = set.pricing.setPrice + estimatedShippingInr;
+
   const handleNav = (
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string,
@@ -111,8 +124,8 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
 
-      <main id="d2c-main-content" className="pt-24 sm:pt-28 pb-16">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-16">
+      <main id="d2c-main-content" className="pt-20 sm:pt-28 pb-24 lg:pb-16">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-16">
           {/* Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
@@ -147,60 +160,70 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
 
           {/* Main 2-column Architectural Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left: Interactive Stage + Piece Gallery Strip */}
-            <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-24">
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f7f6f4] border border-[#e6e3dd]">
-                {focusedPiece && focusedSwatch ? (
-                  <div className="relative w-full h-full flex items-center justify-center p-8">
-                    <CrossfadeProductImage
-                      src={focusedSwatch.image || focusedPiece.product.image}
-                      alt={`${focusedPiece.product.name} in ${focusedSwatch.name}`}
-                      fill
-                      sizes="(min-width: 1024px) 58vw, 100vw"
-                      className={`object-contain p-8 ${
-                        (focusedSwatch.image || focusedPiece.product.image)
-                          .toLowerCase()
-                          .endsWith('.png')
-                          ? 'df-ph-multiply'
-                          : ''
-                      }`}
-                    />
-                    <Link
-                      href={`/showcase/products/${focusedPiece.productId}`}
-                      onClick={(e) =>
-                        handleNav(
-                          e,
-                          `/showcase/products/${focusedPiece.productId}`,
-                          focusedPiece.productId
-                        )
-                      }
-                      className="absolute bottom-4 right-4 z-10 h-9 px-4 rounded-full bg-white/95 border border-[#e6e3dd] hover:border-[#FF7700] hover:text-[#FF7700] text-[11.5px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 shadow-sm transition-colors"
-                    >
-                      <span>Open {focusedPiece.product.name}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                ) : (
-                  <>
-                    <LiveSetStage set={set} swatchMap={swatchMap} priority />
-                    <StageCraftOverlay
-                      title={set.name}
-                      callouts={callouts}
-                      imageAspect={set.imageAspect ?? 16 / 9}
-                      layout="cover"
-                      defaultInspect={false}
-                      hideHud
-                      activeCalloutId={activePinId}
-                      onActiveChange={(c) => setActivePinId(c.id)}
-                      onCalloutAction={(c, triggerEl) => {
-                        if (c.href) {
-                          navigateWithOrigin(c.href, triggerEl, c.productId);
+            {/* Left: Interactive Set Stage + Mobile Companion Readout Card + Finish Mixer + Switcher */}
+            <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-24 [@media(max-height:599px)]:static">
+              <div className="sticky top-[var(--d2c-nav-h,64px)] [@media(max-height:599px)]:static lg:static z-30 lg:z-auto bg-white pb-1 lg:pb-0">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f7f6f4] border border-[#e6e3dd]">
+                  {focusedPiece && focusedSwatch ? (
+                    <div className="relative w-full h-full flex items-center justify-center p-6 sm:p-8">
+                      <CrossfadeProductImage
+                        src={focusedSwatch.image || focusedPiece.product.image}
+                        alt={`${focusedPiece.product.name} in ${focusedSwatch.name}`}
+                        fill
+                        sizes="(min-width: 1024px) 58vw, 100vw"
+                        className={`object-contain p-6 sm:p-8 ${
+                          (focusedSwatch.image || focusedPiece.product.image)
+                            .toLowerCase()
+                            .endsWith('.png')
+                            ? 'df-ph-multiply'
+                            : ''
+                        }`}
+                      />
+                      <Link
+                        href={`/showcase/products/${focusedPiece.productId}`}
+                        onClick={(e) =>
+                          handleNav(
+                            e,
+                            `/showcase/products/${focusedPiece.productId}`,
+                            focusedPiece.productId
+                          )
                         }
-                      }}
-                    />
-                  </>
-                )}
+                        className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 min-h-[44px] sm:min-h-0 h-11 sm:h-9 px-4 rounded-full bg-white/95 border border-[#e6e3dd] hover:border-[#FF7700] hover:text-[#FF7700] text-[11.5px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                      >
+                        <span>Open {focusedPiece.product.name}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      <LiveSetStage set={set} swatchMap={swatchMap} priority />
+                      <StageCraftOverlay
+                        title={set.name}
+                        callouts={callouts}
+                        imageAspect={set.imageAspect ?? 16 / 9}
+                        layout="cover"
+                        defaultInspect={false}
+                        hideHud
+                        activeCalloutId={activePinId}
+                        onActiveChange={(c) => setActivePinId(c.id)}
+                        onCalloutAction={(c, triggerEl) => {
+                          if (c.href) {
+                            navigateWithOrigin(c.href, triggerEl, c.productId);
+                          }
+                        }}
+                      />
+                    </>
+                  )}
+                </div>
               </div>
+
+              <StageCraftMobileCard
+                callout={stageTarget === 'hero' ? activePinCallout : null}
+                onAction={(c, triggerEl) => {
+                  if (c.href) navigateWithOrigin(c.href, triggerEl, c.productId);
+                }}
+                onDismiss={() => setActivePinId(null)}
+              />
 
               {/* In-Scene Multi-Piece Finish Mixer (compare sofa, table & chair swatches side-by-side live in the room image) */}
               <div
@@ -266,7 +289,7 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                                   setStageTarget('hero');
                                   handlePieceSwatchSelect(piece.productId, idx);
                                 }}
-                                className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5"
+                                className="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 df-squash-press"
                               >
                                 <span
                                   className={`w-3.5 h-3.5 rounded-full border border-black/20 transition-transform ${
@@ -287,7 +310,7 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
               </div>
 
               {/* Stage Switcher Strip: Room Shot + Individual Piece Cutouts */}
-              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+              <div className="df-mask-edges-x df-rubberband-x flex items-center gap-2.5 overflow-x-auto pb-1 pr-2">
                 <button
                   type="button"
                   onClick={() => setStageTarget('hero')}
@@ -358,7 +381,7 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                 <p className="text-[15px] leading-relaxed text-[#4b4842]">{set.tagline}</p>
               </div>
 
-              {/* Combined Price + 5% Discount Block */}
+              {/* Combined Price + 5% Discount + Early Shipping Block */}
               <div className="p-4 bg-[#f7f6f4] border border-[#e6e3dd] space-y-1.5">
                 <div className="flex items-center justify-between text-[12px] text-[#4b4842]">
                   <span>Individual pieces total</span>
@@ -370,12 +393,21 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                   <span>Curated set savings ({set.pricing.discountPct}% off)</span>
                   <span className="tabular-nums">-{formatInr(set.pricing.discountAmount)}</span>
                 </div>
-                <div className="pt-2 border-t border-[#e6e3dd] flex items-baseline justify-between">
-                  <span className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#141311]">
-                    Complete Set Price
+                <div className="flex items-center justify-between text-[12px] text-[#4b4842]">
+                  <span>Delivery &amp; placement</span>
+                  <span className={estimatedShippingInr === 0 ? 'text-[#27AE60] font-medium' : 'tabular-nums'}>
+                    {estimatedShippingInr === 0 ? 'FREE' : formatInr(estimatedShippingInr)}
                   </span>
+                </div>
+                <div className="pt-2 border-t border-[#e6e3dd] flex items-baseline justify-between gap-2">
+                  <div>
+                    <span className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#141311] block">
+                      Complete Set Total
+                    </span>
+                    <span className="text-[11px] text-[#726d64]">Inclusive of 18% GST</span>
+                  </div>
                   <CountUpPrice
-                    value={set.pricing.setPrice}
+                    value={estimatedOrderTotalInr}
                     className="text-[24px] font-semibold"
                   />
                 </div>
@@ -455,7 +487,7 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                                       setStageTarget('hero');
                                       handlePieceSwatchSelect(piece.productId, idx);
                                     }}
-                                    className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5"
+                                    className="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 df-squash-press"
                                   >
                                     <span
                                       className={`w-3.5 h-3.5 rounded-full border border-black/15 transition-transform ${
@@ -486,16 +518,16 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                     addSetToBag(set, swatchMap);
                     triggerConfirm();
                   }}
-                  className={`flex-1 h-12 px-6 rounded-full text-[12px] font-semibold uppercase tracking-[0.1em] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                  className={`flex-1 min-h-[44px] h-12 px-6 rounded-full text-[12px] font-semibold uppercase tracking-[0.1em] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors df-squash-press ${
                     addedPulse
                       ? 'bg-[#FF7700] text-white df-pulse-confirm'
-                      : 'bg-[#141311] hover:bg-[#FF7700] text-white'
+                      : 'bg-[#141311] lg:bg-[#FF7700] lg:hover:bg-[#e56a00] hover:bg-[#FF7700] text-white'
                   }`}
                 >
                   <MorphIcon
                     swapped={addedPulse}
-                    primary={<Plus className="w-4 h-4" aria-hidden="true" />}
-                    secondary={<Check className="w-4 h-4" aria-hidden="true" />}
+                    primary={<Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
+                    secondary={<Check className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
                     className="w-4 h-4"
                   />
                   <span>
@@ -508,7 +540,7 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                 <button
                   type="button"
                   onClick={(e) => openBag(e.currentTarget)}
-                  className="h-12 px-5 rounded-full border border-[#cfcac0] hover:border-[#141311] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                  className="min-h-[44px] h-12 px-5 rounded-full border border-[#cfcac0] hover:border-[#141311] text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
                 >
                   View cart
                 </button>
@@ -577,6 +609,35 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
       </main>
 
       <D2cFooter />
+
+      {/* Pinned mobile bottom CTA bar (< lg): single #FF7700 CTA with early set savings & total */}
+      <div
+        data-testid="d2c-set-mobile-bottom-bar"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-45 bg-white/95 backdrop-blur-md border-t border-[#e6e3dd] px-4 pt-2.5 df-safe-bottom shadow-[0_-8px_24px_rgba(20,19,17,0.08)]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] text-[#27AE60] font-medium truncate">
+              Save {formatInr(set.pricing.discountAmount)} · {estimatedShippingInr === 0 ? 'Free shipping' : `+ ${formatInr(estimatedShippingInr)}`}
+            </p>
+            <p className="text-[16px] font-semibold text-[#141311] tabular-nums">
+              <CountUpPrice value={estimatedOrderTotalInr} />
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="d2c-set-mobile-add"
+            onClick={(e) => {
+              addSetToBag(set, swatchMap);
+              triggerConfirm();
+              openBag(e.currentTarget);
+            }}
+            className="min-h-[44px] h-11 px-5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-semibold uppercase tracking-[0.08em] shrink-0 whitespace-nowrap df-squash-press cursor-pointer"
+          >
+            {addedPulse ? 'Added set' : `Add set · ${formatInr(set.pricing.setPrice)}`}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
