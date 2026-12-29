@@ -54,7 +54,7 @@ export function D2cFooter() {
   return (
     <footer
       data-testid="d2c-footer"
-      className="relative bg-[#f2efe8] text-[#141311] px-5 sm:px-8 lg:px-12 pt-24 sm:pt-28 pb-12 overflow-hidden"
+      className="relative bg-[#f2efe8] text-[#141311] px-4 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-10 df-safe-bottom overflow-hidden"
     >
       {/* Top trailing fade so the footer dissolves softly out of the page without a sharp edge */}
       <div
@@ -85,29 +85,40 @@ export function D2cFooter() {
                 <input
                   id="d2c-footer-email"
                   type="email"
+                  autoComplete="email"
+                  inputMode="email"
                   value={email}
                   onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (error) setError('');
+                    const next = e.target.value;
+                    setEmail(next);
+                    if (error && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.trim())) {
+                      setError('');
+                    }
+                  }}
+                  onBlur={() => {
+                    const cleaned = email.trim();
+                    if (cleaned && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+                      setError('Enter a valid email address.');
+                    }
                   }}
                   placeholder="you@domain.com"
-                  className="w-full bg-transparent text-[14px] text-[#141311] placeholder:text-[#726d64]/70 focus:outline-none"
+                  className="w-full min-w-0 bg-transparent text-base sm:text-[14px] text-[#141311] placeholder:text-[#726d64]/70 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={subscribing}
-                  className="text-[12px] uppercase tracking-[0.1em] text-[#FF7700] hover:text-[#141311] disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0 transition-colors font-medium"
+                  className="min-h-[44px] sm:min-h-0 text-[12px] uppercase tracking-[0.1em] text-[#FF7700] hover:text-[#141311] disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0 transition-colors font-medium df-squash-press"
                 >
                   <span>{subscribing ? 'Joining...' : 'Join'}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
-              {error ? <p className="text-[12px] text-[#9e3f2d]">{error}</p> : null}
+              {error ? <p role="alert" className="text-[12px] text-[#9e3f2d]">{error}</p> : null}
             </form>
           </div>
 
           {/* Columns */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-8 text-[14px]">
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8 text-[14px]">
             <div className="space-y-3">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#726d64]">Rooms</p>
               <ul className="space-y-2 text-[#4b4842]">

@@ -56,17 +56,19 @@ export function BestsellersSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-8 max-w-[1160px] mx-auto w-full">
-          {bestsellers.map((product) => (
-            <ShowcaseProductCard
-              key={product.id}
-              product={product}
-              selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
-              onSelectSwatch={selectSwatch}
-              onOpenCustomize={(p, el) => openCustomize(p.id, el)}
-              onAddToBag={addToBag}
-              onNavigate={navigateWithOrigin}
-            />
+        <div className="flex overflow-x-auto gap-4 -mx-5 px-5 pb-2 df-no-scrollbar df-mask-edges-x df-rubberband-x md:overflow-visible md:mx-0 md:px-0 md:pb-0 md:[mask-image:none] md:[-webkit-mask-image:none] md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-8 max-w-[1160px] md:mx-auto w-full">
+          {bestsellers.map((product, idx) => (
+            <div key={product.id} className="flex-[0_0_82vw] sm:flex-[0_0_46vw] md:w-auto snap-start">
+              <ShowcaseProductCard
+                product={product}
+                staggerIndex={idx}
+                selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
+                onSelectSwatch={selectSwatch}
+                onOpenCustomize={(p, el) => openCustomize(p.id, el)}
+                onAddToBag={addToBag}
+                onNavigate={navigateWithOrigin}
+              />
+            </div>
           ))}
         </div>
       </div>

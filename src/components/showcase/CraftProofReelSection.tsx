@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { useShowcase } from './ShowcaseContext';
+import { useCompactStageLayout } from './usePhoneLayout';
 
 interface CraftStage {
   id: string;
@@ -98,11 +99,13 @@ function computeStageClip(index: number, continuousPos: number): string {
  */
 export function CraftProofReelSection() {
   const { navigateWithOrigin } = useShowcase();
+  const compactLayout = useCompactStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [progress01, setProgress01] = useState(0);
   const [manualIdx, setManualIdx] = useState<number | null>(null);
 
   useEffect(() => {
+    if (compactLayout) return;
     let raf = 0;
 
     const update = () => {
@@ -128,10 +131,13 @@ export function CraftProofReelSection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [compactLayout]);
 
-  const continuousPos =
-    manualIdx !== null ? manualIdx : progress01 * (CRAFT_STAGES.length - 1);
+  const continuousPos = compactLayout
+    ? manualIdx ?? 0
+    : manualIdx !== null
+      ? manualIdx
+      : progress01 * (CRAFT_STAGES.length - 1);
   const activeIdx = Math.min(
     CRAFT_STAGES.length - 1,
     Math.max(0, Math.round(continuousPos))
@@ -140,6 +146,7 @@ export function CraftProofReelSection() {
 
   const jumpToStage = (idx: number) => {
     setManualIdx(idx);
+    if (compactLayout) return;
     const el = trackRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
@@ -164,11 +171,15 @@ export function CraftProofReelSection() {
       data-d2c-continuous-zone="true"
       aria-label="Dynamic handcrafting workshop morph showcase"
       className="relative bg-[#FAF8F5] text-[#141311] border-y border-[#e6e3dd]"
-      style={{ height: '260svh' }}
+      style={compactLayout ? undefined : { height: '260svh' }}
     >
       <div
         data-testid="d2c-craft-proof-stage"
-        className="sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] flex flex-col justify-center px-5 sm:px-8 lg:px-12 py-6 lg:py-8 overflow-hidden"
+        className={
+          compactLayout
+            ? 'px-5 sm:px-8 py-10 overflow-hidden'
+            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] flex flex-col justify-center px-5 sm:px-8 lg:px-12 py-6 lg:py-8 overflow-hidden'
+        }
       >
         <div className="max-w-[1440px] w-full mx-auto space-y-5">
           {/* Top Telemetry Header */}
@@ -185,7 +196,7 @@ export function CraftProofReelSection() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 overflow-x-auto df-no-scrollbar df-mask-edges-x pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
               {CRAFT_STAGES.map((st, idx) => {
                 const selected = idx === activeIdx;
                 return (
@@ -194,7 +205,7 @@ export function CraftProofReelSection() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => jumpToStage(idx)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium transition-all cursor-pointer df-squash-press ${
                       selected
                         ? 'bg-[#141311] text-white'
                         : 'bg-white border border-[#d6d0c6] text-[#5c564d] hover:border-[#141311] hover:text-[#141311]'
@@ -210,8 +221,8 @@ export function CraftProofReelSection() {
           {/* Interactive Morph Canvas + Floating Detail Loupe */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
             {/* Left Typography & Animated Bench Spec */}
-            <div className="lg:col-span-5 space-y-5">
-              <div className="relative overflow-hidden min-h-[125px] flex items-end">
+            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+              <div className="relative overflow-hidden min-h-[72px] lg:min-h-[125px] flex items-end">
                 <h2
                   key={active.id}
                   className="text-[clamp(1.85rem,3.4vw,3.1rem)] font-medium tracking-[-0.035em] leading-[1.06] text-[#141311] transition-all duration-300"

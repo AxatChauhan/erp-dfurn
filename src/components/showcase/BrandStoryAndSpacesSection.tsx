@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { useShowcase } from './ShowcaseContext';
+import { useCompactStageLayout } from './usePhoneLayout';
 
 interface CinematicChapter {
   id: string;
@@ -92,11 +93,13 @@ const CHAPTERS: CinematicChapter[] = [
  */
 export function BrandStoryAndSpacesSection() {
   const { navigateWithOrigin } = useShowcase();
+  const compactLayout = useCompactStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [progress01, setProgress01] = useState(0);
   const [manualIdx, setManualIdx] = useState<number | null>(null);
 
   useEffect(() => {
+    if (compactLayout) return;
     let raf = 0;
 
     const update = () => {
@@ -122,10 +125,13 @@ export function BrandStoryAndSpacesSection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [compactLayout]);
 
-  const continuousPos =
-    manualIdx !== null ? manualIdx : progress01 * (CHAPTERS.length - 1);
+  const continuousPos = compactLayout
+    ? manualIdx ?? 0
+    : manualIdx !== null
+      ? manualIdx
+      : progress01 * (CHAPTERS.length - 1);
   const activeIdx = Math.min(
     CHAPTERS.length - 1,
     Math.max(0, Math.round(continuousPos))
@@ -134,6 +140,7 @@ export function BrandStoryAndSpacesSection() {
 
   const jumpToChapter = (idx: number) => {
     setManualIdx(idx);
+    if (compactLayout) return;
     const el = trackRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
@@ -157,11 +164,15 @@ export function BrandStoryAndSpacesSection() {
       data-d2c-continuous-zone="true"
       aria-label="Scrollable D'furn story, process, materials, and client spaces"
       className="relative bg-[#141311] text-white"
-      style={{ height: '280svh' }}
+      style={compactLayout ? undefined : { height: '280svh' }}
     >
       <div
         data-testid="d2c-brand-story-stage"
-        className="sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] overflow-hidden flex flex-col justify-between px-5 sm:px-8 lg:px-12 py-8 sm:py-10"
+        className={
+          compactLayout
+            ? 'relative overflow-hidden flex flex-col justify-between gap-6 px-5 sm:px-8 py-12'
+            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] overflow-hidden flex flex-col justify-between px-5 sm:px-8 lg:px-12 py-8 sm:py-10'
+        }
       >
         {/* Layer 1: Full-Bleed Cross-Morphing Backdrop with Continuous Zoom */}
         {CHAPTERS.map((ch, idx) => {
@@ -211,7 +222,7 @@ export function BrandStoryAndSpacesSection() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto df-no-scrollbar df-mask-edges-x max-w-full pb-0.5 lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
             {CHAPTERS.map((ch, idx) => {
               const active = idx === activeIdx;
               return (
@@ -220,10 +231,10 @@ export function BrandStoryAndSpacesSection() {
                   type="button"
                   aria-current={active ? 'step' : undefined}
                   onClick={() => jumpToChapter(idx)}
-                  className={`px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.09em] transition-all cursor-pointer ${
+                  className={`shrink-0 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.09em] transition-all cursor-pointer df-squash-press ${
                     active
                       ? 'bg-[#FF7700] text-white font-semibold'
-                      : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
+                      : 'bg-white/10 text-white/75 hover:bg-white/20 hover:text-white'
                   }`}
                 >
                   {ch.kicker}
@@ -236,7 +247,7 @@ export function BrandStoryAndSpacesSection() {
         {/* Center Editorial Stage: Animated Vertical Morph Headlines + Parallaxed Foreground Plate */}
         <div className="relative z-10 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto">
           {/* Left Floating Animated Story Track */}
-          <div className="lg:col-span-7 relative min-h-[250px] sm:min-h-[280px] flex items-center">
+          <div className="lg:col-span-7 relative min-h-[210px] sm:min-h-[250px] flex items-center">
             {CHAPTERS.map((ch, idx) => {
               const offset = idx - continuousPos;
               const dist = Math.abs(offset);

@@ -130,9 +130,9 @@ export function CategoryAccordionSection() {
           })}
         </div>
 
-        {/* Tablet & Mobile clean stack */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:hidden">
-          {spaces.map((cat) => (
+        {/* Tablet & Mobile masked-edge horizontal snap carousel */}
+        <div className="flex overflow-x-auto gap-3 -mx-5 px-5 sm:-mx-8 sm:px-8 pb-2 df-no-scrollbar df-mask-edges-x df-rubberband-x lg:hidden">
+          {spaces.map((cat, idx) => (
             <Link
               key={cat.slug}
               href={`/showcase/categories/${cat.slug}`}
@@ -140,24 +140,26 @@ export function CategoryAccordionSection() {
                 e.preventDefault();
                 navigateWithOrigin(`/showcase/categories/${cat.slug}`, e.currentTarget);
               }}
-              className="group relative aspect-[4/3] overflow-hidden bg-[#141311] text-[#ffffff]"
+              style={{ '--stagger-idx': idx } as React.CSSProperties}
+              className="group relative flex-[0_0_80vw] sm:flex-[0_0_46vw] snap-start aspect-[4/3] overflow-hidden bg-[#141311] text-[#ffffff] df-stagger-item df-squash-press"
             >
               <Image
                 src={cat.stripImage}
                 alt={cat.title}
                 fill
-                sizes="(min-width: 640px) 50vw, 100vw"
+                loading="lazy"
+                sizes="(min-width: 640px) 46vw, 80vw"
                 className="object-cover opacity-85 transition-transform duration-500 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-2">
+              <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-2 df-follow-detail">
                 <div>
                   <span className="text-[11px] tracking-[0.12em] text-[#ffffff]/75">{cat.index}</span>
-                  <h3 className="text-[24px] font-medium tracking-[-0.03em] leading-tight">
+                  <h3 className="text-[22px] sm:text-[24px] font-medium tracking-[-0.03em] leading-tight">
                     {cat.title}
                   </h3>
                 </div>
-                <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <ArrowUpRight className="w-5 h-5 shrink-0" strokeWidth={1.65} aria-hidden="true" />
               </div>
             </Link>
           ))}

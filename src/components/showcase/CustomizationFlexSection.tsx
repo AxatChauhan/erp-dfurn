@@ -92,15 +92,15 @@ export function CustomizationFlexSection() {
         </div>
 
         {/* 3 quiet metrics + understated trigger */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-8">
-          <div className="grid grid-cols-3 gap-6 sm:gap-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 sm:gap-8">
+          <div className="grid grid-cols-3 gap-3 sm:gap-12">
             {QUIET_METRICS.map((m) => (
-              <div key={m.label} className="space-y-1">
-                <p className="text-[clamp(1.5rem,2.4vw,2.2rem)] font-medium tracking-[-0.03em] leading-none tabular-nums">
+              <div key={m.label} className="space-y-1 min-w-0">
+                <p className="text-[clamp(1.2rem,5vw,2.2rem)] font-medium tracking-[-0.03em] leading-none tabular-nums">
                   {m.prefix ?? ''}
                   <CountUpNumber value={m.value} suffix={m.suffix} durationMs={480} />
                 </p>
-                <p className="text-[12px] text-[#726d64]">{m.label}</p>
+                <p className="text-[11px] sm:text-[12px] text-[#726d64]">{m.label}</p>
               </div>
             ))}
           </div>
@@ -109,7 +109,7 @@ export function CustomizationFlexSection() {
             type="button"
             data-testid="d2c-customization-open"
             onClick={(e) => openCustomize('olive-sofa', e.currentTarget)}
-            className="self-start sm:self-end text-[13px] font-medium text-[#141311] border-b border-[#141311] hover:text-[#FF7700] hover:border-[#FF7700] pb-1 cursor-pointer transition-colors whitespace-nowrap"
+            className="self-start sm:self-end min-h-[44px] inline-flex items-center text-[13px] font-medium text-[#141311] border-b border-[#141311] hover:text-[#FF7700] hover:border-[#FF7700] pb-1 cursor-pointer transition-colors whitespace-nowrap df-squash-press"
           >
             Open customizer &rarr;
           </button>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { computeContinuousDoodleScroll } from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
+import { useCompactStageLayout } from './usePhoneLayout';
 
 interface FilmScene {
   pct: number;
@@ -109,6 +110,7 @@ function easeInOutQuart(t: number): number {
  */
 export function ProcessJourneySection() {
   const { navigateWithOrigin } = useShowcase();
+  const compactLayout = useCompactStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [scrollProgress01, setScrollProgress01] = useState(0);
   const [manualOverridePct, setManualOverridePct] = useState<number | null>(null);
@@ -123,6 +125,7 @@ export function ProcessJourneySection() {
   }, []);
 
   useEffect(() => {
+    if (compactLayout) return;
     const el = trackRef.current;
     if (!el) return;
 
@@ -152,18 +155,22 @@ export function ProcessJourneySection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
+  }, [compactLayout]);
 
   const MORPH_END_SCROLL = 0.18;
-  const activeProgress01 =
-    manualOverridePct !== null ? manualOverridePct / 100 : scrollProgress01;
+  const activeProgress01 = compactLayout
+    ? (manualOverridePct ?? FILM_SCENES[0].pct) / 100
+    : manualOverridePct !== null
+      ? manualOverridePct / 100
+      : scrollProgress01;
 
   const d = computeContinuousDoodleScroll(activeProgress01, 1280, 2460);
 
-  // Clean architectural elevation intro (headline rises & fades as stage glides smoothly into focus)
-  const rawMorph = prefersReducedMotion
-    ? 1
-    : Math.min(1, Math.max(0, activeProgress01 / MORPH_END_SCROLL));
+  // Clean architectural elevation intro (skipped immediately on compact/mobile layouts)
+  const rawMorph =
+    prefersReducedMotion || compactLayout
+      ? 1
+      : Math.min(1, Math.max(0, activeProgress01 / MORPH_END_SCROLL));
   const morphT = easeInOutQuart(rawMorph);
 
   const headlineOpacity = Math.max(0, 1 - morphT * 1.45);
@@ -190,6 +197,7 @@ export function ProcessJourneySection() {
 
   const jumpToPct = (pct: number) => {
     setManualOverridePct(pct);
+    if (compactLayout) return;
     const el = trackRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
@@ -208,11 +216,11 @@ export function ProcessJourneySection() {
       data-d2c-snap-section="true"
       data-d2c-continuous-zone="true"
       aria-label="Order to installation by D'furn Crew visual film journey"
-      className="relative bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-10 sm:py-12"
-      style={{ height: '275svh' }}
+      className="relative bg-white text-[#141311] px-4 sm:px-8 lg:px-12 py-10 sm:py-12"
+      style={compactLayout ? undefined : { height: '275svh' }}
     >
       {/* Centered Compact Non-Fullscreen Cinema Card */}
-      <div className="sticky top-[8svh] sm:top-[10svh] max-w-[920px] w-full mx-auto">
+      <div className={compactLayout ? 'max-w-[920px] w-full mx-auto' : 'sticky top-[8svh] sm:top-[10svh] max-w-[920px] w-full mx-auto'}>
         <div
           data-testid="d2c-journey-card"
           className="relative overflow-hidden rounded-3xl bg-[#FAF8F5] border border-[#e6e3dd] shadow-[0_20px_54px_rgba(20,19,17,0.07)] px-5 sm:px-8 py-6 space-y-5"
@@ -265,7 +273,7 @@ export function ProcessJourneySection() {
             <div
               role="group"
               aria-label="Order journey stages"
-              className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-0.5"
+              className="flex items-center gap-x-4 gap-y-1.5 pt-0.5 overflow-x-auto max-w-full df-no-scrollbar df-mask-edges-x px-2 sm:flex-wrap sm:justify-center sm:[mask-image:none] sm:[-webkit-mask-image:none]"
             >
               {FILM_SCENES.map((st, idx) => {
                 const active = morphT > 0.7 && idx === activeIdx;
@@ -276,7 +284,7 @@ export function ProcessJourneySection() {
                     type="button"
                     onClick={() => jumpToPct(st.pct)}
                     aria-current={active ? 'step' : undefined}
-                    className={`relative pb-1 text-[11px] uppercase tracking-[0.09em] cursor-pointer transition-colors ${
+                    className={`relative shrink-0 pb-1 text-[11px] uppercase tracking-[0.09em] cursor-pointer transition-colors ${
                       active
                         ? 'text-[#141311] font-semibold'
                         : reached
