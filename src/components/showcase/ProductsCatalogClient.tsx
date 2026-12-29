@@ -1,8 +1,8 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { LayoutGrid, SlidersHorizontal, Columns2, Columns3, X } from 'lucide-react';
+import { LayoutGrid, SlidersHorizontal, Columns2, Columns3, Rows3, X } from 'lucide-react';
 import {
   D2C_PRODUCTS,
   type MaterialFamily,
@@ -15,12 +15,15 @@ import {
 import { filterProductsByQuery } from './searchUtils';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
+import { CatalogGridSkeleton } from './ShowcaseSkeletons';
 import { D2cFooter } from './D2cFooter';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
 import { useShowcase } from './ShowcaseContext';
+import { useDebouncedValue } from './usePhoneLayout';
 
 type GridDensity = 2 | 3 | 4;
+const CATALOG_PAGE_SIZE = 18;
 
 const MATERIAL_OPTIONS: ('All' | MaterialFamily)[] = [
   'All',
@@ -53,11 +56,68 @@ function ProductsCatalogInner() {
   } = useShowcase();
   const [activeCat, setActiveCat] = useState<PrimaryCategorySlug | 'all'>('all');
   const [density, setDensity] = useState<GridDensity>(3);
+  const [mobileCols, setMobileCols] = useState<1 | 2>(1);
   const [filterOpen, setFilterOpen] = useState(false);
   const [material, setMaterial] = useState<'All' | MaterialFamily>('All');
   const [priceBucket, setPriceBucket] = useState<string>('all');
   const [readyOnly, setReadyOnly] = useState(false);
   const [query, setQuery] = useState(initialQ);
+  const debouncedQuery = useDebouncedValue(query, 280);
+  const [visibleCount, setVisibleCount] = useState(CATALOG_PAGE_SIZE);
+  const [apiSlugs, setApiSlugs] = useState<string[] | null>(null);
+  const [apiHasMore, setApiHasMore] = useState(false);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiOffset, setApiOffset] = useState(0);
+
+  useEffect(() => {
+    setVisibleCount(CATALOG_PAGE_SIZE);
+  }, [activeCat, material, priceBucket, readyOnly, debouncedQuery]);
+
+  const fetchSearchPage = useCallback(
+    async (qText: string, offset: number, append: boolean, signal?: AbortSignal) => {
+      setApiLoading(true);
+      try {
+        const params = new URLSearchParams({
+          q: qText,
+          limit: String(CATALOG_PAGE_SIZE),
+          offset: String(offset),
+        });
+        if (activeCat !== 'all') params.set('category', activeCat);
+        if (material !== 'All') params.set('material', material);
+        const res = await fetch(`/api/showcase/search?${params.toString()}`, { signal });
+        if (!res.ok) throw new Error('Search failed');
+        const data = (await res.json()) as {
+          items?: Array<{ id: string }>;
+          hasMore?: boolean;
+        };
+        const ids = (data.items ?? []).map((item) => item.id);
+        setApiSlugs((prev) => (append && prev ? Array.from(new Set([...prev, ...ids])) : ids));
+        setApiHasMore(Boolean(data.hasMore));
+        setApiOffset(offset + ids.length);
+      } catch (err) {
+        if ((err as { name?: string })?.name !== 'AbortError') {
+          setApiSlugs(null);
+          setApiHasMore(false);
+        }
+      } finally {
+        setApiLoading(false);
+      }
+    },
+    [activeCat, material]
+  );
+
+  useEffect(() => {
+    const trimmed = debouncedQuery.trim();
+    if (trimmed.length < 2) {
+      setApiSlugs(null);
+      setApiHasMore(false);
+      setApiOffset(0);
+      return;
+    }
+    const ctrl = new AbortController();
+    fetchSearchPage(trimmed, 0, false, ctrl.signal);
+    return () => ctrl.abort();
+  }, [debouncedQuery, fetchSearchPage]);
 
   useEffect(() => {
     if (!filterOpen) return;
@@ -71,14 +131,25 @@ function ProductsCatalogInner() {
   const filtered = useMemo(() => {
     const source = catalogProducts.length > 0 ? catalogProducts : D2C_PRODUCTS;
     const base = getProductsByCategoryAndRange(source, activeCat);
-    const byQuery = query.trim() ? filterProductsByQuery(base, query) : base;
+    const trimmed = debouncedQuery.trim();
+    let byQuery = base;
+    if (trimmed.length >= 2 && apiSlugs !== null) {
+      const allowed = new Set(apiSlugs);
+      byQuery = base.filter((p) => allowed.has(p.id));
+    } else if (trimmed) {
+      byQuery = filterProductsByQuery(base, trimmed);
+    }
     const byMat = material === 'All' ? byQuery : byQuery.filter((p) => p.materialFamily === material);
     const byReady = readyOnly
       ? byMat.filter((p) => 'readyToDeliver' in p && Boolean((p as { readyToDeliver?: boolean }).readyToDeliver))
       : byMat;
     const bucket = PRICE_BUCKETS.find((b) => b.id === priceBucket) ?? PRICE_BUCKETS[0];
     return byReady.filter((p) => p.numericPrice >= bucket.min && p.numericPrice <= bucket.max);
-  }, [catalogProducts, activeCat, query, material, readyOnly, priceBucket]);
+  }, [catalogProducts, activeCat, debouncedQuery, apiSlugs, material, readyOnly, priceBucket]);
+
+  const displayedProducts = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
+  const hasMoreClient = filtered.length > visibleCount;
+  const hasMoreResults = hasMoreClient || apiHasMore;
 
   useEffect(() => {
     const q = query.trim();
@@ -97,12 +168,13 @@ function ProductsCatalogInner() {
     return () => window.clearTimeout(timer);
   }, [query, filtered.length]);
 
-  const gridClass =
+  const gridClass = `${mobileCols === 2 ? 'grid-cols-2' : 'grid-cols-1'} ${
     density === 2
-      ? 'grid-cols-1 sm:grid-cols-2'
+      ? 'sm:grid-cols-2'
       : density === 4
-        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+        ? 'sm:grid-cols-3 lg:grid-cols-4'
+        : 'sm:grid-cols-2 lg:grid-cols-3'
+  }`;
 
   return (
     <div className="min-h-screen bg-white text-[#141311]">
@@ -132,9 +204,9 @@ function ProductsCatalogInner() {
         </section>
 
         {/* Horizontal uppercase category tabs + FILTER + VIEW (tracks navbar hide/show cleanly) */}
-        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-5 sm:px-8 lg:px-12">
-          <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
+        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-4 sm:px-8 lg:px-12">
+          <div className="max-w-[1440px] mx-auto min-h-[56px] flex items-center justify-between gap-3 sm:gap-6">
+            <div className="df-mask-edges-x df-rubberband-x flex items-center gap-5 sm:gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase pr-2">
               <button
                 type="button"
                 onClick={() => setActiveCat('all')}
@@ -162,16 +234,44 @@ function ProductsCatalogInner() {
               ))}
             </div>
 
-            <div className="flex items-center gap-5 shrink-0 text-[12px] tracking-[0.08em] uppercase">
+            <div className="flex items-center gap-2 sm:gap-5 shrink-0 text-[12px] tracking-[0.08em] uppercase">
               <button
                 type="button"
                 data-testid="d2c-filter-toggle"
                 onClick={() => setFilterOpen(true)}
-                className="inline-flex items-center gap-2 cursor-pointer hover:opacity-70"
+                className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 inline-flex items-center gap-1.5 cursor-pointer hover:text-[#FF7700] transition-colors"
               >
                 <span>Filter</span>
-                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               </button>
+
+              {/* Mobile-only labeled 1 col / 2 col density toggles */}
+              <div className="flex sm:hidden items-center gap-1" role="group" aria-label="Mobile grid columns">
+                <button
+                  type="button"
+                  aria-label="1 column"
+                  aria-pressed={mobileCols === 1}
+                  onClick={() => setMobileCols(1)}
+                  className={`min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer df-squash-press ${
+                    mobileCols === 1 ? 'bg-[#141311] text-white' : 'text-[#4b4842] border border-[#e6e3dd]'
+                  }`}
+                >
+                  <Rows3 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>1 col</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="2 columns"
+                  aria-pressed={mobileCols === 2}
+                  onClick={() => setMobileCols(2)}
+                  className={`min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer df-squash-press ${
+                    mobileCols === 2 ? 'bg-[#141311] text-white' : 'text-[#4b4842] border border-[#e6e3dd]'
+                  }`}
+                >
+                  <Columns2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>2 col</span>
+                </button>
+              </div>
 
               <div className="hidden sm:flex items-center gap-1.5" role="group" aria-label="Grid density">
                 <span className="text-[#7c766d] mr-1">View</span>
@@ -208,9 +308,19 @@ function ProductsCatalogInner() {
         </div>
 
         {/* Product Grid */}
-        <section className="px-5 sm:px-8 lg:px-12 py-12 sm:py-16">
-          <div className="max-w-[1440px] mx-auto">
-            {filtered.length === 0 ? (
+        <section className="px-4 sm:px-8 lg:px-12 py-10 sm:py-16">
+          <div className="max-w-[1440px] mx-auto space-y-10">
+            {apiLoading && filtered.length === 0 ? (
+              <div className={`grid ${gridClass} gap-x-4 sm:gap-x-5 gap-y-10 sm:gap-y-12`}>
+                {[0, 1, 2, 3, 4, 5].map((idx) => (
+                  <div key={idx} className="space-y-3">
+                    <div className="aspect-[4/4.35] rounded-xl df-skeleton-pulse" />
+                    <div className="h-4 w-2/3 rounded df-skeleton-pulse" />
+                    <div className="h-3.5 w-1/3 rounded df-skeleton-pulse" />
+                  </div>
+                ))}
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="py-20 text-center space-y-3">
                 <p className="text-[18px] font-medium">No pieces match these filters.</p>
                 <button
@@ -221,29 +331,52 @@ function ProductsCatalogInner() {
                     setPriceBucket('all');
                     setQuery('');
                   }}
-                  className="text-[13px] underline underline-offset-4 cursor-pointer"
+                  className="min-h-[44px] px-4 text-[13px] underline underline-offset-4 cursor-pointer"
                 >
                   Reset filters
                 </button>
               </div>
             ) : (
-              <div
-                data-testid="d2c-products-grid"
-                data-density={density}
-                className={`grid ${gridClass} gap-x-5 gap-y-12`}
-              >
-                {filtered.map((product) => (
-                  <ShowcaseProductCard
-                    key={product.id}
-                    product={product}
-                    selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
-                    onSelectSwatch={selectSwatch}
-                    onOpenCustomize={(p, el) => openCustomize(p.id, el)}
-                    onAddToBag={addToBag}
-                    onNavigate={navigateWithOrigin}
-                  />
-                ))}
-              </div>
+              <>
+                <div
+                  data-testid="d2c-products-grid"
+                  data-density={density}
+                  className={`grid ${gridClass} gap-x-4 sm:gap-x-5 gap-y-10 sm:gap-y-12`}
+                >
+                  {displayedProducts.map((product, idx) => (
+                    <ShowcaseProductCard
+                      key={product.id}
+                      product={product}
+                      staggerIndex={idx % 8}
+                      selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
+                      onSelectSwatch={selectSwatch}
+                      onOpenCustomize={(p, el) => openCustomize(p.id, el)}
+                      onAddToBag={addToBag}
+                      onNavigate={navigateWithOrigin}
+                    />
+                  ))}
+                </div>
+
+                {hasMoreResults ? (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      disabled={apiLoading}
+                      onClick={() => {
+                        if (hasMoreClient) {
+                          setVisibleCount((c) => c + CATALOG_PAGE_SIZE);
+                        }
+                        if (apiHasMore && debouncedQuery.trim().length >= 2) {
+                          fetchSearchPage(debouncedQuery.trim(), apiOffset, true);
+                        }
+                      }}
+                      className="min-h-[44px] px-6 rounded-full border border-[#cfcac0] text-[12px] font-medium uppercase tracking-[0.08em] text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] disabled:opacity-50 cursor-pointer transition-colors df-squash-press"
+                    >
+                      {apiLoading ? 'Loading…' : `Load more (${filtered.length - displayedProducts.length} more)`}
+                    </button>
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         </section>
@@ -251,21 +384,21 @@ function ProductsCatalogInner() {
 
       <D2cFooter />
 
-      {/* Slide-over Filter Drawer */}
+      {/* Responsive Filter Sheet (bottom sheet on mobile, right slide-over on sm+) */}
       {filterOpen ? (
-        <div role="dialog" aria-modal="true" aria-label="Filter products" className="fixed inset-0 z-[70] flex justify-end">
+        <div role="dialog" aria-modal="true" aria-label="Filter products" className="fixed inset-0 z-[70] flex items-end sm:items-stretch justify-end">
           <div className="absolute inset-0 bg-[#141311]/35" onClick={() => setFilterOpen(false)} aria-hidden="true" />
-          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-white h-full border-l border-[#e6e3dd] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
-            <div className="space-y-8">
+          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-none max-h-[88dvh] sm:max-h-full sm:h-full border-t sm:border-t-0 sm:border-l border-[#e6e3dd] p-5 sm:p-8 df-safe-bottom flex flex-col justify-between overflow-y-auto">
+            <div className="space-y-7">
               <div className="flex items-center justify-between border-b border-[#e6e3dd] pb-4">
                 <h2 className="text-[18px] font-medium tracking-[-0.02em]">Filters</h2>
                 <button
                   type="button"
                   aria-label="Close filters"
                   onClick={() => setFilterOpen(false)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
                 >
-                  <X className="w-5 h-5" aria-hidden="true" />
+                  <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
 
@@ -276,10 +409,11 @@ function ProductsCatalogInner() {
                 <input
                   id="d2c-catalog-q"
                   type="search"
+                  autoComplete="off"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Sofa, rope, teak..."
-                  className="w-full h-10 px-3 bg-white border border-[#e6e3dd] focus:border-[#141311] focus:outline-none text-[14px]"
+                  className="w-full min-h-[44px] h-11 px-3 bg-white border border-[#e6e3dd] rounded-lg focus:border-[#141311] focus:outline-none text-base sm:text-[14px]"
                 />
               </div>
 
@@ -291,9 +425,9 @@ function ProductsCatalogInner() {
                       key={opt}
                       type="button"
                       onClick={() => setMaterial(opt)}
-                      className={`h-8 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors df-squash-press ${
                         material === opt
-                          ? 'bg-[#FF7700] text-white'
+                          ? 'bg-[#141311] text-white'
                           : 'border border-[#cfcac0] text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
@@ -311,9 +445,9 @@ function ProductsCatalogInner() {
                       key={b.id}
                       type="button"
                       onClick={() => setPriceBucket(b.id)}
-                      className={`h-8 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors df-squash-press ${
                         priceBucket === b.id
-                          ? 'bg-[#FF7700] text-white'
+                          ? 'bg-[#141311] text-white'
                           : 'border border-[#cfcac0] text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
@@ -323,11 +457,12 @@ function ProductsCatalogInner() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 text-[13px] text-[#141311] cursor-pointer pt-1">
+              <label className="flex items-center gap-3 min-h-[44px] text-[13px] text-[#141311] cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={readyOnly}
                   onChange={(e) => setReadyOnly(e.target.checked)}
+                  className="w-4 h-4 accent-[#FF7700]"
                 />
                 <span>Ready to Deliver Only (in FG stock)</span>
               </label>
@@ -342,14 +477,14 @@ function ProductsCatalogInner() {
                   setReadyOnly(false);
                   setQuery('');
                 }}
-                className="flex-1 h-11 rounded-full border border-[#cfc7b8] text-[12px] uppercase tracking-[0.08em] cursor-pointer hover:border-[#141311]"
+                className="flex-1 min-h-[44px] h-11 rounded-full border border-[#cfc7b8] text-[12px] uppercase tracking-[0.08em] cursor-pointer hover:border-[#141311]"
               >
                 Clear
               </button>
               <button
                 type="button"
                 onClick={() => setFilterOpen(false)}
-                className="flex-1 h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                className="flex-1 min-h-[44px] h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press"
               >
                 Show {filtered.length}
               </button>
@@ -363,7 +498,7 @@ function ProductsCatalogInner() {
 
 export function ProductsCatalogClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}>
+    <Suspense fallback={<CatalogGridSkeleton count={6} />}>
       <ProductsCatalogInner />
     </Suspense>
   );

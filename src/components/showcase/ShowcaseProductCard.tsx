@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Plus, SlidersHorizontal } from 'lucide-react';
+import { Check, Eye, Plus, SlidersHorizontal } from 'lucide-react';
 import type { D2CProduct } from './d2cCatalogEnrichment';
 import {
   CrossfadeProductImage,
@@ -37,15 +37,17 @@ function prefetchUrl(url: string) {
  * CrossfadeProductImage live color-variant swapping, MorphIcon pulse confirm,
  * and Customize modal trigger) with hover cutout-to-lifestyle room swap on #FFFFFF.
  */
-export function ShowcaseProductCard({
+function ShowcaseProductCardInner({
   product,
   selectedSwatchIndex,
+  staggerIndex = 0,
   onSelectSwatch,
   onOpenCustomize,
   onAddToBag,
   onNavigate,
 }: ShowcaseProductCardProps) {
   const { confirmed: addedPulse, triggerConfirm } = usePulseConfirm(950);
+  const [showRoomPreview, setShowRoomPreview] = useState(false);
   const activeSwatch = product.swatches[selectedSwatchIndex] ?? product.swatches[0];
   const isPngCutout = (activeSwatch.image || product.image).toLowerCase().endsWith('.png');
   const displayScale = product.photoScale ?? 1;
@@ -82,58 +84,90 @@ export function ShowcaseProductCard({
       data-testid={`product-card-${product.id}`}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      className="df-pc group flex flex-col justify-between"
+      style={{ '--stagger-idx': staggerIndex } as React.CSSProperties}
+      className="df-pc df-pc-container df-stagger-item group flex flex-col justify-between"
     >
-      {/* Boxless shadowless stage directly on plain page background + hover lifestyle swap */}
-      <Link
-        href={href}
-        onClick={handleLinkClick}
-        onMouseEnter={() => prefetchUrl(product.lifestyleImage)}
-        onFocus={() => prefetchUrl(product.lifestyleImage)}
-        style={{ '--ps': displayScale } as React.CSSProperties}
-        className="group/media relative block aspect-[4/4.35] w-full bg-transparent overflow-hidden"
-      >
-        <div className="df-stage w-full h-full relative">
-          <div className="absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-0 group-focus-visible/media:opacity-0">
-            <CrossfadeProductImage
-              src={activeSwatch.image || product.image}
-              alt={`${product.name} in ${activeSwatch.name}`}
-              fill
-              sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
-              className={`df-ph object-contain p-3 sm:p-4 ${isPngCutout ? 'df-ph-multiply' : ''}`}
-            />
-          </div>
-        </div>
-
-        <Image
-          src={product.lifestyleImage}
-          alt={`${product.name} in a room`}
-          fill
-          sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
-          data-testid={`product-lifestyle-${product.id}`}
-          className="object-cover opacity-0 scale-[1.02] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-100 group-hover/media:scale-100 group-focus-visible/media:opacity-100 group-focus-visible/media:scale-100"
-        />
-
-        {'readyToDeliver' in product && (product as { readyToDeliver?: boolean }).readyToDeliver ? (
-          <span
-            data-testid={`product-ready-${product.id}`}
-            className="pointer-events-none absolute right-3 top-3 px-2.5 py-1 rounded-full bg-[#27AE60] text-white text-[10px] font-semibold uppercase tracking-[0.08em]"
-          >
-            Ready to deliver
-          </span>
-        ) : null}
-
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/92 text-[#141311] text-[10px] font-medium uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover/media:opacity-100 group-hover/media:translate-y-0"
+      {/* Boxless shadowless stage directly on plain page background + hover/tap lifestyle swap */}
+      <div className="relative">
+        <Link
+          href={href}
+          onClick={handleLinkClick}
+          onMouseEnter={() => prefetchUrl(product.lifestyleImage)}
+          onFocus={() => prefetchUrl(product.lifestyleImage)}
+          style={{ '--ps': displayScale } as React.CSSProperties}
+          className="group/media relative block aspect-[4/4.35] w-full bg-transparent overflow-hidden"
         >
-          In a room
-        </span>
-      </Link>
+          <div className="df-stage w-full h-full relative">
+            <div
+              className={`absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-0 group-focus-visible/media:opacity-0 ${
+                showRoomPreview ? 'opacity-0' : ''
+              }`}
+            >
+              <CrossfadeProductImage
+                src={activeSwatch.image || product.image}
+                alt={`${product.name} in ${activeSwatch.name}`}
+                fill
+                sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
+                className={`df-ph object-contain p-3 sm:p-4 ${isPngCutout ? 'df-ph-multiply' : ''}`}
+              />
+            </div>
+          </div>
+
+          <Image
+            src={product.lifestyleImage}
+            alt={`${product.name} in a room`}
+            fill
+            loading="lazy"
+            sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 50vw"
+            data-testid={`product-lifestyle-${product.id}`}
+            className={`object-cover transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:opacity-100 group-hover/media:scale-100 group-focus-visible/media:opacity-100 group-focus-visible/media:scale-100 ${
+              showRoomPreview ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
+            }`}
+          />
+
+          {'readyToDeliver' in product && (product as { readyToDeliver?: boolean }).readyToDeliver ? (
+            <span
+              data-testid={`product-ready-${product.id}`}
+              className="pointer-events-none absolute right-3 top-3 px-2.5 py-1 rounded-full bg-[#27AE60] text-white text-[10px] font-semibold uppercase tracking-[0.08em]"
+            >
+              Ready to deliver
+            </span>
+          ) : null}
+
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/92 text-[#141311] text-[10px] font-medium uppercase tracking-[0.1em] backdrop-blur-sm opacity-0 translate-y-1 transition-all duration-300 group-hover/media:opacity-100 group-hover/media:translate-y-0"
+          >
+            In a room
+          </span>
+        </Link>
+
+        {/* Touch-only labeled toggle to preview lifestyle vs studio cutout (positioned top-left to clear Ready badge) */}
+        <button
+          type="button"
+          data-df-compact="true"
+          aria-pressed={showRoomPreview}
+          aria-label={showRoomPreview ? `Show ${product.name} studio cutout` : `Preview ${product.name} in a room`}
+          onClick={() => setShowRoomPreview((prev) => !prev)}
+          className={`hidden [@media(hover:none)]:inline-flex items-center gap-1.5 absolute top-2.5 left-2.5 z-10 h-9 px-3 rounded-full border text-[11px] font-medium uppercase tracking-[0.06em] backdrop-blur-md cursor-pointer df-squash-press ${
+            showRoomPreview
+              ? 'bg-[#141311]/90 text-white border-[#141311]'
+              : 'bg-white/92 text-[#141311] border-[#e6e3dd]'
+          }`}
+        >
+          <MorphIcon
+            swapped={showRoomPreview}
+            primary={<Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />}
+            secondary={<Check className="w-3.5 h-3.5 text-[#FF7700]" strokeWidth={1.75} aria-hidden="true" />}
+            className="w-3.5 h-3.5"
+          />
+          <span>{showRoomPreview ? 'Studio' : 'Room'}</span>
+        </button>
+      </div>
 
       {/* Meta footer */}
       <div className="pt-3.5 space-y-2.5">
-        <div className="flex items-start justify-between gap-3">
+        <div className="df-pc-meta-head flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Link
               href={href}
@@ -142,7 +176,7 @@ export function ShowcaseProductCard({
             >
               {product.name}
             </Link>
-            <p className="text-[12px] text-[#726d64] truncate mt-0.5">
+            <p className="df-follow-detail text-[12px] text-[#726d64] truncate mt-0.5">
               <CipherText
                 text={activeSwatch.name}
                 triggerKey={`${product.id}-${selectedSwatchIndex}`}
@@ -159,7 +193,7 @@ export function ShowcaseProductCard({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="df-pc-actions flex items-center justify-between gap-2">
           {/* Swatch dots: clicking updates product cutout color immediately */}
           <div
             className="flex items-center flex-wrap -ml-1"
@@ -172,13 +206,14 @@ export function ShowcaseProductCard({
                 <button
                   key={sw.name}
                   type="button"
+                  data-df-compact="true"
                   title={sw.name}
                   aria-label={`Select ${sw.name}`}
                   aria-pressed={selected}
                   onMouseEnter={() => prefetchUrl(sw.image)}
                   onFocus={() => prefetchUrl(sw.image)}
                   onClick={() => onSelectSwatch(product.id, idx)}
-                  className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 transition-colors"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 transition-colors df-squash-press"
                 >
                   <span
                     className={`w-3.5 h-3.5 rounded-full border border-black/15 transition-transform duration-200 ${
@@ -202,9 +237,10 @@ export function ShowcaseProductCard({
                 type="button"
                 aria-label={`Customize ${product.name}`}
                 onClick={(e) => onOpenCustomize(product, e.currentTarget)}
-                className="h-8 w-8 rounded-full border border-[#e6e3dd] text-[#4b4842] hover:border-[#FF7700] hover:text-[#FF7700] flex items-center justify-center cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 rounded-full border border-[#e6e3dd] text-[#4b4842] hover:border-[#FF7700] hover:text-[#FF7700] inline-flex items-center justify-center gap-1 text-[11px] font-medium cursor-pointer transition-colors df-squash-press"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Custom</span>
               </button>
             ) : null}
 
@@ -212,7 +248,7 @@ export function ShowcaseProductCard({
               type="button"
               onClick={handleAdd}
               aria-label={`Add ${product.name} to cart`}
-              className={`h-8 px-3 rounded-full text-[11px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-[44px] sm:min-h-0 sm:h-8 px-3.5 sm:px-3 rounded-full text-[11px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer transition-colors df-squash-press ${
                 addedPulse
                   ? 'bg-[#FF7700] text-white df-pulse-confirm'
                   : 'bg-[#141311] text-white hover:bg-[#FF7700]'
@@ -220,8 +256,8 @@ export function ShowcaseProductCard({
             >
               <MorphIcon
                 swapped={addedPulse}
-                primary={<Plus className="w-3 h-3" aria-hidden="true" />}
-                secondary={<Check className="w-3 h-3" aria-hidden="true" />}
+                primary={<Plus className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />}
+                secondary={<Check className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />}
                 className="w-3 h-3"
               />
               <span>{addedPulse ? 'Added' : 'Add'}</span>
@@ -232,3 +268,5 @@ export function ShowcaseProductCard({
     </article>
   );
 }
+
+export const ShowcaseProductCard = React.memo(ShowcaseProductCardInner);

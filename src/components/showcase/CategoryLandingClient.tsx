@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Columns2, Columns3, LayoutGrid, SlidersHorizontal, X } from 'lucide-react';
+import { Columns2, Columns3, LayoutGrid, Rows3, SlidersHorizontal, X } from 'lucide-react';
 import { D2C_PRODUCTS, type MaterialFamily } from './d2cCatalogEnrichment';
 import {
   getProductsByCategoryAndRange,
@@ -10,6 +10,7 @@ import {
 } from './showcaseCategories';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
+import { CatalogGridSkeleton } from './ShowcaseSkeletons';
 import { D2cFooter } from './D2cFooter';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
@@ -34,6 +35,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
   const { selectedSwatches, selectSwatch, addToBag, openCustomize, navigateWithOrigin, catalogProducts } =
     useShowcase();
   const [density, setDensity] = useState<GridDensity>(3);
+  const [mobileCols, setMobileCols] = useState<1 | 2>(1);
   const [filterOpen, setFilterOpen] = useState(false);
   const [material, setMaterial] = useState<'All' | MaterialFamily>('All');
 
@@ -62,12 +64,13 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
     router.replace(href, { scroll: false });
   };
 
-  const gridClass =
+  const gridClass = `${mobileCols === 2 ? 'grid-cols-2' : 'grid-cols-1'} ${
     density === 2
-      ? 'grid-cols-1 sm:grid-cols-2'
+      ? 'sm:grid-cols-2'
       : density === 4
-        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+        ? 'sm:grid-cols-3 lg:grid-cols-4'
+        : 'sm:grid-cols-2 lg:grid-cols-3'
+  }`;
 
   return (
     <div className="min-h-screen bg-white text-[#141311]">
@@ -98,9 +101,9 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
         </section>
 
         {/* Sub-range horizontal uppercase tabs + FILTER + VIEW */}
-        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-5 sm:px-8 lg:px-12">
-          <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
+        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-4 sm:px-8 lg:px-12">
+          <div className="max-w-[1440px] mx-auto min-h-[56px] flex items-center justify-between gap-3 sm:gap-6">
+            <div className="df-mask-edges-x df-rubberband-x flex items-center gap-5 sm:gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase pr-2">
               <button
                 type="button"
                 onClick={() => selectRange('all')}
@@ -128,15 +131,42 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
               ))}
             </div>
 
-            <div className="flex items-center gap-5 shrink-0 text-[12px] tracking-[0.08em] uppercase">
+            <div className="flex items-center gap-2 sm:gap-5 shrink-0 text-[12px] tracking-[0.08em] uppercase">
               <button
                 type="button"
                 onClick={() => setFilterOpen(true)}
-                className="inline-flex items-center gap-2 cursor-pointer hover:opacity-70"
+                className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 inline-flex items-center gap-1.5 cursor-pointer hover:text-[#FF7700] transition-colors"
               >
                 <span>Filter</span>
-                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               </button>
+
+              <div className="flex sm:hidden items-center gap-1" role="group" aria-label="Mobile grid columns">
+                <button
+                  type="button"
+                  aria-label="1 column"
+                  aria-pressed={mobileCols === 1}
+                  onClick={() => setMobileCols(1)}
+                  className={`min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer df-squash-press ${
+                    mobileCols === 1 ? 'bg-[#141311] text-white' : 'text-[#4b4842] border border-[#e6e3dd]'
+                  }`}
+                >
+                  <Rows3 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>1 col</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="2 columns"
+                  aria-pressed={mobileCols === 2}
+                  onClick={() => setMobileCols(2)}
+                  className={`min-h-[44px] px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer df-squash-press ${
+                    mobileCols === 2 ? 'bg-[#141311] text-white' : 'text-[#4b4842] border border-[#e6e3dd]'
+                  }`}
+                >
+                  <Columns2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>2 col</span>
+                </button>
+              </div>
 
               <div className="hidden sm:flex items-center gap-1.5" role="group" aria-label="Grid density">
                 <span className="text-[#7c766d] mr-1">View</span>
@@ -190,11 +220,12 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                 </button>
               </div>
             ) : (
-              <div className={`grid ${gridClass} gap-x-5 gap-y-12`}>
-                {filtered.map((product) => (
+              <div className={`grid ${gridClass} gap-x-4 sm:gap-x-5 gap-y-10 sm:gap-y-12`}>
+                {filtered.map((product, idx) => (
                   <ShowcaseProductCard
                     key={product.id}
                     product={product}
+                    staggerIndex={idx % 8}
                     selectedSwatchIndex={selectedSwatches[product.id] ?? 0}
                     onSelectSwatch={selectSwatch}
                     onOpenCustomize={(p, el) => openCustomize(p.id, el)}
@@ -211,9 +242,9 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
       <D2cFooter />
 
       {filterOpen ? (
-        <div role="dialog" aria-modal="true" aria-label="Filter category" className="fixed inset-0 z-[70] flex justify-end">
+        <div role="dialog" aria-modal="true" aria-label="Filter category" className="fixed inset-0 z-[70] flex items-end sm:items-stretch justify-end">
           <div className="absolute inset-0 bg-[#141311]/35" onClick={() => setFilterOpen(false)} aria-hidden="true" />
-          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full max-w-sm bg-white h-full border-l border-[#e6e3dd] p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+          <aside className="df-origin-panel df-origin-panel-enter relative z-10 w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-none max-h-[85dvh] sm:max-h-full sm:h-full border-t sm:border-t-0 sm:border-l border-[#e6e3dd] p-5 sm:p-8 df-safe-bottom flex flex-col justify-between overflow-y-auto">
             <div className="space-y-8">
               <div className="flex items-center justify-between border-b border-[#e6e3dd] pb-4">
                 <h2 className="text-[18px] font-medium">Filter {category.title}</h2>
@@ -221,9 +252,9 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                   type="button"
                   aria-label="Close filters"
                   onClick={() => setFilterOpen(false)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center hover:bg-black/5 cursor-pointer"
                 >
-                  <X className="w-5 h-5" aria-hidden="true" />
+                  <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
 
@@ -235,9 +266,9 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
                       key={opt}
                       type="button"
                       onClick={() => setMaterial(opt)}
-                      className={`h-8 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 rounded-full text-[12px] cursor-pointer transition-colors df-squash-press ${
                         material === opt
-                          ? 'bg-[#FF7700] text-white'
+                          ? 'bg-[#141311] text-white'
                           : 'border border-[#cfcac0] text-[#141311] hover:border-[#FF7700]'
                       }`}
                     >
@@ -251,7 +282,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
             <button
               type="button"
               onClick={() => setFilterOpen(false)}
-              className="w-full h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+              className="w-full min-h-[44px] h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press mt-6"
             >
               Show {filtered.length} pieces
             </button>
@@ -264,7 +295,7 @@ function CategoryLandingInner({ category }: { category: PrimaryCategoryMeta }) {
 
 export function CategoryLandingClient({ category }: { category: PrimaryCategoryMeta }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}>
+    <Suspense fallback={<CatalogGridSkeleton count={6} />}>
       <CategoryLandingInner category={category} />
     </Suspense>
   );

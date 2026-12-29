@@ -22,7 +22,7 @@ export interface ShowcaseSetCardProps {
  *   - Otherwise both layers stay scale-locked (no offset ghosting) while dimming
  *     the room background and popping the highlighted products layer + single shine swipe.
  */
-export function ShowcaseSetCard({ set, onNavigate }: ShowcaseSetCardProps) {
+function ShowcaseSetCardInner({ set, onNavigate }: ShowcaseSetCardProps) {
   const setHref = `/showcase/sets/${set.slug}`;
   const hasCleanRoomBg = Boolean(set.roomBgImage);
 
@@ -45,6 +45,7 @@ export function ShowcaseSetCard({ set, onNavigate }: ShowcaseSetCardProps) {
         src={set.heroImage}
         alt={set.name}
         fill
+        loading="lazy"
         sizes="(min-width: 1024px) 46vw, 100vw"
         className={`object-cover transition-[transform,filter,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           hasCleanRoomBg
@@ -60,6 +61,7 @@ export function ShowcaseSetCard({ set, onNavigate }: ShowcaseSetCardProps) {
           alt=""
           aria-hidden="true"
           fill
+          loading="lazy"
           sizes="(min-width: 1024px) 46vw, 100vw"
           className="pointer-events-none object-cover opacity-0 brightness-[0.82] saturate-[0.9] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.012] group-hover:opacity-100"
         />
@@ -78,6 +80,7 @@ export function ShowcaseSetCard({ set, onNavigate }: ShowcaseSetCardProps) {
           src={set.productsLayerImage}
           alt=""
           fill
+          loading="lazy"
           sizes="(min-width: 1024px) 46vw, 100vw"
           className="object-cover"
         />
@@ -98,10 +101,16 @@ export function ShowcaseSetCard({ set, onNavigate }: ShowcaseSetCardProps) {
         />
       </div>
 
-      {/* Subtle hover indicator with animated arrow */}
+      {/* Subtle bottom scrim on touch viewports so "View set" indicator remains legible */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-4 right-4 z-10 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/92 backdrop-blur-md text-[#141311] text-[11.5px] font-medium uppercase tracking-[0.1em] shadow-[0_8px_24px_rgba(20,19,17,0.18)] opacity-0 translate-y-1.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
+        className="pointer-events-none hidden [@media(hover:none)]:block absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#141311]/65 via-[#141311]/20 to-transparent"
+      />
+
+      {/* Subtle hover indicator (visible at rest on touch devices without hover) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-3.5 right-3.5 sm:bottom-4 sm:right-4 z-10 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/94 backdrop-blur-md text-[#141311] text-[11.5px] font-medium uppercase tracking-[0.1em] shadow-[0_8px_24px_rgba(20,19,17,0.18)] opacity-0 [@media(hover:none)]:opacity-100 translate-y-1.5 [@media(hover:none)]:translate-y-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
       >
         <span>View set</span>
         <ArrowRight
@@ -112,3 +121,5 @@ export function ShowcaseSetCard({ set, onNavigate }: ShowcaseSetCardProps) {
     </Link>
   );
 }
+
+export const ShowcaseSetCard = React.memo(ShowcaseSetCardInner);

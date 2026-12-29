@@ -14,6 +14,7 @@ import {
 } from './showcaseSets';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { ShowcaseSetCard } from './ShowcaseSetCard';
+import { CatalogGridSkeleton } from './ShowcaseSkeletons';
 import { D2cFooter } from './D2cFooter';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
@@ -79,9 +80,9 @@ function SetsCatalogInner() {
         </section>
 
         {/* Sticky Category Filter Bar synced with Navbar */}
-        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-5 sm:px-8 lg:px-12">
-          <div className="max-w-[1440px] mx-auto h-14 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase">
+        <div className="sticky top-[var(--d2c-nav-h,64px)] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-30 bg-white/95 backdrop-blur-md border-y border-[#e6e3dd] px-4 sm:px-8 lg:px-12">
+          <div className="max-w-[1440px] mx-auto min-h-[56px] flex items-center justify-between gap-4 sm:gap-6">
+            <div className="df-mask-edges-x df-rubberband-x flex items-center gap-5 sm:gap-6 overflow-x-auto df-no-scrollbar text-[12px] tracking-[0.08em] uppercase pr-2">
               <button
                 type="button"
                 onClick={() => selectCategory('all')}
@@ -189,7 +190,7 @@ function SetsCatalogInner() {
 
 export function SetsCatalogClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+    <Suspense fallback={<CatalogGridSkeleton count={4} />}>
       <SetsCatalogInner />
     </Suspense>
   );
