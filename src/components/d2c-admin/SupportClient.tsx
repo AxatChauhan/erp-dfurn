@@ -11,18 +11,21 @@ export default function SupportClient({
   initialDealers,
   initialDataRequests,
   initialSubscribers,
+  initialReviews = [],
   canEdit,
 }: {
   initialTickets: any[];
   initialDealers: any[];
   initialDataRequests: any[];
   initialSubscribers: any[];
+  initialReviews?: any[];
   canEdit: boolean;
 }) {
-  const [tab, setTab] = useState<'tickets' | 'dealers' | 'dpdp' | 'newsletter'>('tickets');
+  const [tab, setTab] = useState<'tickets' | 'dealers' | 'dpdp' | 'newsletter' | 'reviews'>('tickets');
   const [tickets, setTickets] = useState(initialTickets);
   const [dealers, setDealers] = useState(initialDealers);
   const [dataRequests, setDataRequests] = useState(initialDataRequests);
+  const [reviews, setReviews] = useState(initialReviews);
   const [saving, setSaving] = useState(false);
 
   const reload = async () => {
@@ -87,17 +90,35 @@ export default function SupportClient({
     }
   };
 
+  const moderateReview = async (id: string, status: 'APPROVED' | 'REJECTED') => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/d2c-admin/reviews', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      });
+      if (res.ok) {
+        setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+        toast.success(`Review marked ${status}.`);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="p-4 sm:p-6 max-w-[1440px] mx-auto space-y-5">
       <BlockingSaveOverlay active={saving} />
       <D2cAdminHeader
         title="Customer Support, Dealers & Privacy Requests"
-        subtitle="Manage customer support tickets, trade enquiries, 30-day data requests, and newsletter signups."
+        subtitle="Manage customer support tickets, trade enquiries, verified reviews, 30-day data requests, and newsletter signups."
       />
 
       <PillToggle
         options={[
           { value: 'tickets', label: `Tickets (${tickets.length})` },
+          { value: 'reviews', label: `Reviews (${reviews.length})` },
           { value: 'dealers', label: `Dealer Enquiries (${dealers.length})` },
           { value: 'dpdp', label: `Data Requests (${dataRequests.length})` },
           { value: 'newsletter', label: `Newsletter (${initialSubscribers.length})` },
@@ -262,6 +283,68 @@ export default function SupportClient({
               {dataRequests.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-[#6B7280]">No DPDP data requests yet.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'reviews' && (
+        <div className="bg-white border border-[#E5DFD3] rounded-xl overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-[13px]">
+            <thead>
+              <tr className="bg-[#FAF8F5] border-b border-[#D8D3CB] text-[11px] font-bold uppercase text-[#6B7280]">
+                <th className="py-3 px-4">Product</th>
+                <th className="py-3 px-4">Reviewer</th>
+                <th className="py-3 px-4">Feedback</th>
+                <th className="py-3 px-4">Status</th>
+                {canEdit && <th className="py-3 px-4 text-right">Moderate</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0ECE4]">
+              {reviews.map((r) => (
+                <tr key={r.id}>
+                  <td className="py-3 px-4 font-semibold">{r.product?.name || r.productId}</td>
+                  <td className="py-3 px-4">
+                    <div>{r.reviewerName}</div>
+                    <div className="text-[11px] text-[#6B7280]">
+                      {'★'.repeat(r.rating)} {r.isVerifiedBuyer ? '· Verified Buyer' : ''}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    {r.title && <div className="font-semibold">{r.title}</div>}
+                    <div className="text-[12px] text-[#4B5563]">{r.comment}</div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <StatusBadge
+                      tone={r.status === 'APPROVED' ? 'green' : r.status === 'REJECTED' ? 'red' : 'orange'}
+                      label={r.status}
+                    />
+                  </td>
+                  {canEdit && (
+                    <td className="py-3 px-4 text-right space-x-1.5">
+                      <button
+                        type="button"
+                        onClick={() => moderateReview(r.id, 'APPROVED')}
+                        className="h-7 px-2.5 rounded bg-[#27AE60] text-white text-[11.5px] font-semibold cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moderateReview(r.id, 'REJECTED')}
+                        className="h-7 px-2.5 rounded border border-[#D8D3CB] text-[11.5px] font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {reviews.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-[#6B7280]">No product reviews yet.</td>
                 </tr>
               )}
             </tbody>

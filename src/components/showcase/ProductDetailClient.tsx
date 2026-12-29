@@ -50,6 +50,7 @@ import { FabricLibraryDrawer } from './FabricLibraryDrawer';
 import { ConfiguratorHelpPopover } from './ConfiguratorHelpPopover';
 import { SizeFootprintGlyph } from './SizeFootprintGlyph';
 import { PdpCraftPillarsSection } from './PdpCraftPillarsSection';
+import { ProductReviewsAndWishlist } from './ProductReviewsAndWishlist';
 import { formatInr } from './quotePricing';
 import { useShowcase } from './ShowcaseContext';
 
@@ -2045,6 +2046,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             }}
             onClose={() => setFabricDrawerOpen(false)}
           />
+
+          <ProductReviewsAndWishlist slug={product.id} productName={product.name} />
 
           {/* Bottom Related Products Strip: Recommended + Recently Viewed tabs */}
           <section

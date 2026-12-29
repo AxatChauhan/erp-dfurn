@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
@@ -9,9 +10,7 @@ import type { FabricGalleryItem, MaterialFamily } from '@/components/showcase/d2
 import type { PrimaryCategorySlug } from '@/components/showcase/showcaseCategories';
 import { D2C_MEDIA } from '@/components/showcase/d2cMediaManifest';
 
-export const dynamic = 'force-dynamic';
-
-export default async function ShowcaseStaffPreviewPage({
+async function PreviewResolver({
   params,
 }: {
   params: Promise<{ token: string }>;
@@ -153,5 +152,17 @@ export default async function ShowcaseStaffPreviewPage({
       </div>
       <ProductDetailClient product={previewProduct} />
     </div>
+  );
+}
+
+export default function ShowcaseStaffPreviewPage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <PreviewResolver params={params} />
+    </Suspense>
   );
 }

@@ -322,6 +322,15 @@ function ProductsCatalogInner() {
                   ))}
                 </div>
               </div>
+
+              <label className="flex items-center gap-2.5 text-[13px] text-[#141311] cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={readyOnly}
+                  onChange={(e) => setReadyOnly(e.target.checked)}
+                />
+                <span>Ready to Deliver Only (in FG stock)</span>
+              </label>
             </div>
 
             <div className="pt-6 border-t border-[#e6e3dd] flex gap-3">
@@ -330,6 +339,7 @@ function ProductsCatalogInner() {
                 onClick={() => {
                   setMaterial('All');
                   setPriceBucket('all');
+                  setReadyOnly(false);
                   setQuery('');
                 }}
                 className="flex-1 h-11 rounded-full border border-[#cfc7b8] text-[12px] uppercase tracking-[0.08em] cursor-pointer hover:border-[#141311]"
