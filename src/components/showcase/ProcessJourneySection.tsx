@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { computeContinuousDoodleScroll } from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
-import { useCompactStageLayout } from './usePhoneLayout';
+import { useDisableStickyStageLayout } from './usePhoneLayout';
 
 interface FilmScene {
   pct: number;
@@ -110,7 +110,7 @@ function easeInOutQuart(t: number): number {
  */
 export function ProcessJourneySection() {
   const { navigateWithOrigin } = useShowcase();
-  const compactLayout = useCompactStageLayout();
+  const disableSticky = useDisableStickyStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [scrollProgress01, setScrollProgress01] = useState(0);
   const [manualOverridePct, setManualOverridePct] = useState<number | null>(null);
@@ -125,7 +125,7 @@ export function ProcessJourneySection() {
   }, []);
 
   useEffect(() => {
-    if (compactLayout) return;
+    if (disableSticky) return;
     const el = trackRef.current;
     if (!el) return;
 
@@ -155,10 +155,10 @@ export function ProcessJourneySection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [compactLayout]);
+  }, [disableSticky]);
 
   const MORPH_END_SCROLL = 0.18;
-  const activeProgress01 = compactLayout
+  const activeProgress01 = disableSticky
     ? (manualOverridePct ?? FILM_SCENES[0].pct) / 100
     : manualOverridePct !== null
       ? manualOverridePct / 100
@@ -166,9 +166,9 @@ export function ProcessJourneySection() {
 
   const d = computeContinuousDoodleScroll(activeProgress01, 1280, 2460);
 
-  // Clean architectural elevation intro (skipped immediately on compact/mobile layouts)
+  // Clean architectural elevation intro (skipped on ultra-short viewports / reduced motion)
   const rawMorph =
-    prefersReducedMotion || compactLayout
+    prefersReducedMotion || disableSticky
       ? 1
       : Math.min(1, Math.max(0, activeProgress01 / MORPH_END_SCROLL));
   const morphT = easeInOutQuart(rawMorph);
@@ -197,7 +197,7 @@ export function ProcessJourneySection() {
 
   const jumpToPct = (pct: number) => {
     setManualOverridePct(pct);
-    if (compactLayout) return;
+    if (disableSticky) return;
     const el = trackRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
@@ -216,14 +216,23 @@ export function ProcessJourneySection() {
       data-d2c-snap-section="true"
       data-d2c-stage-fractions="0,0.18,0.34,0.51,0.67,0.84,1"
       aria-label="Order to installation by D'furn Crew visual film journey"
-      className="relative bg-white text-[#141311] px-4 sm:px-8 lg:px-12 py-10 sm:py-12"
-      style={compactLayout ? undefined : { height: '275svh' }}
+      className={`relative bg-white text-[#141311] px-3 sm:px-8 lg:px-12 py-4 sm:py-10 lg:py-12 ${
+        disableSticky ? '' : 'h-[225svh] lg:h-[275svh]'
+      }`}
     >
       {/* Centered Compact Non-Fullscreen Cinema Card */}
-      <div className={compactLayout ? 'max-w-[920px] w-full mx-auto' : 'sticky top-[8svh] sm:top-[10svh] max-w-[920px] w-full mx-auto'}>
+      <div
+        className={
+          disableSticky
+            ? 'max-w-[920px] w-full mx-auto'
+            : 'sticky top-[4.25rem] sm:top-[10svh] max-w-[920px] w-full mx-auto'
+        }
+      >
         <div
           data-testid="d2c-journey-card"
-          className="relative overflow-hidden rounded-3xl bg-[#FAF8F5] border border-[#e6e3dd] shadow-[0_20px_54px_rgba(20,19,17,0.07)] px-5 sm:px-8 py-6 space-y-5"
+          className={`relative overflow-hidden rounded-3xl bg-[#FAF8F5] border border-[#e6e3dd] shadow-[0_20px_54px_rgba(20,19,17,0.07)] px-4 sm:px-8 py-4 sm:py-6 space-y-3 sm:space-y-5 ${
+            disableSticky ? '' : 'max-h-[calc(100svh-5rem)]'
+          }`}
         >
           {/* Phase 1 Center Big Statement Overlay: glides cleanly outward into film aperture */}
           {headlineOpacity > 0.01 ? (

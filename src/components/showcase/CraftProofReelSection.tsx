@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { useShowcase } from './ShowcaseContext';
-import { useCompactStageLayout } from './usePhoneLayout';
+import { useDisableStickyStageLayout } from './usePhoneLayout';
 
 interface CraftStage {
   id: string;
@@ -99,13 +99,13 @@ function computeStageClip(index: number, continuousPos: number): string {
  */
 export function CraftProofReelSection() {
   const { navigateWithOrigin } = useShowcase();
-  const compactLayout = useCompactStageLayout();
+  const disableSticky = useDisableStickyStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [progress01, setProgress01] = useState(0);
   const [manualIdx, setManualIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    if (compactLayout) return;
+    if (disableSticky) return;
     let raf = 0;
 
     const update = () => {
@@ -131,9 +131,9 @@ export function CraftProofReelSection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [compactLayout]);
+  }, [disableSticky]);
 
-  const continuousPos = compactLayout
+  const continuousPos = disableSticky
     ? manualIdx ?? 0
     : manualIdx !== null
       ? manualIdx
@@ -146,7 +146,7 @@ export function CraftProofReelSection() {
 
   const jumpToStage = (idx: number) => {
     setManualIdx(idx);
-    if (compactLayout) return;
+    if (disableSticky) return;
     const el = trackRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
@@ -170,33 +170,34 @@ export function CraftProofReelSection() {
       data-d2c-snap-section="true"
       data-d2c-stage-fractions="0,0.333333,0.666667,1"
       aria-label="Dynamic handcrafting workshop morph showcase"
-      className="relative bg-[#FAF8F5] text-[#141311] border-y border-[#e6e3dd]"
-      style={compactLayout ? undefined : { height: '260svh' }}
+      className={`relative bg-[#FAF8F5] text-[#141311] border-y border-[#e6e3dd] ${
+        disableSticky ? '' : 'h-[215svh] lg:h-[260svh]'
+      }`}
     >
       <div
         data-testid="d2c-craft-proof-stage"
         className={
-          compactLayout
+          disableSticky
             ? 'px-5 sm:px-8 py-10 overflow-hidden'
-            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] flex flex-col justify-center px-5 sm:px-8 lg:px-12 py-6 lg:py-8 overflow-hidden'
+            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] flex flex-col justify-center px-4 sm:px-8 lg:px-12 pt-16 pb-3 sm:py-6 lg:py-8 overflow-hidden'
         }
       >
-        <div className="max-w-[1440px] w-full mx-auto space-y-5">
+        <div className="max-w-[1440px] w-full mx-auto space-y-2.5 sm:space-y-4 lg:space-y-5">
           {/* Top Telemetry Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
             <div className="space-y-0.5">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
+              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
                 Handcrafted at our Ahmedabad &amp; Pithampur benches
               </p>
               <div className="flex items-baseline gap-3">
-                <span className="text-[12px] font-semibold tabular-nums text-[#726d64]">
+                <span className="text-[11.5px] sm:text-[12px] font-semibold tabular-nums text-[#726d64]">
                   STAGE {active.step} / 0{CRAFT_STAGES.length}
                 </span>
-                <span className="text-[13px] font-medium text-[#141311]">{active.label}</span>
+                <span className="text-[12.5px] sm:text-[13px] font-medium text-[#141311]">{active.label}</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto df-no-scrollbar df-mask-edges-x pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full df-no-scrollbar df-mask-edges-x pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
               {CRAFT_STAGES.map((st, idx) => {
                 const selected = idx === activeIdx;
                 return (
@@ -205,7 +206,7 @@ export function CraftProofReelSection() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => jumpToStage(idx)}
-                    className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium transition-all cursor-pointer df-squash-press ${
+                    className={`shrink-0 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11px] font-medium transition-all cursor-pointer df-squash-press ${
                       selected
                         ? 'bg-[#141311] text-white'
                         : 'bg-white border border-[#d6d0c6] text-[#5c564d] hover:border-[#141311] hover:text-[#141311]'
@@ -219,42 +220,42 @@ export function CraftProofReelSection() {
           </div>
 
           {/* Interactive Morph Canvas + Floating Detail Loupe */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6 lg:gap-10 items-center">
             {/* Left Typography & Animated Bench Spec */}
-            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-              <div className="relative overflow-hidden min-h-[72px] lg:min-h-[125px] flex items-end">
+            <div className="lg:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5">
+              <div className="relative overflow-hidden min-h-[42px] sm:min-h-[72px] lg:min-h-[125px] flex items-end">
                 <h2
                   key={active.id}
-                  className="text-[clamp(1.85rem,3.4vw,3.1rem)] font-medium tracking-[-0.035em] leading-[1.06] text-[#141311] transition-all duration-300"
+                  className="text-[clamp(1.25rem,4.6vw,3.1rem)] font-medium tracking-[-0.035em] leading-[1.08] lg:leading-[1.06] text-[#141311] transition-all duration-300"
                 >
                   {active.headline}
                 </h2>
               </div>
 
-              <p className="text-[14.5px] sm:text-[15.5px] leading-relaxed text-[#4b4842] max-w-md">
+              <p className="text-[12.5px] sm:text-[15.5px] leading-snug sm:leading-relaxed text-[#4b4842] max-w-md line-clamp-2 sm:line-clamp-none">
                 {active.craftNote}
               </p>
 
-              <div className="grid grid-cols-2 gap-3 pt-1 max-w-md">
-                <div className="rounded-xl bg-white border border-[#e6e3dd] px-3.5 py-3 space-y-0.5">
-                  <span className="text-[10px] uppercase tracking-[0.12em] text-[#726d64] block">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-0.5 sm:pt-1 max-w-md">
+                <div className="rounded-xl bg-white border border-[#e6e3dd] px-2.5 py-2 sm:px-3.5 sm:py-3 space-y-0.5">
+                  <span className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#726d64] block">
                     Bench Standard
                   </span>
-                  <strong className="text-[13.5px] font-semibold text-[#141311] block">
+                  <strong className="text-[12px] sm:text-[13.5px] font-semibold text-[#141311] block truncate">
                     {active.tolerance}
                   </strong>
                 </div>
-                <div className="rounded-xl bg-white border border-[#e6e3dd] px-3.5 py-3 space-y-0.5">
-                  <span className="text-[10px] uppercase tracking-[0.12em] text-[#726d64] block">
+                <div className="rounded-xl bg-white border border-[#e6e3dd] px-2.5 py-2 sm:px-3.5 sm:py-3 space-y-0.5">
+                  <span className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#726d64] block">
                     Workshop Method
                   </span>
-                  <strong className="text-[13px] font-semibold text-[#141311] block truncate">
+                  <strong className="text-[12px] sm:text-[13px] font-semibold text-[#141311] block truncate">
                     {active.toolSpec}
                   </strong>
                 </div>
               </div>
 
-              <div className="pt-1 flex items-center gap-4">
+              <div className="pt-0.5 sm:pt-1 flex items-center gap-4">
                 <Link
                   href="/showcase/about"
                   onClick={(e) => {
@@ -262,7 +263,7 @@ export function CraftProofReelSection() {
                     e.preventDefault();
                     navigateWithOrigin('/showcase/about', e.currentTarget);
                   }}
-                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#141311] border-b border-[#141311] hover:text-[#FF7700] hover:border-[#FF7700] pb-0.5 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-medium text-[#141311] border-b border-[#141311] hover:text-[#FF7700] hover:border-[#FF7700] pb-0.5 transition-colors"
                 >
                   <span>Explore more about us</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -271,7 +272,7 @@ export function CraftProofReelSection() {
             </div>
 
             {/* Right: Continuous Clip-Path Morphing Frame + Parallaxed Macro Detail Loupe */}
-            <div className="lg:col-span-7 relative h-[280px] sm:h-[360px] lg:h-[465px]">
+            <div className="lg:col-span-7 relative h-[155px] min-[375px]:h-[210px] sm:h-[300px] lg:h-[465px]">
               <div className="relative w-[92%] ml-auto h-full rounded-2xl overflow-hidden bg-[#141311] border border-[#e6e3dd] shadow-lg">
                 {CRAFT_STAGES.map((st, idx) => {
                   const localDist = Math.abs(continuousPos - idx);

@@ -4,24 +4,25 @@ import { useEffect, useRef } from 'react';
 import {
   computeHeroStageStops,
   computeLinearStageStops,
-  computeRoomWipeState,
   computeSnapStepTarget,
+  computeStageSettleTarget,
   easeInOutCubic,
+  type StickyStageTrackGeometry,
 } from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
-import { useCompactStageLayout } from './usePhoneLayout';
+import { useDisableStickyStageLayout } from './usePhoneLayout';
 
 /**
  * Unified stage-snap controller for the showcase home page:
  * - Hero (RoomWipeHero): snaps cleanly to Unfurnished (0%) and Furnished (100%) stages per room
- *   on both desktop wheel and mobile touch/drag release.
- * - All post-hero sections & multi-stage tracks (Craft Proof, Brand Story, Process Journey):
- *   snaps stage-by-stage on desktop wheel & scroll settle without stopping mid-morph,
- *   while leaving Footer + Loopback completely free-scrolling.
+ *   on both desktop wheel and mobile/tablet touch settle.
+ * - Multi-stage tracks (Craft Proof, Brand Story, Process Journey):
+ *   run sticky scroll animations and snap cleanly stage-by-stage on desktop, tablet, AND
+ *   portrait phones without stopping mid-morph, leaving Footer + Loopback free-scrolling.
  */
 export function HomeSnapController() {
   const { isOverlayOpen } = useShowcase();
-  const compactLayout = useCompactStageLayout();
+  const disableStickyStage = useDisableStickyStageLayout();
   const animatingRef = useRef(false);
   const animStepYRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -54,6 +55,8 @@ export function HomeSnapController() {
       }
 
       const postStops: number[] = [];
+      const tracks: StickyStageTrackGeometry[] = [];
+      const singleStops: number[] = [];
       const stopEls = Array.from(
         document.querySelectorAll<HTMLElement>('[data-d2c-snap-section="true"]')
       );
@@ -61,16 +64,24 @@ export function HomeSnapController() {
         const elTop = Math.round(el.getBoundingClientRect().top + window.scrollY);
         const fractionsRaw = el.getAttribute('data-d2c-stage-fractions');
         const scrollable = Math.max(0, el.offsetHeight - vh);
-        if (!compactLayout && fractionsRaw && scrollable > 40) {
+        if (!disableStickyStage && fractionsRaw && scrollable > 40) {
           const fractions = fractionsRaw
             .split(',')
             .map((v) => Number(v.trim()))
             .filter((n) => Number.isFinite(n));
           if (fractions.length > 0) {
-            postStops.push(...computeLinearStageStops(elTop, scrollable, fractions));
+            const secStops = computeLinearStageStops(elTop, scrollable, fractions);
+            tracks.push({
+              top: elTop,
+              bottom: elTop + el.offsetHeight,
+              scrollable,
+              stops: secStops,
+            });
+            postStops.push(...secStops);
             continue;
           }
         }
+        singleStops.push(elTop);
         postStops.push(elTop);
       }
 
@@ -89,6 +100,8 @@ export function HomeSnapController() {
 
       return {
         stops,
+        tracks,
+        singleStops,
         heroStops,
         heroTopY,
         heroScrollable,
@@ -137,9 +150,9 @@ export function HomeSnapController() {
           rafRef.current = window.requestAnimationFrame(step);
         } else {
           rafRef.current = null;
-          animStepYRef.current = null;
           window.setTimeout(() => {
             animatingRef.current = false;
+            animStepYRef.current = null;
           }, 80);
         }
       };
@@ -151,7 +164,7 @@ export function HomeSnapController() {
     let wheelResetTimer: number | null = null;
 
     const onWheel = (e: WheelEvent) => {
-      if (compactLayout || isOverlayOpen || window.innerWidth < 1024) return;
+      if (disableStickyStage || isOverlayOpen || window.innerWidth < 1024 || window.innerHeight < 620) return;
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 2) return;
 
       const { stops, footerStartY } = getGeometry();
@@ -198,6 +211,8 @@ export function HomeSnapController() {
       if (animatingRef.current || isOverlayOpen || touchActiveRef.current) return;
       const {
         stops,
+        tracks,
+        singleStops,
         heroStops,
         heroTopY,
         heroScrollable,
@@ -206,56 +221,25 @@ export function HomeSnapController() {
         firstPostStop,
         footerStartY,
       } = getGeometry();
-      const y = window.scrollY;
 
-      // Inside Hero (desktop & mobile touch): never leave hero half-wiped between Unfurnished and Furnished
-      if (heroStops.length > 0 && heroScrollable > 20 && y < firstPostStop - 24) {
-        if (y > heroTopY + heroScrollable + 20 && y >= heroBottomY - window.innerHeight * 0.45) {
-          // Released in the exit apron toward Category section on mobile/desktop -> settle cleanly
-          const distToFurnished = Math.abs(y - heroStops[heroStops.length - 1]);
-          const distToCat = Math.abs(y - firstPostStop);
-          animateScrollTo(distToCat <= distToFurnished ? firstPostStop : heroStops[heroStops.length - 1], 420);
-          return;
-        }
-        const p = Math.max(0, Math.min(1, (y - heroTopY) / heroScrollable));
-        const wipeState = computeRoomWipeState(p, heroRoomCount);
-        const onHoldPlateau =
-          (wipeState.wipeProgress <= 0.02 || wipeState.wipeProgress >= 0.98) &&
-          wipeState.roomTransitionProgress <= 0.02;
-        if (onHoldPlateau) return;
+      const target = computeStageSettleTarget({
+        scrollY: window.scrollY,
+        heroTopY,
+        heroBottomY,
+        heroScrollable,
+        heroRoomCount,
+        heroStops,
+        tracks,
+        singleStops,
+        allStops: stops,
+        firstPostStop,
+        footerStartY,
+        viewportHeight: window.innerHeight,
+        isDesktop: window.innerWidth >= 1024 && window.innerHeight >= 620,
+      });
 
-        let nearestHero = heroStops[0];
-        let minDist = Math.abs(y - nearestHero);
-        for (const s of heroStops) {
-          const d = Math.abs(y - s);
-          if (d < minDist) {
-            minDist = d;
-            nearestHero = s;
-          }
-        }
-        if (minDist > 16) {
-          animateScrollTo(nearestHero, 420);
-        }
-        return;
-      }
-
-      // Post-hero desktop stage settle (disabled on mobile/compact layouts so stacked cards scroll freely)
-      if (compactLayout || window.innerWidth < 1024 || window.innerHeight < 620) return;
-      if (stops.length === 0) return;
-      const lastStop = stops[stops.length - 1];
-      if (y >= lastStop + 48 || y >= footerStartY - 80) return;
-
-      let nearest = stops[0];
-      let minDist = Math.abs(y - nearest);
-      for (const s of stops) {
-        const d = Math.abs(y - s);
-        if (d < minDist) {
-          minDist = d;
-          nearest = s;
-        }
-      }
-      if (minDist > 42 && minDist < window.innerHeight * 0.45) {
-        animateScrollTo(nearest, 460);
+      if (target !== null) {
+        animateScrollTo(target, 420);
       }
     };
 
@@ -265,8 +249,18 @@ export function HomeSnapController() {
     };
 
     const onScroll = () => {
-      if (animatingRef.current || isOverlayOpen) return;
-      scheduleSettle(200);
+      if (isOverlayOpen) return;
+      if (animatingRef.current) {
+        if (
+          animStepYRef.current !== null &&
+          Math.abs(window.scrollY - animStepYRef.current) > 72
+        ) {
+          stopAnimation();
+          scheduleSettle(180);
+        }
+        return;
+      }
+      scheduleSettle(180);
     };
 
     const onTouchStart = () => {
@@ -295,7 +289,7 @@ export function HomeSnapController() {
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
       if (wheelResetTimer !== null) window.clearTimeout(wheelResetTimer);
     };
-  }, [isOverlayOpen, compactLayout]);
+  }, [isOverlayOpen, disableStickyStage]);
 
   return null;
 }

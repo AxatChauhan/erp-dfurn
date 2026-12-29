@@ -75,6 +75,14 @@ test.describe('Phone Hero Single-Category & Touch Behaviors (375x812)', () => {
     const hero = page.getByTestId('d2c-room-wipe-hero');
     await expect(hero).toBeVisible();
     await expect(hero).toHaveAttribute('data-mobile-single-category', 'true');
+    await expect(hero).toHaveAttribute('data-portrait-furniture-stage', 'true');
+
+    // Un-scrimmed portrait room stage displays furniture prominently without tiny cropping
+    const portraitViewport = page.getByTestId('d2c-hero-portrait-viewport');
+    await expect(portraitViewport).toBeVisible();
+    const vpBox = await portraitViewport.boundingBox();
+    expect(vpBox).not.toBeNull();
+    expect(vpBox!.height).toBeGreaterThanOrEqual(240);
 
     // Halfway hero scroll on mobile settles cleanly to Furnished (100%) instead of stalling mid-wipe
     const scrollable = await hero.evaluate((el) => Math.max(1, (el as HTMLElement).offsetHeight - window.innerHeight));
@@ -84,6 +92,42 @@ test.describe('Phone Hero Single-Category & Touch Behaviors (375x812)', () => {
       const pct = Number(pctText.replace(/\D/g, ''));
       expect(pct === 0 || pct === 100).toBe(true);
     }).toPass({ timeout: 2500 });
+  });
+
+  test('Mobile homepage Craft Proof, Brand Story, and Process Journey snap at progressed stages', async ({
+    page,
+  }) => {
+    await skipIntroIfPresent(page);
+    await page.goto('/showcase', { waitUntil: 'domcontentloaded' });
+
+    for (const selector of [
+      '[data-testid="d2c-craft-proof-reel"]',
+      '[data-testid="d2c-brand-story-section"]',
+      '[data-testid="d2c-process-journey"]',
+    ]) {
+      const sec = page.locator(selector);
+      const metrics = await sec.evaluate((el) => {
+        const htmlEl = el as HTMLElement;
+        const rect = htmlEl.getBoundingClientRect();
+        const top = Math.round(rect.top + window.scrollY);
+        const scrollable = Math.max(0, htmlEl.offsetHeight - window.innerHeight);
+        const fracs = (htmlEl.getAttribute('data-d2c-stage-fractions') || '')
+          .split(',')
+          .map((n) => Number(n.trim()))
+          .filter((n) => Number.isFinite(n));
+        return { top, scrollable, fracs };
+      });
+      expect(metrics.scrollable).toBeGreaterThan(200);
+      expect(metrics.fracs.length).toBeGreaterThanOrEqual(4);
+
+      const expectedStop = Math.round(metrics.top + metrics.scrollable * metrics.fracs[1]);
+      // Scroll slightly off the stage stop and verify settle controller snaps cleanly onto the stop
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), expectedStop + 64);
+      await expect(async () => {
+        const currentY = await page.evaluate(() => window.scrollY);
+        expect(Math.abs(currentY - expectedStop)).toBeLessThanOrEqual(24);
+      }).toPass({ timeout: 2600 });
+    }
   });
 
   test('Mobile navbar drawer opens and expands category accordion', async ({ page }) => {
@@ -193,6 +237,7 @@ test.describe('Landscape Phone Hero Single-Category (844x390 touch)', () => {
     const hero = page.getByTestId('d2c-room-wipe-hero');
     await expect(hero).toBeVisible();
     await expect(hero).toHaveAttribute('data-mobile-single-category', 'true');
+    await expect(hero).toHaveAttribute('data-portrait-furniture-stage', 'false');
 
     // Halfway hero scroll on mobile settles cleanly to Furnished (100%) instead of stalling mid-wipe
     const scrollable = await hero.evaluate((el) => Math.max(1, (el as HTMLElement).offsetHeight - window.innerHeight));

@@ -4,6 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   COMPACT_STAGE_MEDIA_QUERY,
   PHONE_MEDIA_QUERY,
+  PORTRAIT_PHONE_MEDIA_QUERY,
+  PORTRAIT_VIEWPORT_MEDIA_QUERY,
+  SHORT_STAGE_MEDIA_QUERY,
 } from './d2cMotionUtils';
 
 /**
@@ -40,10 +43,33 @@ export function usePhoneLayout(): boolean {
 
 /**
  * True for tablets/phones (< 1024px) or short landscape viewports (< 620px height)
- * where tall desktop sticky scroll tracks would clip.
+ * where desktop-only features like the full-height infinite loopback strip are disabled.
  */
 export function useCompactStageLayout(): boolean {
   return useMediaMatches(COMPACT_STAGE_MEDIA_QUERY, false);
+}
+
+/**
+ * True only when the viewport is too short vertically (< 540px, e.g. landscape phones)
+ * to hold a 100svh sticky stage without clipping. Portrait phones (320x568, 375x812)
+ * keep sticky stage tracks active so scroll animations progress and snap cleanly.
+ */
+export function useDisableStickyStageLayout(): boolean {
+  return useMediaMatches(SHORT_STAGE_MEDIA_QUERY, false);
+}
+
+/**
+ * True on portrait phones (< 768px and taller than wide).
+ */
+export function usePortraitPhoneLayout(): boolean {
+  return useMediaMatches(PORTRAIT_PHONE_MEDIA_QUERY, false);
+}
+
+/**
+ * True on any portrait screen (taller than wide).
+ */
+export function usePortraitViewport(): boolean {
+  return useMediaMatches(PORTRAIT_VIEWPORT_MEDIA_QUERY, false);
 }
 
 /**

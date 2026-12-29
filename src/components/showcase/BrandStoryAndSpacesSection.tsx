@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { useShowcase } from './ShowcaseContext';
-import { useCompactStageLayout } from './usePhoneLayout';
+import { useDisableStickyStageLayout } from './usePhoneLayout';
 
 interface CinematicChapter {
   id: string;
@@ -93,13 +93,13 @@ const CHAPTERS: CinematicChapter[] = [
  */
 export function BrandStoryAndSpacesSection() {
   const { navigateWithOrigin } = useShowcase();
-  const compactLayout = useCompactStageLayout();
+  const disableSticky = useDisableStickyStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [progress01, setProgress01] = useState(0);
   const [manualIdx, setManualIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    if (compactLayout) return;
+    if (disableSticky) return;
     let raf = 0;
 
     const update = () => {
@@ -125,9 +125,9 @@ export function BrandStoryAndSpacesSection() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [compactLayout]);
+  }, [disableSticky]);
 
-  const continuousPos = compactLayout
+  const continuousPos = disableSticky
     ? manualIdx ?? 0
     : manualIdx !== null
       ? manualIdx
@@ -140,7 +140,7 @@ export function BrandStoryAndSpacesSection() {
 
   const jumpToChapter = (idx: number) => {
     setManualIdx(idx);
-    if (compactLayout) return;
+    if (disableSticky) return;
     const el = trackRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
@@ -163,15 +163,16 @@ export function BrandStoryAndSpacesSection() {
       data-d2c-snap-section="true"
       data-d2c-stage-fractions="0,0.333333,0.666667,1"
       aria-label="Scrollable D'furn story, process, materials, and client spaces"
-      className="relative bg-[#141311] text-white"
-      style={compactLayout ? undefined : { height: '280svh' }}
+      className={`relative bg-[#141311] text-white ${
+        disableSticky ? '' : 'h-[215svh] lg:h-[280svh]'
+      }`}
     >
       <div
         data-testid="d2c-brand-story-stage"
         className={
-          compactLayout
+          disableSticky
             ? 'relative overflow-hidden flex flex-col justify-between gap-6 px-5 sm:px-8 py-12'
-            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] overflow-hidden flex flex-col justify-between px-5 sm:px-8 lg:px-12 py-8 sm:py-10'
+            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] overflow-hidden flex flex-col justify-between gap-2 px-4 sm:px-8 lg:px-12 pt-16 pb-4 sm:py-10'
         }
       >
         {/* Layer 1: Full-Bleed Cross-Morphing Backdrop with Continuous Zoom */}
@@ -245,9 +246,9 @@ export function BrandStoryAndSpacesSection() {
         </div>
 
         {/* Center Editorial Stage: Animated Vertical Morph Headlines + Parallaxed Foreground Plate */}
-        <div className="relative z-10 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto">
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center my-auto">
           {/* Left Floating Animated Story Track */}
-          <div className="lg:col-span-7 relative min-h-[210px] sm:min-h-[250px] flex items-center">
+          <div className="lg:col-span-7 relative min-h-[195px] sm:min-h-[250px] flex items-center">
             {CHAPTERS.map((ch, idx) => {
               const offset = idx - continuousPos;
               const dist = Math.abs(offset);
@@ -274,15 +275,15 @@ export function BrandStoryAndSpacesSection() {
                     <span>{ch.kicker}</span>
                   </div>
 
-                  <h2 className="text-[clamp(2rem,4.1vw,3.5rem)] font-normal tracking-[-0.035em] leading-[1.06] text-white max-w-2xl">
+                  <h2 className="text-[clamp(1.45rem,5.8vw,3.5rem)] font-normal tracking-[-0.035em] leading-[1.08] lg:leading-[1.06] text-white max-w-2xl">
                     {ch.headline}
                   </h2>
 
-                  <p className="text-[14.5px] sm:text-[16px] leading-relaxed text-white/82 max-w-xl">
+                  <p className="text-[13.5px] sm:text-[16px] leading-snug sm:leading-relaxed text-white/82 max-w-xl line-clamp-3 sm:line-clamp-none">
                     {ch.narrative}
                   </p>
 
-                  <div className="pt-2 flex flex-wrap items-center gap-4">
+                  <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
                     <Link
                       href={ch.ctaHref}
                       onClick={(e) => {
@@ -290,12 +291,12 @@ export function BrandStoryAndSpacesSection() {
                         e.preventDefault();
                         navigateWithOrigin(ch.ctaHref, e.currentTarget);
                       }}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-[#141311] hover:bg-[#FF7700] hover:text-white text-[11.5px] uppercase tracking-[0.1em] font-semibold transition-colors"
+                      className="inline-flex items-center gap-2 px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-white text-[#141311] hover:bg-[#FF7700] hover:text-white text-[11px] sm:text-[11.5px] uppercase tracking-[0.1em] font-semibold transition-colors"
                     >
                       <span>{ch.ctaLabel}</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
-                    <span className="text-[12px] text-white/70">{ch.specChip}</span>
+                    <span className="text-[11.5px] sm:text-[12px] text-white/70">{ch.specChip}</span>
                   </div>
                 </div>
               );
@@ -353,7 +354,7 @@ export function BrandStoryAndSpacesSection() {
               }}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 text-[11px] text-white/65">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-[10.5px] sm:text-[11px] text-white/65">
             <Link
               href="/showcase/about"
               onClick={(e) => {
@@ -366,7 +367,7 @@ export function BrandStoryAndSpacesSection() {
               Ahmedabad &amp; Pithampur Workshops · Explore about us &rarr;
             </Link>
             <span>5-Year Structural Frame &amp; Weld Warranty</span>
-            <span>Residential, Villa &amp; Hospitality Commissions</span>
+            <span className="hidden sm:inline">Residential, Villa &amp; Hospitality Commissions</span>
           </div>
         </div>
       </div>

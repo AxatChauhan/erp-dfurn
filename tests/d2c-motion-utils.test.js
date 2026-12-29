@@ -260,3 +260,59 @@ test('computeLinearStageStops computes exact Y stops from stage fractions', () =
   const stops = computeLinearStageStops(5940, 1152, [0, 1 / 3, 2 / 3, 1]);
   assert.deepEqual(stops, [5940, 6324, 6708, 7092]);
 });
+
+test('portrait hero focal framing & mobile sticky stage eligibility behave accurately', () => {
+  const { getPortraitHeroFocalPosition, shouldUseStickyStages } = require(utilsPath);
+  assert.equal(shouldUseStickyStages(568), true);
+  assert.equal(shouldUseStickyStages(812), true);
+  assert.equal(shouldUseStickyStages(720), true);
+  assert.equal(shouldUseStickyStages(390), false);
+  assert.equal(shouldUseStickyStages(500), false);
+
+  assert.equal(getPortraitHeroFocalPosition('living'), '7% 76%');
+  assert.equal(getPortraitHeroFocalPosition('foyers'), '22% 70%');
+  assert.equal(getPortraitHeroFocalPosition('bedroom'), '50% 60%');
+});
+
+test('computeStageSettleTarget snaps mobile Hero, CraftProof, BrandStory, and ProcessJourney while keeping Bestsellers free-scrolling', () => {
+  const { computeStageSettleTarget, computeLinearStageStops } = require(utilsPath);
+  const craftStops = computeLinearStageStops(3200, 1000, [0, 1 / 3, 2 / 3, 1]); // [3200, 3533, 3867, 4200]
+  const storyStops = computeLinearStageStops(5100, 1000, [0, 1 / 3, 2 / 3, 1]);
+  const journeyStops = computeLinearStageStops(7000, 1100, [0, 0.18, 0.34, 0.51, 0.67, 0.84, 1]);
+  const baseInput = {
+    heroTopY: 0,
+    heroBottomY: 1340,
+    heroScrollable: 528,
+    heroRoomCount: 1,
+    heroStops: [0, 528],
+    tracks: [
+      { top: 3200, bottom: 5012, scrollable: 1000, stops: craftStops },
+      { top: 5100, bottom: 6912, scrollable: 1000, stops: storyStops },
+      { top: 7000, bottom: 8912, scrollable: 1100, stops: journeyStops },
+    ],
+    singleStops: [1340, 2100, 6200],
+    allStops: [0, 528, 1340, 2100, ...craftStops, ...storyStops, 6200, ...journeyStops],
+    firstPostStop: 1340,
+    footerStartY: 9100,
+    viewportHeight: 812,
+    isDesktop: false,
+  };
+
+  // Hero midway -> settles to Furnished (528)
+  assert.equal(computeStageSettleTarget({ ...baseInput, scrollY: 340 }), 528);
+
+  // CraftProof midway between stage 1 (3200) and stage 2 (3533) -> settles cleanly to closest stage
+  assert.equal(computeStageSettleTarget({ ...baseInput, scrollY: 3420 }), 3533);
+
+  // BrandStory midway between chapter 2 (5433) and chapter 3 (5767) -> settles to chapter 3 (5767)
+  assert.equal(computeStageSettleTarget({ ...baseInput, scrollY: 5650 }), 5767);
+
+  // ProcessJourney midway between 0.34 (7374) and 0.51 (7561) -> settles to 7561
+  assert.equal(computeStageSettleTarget({ ...baseInput, scrollY: 7500 }), 7561);
+
+  // Free-scrolling inside tall Bestsellers grid (far from single stop 2100) -> null
+  assert.equal(computeStageSettleTarget({ ...baseInput, scrollY: 2520 }), null);
+
+  // Past last stop into footer -> null
+  assert.equal(computeStageSettleTarget({ ...baseInput, scrollY: 8600 }), null);
+});

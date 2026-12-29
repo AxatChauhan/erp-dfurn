@@ -63,17 +63,35 @@ export function RoomWalkIntro() {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Keep the 16:9 architectural room stage locked to aspect ratio and focal-biased on narrow screens
+    // Keep the 16:9 architectural room stage locked to aspect ratio and furniture-framed on portrait screens
     const layoutStage = () => {
       const stage = stageRef.current;
       if (!stage) return;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const stageW = Math.max(vw, vh * (16 / 9));
-      const stageH = stageW * (9 / 16);
-      const rawLeft = vw < stageW ? vw * 0.5 - stageW * (ENGRAVED_X_PCT / 100) : 0;
-      const clampedLeft = Math.max(vw - stageW, Math.min(0, rawLeft));
-      const clampedTop = (vh - stageH) * 0.5;
+      const isPortrait = vh > vw;
+
+      let stageW: number;
+      let stageH: number;
+      let clampedLeft: number;
+      let clampedTop: number;
+
+      if (isPortrait) {
+        // Show ~50% of the 16:9 room horizontally so the marble side table, curved olive sofa,
+        // travertine coffee table, and jute rug stay cleanly inside portrait frames above the HUD.
+        stageH = Math.max(vh * 0.54, Math.min(vh, vw * 1.15));
+        stageW = stageH * (16 / 9);
+        const focusXPct = 27;
+        const rawLeft = vw * 0.5 - stageW * (focusXPct / 100);
+        clampedLeft = Math.max(vw - stageW, Math.min(0, rawLeft));
+        clampedTop = (vh - stageH) * 0.46;
+      } else {
+        stageW = Math.max(vw, vh * (16 / 9));
+        stageH = stageW * (9 / 16);
+        const rawLeft = vw < stageW ? vw * 0.5 - stageW * (ENGRAVED_X_PCT / 100) : 0;
+        clampedLeft = Math.max(vw - stageW, Math.min(0, rawLeft));
+        clampedTop = (vh - stageH) * 0.5;
+      }
 
       stage.style.width = `${stageW}px`;
       stage.style.height = `${stageH}px`;

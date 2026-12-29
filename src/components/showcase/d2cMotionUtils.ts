@@ -371,6 +371,13 @@ export const PHONE_MEDIA_QUERY =
 export const COMPACT_STAGE_MEDIA_QUERY =
   '(max-width: 1023px), (max-height: 619px)';
 
+export const SHORT_STAGE_MEDIA_QUERY = '(max-height: 539px)';
+
+export const PORTRAIT_PHONE_MEDIA_QUERY =
+  '(max-width: 767px) and (orientation: portrait)';
+
+export const PORTRAIT_VIEWPORT_MEDIA_QUERY = '(orientation: portrait)';
+
 export function isPhoneViewport(viewport: {
   width: number;
   height: number;
@@ -381,7 +388,160 @@ export function isPhoneViewport(viewport: {
   return Boolean(viewport.coarsePointer && viewport.height <= 500);
 }
 
+/**
+ * Sticky scroll-driven stages run cleanly across desktop, tablet, and portrait phones (>= 540px tall).
+ * Only ultra-short viewports (e.g. coarse-pointer landscape phones) fall back to static compact blocks.
+ */
+export function shouldUseStickyStages(viewportHeight: number): boolean {
+  return Number.isFinite(viewportHeight) && viewportHeight >= 540;
+}
+
+/**
+ * Shifts CSS object-position on portrait viewports so wide 16:9 architectural room shots
+ * keep the primary furniture grouping framed instead of cropping onto empty wall/corridor space.
+ */
+export function getPortraitHeroFocalPosition(slug: string): string {
+  switch (slug) {
+    case 'living':
+      return '7% 76%';
+    case 'foyers':
+      return '22% 70%';
+    case 'wfh':
+      return '42% 64%';
+    case 'outdoor':
+      return '46% 64%';
+    case 'bedroom':
+      return '50% 60%';
+    default:
+      return '50% 60%';
+  }
+}
+
 export function selectHeroRooms<T>(rooms: T[], isPhone: boolean): T[] {
   if (!isPhone) return rooms;
   return rooms.slice(0, 1);
+}
+
+export interface StickyStageTrackGeometry {
+  top: number;
+  bottom: number;
+  scrollable: number;
+  stops: number[];
+}
+
+export interface StageSettleInput {
+  scrollY: number;
+  heroTopY: number;
+  heroBottomY: number;
+  heroScrollable: number;
+  heroRoomCount: number;
+  heroStops: number[];
+  tracks: StickyStageTrackGeometry[];
+  singleStops: number[];
+  allStops: number[];
+  firstPostStop: number;
+  footerStartY: number;
+  viewportHeight: number;
+  isDesktop: boolean;
+}
+
+/**
+ * Computes a settle target Y when scroll inertia comes to rest on mobile/tablet or desktop,
+ * ensuring Hero (Unfurnished <-> Furnished) and every multi-stage scroll track (Craft Proof,
+ * Brand Story, Process Journey) never stall mid-transition, while keeping long stacked card
+ * sections free-scrolling and the Footer completely snap-free.
+ */
+export function computeStageSettleTarget(input: StageSettleInput): number | null {
+  const {
+    scrollY,
+    heroTopY,
+    heroBottomY,
+    heroScrollable,
+    heroRoomCount,
+    heroStops,
+    tracks,
+    singleStops,
+    allStops,
+    firstPostStop,
+    footerStartY,
+    viewportHeight,
+    isDesktop,
+  } = input;
+
+  const y = scrollY;
+  const vh = Math.max(1, viewportHeight);
+
+  // 1. Inside Hero (desktop & portrait mobile): settle cleanly to Unfurnished (0%) or Furnished (100%)
+  if (heroStops.length > 0 && heroScrollable > 20 && y < firstPostStop - 24) {
+    if (y > heroTopY + heroScrollable + 20 && y >= heroBottomY - vh * 0.45) {
+      const distToFurnished = Math.abs(y - heroStops[heroStops.length - 1]);
+      const distToCat = Math.abs(y - firstPostStop);
+      const target = distToCat <= distToFurnished ? firstPostStop : heroStops[heroStops.length - 1];
+      return Math.abs(target - y) > 12 ? target : null;
+    }
+
+    const p = Math.max(0, Math.min(1, (y - heroTopY) / heroScrollable));
+    const wipeState = computeRoomWipeState(p, heroRoomCount);
+    const onHoldPlateau =
+      (wipeState.wipeProgress <= 0.02 || wipeState.wipeProgress >= 0.98) &&
+      wipeState.roomTransitionProgress <= 0.02;
+    if (onHoldPlateau) return null;
+
+    let nearestHero = heroStops[0];
+    let minDist = Math.abs(y - nearestHero);
+    for (const s of heroStops) {
+      const d = Math.abs(y - s);
+      if (d < minDist) {
+        minDist = d;
+        nearestHero = s;
+      }
+    }
+    return minDist > 16 ? nearestHero : null;
+  }
+
+  if (!shouldUseStickyStages(vh)) return null;
+  if (allStops.length === 0) return null;
+  const lastStop = allStops[allStops.length - 1];
+  if (y >= lastStop + 48 || y >= footerStartY - 80) return null;
+
+  // 2. Desktop full-stop settle
+  if (isDesktop) {
+    let nearest = allStops[0];
+    let minDist = Math.abs(y - nearest);
+    for (const s of allStops) {
+      const d = Math.abs(y - s);
+      if (d < minDist) {
+        minDist = d;
+        nearest = s;
+      }
+    }
+    return minDist > 42 && minDist < vh * 0.45 ? nearest : null;
+  }
+
+  // 3. Mobile / tablet inside a multi-stage sticky track: always lock to the nearest stage
+  for (const track of tracks) {
+    if (track.stops.length < 2 || track.scrollable <= 20) continue;
+    if (y >= track.top - 28 && y <= track.top + track.scrollable + 28) {
+      let nearest = track.stops[0];
+      let minDist = Math.abs(y - nearest);
+      for (const s of track.stops) {
+        const d = Math.abs(y - s);
+        if (d < minDist) {
+          minDist = d;
+          nearest = s;
+        }
+      }
+      return minDist > 16 ? nearest : null;
+    }
+  }
+
+  // 4. Mobile / tablet near a single-stop boundary (lets tall product cards scroll freely inside)
+  for (const s of singleStops) {
+    const dist = Math.abs(y - s);
+    if (dist > 16 && dist <= 96) {
+      return s;
+    }
+  }
+
+  return null;
 }
