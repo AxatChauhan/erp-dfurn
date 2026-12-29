@@ -38,3 +38,42 @@ test('Task 1 RED: products.processes RBAC key and route rules exist', () => {
     'products.edit',
   ]);
 });
+
+test('Task 2 RED: computeBomMaterialCostInr, computeProcessChartCostInr, and normalizeProcessChartMap', async () => {
+  const rules = await import('../src/lib/products/process-bom-rules.ts');
+
+  const materials = [
+    { id: 'mat-1', code: 'RM-HDHMR-18', name: '18mm HDHMR Board', uom: 'Sheets', unitCostPaise: 240000 },
+    { id: 'mat-2', code: 'RM-EDGE-2MM', name: '2mm PVC Edge Band', uom: 'Meters', unitCostPaise: 3500 },
+  ];
+  const parts = [
+    { code: 'P01', name: 'Side Panel', l: 800, w: 500, thk: 18, sourcing: 'in-house', materialId: 'mat-1', qtyPerUnit: 2, wastagePct: 10 },
+    { code: 'P02', name: 'Edging', l: 0, w: 0, thk: 0, sourcing: 'in-house', materialCode: 'RM-EDGE-2MM', qtyPerUnit: 10, wastagePct: 0 },
+    { code: 'P03', name: 'Unmapped Screws', l: 0, w: 0, thk: 0, sourcing: 'in-house', qtyPerUnit: 8 },
+  ];
+
+  const bomCost = rules.computeBomMaterialCostInr(parts, materials);
+  assert.equal(bomCost.mappedCount, 2);
+  assert.equal(bomCost.unmappedCount, 1);
+  // (2 * 2400 * 1.1) + (10 * 35) = 5280 + 350 = 5630
+  assert.equal(bomCost.totalMaterialCostInr, 5630);
+
+  const catalog = [
+    { id: 'proc-1', code: 'PRC-CUT', name: 'CNC Panel Cutting', departmentId: 'dep-1', defaultMinutes: 45, laborCostInr: 320, energyCostInr: 90 },
+  ];
+  const normalized = rules.normalizeProcessChartMap(
+    {
+      'dep-1': ['CNC Panel Cutting', { processId: 'proc-1', code: 'PRC-CUT', name: 'CNC Panel Cutting', minutes: 60, laborCostInr: 400, energyCostInr: 100 }],
+    },
+    catalog
+  );
+  assert.equal(normalized['dep-1'].length, 2);
+  assert.equal(normalized['dep-1'][0].code, 'PRC-CUT');
+  assert.equal(normalized['dep-1'][0].laborCostInr, 320);
+
+  const procCost = rules.computeProcessChartCostInr(normalized);
+  assert.equal(procCost.stepCount, 2);
+  assert.equal(procCost.totalMinutes, 105);
+  assert.equal(procCost.totalLaborCostInr, 720);
+  assert.equal(procCost.totalEnergyCostInr, 190);
+});
