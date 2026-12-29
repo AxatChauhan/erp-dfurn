@@ -162,10 +162,14 @@ export function calculateOrderMaterialRequirements(input: {
         (part.materialId ? byId.get(part.materialId) : undefined) ||
         (part.materialCode ? byCode.get(part.materialCode.toUpperCase()) : undefined);
       if (mat) {
-        const perUnit = Number(part.qtyPerUnit ?? 1) || 1;
-        const wastageFactor = 1 + Math.max(0, Number(part.wastagePct ?? 0)) / 100;
-        addRequirement(mat, perUnit * wastageFactor * mto, line.title);
-        mappedAny = true;
+        const rawQty = part.qtyPerUnit == null ? 1 : Number(part.qtyPerUnit);
+        const perUnit = Number.isFinite(rawQty) ? Math.max(0, rawQty) : 0;
+        if (perUnit > 0) {
+          const rawWastage = Number(part.wastagePct ?? 0);
+          const wastageFactor = 1 + (Number.isFinite(rawWastage) ? Math.max(0, rawWastage) : 0) / 100;
+          addRequirement(mat, perUnit * wastageFactor * mto, line.title);
+          mappedAny = true;
+        }
       }
     }
 

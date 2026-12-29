@@ -87,16 +87,14 @@ export default function MasterProductWizardModal({
           }
         }
       });
-    fetch('/api/products/processes?activeOnly=1')
+    fetch('/api/products/config?lookup=1')
       .then((res) => res.json())
       .then((d) => {
-        if (d.ok && Array.isArray(d.processes)) setAvailableProcesses(d.processes);
-      })
-      .catch(() => {});
-    fetch('/api/inventory/raw-materials')
-      .then((res) => res.json())
-      .then((d) => {
-        if (d.ok && Array.isArray(d.rows)) setRawMaterials(d.rows);
+        if (d.ok) {
+          if (Array.isArray(d.processes)) setAvailableProcesses(d.processes);
+          if (Array.isArray(d.availableProcesses)) setAvailableProcesses(d.availableProcesses);
+          if (Array.isArray(d.rawMaterials)) setRawMaterials(d.rawMaterials);
+        }
       })
       .catch(() => {});
   }, [isOpen]);
@@ -793,8 +791,8 @@ export default function MasterProductWizardModal({
                         </select>
                         <input
                           type="number"
-                          step="0.1"
-                          min={0.1}
+                          step="0.01"
+                          min={0}
                           value={sm.qtyPerUnit}
                           onChange={(e) =>
                             setSelectedMaterials((prev) =>

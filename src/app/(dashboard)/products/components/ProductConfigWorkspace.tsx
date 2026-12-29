@@ -18,8 +18,10 @@ import {
 } from 'lucide-react';
 import {
   computeBomMaterialCostInr,
+  computeCostingSummary,
   computeProcessChartCostInr,
   normalizeProcessChartMap,
+  resolveCostingRollupPatch,
   type ProcessCatalogRef,
   type RawMaterialCostRef,
   type StructuredBomPart,
@@ -124,6 +126,19 @@ export default function ProductConfigWorkspace({
     [processChart]
   );
 
+  const liveCostSummary = useMemo(
+    () =>
+      computeCostingSummary({
+        materialCost: Number(costing.materialCost || 0),
+        labourCost: Number(costing.labourCost || 0),
+        energyCost: Number(costing.energyCost || 0),
+        overheadsPct: Number(costing.overheadsPct || 0),
+        commissionPct: Number(costing.commissionPct || 0),
+        baseSellingRate: Number(entity?.baseSellingRate || 0),
+      }),
+    [costing, entity?.baseSellingRate]
+  );
+
   if (!isOpen) return null;
 
   const isVariant = entityType === 'variants';
@@ -161,20 +176,10 @@ export default function ProductConfigWorkspace({
           boxes: packingBoxes,
         };
       } else if (currentStep === 'costing') {
-        const mat = Number(costing.materialCost) || 0;
-        const lab = Number(costing.labourCost) || 0;
-        const eng = Number(costing.energyCost) || 0;
-        const ovh = (mat + lab + eng) * ((Number(costing.overheadsPct) || 0) / 100);
-        const com = (entity?.baseSellingRate || 0) * ((Number(costing.commissionPct) || 0) / 100);
-        const total = Math.round(mat + lab + eng + ovh + com);
-        const margin = entity?.baseSellingRate
-          ? Math.round(((entity.baseSellingRate - total) / entity.baseSellingRate) * 1000) / 10
-          : 0;
-
         payloadData = {
           ...costing,
-          totalCost: total,
-          marginPct: margin,
+          totalCost: liveCostSummary.totalCost,
+          marginPct: liveCostSummary.marginPct,
         };
       }
 
@@ -194,11 +199,24 @@ export default function ProductConfigWorkspace({
           setError(data.error);
           return;
         }
+        setEntity((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                ...(targetStep === 'process'
+                  ? { processChart: payloadData }
+                  : targetStep === 'bom'
+                    ? { bom: payloadData }
+                    : targetStep === 'packing'
+                      ? { packingList: payloadData }
+                      : { costing: payloadData }),
+              }
+            : prev
+        );
       }
 
       setSuccessToast('Step saved successfully');
       setTimeout(() => setSuccessToast(null), 2500);
-      await fetchConfig();
     } catch (err: any) {
       setError(err.message || 'Save failed');
     } finally {
@@ -277,12 +295,18 @@ export default function ProductConfigWorkspace({
   };
 
   const applyRollupToCosting = () => {
-    setCosting({
-      ...costing,
-      materialCost: Math.round(bomRollup.totalMaterialCostInr),
-      labourCost: Math.round(processRollup.totalLaborCostInr),
-      energyCost: Math.round(processRollup.totalEnergyCostInr),
-    });
+    if (bomRollup.mappedCount === 0 && processRollup.stepCount === 0) {
+      setError('Map raw materials or add premade processes before calculating.');
+      return;
+    }
+    const patch = resolveCostingRollupPatch(costing, bomRollup, processRollup);
+    setCosting({ ...costing, ...patch });
+    setSuccessToast(
+      bomRollup.unmappedCount > 0
+        ? `Updated from ${bomRollup.mappedCount} mapped materials (${bomRollup.unmappedCount} unmapped skipped).`
+        : 'Costing updated from mapped BOM & processes.'
+    );
+    setTimeout(() => setSuccessToast(null), 2500);
   };
 
   return (
@@ -1148,33 +1172,33 @@ export default function ProductConfigWorkspace({
                 <div className="p-4 bg-white/10 rounded-xl border border-white/10 flex flex-col gap-2 text-xs">
                   <div className="flex justify-between text-gray-300">
                     <span>Direct Prime Cost:</span>
-                    <span className="font-mono font-bold text-white">
-                      ₹{Number(costing.materialCost) + Number(costing.labourCost) + Number(costing.energyCost)}
-                    </span>
+                    <span className="font-mono font-bold text-white">₹{liveCostSummary.primeCost}</span>
                   </div>
                   <div className="flex justify-between text-gray-300">
-                    <span>Factory Overheads:</span>
-                    <span className="font-mono text-white">{costing.overheadsPct}%</span>
+                    <span>Factory Overheads ({costing.overheadsPct}%):</span>
+                    <span className="font-mono text-white">₹{liveCostSummary.overheadsCost}</span>
+                  </div>
+                  <div className="flex justify-between text-gray-300">
+                    <span>Commission ({costing.commissionPct}%):</span>
+                    <span className="font-mono text-white">₹{liveCostSummary.commissionCost}</span>
+                  </div>
+                  <div className="flex justify-between text-white border-t border-white/15 pt-2 font-bold">
+                    <span>Total Landed Cost:</span>
+                    <span className="font-mono">₹{liveCostSummary.totalCost.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
 
                 <div>
                   <span className="text-xs text-gray-400 block mb-1">Gross Margin Target:</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-3xl font-black text-[#27AE60]">
-                      {entity?.baseSellingRate
-                        ? Math.round(
-                            ((entity.baseSellingRate -
-                              (Number(costing.materialCost) +
-                                Number(costing.labourCost) +
-                                Number(costing.energyCost))) /
-                              entity.baseSellingRate) *
-                              100
-                          )
-                        : 0}
-                      %
+                    <span
+                      className={`text-3xl font-black ${
+                        liveCostSummary.marginPct >= 15 ? 'text-[#27AE60]' : 'text-[#FF7700]'
+                      }`}
+                    >
+                      {liveCostSummary.marginPct}%
                     </span>
-                    <span className="text-[11px] text-gray-400">Gross Margin</span>
+                    <span className="text-[11px] text-gray-400">Net Margin</span>
                   </div>
                 </div>
               </div>

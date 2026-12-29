@@ -178,3 +178,49 @@ test('Task 6 RED: buildDeterministicCopyDraft respects SEO limits and generates 
   assert.equal(draft.highlights.length >= 3 && draft.highlights.length <= 5, true);
   assert.equal(draft.altTexts['novel-07'].includes('Teal'), true);
 });
+
+test('Final Fix RED: computeCostingSummary, resolveCostingRollupPatch, and qtyPerUnit:0 safety', async () => {
+  const rules = await import('../src/lib/products/process-bom-rules.ts');
+  const bomRules = await import('../src/lib/inventory/bom-rules.ts');
+
+  // 1. Unified costing summary includes overheads + commission
+  const cost = rules.computeCostingSummary({
+    materialCost: 1000,
+    labourCost: 500,
+    energyCost: 100,
+    overheadsPct: 10, // +160 on 1600
+    commissionPct: 5, // +100 on 2000
+    baseSellingRate: 2000,
+  });
+  assert.equal(cost.totalCost, 1860);
+  assert.equal(cost.marginPct, 7);
+
+  // 2. Rollup patch preserves manual values when unmapped/empty
+  const partialPatch = rules.resolveCostingRollupPatch(
+    { materialCost: 999, labourCost: 555, energyCost: 77 },
+    { totalMaterialCostInr: 0, mappedCount: 0, unmappedCount: 1 },
+    { totalLaborCostInr: 400, totalEnergyCostInr: 80, stepCount: 2 }
+  );
+  assert.equal(partialPatch.materialCost, 999);
+  assert.equal(partialPatch.labourCost, 400);
+  assert.equal(partialPatch.energyCost, 80);
+
+  // 3. qtyPerUnit: 0 and NaN stay 0 in both BOM evaluators
+  const evalZero = bomRules.calculateOrderMaterialRequirements({
+    lines: [
+      {
+        slug: 's1',
+        sku: 'S1-3S-GLC01',
+        title: 'S1',
+        qty: 2,
+        sizeCode: '3s',
+        shadeCode: 'GLC01',
+        isOwnFabric: false,
+        fgFreeQty: 0,
+        bomParts: [{ materialId: 'm1', qtyPerUnit: 0 }, { materialId: 'm1', qtyPerUnit: Number.NaN }],
+      },
+    ],
+    materials: [{ id: 'm1', code: 'RM-1', name: 'M1', uom: 'Nos', reorderLevel: 0, minOrderQty: 1, leadTimeDays: 5, unitCostPaise: 10000, availableQty: 10 }],
+  });
+  assert.equal(evalZero.materialsRequired.length, 0);
+});

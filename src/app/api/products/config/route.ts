@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requireAnyPermissionApi } from '@/lib/rbac/server-access';
 import { processStatusOf, bomStatusOf, packingStatusOf } from '@/lib/products/status';
 import { ensureDefaultProcessesSeeded } from '@/lib/products/default-processes';
 import { computeMaterialBalances } from '@/lib/inventory/bom-rules';
@@ -11,12 +11,21 @@ import { computeMaterialBalances } from '@/lib/inventory/bom-rules';
  * Returns the 5 configuration summaries for the workspace.
  */
 export async function GET(req: NextRequest) {
+  const { errorResponse } = await requireAnyPermissionApi(req, [
+    'products.catalogue',
+    'products.hierarchy',
+    'products.processes',
+    'products.edit',
+  ]);
+  if (errorResponse) return errorResponse;
+
   try {
     const { searchParams } = new URL(req.url);
     const entityType = searchParams.get('entityType') || 'master-products';
     const id = searchParams.get('id');
+    const lookupOnly = searchParams.get('lookup') === '1';
 
-    if (!id) {
+    if (!id && !lookupOnly) {
       return NextResponse.json({ ok: false, error: 'Entity ID is required' }, { status: 400 });
     }
 
@@ -64,6 +73,10 @@ export async function GET(req: NextRequest) {
         unitCostInr: Math.round((m.unitCostPaise || 0) / 100),
       };
     });
+
+    if (lookupOnly || !id) {
+      return NextResponse.json({ ok: true, availableProcesses, rawMaterials });
+    }
 
     if (entityType === 'master-products') {
       const product = await prisma.masterProduct.findUnique({
@@ -153,14 +166,10 @@ export async function GET(req: NextRequest) {
  * Body: { entityType: 'master-products' | 'variants', id: string, step: string, data: any }
  */
 export async function PUT(req: NextRequest) {
+  const { errorResponse } = await requireAnyPermissionApi(req, ['products.edit', 'products.processes']);
+  if (errorResponse) return errorResponse;
+
   try {
-    const session = await getAuthenticatedSession(req);
-    if (!session || (session.role !== 'SUPER_ADMIN' && session.role !== 'MANAGER')) {
-      return NextResponse.json(
-        { ok: false, error: 'Forbidden: Admin or Manager privileges required to update product configuration' },
-        { status: 403 }
-      );
-    }
 
     const body = await req.json();
     const { entityType, id, step, data } = body;

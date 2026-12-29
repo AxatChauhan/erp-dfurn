@@ -169,8 +169,10 @@ export function computeBomMaterialCostInr(
       continue;
     }
     mappedCount++;
-    const qty = Math.max(0, Number(part.qtyPerUnit ?? 1));
-    const wastageFactor = 1 + Math.max(0, Number(part.wastagePct ?? 0)) / 100;
+    const rawQty = part.qtyPerUnit == null ? 1 : Number(part.qtyPerUnit);
+    const qty = Number.isFinite(rawQty) ? Math.max(0, rawQty) : 0;
+    const rawWastage = Number(part.wastagePct ?? 0);
+    const wastageFactor = 1 + (Number.isFinite(rawWastage) ? Math.max(0, rawWastage) : 0) / 100;
     const unitInr = (mat.unitCostPaise || 0) / 100;
     totalMaterialCostInr += qty * wastageFactor * unitInr;
   }
@@ -275,5 +277,56 @@ export function buildInitialProcessChartAndBom(input: {
         consumables: { parts: consumableParts },
       },
     },
+  };
+}
+
+export function computeCostingSummary(input: {
+  materialCost: number;
+  labourCost: number;
+  energyCost: number;
+  overheadsPct: number;
+  commissionPct: number;
+  baseSellingRate: number;
+}): {
+  primeCost: number;
+  overheadsCost: number;
+  commissionCost: number;
+  totalCost: number;
+  marginPct: number;
+} {
+  const mat = Number.isFinite(Number(input.materialCost)) ? Math.max(0, Number(input.materialCost)) : 0;
+  const lab = Number.isFinite(Number(input.labourCost)) ? Math.max(0, Number(input.labourCost)) : 0;
+  const eng = Number.isFinite(Number(input.energyCost)) ? Math.max(0, Number(input.energyCost)) : 0;
+  const ovhPct = Number.isFinite(Number(input.overheadsPct)) ? Math.max(0, Number(input.overheadsPct)) : 0;
+  const comPct = Number.isFinite(Number(input.commissionPct)) ? Math.max(0, Number(input.commissionPct)) : 0;
+  const rate = Number.isFinite(Number(input.baseSellingRate)) ? Math.max(0, Number(input.baseSellingRate)) : 0;
+
+  const primeCost = Math.round(mat + lab + eng);
+  const overheadsCost = Math.round(primeCost * (ovhPct / 100));
+  const commissionCost = Math.round(rate * (comPct / 100));
+  const totalCost = Math.round(primeCost + overheadsCost + commissionCost);
+  const marginPct = rate > 0 ? Math.round(((rate - totalCost) / rate) * 1000) / 10 : 0;
+
+  return {
+    primeCost,
+    overheadsCost,
+    commissionCost,
+    totalCost,
+    marginPct,
+  };
+}
+
+export function resolveCostingRollupPatch(
+  current: { materialCost: number; labourCost: number; energyCost: number },
+  bomRollup: { totalMaterialCostInr: number; mappedCount: number; unmappedCount: number },
+  processRollup: { totalLaborCostInr: number; totalEnergyCostInr: number; stepCount: number }
+): { materialCost: number; labourCost: number; energyCost: number } {
+  return {
+    materialCost:
+      bomRollup.mappedCount > 0 ? Math.round(bomRollup.totalMaterialCostInr) : Number(current.materialCost || 0),
+    labourCost:
+      processRollup.stepCount > 0 ? Math.round(processRollup.totalLaborCostInr) : Number(current.labourCost || 0),
+    energyCost:
+      processRollup.stepCount > 0 ? Math.round(processRollup.totalEnergyCostInr) : Number(current.energyCost || 0),
   };
 }

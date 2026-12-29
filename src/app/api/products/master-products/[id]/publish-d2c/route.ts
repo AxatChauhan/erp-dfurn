@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAnyPermissionApi } from '@/lib/rbac/server-access';
+import { requirePermissionApi } from '@/lib/rbac/server-access';
 import { logD2cAudit } from '@/lib/d2c/audit';
 import { revalidateD2cTags } from '@/lib/d2c/storefront-service';
 
@@ -8,7 +8,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAnyPermissionApi(req, ['d2c.catalog', 'products.edit']);
+  const auth = await requirePermissionApi(req, 'd2c.catalog');
   if (auth.errorResponse) return auth.errorResponse;
 
   const { id } = await context.params;
