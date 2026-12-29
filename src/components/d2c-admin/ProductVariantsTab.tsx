@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, ShieldCheck, Upload } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, Upload } from 'lucide-react';
 import { StatusBadge, formatRupeesFromPaise } from './AdminUIPrimitives';
 import { isVariantPriceVerified } from '@/lib/d2c/pricing-engine';
+import { detectVariantOutlierWarnings } from '@/lib/d2c/variant-warnings';
 import type { ProductSizeRow } from './ProductSpecsTab';
 
 type VariantFilter = 'all' | 'photo' | 'price' | 'ready';
@@ -14,6 +16,7 @@ export default function ProductVariantsTab({
   books,
   shades,
   erpVariants,
+  linkedMasterSummary,
   mainVariantKey,
   setMainVariantKey,
   currentUserId,
@@ -31,6 +34,13 @@ export default function ProductVariantsTab({
   books: any[];
   shades: any[];
   erpVariants: Array<{ id: string; code: string; name: string; masterProductId: string }>;
+  linkedMasterSummary?: {
+    code: string;
+    name: string;
+    processCount: number;
+    bomPartCount: number;
+    mappedMaterialCount: number;
+  } | null;
   mainVariantKey: string;
   setMainVariantKey: (v: string) => void;
   currentUserId: string;
@@ -80,6 +90,11 @@ export default function ProductVariantsTab({
         .filter((v) => v.mrpPaise > 0 && !isVariantPriceVerified(v) && v.typedById !== currentUserId)
         .map((v) => v.variantKey),
     [activeVariants, currentUserId]
+  );
+
+  const outlierWarnings = useMemo(
+    () => detectVariantOutlierWarnings(activeVariants),
+    [activeVariants]
   );
 
   const groupedBySize = useMemo(() => {
@@ -230,6 +245,24 @@ export default function ProductVariantsTab({
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+        <div>
+          <span className="font-bold text-[#000000]">ERP Factory BOM &amp; Processes: </span>
+          {linkedMasterSummary ? (
+            <span className="text-[#333333]">
+              {linkedMasterSummary.code} ({linkedMasterSummary.name}) · {linkedMasterSummary.processCount} processes · {linkedMasterSummary.mappedMaterialCount}/{linkedMasterSummary.bomPartCount} mapped raw materials
+            </span>
+          ) : (
+            <span className="text-[#E74C3C] font-semibold">
+              No Master ERP Product linked yet (select one in Tab 1 for automatic order BOM explosion).
+            </span>
+          )}
+        </div>
+        <Link href="/products" target="_blank" className="font-semibold text-[#FF7700] underline">
+          Open ERP Product Config ↗
+        </Link>
       </div>
 
       {/* Collapsible Size Groups Table */}
@@ -390,6 +423,15 @@ export default function ProductVariantsTab({
                             <StatusBadge tone="green" label={`Verified · ${v.checkedByName || 'Staff'}`} />
                           ) : (
                             <StatusBadge tone="orange" label="Needs Check" />
+                          )}
+                          {outlierWarnings[v.variantKey] && (
+                            <div
+                              title={outlierWarnings[v.variantKey]}
+                              className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#E74C3C]"
+                            >
+                              <AlertTriangle size={11} />
+                              <span>Looks off</span>
+                            </div>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-right space-x-1.5">

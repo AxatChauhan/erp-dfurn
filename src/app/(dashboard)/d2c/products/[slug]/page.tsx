@@ -30,7 +30,7 @@ export default async function D2cProductDetailAdminPage({
       include: { shades: { orderBy: { sortOrder: 'asc' } } },
     }),
     prisma.masterProduct.findMany({
-      select: { id: true, code: true, name: true },
+      select: { id: true, code: true, name: true, processChart: true, bom: true },
       orderBy: { name: 'asc' },
       take: 500,
     }),

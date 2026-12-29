@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -10,6 +10,7 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
   Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -30,7 +31,7 @@ interface ProductEditorProps {
   initialReadiness: ProductReadinessReport;
   books: any[];
   shades: any[];
-  masterProducts?: Array<{ id: string; code: string; name: string }>;
+  masterProducts?: Array<{ id: string; code: string; name: string; processChart?: unknown; bom?: unknown }>;
   erpVariants?: Array<{ id: string; code: string; name: string; masterProductId: string }>;
   currentUserId: string;
   canEdit: boolean;
@@ -106,6 +107,195 @@ export default function ProductEditorClient({
   const [priceEdits, setPriceEdits] = useState<
     Record<string, { mrpInr: string; discountPct: string; erpVariantId?: string }>
   >({});
+
+  const buildDraftSnapshot = (src: {
+    name: string;
+    tagline: string;
+    masterProductId: string;
+    hsnCode: string;
+    leadTimeText: string;
+    warrantyText: string;
+    isBestseller: 'yes' | 'no';
+    allowExtendedBooks: 'yes' | 'no';
+    ownFabricSend: 'yes' | 'no';
+    ownFabricCollect: 'yes' | 'no';
+    sizes: ProductSizeRow[];
+    offeredShadeCodes: string[];
+    specsValues: Record<string, string>;
+    hiddenSpecs: string[];
+    extraSpecs: NormalizedExtraSpec[];
+    extraOptions: any[];
+    mainVariantKey: string;
+    intro: string;
+    paragraphsText: string;
+    highlightsText: string;
+    faqs: Array<{ q: string; a: string }>;
+    seoTitle: string;
+    seoDescription: string;
+    altTexts: Record<string, string>;
+  }) => JSON.stringify(src);
+
+  const savedSnapshot = useMemo(
+    () =>
+      buildDraftSnapshot({
+        name: product.name,
+        tagline: product.tagline || '',
+        masterProductId: product.masterProductId || '',
+        hsnCode: product.hsnCode || product.category?.hsnCode || '9403',
+        leadTimeText: product.leadTimeText || '',
+        warrantyText: product.warrantyText || '',
+        isBestseller: product.isBestseller ? 'yes' : 'no',
+        allowExtendedBooks: product.allowExtendedFabricBooks ? 'yes' : 'no',
+        ownFabricSend: product.ownFabricSend ? 'yes' : 'no',
+        ownFabricCollect: product.ownFabricCollect ? 'yes' : 'no',
+        sizes: Array.isArray(product.sizesJson) ? product.sizesJson : [],
+        offeredShadeCodes: product.offeredShadeCodes || [],
+        specsValues:
+          product.specsValuesJson && typeof product.specsValuesJson === 'object' ? product.specsValuesJson : {},
+        hiddenSpecs: product.hiddenSpecs || [],
+        extraSpecs: ((Array.isArray(product.extraSpecsJson) ? product.extraSpecsJson : []) as unknown[])
+          .map(normalizeExtraSpecItem)
+          .filter((s): s is NormalizedExtraSpec => Boolean(s)),
+        extraOptions: Array.isArray(product.extraOptionsJson) ? product.extraOptionsJson : [],
+        mainVariantKey: product.mainVariantKey || '',
+        intro: product.intro || '',
+        paragraphsText: (product.descriptionParagraphs || []).join('\n\n'),
+        highlightsText: (product.highlights || []).join('\n'),
+        faqs: Array.isArray(product.faqsJson) ? product.faqsJson : [],
+        seoTitle: product.seoTitle || '',
+        seoDescription: product.seoDescription || '',
+        altTexts: (product.altTextsJson && typeof product.altTextsJson === 'object'
+          ? product.altTextsJson
+          : {}) as Record<string, string>,
+      }),
+    [product]
+  );
+
+  const currentSnapshot = useMemo(
+    () =>
+      buildDraftSnapshot({
+        name,
+        tagline,
+        masterProductId,
+        hsnCode,
+        leadTimeText,
+        warrantyText,
+        isBestseller,
+        allowExtendedBooks,
+        ownFabricSend,
+        ownFabricCollect,
+        sizes,
+        offeredShadeCodes,
+        specsValues,
+        hiddenSpecs,
+        extraSpecs,
+        extraOptions,
+        mainVariantKey,
+        intro,
+        paragraphsText,
+        highlightsText,
+        faqs,
+        seoTitle,
+        seoDescription,
+        altTexts,
+      }),
+    [
+      name,
+      tagline,
+      masterProductId,
+      hsnCode,
+      leadTimeText,
+      warrantyText,
+      isBestseller,
+      allowExtendedBooks,
+      ownFabricSend,
+      ownFabricCollect,
+      sizes,
+      offeredShadeCodes,
+      specsValues,
+      hiddenSpecs,
+      extraSpecs,
+      extraOptions,
+      mainVariantKey,
+      intro,
+      paragraphsText,
+      highlightsText,
+      faqs,
+      seoTitle,
+      seoDescription,
+      altTexts,
+    ]
+  );
+
+  const isDirty = savedSnapshot !== currentSnapshot;
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
+
+  const discardChanges = () => {
+    setName(product.name);
+    setTagline(product.tagline || '');
+    setMasterProductId(product.masterProductId || '');
+    setHsnCode(product.hsnCode || product.category?.hsnCode || '9403');
+    setLeadTimeText(product.leadTimeText || '');
+    setWarrantyText(product.warrantyText || '');
+    setIsBestseller(product.isBestseller ? 'yes' : 'no');
+    setAllowExtendedBooks(product.allowExtendedFabricBooks ? 'yes' : 'no');
+    setOwnFabricSend(product.ownFabricSend ? 'yes' : 'no');
+    setOwnFabricCollect(product.ownFabricCollect ? 'yes' : 'no');
+    setSizes(Array.isArray(product.sizesJson) ? product.sizesJson : []);
+    setOfferedShadeCodes(product.offeredShadeCodes || []);
+    setSpecsValues(
+      product.specsValuesJson && typeof product.specsValuesJson === 'object' ? product.specsValuesJson : {}
+    );
+    setHiddenSpecs(product.hiddenSpecs || []);
+    setExtraSpecs(
+      ((Array.isArray(product.extraSpecsJson) ? product.extraSpecsJson : []) as unknown[])
+        .map(normalizeExtraSpecItem)
+        .filter((s): s is NormalizedExtraSpec => Boolean(s))
+    );
+    setExtraOptions(Array.isArray(product.extraOptionsJson) ? product.extraOptionsJson : []);
+    setMainVariantKey(product.mainVariantKey || '');
+    setIntro(product.intro || '');
+    setParagraphsText((product.descriptionParagraphs || []).join('\n\n'));
+    setHighlightsText((product.highlights || []).join('\n'));
+    setFaqs(Array.isArray(product.faqsJson) ? product.faqsJson : []);
+    setSeoTitle(product.seoTitle || '');
+    setSeoDescription(product.seoDescription || '');
+    setAltTexts(
+      (product.altTextsJson && typeof product.altTextsJson === 'object' ? product.altTextsJson : {}) as Record<
+        string,
+        string
+      >
+    );
+    toast.info('Discarded unsaved edits.');
+  };
+
+  const linkedMasterSummary = useMemo(() => {
+    const m = masterProducts.find((x) => x.id === masterProductId);
+    if (!m) return null;
+    const procChart = m.processChart && typeof m.processChart === 'object' ? (m.processChart as Record<string, unknown[]>) : {};
+    const processCount = Object.values(procChart).reduce(
+      (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+      0
+    );
+    const bomObj = m.bom && typeof m.bom === 'object' ? (m.bom as { sections?: Record<string, { parts?: any[] }> }) : {};
+    const allParts = Object.values(bomObj.sections || {}).flatMap((s) => (Array.isArray(s?.parts) ? s.parts : []));
+    const mappedMaterialCount = allParts.filter((p) => p?.materialId || p?.materialCode).length;
+    return {
+      code: m.code,
+      name: m.name,
+      processCount,
+      bomPartCount: allParts.length,
+      mappedMaterialCount,
+    };
+  }, [masterProductId, masterProducts]);
 
   const startingPriceLabel = useMemo(() => {
     const prices = (product.variants || [])
@@ -374,6 +564,34 @@ export default function ProductEditorClient({
     <div className="p-6 max-w-[1440px] mx-auto space-y-5">
       <BlockingSaveOverlay active={saving} />
 
+      {isDirty && canEdit && (
+        <div
+          role="status"
+          className="sticky top-3 z-30 bg-[#000000] text-white rounded-xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-3"
+        >
+          <span className="text-[12.5px] font-semibold">
+            Unsaved edits on {product.name}. Save changes to update storefront &amp; variant matrix.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={discardChanges}
+              className="h-8 px-3 rounded-lg border border-white/25 text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-white/10"
+            >
+              <RotateCcw size={12} />
+              <span>Discard</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => saveProductFields()}
+              className="h-8 px-3.5 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-bold cursor-pointer"
+            >
+              Save Changes
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
@@ -521,6 +739,7 @@ export default function ProductEditorClient({
           books={books}
           shades={shades}
           erpVariants={erpVariants}
+          linkedMasterSummary={linkedMasterSummary}
           mainVariantKey={mainVariantKey}
           setMainVariantKey={setMainVariantKey}
           currentUserId={currentUserId}
@@ -541,7 +760,7 @@ export default function ProductEditorClient({
             <div>
               <h2 className="text-[15px] font-bold text-[#000000]">Made-to-Order Option Groups</h2>
               <p className="text-[12px] text-[#6B7280]">
-                Configure frame finishes, weave styles, or cushion profiles specific to this product.
+                Configure frame finishes, secondary fabrics, weave styles, or cushion profiles specific to this product.
               </p>
             </div>
             <button
@@ -574,9 +793,9 @@ export default function ProductEditorClient({
             <div className="space-y-3">
               {extraOptions.map((opt, idx) => (
                 <div key={idx} className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3] space-y-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <input
-                      className="h-9 px-3 rounded border border-[#D8D3CB] bg-white text-[13px] font-semibold flex-1"
+                      className="h-9 px-3 rounded border border-[#D8D3CB] bg-white text-[13px] font-semibold flex-1 min-w-[180px]"
                       value={opt.label}
                       onChange={(e) =>
                         setExtraOptions((prev) =>
@@ -584,6 +803,25 @@ export default function ProductEditorClient({
                         )
                       }
                     />
+                    <select
+                      value={opt.kind || 'values'}
+                      onChange={(e) => {
+                        const kind = e.target.value as 'values' | 'fabric';
+                        setExtraOptions((prev) =>
+                          prev.map((x, i) =>
+                            i === idx
+                              ? kind === 'fabric'
+                                ? { ...x, kind, codes: x.codes || shades.slice(0, 3).map((s: any) => s.code), defaultCode: x.defaultCode || shades[0]?.code || '' }
+                                : { ...x, kind, values: x.values || [{ code: 'STD', name: 'Standard', hex: '#8a8178', priceDeltaPaise: 0 }], defaultCode: 'STD' }
+                              : x
+                          )
+                        );
+                      }}
+                      className="h-9 px-2.5 rounded border border-[#D8D3CB] bg-white text-[12px]"
+                    >
+                      <option value="values">Custom Values</option>
+                      <option value="fabric">Fabric from Shade Card</option>
+                    </select>
                     <button
                       type="button"
                       onClick={() => setExtraOptions((prev) => prev.filter((_, i) => i !== idx))}
@@ -592,11 +830,38 @@ export default function ProductEditorClient({
                       Remove
                     </button>
                   </div>
-                  <div className="text-[12px] text-[#6B7280]">
-                    {(opt.values || [])
-                      .map((v: any) => `${v.name} (+${formatRupeesFromPaise(v.priceDeltaPaise || 0)})`)
-                      .join(' · ')}
-                  </div>
+                  {opt.kind === 'fabric' ? (
+                    <div className="text-[12px] text-[#6B7280] space-y-2">
+                      <div>Offered fabric codes (comma-separated):</div>
+                      <input
+                        type="text"
+                        value={(opt.codes || []).join(', ')}
+                        onChange={(e) =>
+                          setExtraOptions((prev) =>
+                            prev.map((x, i) =>
+                              i === idx
+                                ? {
+                                    ...x,
+                                    codes: e.target.value
+                                      .split(',')
+                                      .map((s) => s.trim().toUpperCase())
+                                      .filter(Boolean),
+                                  }
+                                : x
+                            )
+                          )
+                        }
+                        placeholder="NOVEL-07, ALTRA-02"
+                        className="w-full h-9 px-3 rounded border border-[#D8D3CB] bg-white text-[12px] font-mono"
+                      />
+                    </div>
+                  ) : (
+                    <div className="text-[12px] text-[#6B7280]">
+                      {(opt.values || [])
+                        .map((v: any) => `${v.name} (+${formatRupeesFromPaise(v.priceDeltaPaise || 0)})`)
+                        .join(' · ')}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

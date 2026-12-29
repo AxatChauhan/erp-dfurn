@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 type TextSection = 'seo' | 'about' | 'faqs' | 'alt';
 
@@ -45,6 +46,31 @@ export default function ProductTextTab({
   setAltTexts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {
   const [sub, setSub] = useState<TextSection>('seo');
+  const [draftBusy, setDraftBusy] = useState(false);
+
+  const handleGenerateDraft = async () => {
+    setDraftBusy(true);
+    try {
+      const res = await fetch(`/api/d2c-admin/products/${encodeURIComponent(slug)}/ai-draft`, {
+        method: 'POST',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok || !json.draft) {
+        toast.error(json.error || 'Could not generate copy draft.');
+        return;
+      }
+      const d = json.draft;
+      if (!seoTitle.trim()) setSeoTitle(d.seoTitle);
+      if (!seoDescription.trim()) setSeoDescription(d.seoDescription);
+      if (!intro.trim()) setIntro(d.intro);
+      if (!paragraphsText.trim()) setParagraphsText((d.descriptionParagraphs || []).join('\n\n'));
+      if (!highlightsText.trim()) setHighlightsText((d.highlights || []).join('\n'));
+      setAltTexts((prev) => ({ ...(d.altTexts || {}), ...prev }));
+      toast.success('Filled empty website text fields for review. Click Save Changes when ready.');
+    } finally {
+      setDraftBusy(false);
+    }
+  };
 
   const previewTitle = seoTitle.trim() || `${productName} · D'furn`;
   const previewDesc =
@@ -76,6 +102,20 @@ export default function ProductTextTab({
             {label}
           </button>
         ))}
+
+        <div className="mt-4 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3] space-y-2 text-[11.5px]">
+          <div className="font-bold text-[#000000]">Write Copy Draft</div>
+          <p className="text-[#6B7280]">Fills only empty SEO, intro, highlights, and alt text fields from product specs.</p>
+          <button
+            type="button"
+            disabled={draftBusy}
+            onClick={handleGenerateDraft}
+            className="w-full h-8 px-3 rounded-lg bg-[#000000] hover:bg-[#333333] text-white text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles size={13} />
+            <span>{draftBusy ? 'Drafting...' : 'Draft Empty Fields'}</span>
+          </button>
+        </div>
 
         <div className="mt-4 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E5DFD3] space-y-1.5 text-[11.5px]">
           <div className="font-bold text-[#000000]">Ready for AI Answers</div>

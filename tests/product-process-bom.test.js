@@ -164,3 +164,17 @@ test('Task 5 RED: generateNextShadeCode picks sequential zero-padded code and de
   assert.equal(flagged['4s:glc-01'] != null, true);
   assert.equal(flagged['3s:glc-01'] == null, true);
 });
+
+test('Task 6 RED: buildDeterministicCopyDraft respects SEO limits and generates alt texts', async () => {
+  const warnings = await import('../src/lib/d2c/variant-warnings.ts');
+  const draft = warnings.buildDeterministicCopyDraft({
+    name: 'Kumo Curved Sofa',
+    categoryName: 'Sofas',
+    shades: [{ code: 'NOVEL-07', name: 'Teal' }],
+    sizes: [{ label: '3-Seater', lMm: 2100, bMm: 950, hMm: 780 }],
+  });
+  assert.equal(draft.seoTitle.length > 0 && draft.seoTitle.length <= 50, true);
+  assert.equal(draft.seoDescription.length >= 120 && draft.seoDescription.length <= 160, true);
+  assert.equal(draft.highlights.length >= 3 && draft.highlights.length <= 5, true);
+  assert.equal(draft.altTexts['novel-07'].includes('Teal'), true);
+});
