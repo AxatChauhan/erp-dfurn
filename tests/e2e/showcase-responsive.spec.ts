@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function skipIntroIfPresent(page: Page) {
   await page.addInitScript(() => {
     try {
-      window.sessionStorage.setItem('dfurn-d2c-intro-done', '1');
+      window.sessionStorage.setItem('dfurn_d2c_intro_seen', '1');
       document.documentElement.setAttribute('data-d2c-intro', 'skip');
     } catch {
       // ignore storage errors
@@ -75,6 +75,15 @@ test.describe('Phone Hero Single-Category & Touch Behaviors (375x812)', () => {
     const hero = page.getByTestId('d2c-room-wipe-hero');
     await expect(hero).toBeVisible();
     await expect(hero).toHaveAttribute('data-mobile-single-category', 'true');
+
+    // Halfway hero scroll on mobile settles cleanly to Furnished (100%) instead of stalling mid-wipe
+    const scrollable = await hero.evaluate((el) => Math.max(1, (el as HTMLElement).offsetHeight - window.innerHeight));
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(scrollable * 0.65));
+    await expect(async () => {
+      const pctText = await page.getByTestId('d2c-hero-furnished-pct').innerText();
+      const pct = Number(pctText.replace(/\D/g, ''));
+      expect(pct === 0 || pct === 100).toBe(true);
+    }).toPass({ timeout: 2500 });
   });
 
   test('Mobile navbar drawer opens and expands category accordion', async ({ page }) => {
@@ -184,5 +193,14 @@ test.describe('Landscape Phone Hero Single-Category (844x390 touch)', () => {
     const hero = page.getByTestId('d2c-room-wipe-hero');
     await expect(hero).toBeVisible();
     await expect(hero).toHaveAttribute('data-mobile-single-category', 'true');
+
+    // Halfway hero scroll on mobile settles cleanly to Furnished (100%) instead of stalling mid-wipe
+    const scrollable = await hero.evaluate((el) => Math.max(1, (el as HTMLElement).offsetHeight - window.innerHeight));
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(scrollable * 0.65));
+    await expect(async () => {
+      const pctText = await page.getByTestId('d2c-hero-furnished-pct').innerText();
+      const pct = Number(pctText.replace(/\D/g, ''));
+      expect(pct === 0 || pct === 100).toBe(true);
+    }).toPass({ timeout: 2500 });
   });
 });

@@ -161,7 +161,7 @@ export function BrandStoryAndSpacesSection() {
       id="sec-brand-story"
       data-testid="d2c-brand-story-section"
       data-d2c-snap-section="true"
-      data-d2c-continuous-zone="true"
+      data-d2c-stage-fractions="0,0.333333,0.666667,1"
       aria-label="Scrollable D'furn story, process, materials, and client spaces"
       className="relative bg-[#141311] text-white"
       style={compactLayout ? undefined : { height: '280svh' }}

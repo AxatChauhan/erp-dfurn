@@ -214,7 +214,7 @@ export function ProcessJourneySection() {
       id="sec-journey"
       data-testid="d2c-process-journey"
       data-d2c-snap-section="true"
-      data-d2c-continuous-zone="true"
+      data-d2c-stage-fractions="0,0.18,0.34,0.51,0.67,0.84,1"
       aria-label="Order to installation by D'furn Crew visual film journey"
       className="relative bg-white text-[#141311] px-4 sm:px-8 lg:px-12 py-10 sm:py-12"
       style={compactLayout ? undefined : { height: '275svh' }}

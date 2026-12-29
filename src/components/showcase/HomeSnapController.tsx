@@ -1,19 +1,34 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { computeSnapStepTarget, easeInOutCubic } from './d2cMotionUtils';
+import {
+  computeHeroStageStops,
+  computeLinearStageStops,
+  computeRoomWipeState,
+  computeSnapStepTarget,
+  easeInOutCubic,
+} from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
 import { useCompactStageLayout } from './usePhoneLayout';
 
+/**
+ * Unified stage-snap controller for the showcase home page:
+ * - Hero (RoomWipeHero): snaps cleanly to Unfurnished (0%) and Furnished (100%) stages per room
+ *   on both desktop wheel and mobile touch/drag release.
+ * - All post-hero sections & multi-stage tracks (Craft Proof, Brand Story, Process Journey):
+ *   snaps stage-by-stage on desktop wheel & scroll settle without stopping mid-morph,
+ *   while leaving Footer + Loopback completely free-scrolling.
+ */
 export function HomeSnapController() {
   const { isOverlayOpen } = useShowcase();
   const compactLayout = useCompactStageLayout();
   const animatingRef = useRef(false);
+  const animStepYRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<number | null>(null);
+  const touchActiveRef = useRef(false);
 
   useEffect(() => {
-    if (compactLayout) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -22,66 +37,110 @@ export function HomeSnapController() {
     const getGeometry = () => {
       const hero = document.querySelector<HTMLElement>('[data-testid="d2c-room-wipe-hero"]');
       const footer = document.querySelector<HTMLElement>('[data-testid="d2c-footer"]');
+      const vh = window.innerHeight || 720;
+
+      let heroStops: number[] = [];
+      let heroTopY = 0;
+      let heroScrollable = 0;
+      let heroRoomCount = 1;
+      let heroBottomY = 0;
+
+      if (hero) {
+        heroTopY = Math.round(hero.getBoundingClientRect().top + window.scrollY);
+        heroScrollable = Math.max(0, hero.offsetHeight - vh);
+        heroRoomCount = Math.max(1, Number(hero.getAttribute('data-room-count') || '1') || 1);
+        heroStops = computeHeroStageStops(heroTopY, heroScrollable, heroRoomCount);
+        heroBottomY = heroTopY + hero.offsetHeight;
+      }
+
+      const postStops: number[] = [];
       const stopEls = Array.from(
         document.querySelectorAll<HTMLElement>('[data-d2c-snap-section="true"]')
       );
-      const stops = stopEls
-        .map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY))
-        .sort((a, b) => a - b);
-      const heroBottomY = hero
-        ? Math.round(hero.getBoundingClientRect().top + window.scrollY + hero.offsetHeight)
-        : stops[0] ?? 0;
+      for (const el of stopEls) {
+        const elTop = Math.round(el.getBoundingClientRect().top + window.scrollY);
+        const fractionsRaw = el.getAttribute('data-d2c-stage-fractions');
+        const scrollable = Math.max(0, el.offsetHeight - vh);
+        if (!compactLayout && fractionsRaw && scrollable > 40) {
+          const fractions = fractionsRaw
+            .split(',')
+            .map((v) => Number(v.trim()))
+            .filter((n) => Number.isFinite(n));
+          if (fractions.length > 0) {
+            postStops.push(...computeLinearStageStops(elTop, scrollable, fractions));
+            continue;
+          }
+        }
+        postStops.push(elTop);
+      }
+
+      const rawCombined = [...heroStops, ...postStops].sort((a, b) => a - b);
+      const stops: number[] = [];
+      for (const s of rawCombined) {
+        if (stops.length === 0 || s - stops[stops.length - 1] > 12) {
+          stops.push(s);
+        }
+      }
+
+      const firstPostStop = postStops.length > 0 ? Math.min(...postStops) : heroBottomY;
       const footerStartY = footer
         ? Math.round(footer.getBoundingClientRect().top + window.scrollY)
         : Infinity;
-      const continuousZones = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-d2c-continuous-zone="true"]')
-      ).map((el) => {
-        const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
-        return { start: top, end: top + el.offsetHeight };
-      });
-      return { stops, heroBottomY, footerStartY, continuousZones };
+
+      return {
+        stops,
+        heroStops,
+        heroTopY,
+        heroScrollable,
+        heroRoomCount,
+        heroBottomY,
+        firstPostStop,
+        footerStartY,
+      };
     };
 
-    const isInsideContinuousZone = (
-      y: number,
-      dir: 1 | -1,
-      zones: Array<{ start: number; end: number }>
-    ) => {
-      const vh = window.innerHeight;
-      for (const z of zones) {
-        const scrollMax = z.end - vh;
-        if (scrollMax <= z.start + 40) continue;
-        // Let wheel/scroll flow continuously everywhere inside the scrub track
-        if (dir > 0 && y >= z.start - 4 && y < scrollMax - 12) return true;
-        if (dir < 0 && y > z.start + 24 && y <= scrollMax + 24) return true;
-      }
-      return false;
-    };
-
-    const animateScrollTo = (targetY: number, durationMs = 620) => {
+    const stopAnimation = () => {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
+      animatingRef.current = false;
+      animStepYRef.current = null;
+    };
+
+    const animateScrollTo = (targetY: number, durationMs = 540) => {
+      stopAnimation();
       const startY = window.scrollY;
       const diff = targetY - startY;
       if (Math.abs(diff) < 2) return;
 
       animatingRef.current = true;
+      animStepYRef.current = startY;
       const startAt = performance.now();
 
       const step = (now: number) => {
+        // Abort cleanly if an external programmatic scroll jumped elsewhere
+        if (
+          animStepYRef.current !== null &&
+          Math.abs(window.scrollY - animStepYRef.current) > 72
+        ) {
+          stopAnimation();
+          return;
+        }
         const elapsed = now - startAt;
         const t = Math.min(1, elapsed / durationMs);
         const eased = easeInOutCubic(t);
-        window.scrollTo({ top: startY + diff * eased, behavior: 'instant' });
+        const nextY = Math.round(startY + diff * eased);
+        animStepYRef.current = nextY;
+        window.scrollTo({ top: nextY, behavior: 'instant' });
         if (t < 1) {
           rafRef.current = window.requestAnimationFrame(step);
         } else {
           rafRef.current = null;
+          animStepYRef.current = null;
           window.setTimeout(() => {
             animatingRef.current = false;
-          }, 90);
+          }, 80);
         }
       };
 
@@ -92,29 +151,20 @@ export function HomeSnapController() {
     let wheelResetTimer: number | null = null;
 
     const onWheel = (e: WheelEvent) => {
-      if (isOverlayOpen || window.innerWidth < 1024) return;
+      if (compactLayout || isOverlayOpen || window.innerWidth < 1024) return;
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 2) return;
 
-      const { stops, heroBottomY, footerStartY, continuousZones } = getGeometry();
+      const { stops, footerStartY } = getGeometry();
       if (stops.length === 0) return;
 
       const firstStop = stops[0];
       const lastStop = stops[stops.length - 1];
       const y = window.scrollY;
-      const wheelDir: 1 | -1 = e.deltaY > 0 ? 1 : -1;
 
-      // Never snap inside continuous-scroll scrub zones (e.g., 0-100 doodle journey)
-      if (isInsideContinuousZone(y, wheelDir, continuousZones)) return;
-
-      // Stay free-scrolling inside Hero above post-hero boundary
-      const enteringPostHero = e.deltaY > 0 && y >= heroBottomY - window.innerHeight * 0.45 && y < firstStop - 40;
-      const insidePostHero = y >= firstStop - 36 && y < footerStartY - window.innerHeight * 0.35;
-
-      // Inside or near Footer: NEVER snap (lets loopback flow naturally)
+      // Never snap inside or near Footer (lets Footer + InfiniteLoopShell flow freely)
       if (y >= lastStop + 24 && e.deltaY > 0) return;
       if (y >= footerStartY - 40 && e.deltaY > 0) return;
-
-      if (!enteringPostHero && !insidePostHero) return;
+      if (y <= firstStop + 8 && e.deltaY < 0) return;
 
       e.preventDefault();
       if (animatingRef.current) return;
@@ -130,11 +180,6 @@ export function HomeSnapController() {
       const dir: 1 | -1 = wheelAccum > 0 ? 1 : -1;
       wheelAccum = 0;
 
-      if (enteringPostHero && dir > 0) {
-        animateScrollTo(firstStop, 640);
-        return;
-      }
-
       const target = computeSnapStepTarget({
         scrollY: y,
         direction: dir,
@@ -143,53 +188,110 @@ export function HomeSnapController() {
       });
 
       if (target !== null) {
-        animateScrollTo(target, 620);
-      } else if (dir < 0 && y <= firstStop + 40) {
-        // Release smoothly back into the bottom of the Hero
-        animateScrollTo(Math.max(0, firstStop - window.innerHeight * 0.85), 560);
-      } else if (dir > 0 && y >= lastStop - 40) {
-        // Release smoothly toward the Footer (snap-free)
-        animateScrollTo(Math.min(footerStartY, lastStop + window.innerHeight * 0.72), 560);
+        animateScrollTo(target, 540);
+      } else if (dir > 0 && y >= lastStop - 36) {
+        animateScrollTo(Math.min(footerStartY, lastStop + window.innerHeight * 0.72), 540);
       }
     };
 
-    // Fallback touch/scrollbar settle on desktop only (never hijack touch scrolling on <1024px or short screens)
-    const onScroll = () => {
-      if (animatingRef.current || isOverlayOpen || window.innerWidth < 1024 || window.innerHeight < 620) return;
-      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
-      settleTimerRef.current = window.setTimeout(() => {
-        if (animatingRef.current || isOverlayOpen || window.innerWidth < 1024 || window.innerHeight < 620) return;
-        const { stops, footerStartY, continuousZones } = getGeometry();
-        if (stops.length === 0) return;
-        const y = window.scrollY;
-        const firstStop = stops[0];
-        const lastStop = stops[stops.length - 1];
-        if (isInsideContinuousZone(y, 1, continuousZones) || isInsideContinuousZone(y, -1, continuousZones)) {
+    const runHeroOrStageSettle = () => {
+      if (animatingRef.current || isOverlayOpen || touchActiveRef.current) return;
+      const {
+        stops,
+        heroStops,
+        heroTopY,
+        heroScrollable,
+        heroRoomCount,
+        heroBottomY,
+        firstPostStop,
+        footerStartY,
+      } = getGeometry();
+      const y = window.scrollY;
+
+      // Inside Hero (desktop & mobile touch): never leave hero half-wiped between Unfurnished and Furnished
+      if (heroStops.length > 0 && heroScrollable > 20 && y < firstPostStop - 24) {
+        if (y > heroTopY + heroScrollable + 20 && y >= heroBottomY - window.innerHeight * 0.45) {
+          // Released in the exit apron toward Category section on mobile/desktop -> settle cleanly
+          const distToFurnished = Math.abs(y - heroStops[heroStops.length - 1]);
+          const distToCat = Math.abs(y - firstPostStop);
+          animateScrollTo(distToCat <= distToFurnished ? firstPostStop : heroStops[heroStops.length - 1], 420);
           return;
         }
-        if (y < firstStop - 40 || y >= lastStop + 48 || y >= footerStartY - 80) return;
+        const p = Math.max(0, Math.min(1, (y - heroTopY) / heroScrollable));
+        const wipeState = computeRoomWipeState(p, heroRoomCount);
+        const onHoldPlateau =
+          (wipeState.wipeProgress <= 0.02 || wipeState.wipeProgress >= 0.98) &&
+          wipeState.roomTransitionProgress <= 0.02;
+        if (onHoldPlateau) return;
 
-        let nearest = stops[0];
-        let minDist = Math.abs(y - nearest);
-        for (const s of stops) {
+        let nearestHero = heroStops[0];
+        let minDist = Math.abs(y - nearestHero);
+        for (const s of heroStops) {
           const d = Math.abs(y - s);
           if (d < minDist) {
             minDist = d;
-            nearest = s;
+            nearestHero = s;
           }
         }
-        if (minDist > 12 && minDist < window.innerHeight * 0.45) {
-          animateScrollTo(nearest, 480);
+        if (minDist > 16) {
+          animateScrollTo(nearestHero, 420);
         }
-      }, 140);
+        return;
+      }
+
+      // Post-hero desktop stage settle (disabled on mobile/compact layouts so stacked cards scroll freely)
+      if (compactLayout || window.innerWidth < 1024 || window.innerHeight < 620) return;
+      if (stops.length === 0) return;
+      const lastStop = stops[stops.length - 1];
+      if (y >= lastStop + 48 || y >= footerStartY - 80) return;
+
+      let nearest = stops[0];
+      let minDist = Math.abs(y - nearest);
+      for (const s of stops) {
+        const d = Math.abs(y - s);
+        if (d < minDist) {
+          minDist = d;
+          nearest = s;
+        }
+      }
+      if (minDist > 42 && minDist < window.innerHeight * 0.45) {
+        animateScrollTo(nearest, 460);
+      }
+    };
+
+    const scheduleSettle = (delayMs = 200) => {
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = window.setTimeout(runHeroOrStageSettle, delayMs);
+    };
+
+    const onScroll = () => {
+      if (animatingRef.current || isOverlayOpen) return;
+      scheduleSettle(200);
+    };
+
+    const onTouchStart = () => {
+      touchActiveRef.current = true;
+      stopAnimation();
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
+    };
+
+    const onTouchEnd = () => {
+      touchActiveRef.current = false;
+      scheduleSettle(120);
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     return () => {
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('scroll', onScroll);
-      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      stopAnimation();
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
       if (wheelResetTimer !== null) window.clearTimeout(wheelResetTimer);
     };

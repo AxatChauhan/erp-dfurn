@@ -83,6 +83,7 @@ export function RoomWipeHero() {
     <section
       ref={trackRef}
       data-testid="d2c-room-wipe-hero"
+      data-room-count={rooms.length}
       data-mobile-single-category={isPhone ? 'true' : 'false'}
       aria-label={isPhone ? `Walk through empty to furnished ${activeRoom.title}` : 'Walk through empty to furnished rooms'}
       className="relative w-full bg-[#141311]"

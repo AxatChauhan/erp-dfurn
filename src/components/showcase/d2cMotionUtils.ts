@@ -194,6 +194,44 @@ export function computeSnapStepTarget(input: SnapStepInput): number | null {
 }
 
 /**
+ * Generates pure Unfurnished (wipeProgress = 0) and Furnished (wipeProgress = 1)
+ * scroll Y stage stops for RoomWipeHero across `roomCount` rooms.
+ */
+export function computeHeroStageStops(
+  heroTop: number,
+  totalScrollable: number,
+  roomCount: number
+): number[] {
+  const safeTop = Number.isFinite(heroTop) ? heroTop : 0;
+  const safeScroll = Math.max(0, Number.isFinite(totalScrollable) ? totalScrollable : 0);
+  if (roomCount <= 1) {
+    return [Math.round(safeTop), Math.round(safeTop + safeScroll)];
+  }
+  const stops: number[] = [];
+  for (let i = 0; i < roomCount; i += 1) {
+    const emptyLocal = i === 0 ? 0 : 0.06;
+    const furnishedLocal = 0.76;
+    stops.push(Math.round(safeTop + ((i + emptyLocal) / roomCount) * safeScroll));
+    stops.push(Math.round(safeTop + ((i + furnishedLocal) / roomCount) * safeScroll));
+  }
+  return stops;
+}
+
+/**
+ * Maps fractional progress values [0..1] into concrete document scroll Y stops
+ * for multi-stage scroll-driven sections (Craft Proof, Brand Story, Process Journey).
+ */
+export function computeLinearStageStops(
+  sectionTop: number,
+  scrollableHeight: number,
+  fractions: number[]
+): number[] {
+  const safeTop = Number.isFinite(sectionTop) ? sectionTop : 0;
+  const safeScroll = Math.max(0, Number.isFinite(scrollableHeight) ? scrollableHeight : 0);
+  return fractions.map((f) => Math.round(safeTop + clamp01(f) * safeScroll));
+}
+
+/**
  * Wraps carousel indices seamlessly between 0 and totalSlides - 1.
  */
 export function computeWrappedSlideIndex(

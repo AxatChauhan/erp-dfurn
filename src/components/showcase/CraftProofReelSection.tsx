@@ -168,7 +168,7 @@ export function CraftProofReelSection() {
       id="sec-craft-reel"
       data-testid="d2c-craft-proof-reel"
       data-d2c-snap-section="true"
-      data-d2c-continuous-zone="true"
+      data-d2c-stage-fractions="0,0.333333,0.666667,1"
       aria-label="Dynamic handcrafting workshop morph showcase"
       className="relative bg-[#FAF8F5] text-[#141311] border-y border-[#e6e3dd]"
       style={compactLayout ? undefined : { height: '260svh' }}

@@ -231,3 +231,32 @@ test('single-category mobile hero maps scroll progress 0..1 cleanly onto room 0'
     roomTransitionProgress: 0,
   });
 });
+
+test('computeHeroStageStops yields clean Unfurnished (0) and Furnished (1) stops per room', () => {
+  const { computeHeroStageStops, computeRoomWipeState } = require(utilsPath);
+
+  const mobileStops = computeHeroStageStops(0, 520, 1);
+  assert.deepEqual(mobileStops, [0, 520]);
+  assert.equal(computeRoomWipeState(mobileStops[0] / 520, 1).wipeProgress, 0);
+  assert.equal(computeRoomWipeState(mobileStops[1] / 520, 1).wipeProgress, 1);
+
+  const totalScrollable = 3780;
+  const desktopStops = computeHeroStageStops(0, totalScrollable, 5);
+  assert.equal(desktopStops.length, 10);
+  for (let i = 0; i < 5; i += 1) {
+    const emptyState = computeRoomWipeState(desktopStops[i * 2] / totalScrollable, 5);
+    const furnishedState = computeRoomWipeState(desktopStops[i * 2 + 1] / totalScrollable, 5);
+    assert.equal(emptyState.roomIndex, i);
+    assert.equal(emptyState.wipeProgress, 0);
+    assert.equal(emptyState.roomTransitionProgress, 0);
+    assert.equal(furnishedState.roomIndex, i);
+    assert.equal(furnishedState.wipeProgress, 1);
+    assert.equal(furnishedState.roomTransitionProgress, 0);
+  }
+});
+
+test('computeLinearStageStops computes exact Y stops from stage fractions', () => {
+  const { computeLinearStageStops } = require(utilsPath);
+  const stops = computeLinearStageStops(5940, 1152, [0, 1 / 3, 2 / 3, 1]);
+  assert.deepEqual(stops, [5940, 6324, 6708, 7092]);
+});
