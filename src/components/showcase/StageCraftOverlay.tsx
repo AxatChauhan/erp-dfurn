@@ -54,8 +54,8 @@ export interface StageCraftOverlayProps {
   showAllCards?: boolean;
   /** Optional controlled active callout id. */
   activeCalloutId?: string | null;
-  /** Callback when a callout pinpoint is activated. */
-  onActiveChange?: (callout: JoineryCallout) => void;
+  /** Callback when a callout pinpoint is activated or cleared. */
+  onActiveChange?: (callout: JoineryCallout | null) => void;
   /** Callback when user clicks the action inside an interactive callout pop-up. */
   onCalloutAction?: (callout: JoineryCallout, triggerEl?: HTMLElement | null) => void;
   /** Optional custom labels for the bottom-left inspect toggle pill. */
@@ -192,11 +192,15 @@ export function StageCraftOverlay({
         if (e.pointerType !== 'mouse') return;
         setStageHover(false);
         setInspectOn(false);
-        if (!showAllCards) setInternalActiveId(null);
+        if (!showAllCards) {
+          setInternalActiveId(null);
+          onActiveChange?.(null);
+        }
       }}
       onClick={() => {
         if (isTouchLike && !showAllCards && internalActiveId) {
           setInternalActiveId(null);
+          onActiveChange?.(null);
         }
       }}
     >
@@ -297,6 +301,7 @@ export function StageCraftOverlay({
                             <button
                               key={sw.name}
                               type="button"
+                              data-df-compact="true"
                               title={sw.name}
                               aria-label={`Change ${c.part} color to ${sw.name}`}
                               aria-pressed={isSelected}
@@ -364,6 +369,9 @@ export function StageCraftOverlay({
               setInspectOn(next);
               if (next && !activeId && callouts[0]) {
                 setSelected(callouts[0]);
+              } else if (!next && !showAllCards) {
+                setInternalActiveId(null);
+                onActiveChange?.(null);
               }
             }}
           >

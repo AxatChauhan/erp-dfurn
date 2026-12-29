@@ -629,8 +629,12 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
                       </button>
 
                       <div
-                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isExpanded ? 'grid-rows-[1fr] opacity-100 pb-3' : 'grid-rows-[0fr] opacity-0'
+                        inert={!isExpanded}
+                        aria-hidden={!isExpanded}
+                        className={`grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isExpanded
+                            ? 'grid-rows-[1fr] opacity-100 visible pb-3'
+                            : 'grid-rows-[0fr] opacity-0 invisible'
                         }`}
                       >
                         <div className="overflow-hidden pl-2 space-y-1.5">

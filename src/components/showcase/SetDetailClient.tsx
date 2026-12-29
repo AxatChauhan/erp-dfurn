@@ -205,7 +205,7 @@ export function SetDetailClient({ set }: { set: ResolvedShowcaseSet }) {
                         defaultInspect={false}
                         hideHud
                         activeCalloutId={activePinId}
-                        onActiveChange={(c) => setActivePinId(c.id)}
+                        onActiveChange={(c) => setActivePinId(c?.id ?? null)}
                         onCalloutAction={(c, triggerEl) => {
                           if (c.href) {
                             navigateWithOrigin(c.href, triggerEl, c.productId);

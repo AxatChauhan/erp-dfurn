@@ -78,7 +78,8 @@ async function redisSet<T>(key: string, value: T, ttlSeconds: number): Promise<v
         Authorization: `Bearer ${cfg.token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(JSON.stringify(value)),
+      // Upstash REST POST /set stores request body verbatim, so serialize once
+      body: JSON.stringify(value),
       signal: AbortSignal.timeout(1200),
     });
   } catch {
@@ -126,23 +127,37 @@ export async function cacheInvalidatePrefixes(prefixes: string[]): Promise<void>
 
   for (const prefix of prefixes) {
     try {
-      const scanRes = await fetch(
-        `${cfg.url}/keys/${encodeURIComponent(`${prefix}*`)}`,
-        {
+      let cursor = '0';
+      const matched: string[] = [];
+      let safety = 0;
+      do {
+        const scanRes = await fetch(
+          `${cfg.url}/scan/${cursor}?match=${encodeURIComponent(`${prefix}*`)}&count=100`,
+          {
+            headers: { Authorization: `Bearer ${cfg.token}` },
+            cache: 'no-store',
+            signal: AbortSignal.timeout(1500),
+          }
+        );
+        if (!scanRes.ok) break;
+        const scanJson = (await scanRes.json().catch(() => null)) as {
+          result?: [string, string[]];
+        } | null;
+        if (!Array.isArray(scanJson?.result) || scanJson.result.length < 2) break;
+        cursor = String(scanJson.result[0] ?? '0');
+        const batch = Array.isArray(scanJson.result[1]) ? scanJson.result[1] : [];
+        matched.push(...batch);
+        safety += 1;
+      } while (cursor !== '0' && safety < 20);
+
+      for (let i = 0; i < matched.length; i += 50) {
+        const chunk = matched.slice(i, i + 50);
+        await fetch(`${cfg.url}/del/${chunk.map((k) => encodeURIComponent(k)).join('/')}`, {
+          method: 'POST',
           headers: { Authorization: `Bearer ${cfg.token}` },
-          cache: 'no-store',
           signal: AbortSignal.timeout(1500),
-        }
-      );
-      if (!scanRes.ok) continue;
-      const scanJson = (await scanRes.json().catch(() => null)) as { result?: string[] } | null;
-      const keys = Array.isArray(scanJson?.result) ? scanJson.result : [];
-      if (keys.length === 0) continue;
-      await fetch(`${cfg.url}/del/${keys.map((k) => encodeURIComponent(k)).join('/')}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${cfg.token}` },
-        signal: AbortSignal.timeout(1500),
-      });
+        });
+      }
     } catch {
       // Non-fatal
     }

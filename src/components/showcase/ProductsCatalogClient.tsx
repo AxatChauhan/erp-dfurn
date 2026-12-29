@@ -67,33 +67,39 @@ function ProductsCatalogInner() {
   const [apiSlugs, setApiSlugs] = useState<string[] | null>(null);
   const [apiHasMore, setApiHasMore] = useState(false);
   const [apiLoading, setApiLoading] = useState(false);
-  const [apiOffset, setApiOffset] = useState(0);
+  const [apiPage, setApiPage] = useState(1);
 
   useEffect(() => {
     setVisibleCount(CATALOG_PAGE_SIZE);
   }, [activeCat, material, priceBucket, readyOnly, debouncedQuery]);
 
   const fetchSearchPage = useCallback(
-    async (qText: string, offset: number, append: boolean, signal?: AbortSignal) => {
+    async (qText: string, pageNum: number, append: boolean, signal?: AbortSignal) => {
       setApiLoading(true);
       try {
+        const bucket = PRICE_BUCKETS.find((b) => b.id === priceBucket) ?? PRICE_BUCKETS[0];
         const params = new URLSearchParams({
           q: qText,
           limit: String(CATALOG_PAGE_SIZE),
-          offset: String(offset),
+          page: String(pageNum),
         });
-        if (activeCat !== 'all') params.set('category', activeCat);
+        if (activeCat !== 'all') params.set('space', activeCat);
         if (material !== 'All') params.set('material', material);
+        if (readyOnly) params.set('readyOnly', 'true');
+        if (bucket.min > 0) params.set('minPrice', String(bucket.min));
+        if (Number.isFinite(bucket.max)) params.set('maxPrice', String(bucket.max));
+
         const res = await fetch(`/api/showcase/search?${params.toString()}`, { signal });
         if (!res.ok) throw new Error('Search failed');
         const data = (await res.json()) as {
           items?: Array<{ id: string }>;
           hasMore?: boolean;
+          page?: number;
         };
         const ids = (data.items ?? []).map((item) => item.id);
         setApiSlugs((prev) => (append && prev ? Array.from(new Set([...prev, ...ids])) : ids));
         setApiHasMore(Boolean(data.hasMore));
-        setApiOffset(offset + ids.length);
+        setApiPage(Number(data.page ?? pageNum));
       } catch (err) {
         if ((err as { name?: string })?.name !== 'AbortError') {
           setApiSlugs(null);
@@ -103,7 +109,7 @@ function ProductsCatalogInner() {
         setApiLoading(false);
       }
     },
-    [activeCat, material]
+    [activeCat, material, priceBucket, readyOnly]
   );
 
   useEffect(() => {
@@ -111,11 +117,11 @@ function ProductsCatalogInner() {
     if (trimmed.length < 2) {
       setApiSlugs(null);
       setApiHasMore(false);
-      setApiOffset(0);
+      setApiPage(1);
       return;
     }
     const ctrl = new AbortController();
-    fetchSearchPage(trimmed, 0, false, ctrl.signal);
+    fetchSearchPage(trimmed, 1, false, ctrl.signal);
     return () => ctrl.abort();
   }, [debouncedQuery, fetchSearchPage]);
 
@@ -367,12 +373,17 @@ function ProductsCatalogInner() {
                           setVisibleCount((c) => c + CATALOG_PAGE_SIZE);
                         }
                         if (apiHasMore && debouncedQuery.trim().length >= 2) {
-                          fetchSearchPage(debouncedQuery.trim(), apiOffset, true);
+                          setVisibleCount((c) => c + CATALOG_PAGE_SIZE);
+                          fetchSearchPage(debouncedQuery.trim(), apiPage + 1, true);
                         }
                       }}
                       className="min-h-[44px] px-6 rounded-full border border-[#cfcac0] text-[12px] font-medium uppercase tracking-[0.08em] text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] disabled:opacity-50 cursor-pointer transition-colors df-squash-press"
                     >
-                      {apiLoading ? 'Loading…' : `Load more (${filtered.length - displayedProducts.length} more)`}
+                      {apiLoading
+                        ? 'Loading…'
+                        : filtered.length > displayedProducts.length
+                          ? `Load more (${filtered.length - displayedProducts.length} more)`
+                          : 'Load more results'}
                     </button>
                   </div>
                 ) : null}

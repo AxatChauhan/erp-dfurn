@@ -86,9 +86,12 @@ test.describe('Phone Hero Single-Category & Touch Behaviors (375x812)', () => {
 
     const drawer = page.locator('#d2c-mobile-menu');
     await expect(drawer).toBeVisible();
-    const livingToggle = drawer.getByRole('button', { name: /living/i }).first();
-    await livingToggle.click();
+    // Living starts expanded by default
     await expect(drawer.getByRole('link', { name: /indoor sofas/i })).toBeVisible();
+    // Tapping Bedroom expands its range links while collapsing Living
+    const bedroomToggle = drawer.getByRole('button', { name: /bedroom/i }).first();
+    await bedroomToggle.click();
+    await expect(drawer.getByRole('link', { name: /upholstered beds/i })).toBeVisible();
   });
 
   test('Catalog mobile density switch and debounced search overlay work cleanly', async ({ page }) => {

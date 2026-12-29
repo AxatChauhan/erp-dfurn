@@ -27,7 +27,7 @@ import { StageCraftMobileCard, StageCraftOverlay, type JoineryCallout } from './
 import { CipherText } from './CipherText';
 import { CountUpPrice } from './CountUpValue';
 import { computeWrappedSlideIndex, easeInOutCubic } from './d2cMotionUtils';
-import { useCompactStageLayout } from './usePhoneLayout';
+import { useCompactStageLayout, useMediaMatches } from './usePhoneLayout';
 import {
   CUSHION_PROFILE_OPTIONS,
   FRAME_FINISH_OPTIONS,
@@ -81,6 +81,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   const [measuredAspect, setMeasuredAspect] = useState<number | null>(null);
   const [activeCallout, setActiveCallout] = useState<JoineryCallout | null>(null);
   const compactStage = useCompactStageLayout();
+  const isDesktopLg = useMediaMatches('(min-width: 1024px)', true);
   const accordionsTrackRef = useRef<HTMLDivElement | null>(null);
   const accordionManualLockYRef = useRef<number | null>(null);
 
@@ -768,20 +769,26 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             data-testid="d2c-pdp-sheet"
             className="relative z-20 bg-white shadow-[0_-18px_48px_rgba(20,19,17,0.09)]"
           >
-          {/* Mobile header strip (< lg) replaces sticky purchase bar without stealing sticky viewport space */}
-          <div className="lg:hidden px-4 sm:px-8 pt-4 pb-3 border-b border-[#e6e3dd] flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold truncate">
-                {product.rangeLabel} · {product.materialFamily}
-              </p>
-              <p className="text-[22px] sm:text-[26px] font-medium tracking-[-0.025em] leading-tight text-[#141311] truncate">
-                {product.name}
+          {/* Mobile header strip (< lg) owns the sole semantic <h1> when desktop sticky bar is inactive */}
+          {!isDesktopLg ? (
+            <div className="lg:hidden px-4 sm:px-8 pt-4 pb-3 border-b border-[#e6e3dd] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold truncate">
+                  {product.rangeLabel} · {product.materialFamily}
+                </p>
+                <h1
+                  tabIndex={-1}
+                  data-d2c-page-heading="true"
+                  className="text-[22px] sm:text-[26px] font-medium tracking-[-0.025em] leading-tight text-[#141311] truncate focus:outline-none"
+                >
+                  {product.name}
+                </h1>
+              </div>
+              <p className="text-[17px] font-semibold text-[#141311] shrink-0 tabular-nums">
+                <CountUpPrice value={hybridConfig.configuredPriceInr} />
               </p>
             </div>
-            <p className="text-[17px] font-semibold text-[#141311] shrink-0 tabular-nums">
-              <CountUpPrice value={hybridConfig.configuredPriceInr} />
-            </p>
-          </div>
+          ) : null}
 
           {/* Sticky Purchase Bar on lg+ (hidden on < lg in favor of fixed mobile bottom bar) */}
           <div
@@ -789,13 +796,19 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             className="hidden lg:block sticky top-[var(--d2c-nav-h,64px)] h-14 sm:h-16 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40 bg-white border-y border-[#e6e3dd] shadow-[0_1px_0_rgba(20,19,17,0.05)] px-5 sm:px-8 lg:px-12"
           >
             <div className="max-w-[1360px] mx-auto h-full flex items-center justify-between gap-4">
-              <h1
-                tabIndex={-1}
-                data-d2c-page-heading="true"
-                className="text-[18px] sm:text-[22px] font-medium tracking-[-0.025em] truncate focus:outline-none"
-              >
-                {product.name}
-              </h1>
+              {isDesktopLg ? (
+                <h1
+                  tabIndex={-1}
+                  data-d2c-page-heading="true"
+                  className="text-[18px] sm:text-[22px] font-medium tracking-[-0.025em] truncate focus:outline-none"
+                >
+                  {product.name}
+                </h1>
+              ) : (
+                <span className="text-[18px] sm:text-[22px] font-medium tracking-[-0.025em] truncate">
+                  {product.name}
+                </span>
+              )}
 
               {/* Center swatch quick-select & live dispatch pill */}
               <div className="hidden md:flex items-center gap-3 text-[13px] text-[#141311]">
@@ -961,7 +974,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             <div className="order-1 lg:order-none lg:col-span-5 sticky top-[var(--d2c-nav-h,64px)] [@media(max-height:599px)]:static lg:top-[calc(var(--d2c-nav-h,64px)+4.75rem)] z-30 lg:z-auto lg:self-start bg-white pb-2 lg:pb-0 space-y-2">
               <div
                 data-testid="d2c-pdp-craft-stage"
-                className="relative aspect-[4/3.1] sm:aspect-[4/3.4] lg:aspect-auto lg:h-[calc(100dvh-12.5rem)] lg:min-h-[320px] lg:max-h-[460px] w-full bg-white overflow-hidden"
+                className="relative aspect-[4/3.1] sm:aspect-[4/3.4] max-h-[260px] sm:max-h-[320px] lg:aspect-auto lg:h-[calc(100dvh-12.5rem)] lg:min-h-[320px] lg:max-h-[460px] w-full bg-white overflow-hidden"
               >
                 <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
                   <button
@@ -1572,10 +1585,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                             <button
                               key={rc.id}
                               type="button"
+                              data-df-compact="true"
                               aria-label={`Select rope color ${rc.name}`}
                               aria-pressed={selected}
                               onClick={() => setRopeColorIdx(idx)}
-                              className={`relative w-7 h-7 rounded-full overflow-hidden border cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              className={`relative w-8 h-8 rounded-full overflow-hidden border cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 selected
                                   ? 'border-[#141311] ring-2 ring-[#141311] ring-offset-1 scale-105'
                                   : 'border-[#c7c0b5] hover:scale-105'
@@ -1875,11 +1889,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     </strong>
                   </div>
 
-                  {/* Secondary inline confirmation button (dark ink on mobile so bottom bar owns #FF7700 CTA) */}
+                  {/* Secondary inline confirmation button (one #FF7700 CTA owned by pinned sticky/bottom bar) */}
                   <button
                     type="button"
                     onClick={(e) => handlePdpAddToBag(e.currentTarget)}
-                    className="w-full min-h-[44px] h-11 rounded-full bg-[#141311] hover:bg-[#FF7700] lg:bg-[#FF7700] lg:hover:bg-[#e56a00] text-white text-[12.5px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press"
+                    className="w-full min-h-[44px] h-11 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-[12.5px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press"
                   >
                     Add to cart · <CountUpPrice value={hybridConfig.configuredPriceInr} tone="light" />
                   </button>
