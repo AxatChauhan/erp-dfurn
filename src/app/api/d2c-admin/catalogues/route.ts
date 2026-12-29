@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 import { logD2cAudit } from '@/lib/d2c/audit';
 import { revalidateD2cTags } from '@/lib/d2c/storefront-service';
+import { generateNextShadeCode } from '@/lib/d2c/catalog-admin-rules';
 
 export async function GET(req: Request) {
   const auth = await requireAnyPermissionApi(req, ['d2c.view', 'd2c.catalog']);
@@ -82,4 +83,60 @@ export async function PATCH(req: Request) {
 
   revalidateD2cTags(['catalog']);
   return NextResponse.json({ ok: true, book });
+}
+
+export async function POST(req: Request) {
+  const auth = await requirePermissionApi(req, 'd2c.catalog');
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const body = await req.json().catch(() => null);
+  const fabricBookId = String(body?.fabricBookId || '').trim();
+  const name = String(body?.name || '').trim();
+  const hex = String(body?.hex || '#888888').trim();
+  const isTwoTone = Boolean(body?.isTwoTone);
+
+  if (!fabricBookId || !name) {
+    return NextResponse.json(
+      { error: 'fabricBookId and shade name are required.' },
+      { status: 400 }
+    );
+  }
+
+  const book = await prisma.d2cFabricBook.findUnique({
+    where: { id: fabricBookId },
+    include: { shades: { select: { code: true, sortOrder: true } } },
+  });
+  if (!book) {
+    return NextResponse.json({ error: 'Fabric book not found.' }, { status: 404 });
+  }
+
+  const code = generateNextShadeCode(
+    book.code,
+    book.shades.map((s) => s.code)
+  );
+  const maxSort = book.shades.reduce((m, s) => Math.max(m, s.sortOrder), 0);
+
+  const created = await prisma.d2cShade.create({
+    data: {
+      fabricBookId: book.id,
+      code,
+      name,
+      hex: /^#[0-9a-fA-F]{3,8}$/.test(hex) ? hex : '#888888',
+      isTwoTone,
+      isHidden: false,
+      sortOrder: maxSort + 1,
+    },
+  });
+
+  await logD2cAudit({
+    actorUserId: auth.ctx.session.userId,
+    actorName: auth.ctx.session.name,
+    area: 'Catalogues',
+    action: `Added shade ${created.code} (${created.name}) to ${book.code}`,
+    entity: 'shade',
+    entityId: created.code,
+  });
+
+  revalidateD2cTags(['catalog']);
+  return NextResponse.json({ ok: true, shade: created }, { status: 201 });
 }

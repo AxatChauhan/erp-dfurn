@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'node:module';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 Module.registerHooks({
@@ -10,7 +11,18 @@ Module.registerHooks({
       const target = path.join(root, 'src', specifier.slice(2));
       for (const candidate of [target, `${target}.ts`, `${target}.tsx`, `${target}/index.ts`]) {
         try {
-          return nextResolve(candidate, context);
+          return nextResolve(pathToFileURL(candidate).href, context);
+        } catch {
+          // continue
+        }
+      }
+    }
+    if (specifier.startsWith('.') && !specifier.endsWith('.ts') && !specifier.endsWith('.js') && context.parentURL) {
+      const parentDir = path.dirname(new URL(context.parentURL).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+      const target = path.join(parentDir, specifier);
+      for (const candidate of [`${target}.ts`, `${target}.tsx`, `${target}/index.ts`]) {
+        try {
+          return nextResolve(pathToFileURL(candidate).href, context);
         } catch {
           // continue
         }
@@ -136,4 +148,19 @@ test('Task 4 RED: buildInitialProcessChartAndBom builds initial processChart and
   assert.equal(out.bom.sections.consumables.parts.length, 1);
   assert.equal(out.bom.sections.consumables.parts[0].materialId, 'm1');
   assert.equal(out.bom.sections.consumables.parts[0].qtyPerUnit, 2.5);
+});
+
+test('Task 5 RED: generateNextShadeCode picks sequential zero-padded code and detects variant outliers', async () => {
+  const catalogRules = await import('../src/lib/d2c/catalog-admin-rules.ts');
+  const next = catalogRules.generateNextShadeCode('NOVEL', ['NOVEL-01', 'NOVEL-02', 'NOVEL-09']);
+  assert.equal(next, 'NOVEL-10');
+
+  const warnings = await import('../src/lib/d2c/variant-warnings.ts');
+  const flagged = warnings.detectVariantOutlierWarnings([
+    { variantKey: '2s:glc-01', sizeCode: '2s', sellingPaise: 3200000 },
+    { variantKey: '3s:glc-01', sizeCode: '3s', sellingPaise: 4200000 },
+    { variantKey: '4s:glc-01', sizeCode: '4s', sellingPaise: 14500000 }, // >2.5x median outlier
+  ]);
+  assert.equal(flagged['4s:glc-01'] != null, true);
+  assert.equal(flagged['3s:glc-01'] == null, true);
 });

@@ -63,3 +63,24 @@ export function validateDualPersonMediaApproval(input: {
   }
   return { ok: true };
 }
+
+export function generateNextShadeCode(bookCode: string, existingCodes: string[]): string {
+  const prefix = String(bookCode || 'SHD')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-');
+  const existingSet = new Set(existingCodes.map((c) => c.trim().toUpperCase()));
+  let maxNum = 0;
+  for (const c of existingCodes) {
+    const m = c.match(/(\d+)$/);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  let next = maxNum + 1;
+  while (existingSet.has(`${prefix}-${String(next).padStart(2, '0')}`)) {
+    next++;
+  }
+  return `${prefix}-${String(next).padStart(2, '0')}`;
+}

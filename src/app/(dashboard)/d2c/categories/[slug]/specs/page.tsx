@@ -13,14 +13,20 @@ export default async function D2cCategorySpecsPage({
   const canEdit = hasPermission(permissions, 'd2c.catalog');
   const { slug } = await params;
 
-  const category = await prisma.d2cCategory.findUnique({
-    where: { slug },
-    include: { space: { select: { name: true } } },
-  });
+  const [category, books] = await Promise.all([
+    prisma.d2cCategory.findUnique({
+      where: { slug },
+      include: { space: { select: { name: true } } },
+    }),
+    prisma.d2cFabricBook.findMany({
+      orderBy: { sortOrder: 'asc' },
+      select: { code: true, name: true, cardCategory: true, tier: true, isActive: true },
+    }),
+  ]);
   if (!category) notFound();
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-5">
+    <div className="p-6 max-w-5xl mx-auto space-y-5">
       <Link
         href="/d2c/products"
         prefetch={true}
@@ -28,7 +34,7 @@ export default async function D2cCategorySpecsPage({
       >
         ← Back to D2C Products
       </Link>
-      <CategorySpecsClient category={category} canEdit={canEdit} />
+      <CategorySpecsClient category={category} books={books} canEdit={canEdit} />
     </div>
   );
 }
