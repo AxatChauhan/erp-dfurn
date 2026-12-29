@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { authorizeD2cOrderAccess } from '@/lib/d2c/customer-session-server';
+import { canCustomerSelfCancel } from '@/lib/d2c/customer-session';
 
 export async function GET(
   req: Request,
@@ -48,6 +49,7 @@ export async function GET(
     placedAt: order.placedAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
     isOwner: access.isOwner,
+    canSelfCancel: access.isOwner && canCustomerSelfCancel(order.status, order.placedAt),
     customerName: order.customerName,
     address: order.addressSnapshotJson,
     documents: access.isOwner ? order.documents : [],

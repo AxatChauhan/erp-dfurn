@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { CheckCircle2, Download } from 'lucide-react';
+import { CheckCircle2, CreditCard, Download, LifeBuoy, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { ShowcaseNavbar } from '@/components/showcase/ShowcaseNavbar';
 import { D2cFooter } from '@/components/showcase/D2cFooter';
 import { formatInr } from '@/components/showcase/quotePricing';
@@ -17,6 +18,7 @@ interface OrderDetailPayload {
   installTime: string | null;
   placedAt: string;
   isOwner: boolean;
+  canSelfCancel?: boolean;
   customerName: string;
   documents: Array<{ id: string; number: string; kind: string }>;
   lines: Array<{
@@ -37,9 +39,15 @@ export default function ShowcaseOrderTrackingPage() {
   const [order, setOrder] = useState<OrderDetailPayload | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  const [claimOpen, setClaimOpen] = useState(false);
+  const [claimTopic, setClaimTopic] = useState('Transit Damage / Replacement');
+  const [claimMsg, setClaimMsg] = useState('');
+
+  const loadOrder = useCallback(() => {
     if (!orderId) return;
+    setLoading(true);
     fetch(`/api/showcase/order/${encodeURIComponent(orderId)}`, { cache: 'no-store' })
       .then(async (res) => {
         if (res.status === 401) {
@@ -51,6 +59,54 @@ export default function ShowcaseOrderTrackingPage() {
       .then((data) => setOrder(data))
       .finally(() => setLoading(false));
   }, [orderId]);
+
+  useEffect(() => {
+    loadOrder();
+  }, [loadOrder]);
+
+  const handleSelfCancel = async () => {
+    if (!order) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/showcase/account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel_order', orderId: order.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not cancel order.');
+        return;
+      }
+      toast.success(`Order ${order.id} cancelled.`);
+      loadOrder();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitClaim = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/showcase/order/${encodeURIComponent(order.id)}/claim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: claimTopic, message: claimMsg }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not submit request.');
+        return;
+      }
+      toast.success(`Support ticket ${json.ticket?.ticketCode || ''} created.`);
+      setClaimOpen(false);
+      setClaimMsg('');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-white text-[#141311]">
@@ -84,7 +140,7 @@ export default function ShowcaseOrderTrackingPage() {
               <header className="border-b border-[#e6e3dd] pb-6 flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
-                    Order Tracking · {order.paymentStatus}
+                    Order Tracking · {order.status.replace(/_/g, ' ')} · Payment {order.paymentStatus}
                   </p>
                   <h1
                     data-testid="d2c-order-tracking-id"
@@ -96,11 +152,86 @@ export default function ShowcaseOrderTrackingPage() {
                     Placed {order.placedAt.slice(0, 10)} · Recipient: {order.customerName}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-xs uppercase tracking-[0.1em] text-[#726d64]">Total (Incl. GST)</p>
-                  <p className="text-2xl font-semibold">{formatInr(order.totalInr)}</p>
+                <div className="text-right space-y-2">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.1em] text-[#726d64]">Total (Incl. GST)</p>
+                    <p className="text-2xl font-semibold">{formatInr(order.totalInr)}</p>
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {order.status === 'awaiting_payment' && (
+                      <Link
+                        href={`/showcase/checkout/pay?orderId=${encodeURIComponent(order.id)}`}
+                        className="h-9 px-4 rounded-full bg-[#FF7700] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Complete / Retry Payment</span>
+                      </Link>
+                    )}
+                    {order.canSelfCancel && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleSelfCancel}
+                        className="h-9 px-4 rounded-full border border-[#E74C3C] text-[#E74C3C] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Cancel Order</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setClaimOpen((v) => !v)}
+                      className="h-9 px-4 rounded-full border border-[#141311] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <LifeBuoy className="w-3.5 h-3.5" />
+                      <span>Need Help / Claim</span>
+                    </button>
+                  </div>
                 </div>
               </header>
+
+              {claimOpen && (
+                <form
+                  onSubmit={handleSubmitClaim}
+                  className="border border-[#e6e3dd] bg-[#FAF8F5] p-5 space-y-3"
+                >
+                  <h2 className="text-sm font-semibold">Raise Support or Return / Damage Claim</h2>
+                  <select
+                    value={claimTopic}
+                    onChange={(e) => setClaimTopic(e.target.value)}
+                    className="w-full h-10 px-3 border border-[#cfc7b8] bg-white text-xs"
+                  >
+                    <option value="Transit Damage / Replacement">Transit Damage / Replacement</option>
+                    <option value="Install Slot Change">Install Slot Change</option>
+                    <option value="Return / Refund Request">Return / Refund Request</option>
+                    <option value="General Order Query">General Order Query</option>
+                  </select>
+                  <textarea
+                    required
+                    rows={3}
+                    value={claimMsg}
+                    onChange={(e) => setClaimMsg(e.target.value)}
+                    placeholder="Describe your request or issue (at least 10 characters)..."
+                    className="w-full p-3 border border-[#cfc7b8] bg-white text-xs"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setClaimOpen(false)}
+                      className="h-9 px-4 rounded-full border border-[#cfc7b8] text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="h-9 px-5 rounded-full bg-[#FF7700] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Submit Request
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {order.installDate ? (
                 <div className="p-4 bg-[#FAF8F5] border border-[#e6e3dd] text-sm">

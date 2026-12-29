@@ -75,3 +75,20 @@ test('Task 8 RED: flagged orders block status advancement and non-SUPER_ADMIN re
   assert.equal(snap.gst.taxablePaise + snap.gst.cgstPaise + snap.gst.sgstPaise, 4290000);
   assert.equal(JSON.stringify(snap).includes('\u2014'), false);
 });
+
+test('Task 9 RED: mapErpJobStatusToD2cStage maps ERP job production states to D2C tracking stages', () => {
+  const { mapErpJobStatusToD2cStage } = require(path.join(ROOT, 'src/lib/d2c/order-rules.ts'));
+
+  assert.deepEqual(mapErpJobStatusToD2cStage({ status: 'In Progress', productionStatus: 'In Production' }), {
+    d2cStatus: 'in_production',
+    stageIndex: 2,
+  });
+  assert.deepEqual(mapErpJobStatusToD2cStage({ status: 'In Progress', productionStatus: 'Ready for Dispatch' }), {
+    d2cStatus: 'ready_to_ship',
+    stageIndex: 4,
+  });
+  assert.deepEqual(mapErpJobStatusToD2cStage({ status: 'Completed', productionStatus: 'Completed' }), {
+    d2cStatus: 'installed',
+    stageIndex: 6,
+  });
+});

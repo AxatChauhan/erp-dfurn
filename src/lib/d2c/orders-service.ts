@@ -7,6 +7,7 @@ import { sendD2cEmail, sendD2cSms } from './notify-service';
 import {
   buildDocumentSnapshot,
   currentFinancialYearIst,
+  mapErpJobStatusToD2cStage,
   validateOrderTransition,
   validateRefundAuthority,
 } from './order-rules';
@@ -425,4 +426,38 @@ export async function processOrderRefund(input: {
   });
 
   return { ok: true as const, refundId: refundRow.id };
+}
+
+export async function syncErpJobToD2cOrders(jobOrderId: string) {
+  const job = await prisma.jobOrder.findUnique({
+    where: { id: jobOrderId },
+    include: { d2cOrders: true },
+  });
+  if (!job || job.d2cOrders.length === 0) return { synced: 0 };
+
+  const mapped = mapErpJobStatusToD2cStage({
+    status: job.status,
+    productionStatus: job.productionStatus,
+  });
+
+  let synced = 0;
+  for (const ord of job.d2cOrders) {
+    if (ord.status === 'cancelled' || ord.status === mapped.d2cStatus) continue;
+    await prisma.$transaction(async (tx) => {
+      await tx.d2cOrder.update({
+        where: { id: ord.id },
+        data: { status: mapped.d2cStatus },
+      });
+      await tx.d2cOrderLine.updateMany({
+        where: { orderId: ord.id },
+        data: { currentStageIndex: mapped.stageIndex },
+      });
+    });
+    synced++;
+    const cleanMobile = ord.mobile.replace(/\D/g, '').slice(-10);
+    if (mapped.d2cStatus === 'ready_to_ship') {
+      await sendD2cSms(cleanMobile, 'order_ready', { order: ord.id });
+    }
+  }
+  return { synced };
 }

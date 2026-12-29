@@ -168,3 +168,28 @@ export function buildDocumentSnapshot(input: {
     totalPaise: input.totalPaise,
   };
 }
+
+export function mapErpJobStatusToD2cStage(input: {
+  status?: string | null;
+  productionStatus?: string | null;
+}): { d2cStatus: D2cOrderStatus; stageIndex: number } {
+  const prod = String(input.productionStatus || '').toLowerCase();
+  const job = String(input.status || '').toLowerCase();
+
+  if (job === 'cancelled') {
+    return { d2cStatus: 'cancelled', stageIndex: 0 };
+  }
+  if (job === 'completed' && prod === 'completed') {
+    return { d2cStatus: 'installed', stageIndex: 6 };
+  }
+  if (prod.includes('out for delivery') || prod.includes('install')) {
+    return { d2cStatus: 'out_for_installation', stageIndex: 5 };
+  }
+  if (prod.includes('ready')) {
+    return { d2cStatus: 'ready_to_ship', stageIndex: 4 };
+  }
+  if (prod.includes('production') || prod.includes('progress')) {
+    return { d2cStatus: 'in_production', stageIndex: 2 };
+  }
+  return { d2cStatus: 'confirmed', stageIndex: 1 };
+}
