@@ -150,20 +150,29 @@ export default function RawInventoryClient({
     <div className="p-6 max-w-[1440px] mx-auto space-y-5">
       <BlockingSaveOverlay active={saving} />
       <D2cAdminHeader
-        title="Main Inventory & Raw Materials"
-        subtitle="Master raw material stock ledger backing D2C storefront orders, BOM checks, and procurement alerts."
+        title="Raw Material Inventory"
+        subtitle="Master raw material stock ledger backing product BOMs, D2C storefront orders, and procurement alerts."
         infoText="When a paid D2C order arrives, Finished Goods are checked first; remaining MTO units explode BOM parts and fabric meters against available stock here."
         actions={
-          canEdit ? (
-            <button
-              type="button"
-              onClick={() => setNewOpen(true)}
-              className="h-9 px-4 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/d2c/inventory"
+              prefetch={true}
+              className="h-9 px-3.5 rounded-lg border border-[#D8D3CB] bg-white hover:border-[#000000] text-[12.5px] font-semibold inline-flex items-center"
             >
-              <PackagePlus size={15} />
-              <span>Add Raw Material</span>
-            </button>
-          ) : null
+              FG Inventory →
+            </Link>
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setNewOpen(true)}
+                className="h-9 px-4 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <PackagePlus size={15} />
+                <span>Add Raw Material</span>
+              </button>
+            ) : null}
+          </div>
         }
       />
 

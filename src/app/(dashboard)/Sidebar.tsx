@@ -30,6 +30,7 @@ import {
   Truck,
   LifeBuoy,
   Sliders,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -148,8 +149,9 @@ export default function Sidebar({
   const canHrmAny = canHrmEmployees || canHrmAttendance || canHrmRegister;
   const canProductsCat = hasPermission(permMap, 'products.catalogue');
   const canProductsHier = hasPermission(permMap, 'products.hierarchy');
+  const canProductsProcesses = hasPermission(permMap, 'products.processes');
   const canInventoryView = hasPermission(permMap, 'inventory.view');
-  const canProductsAny = canProductsCat || canProductsHier || canInventoryView;
+  const canProductsAny = canProductsCat || canProductsHier || canProductsProcesses || canInventoryView;
   const canD2cView = hasPermission(permMap, 'd2c.view');
   const canD2cCatalog = hasPermission(permMap, 'd2c.catalog');
   const canD2cInventory = hasPermission(permMap, 'd2c.inventory');
@@ -567,10 +569,21 @@ export default function Sidebar({
                         onSelect={() => handleNavClick('/products/hierarchy')}
                       />
                     )}
+                    {canProductsProcesses && (
+                      <SubNavLink
+                        href="/products/processes"
+                        label="Processes"
+                        icon={Workflow}
+                        active={activePath.startsWith('/products/processes')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/products/processes')}
+                        onSelect={() => handleNavClick('/products/processes')}
+                      />
+                    )}
                     {canInventoryView && (
                       <SubNavLink
                         href="/inventory"
-                        label="Main Inventory"
+                        label="Raw Material Inventory"
                         icon={Boxes}
                         active={activePath.startsWith('/inventory')}
                         expanded={isHovered}

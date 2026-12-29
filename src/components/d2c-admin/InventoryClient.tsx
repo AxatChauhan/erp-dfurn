@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -78,18 +79,27 @@ export default function InventoryClient({
       <BlockingSaveOverlay active={saving} />
       <D2cAdminHeader
         title="D2C Finished Goods Inventory"
-        subtitle="Insert-only FIFO stock ledger per SKU. Ready-to-deliver items show a badge on /showcase; out-of-stock SKUs remain Made-to-Order."
+        subtitle="Insert-only FIFO stock ledger per finished SKU. Raw material stock & shortage alerts live in Raw Material Inventory."
         actions={
-          canEdit ? (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="h-9 px-4 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/inventory"
+              prefetch={true}
+              className="h-9 px-3.5 rounded-lg border border-[#D8D3CB] bg-white hover:border-[#000000] text-[12.5px] font-semibold inline-flex items-center"
             >
-              <Plus size={15} />
-              <span>Add / Adjust Stock</span>
-            </button>
-          ) : null
+              Raw Material Inventory →
+            </Link>
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="h-9 px-4 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus size={15} />
+                <span>Add / Adjust Stock</span>
+              </button>
+            ) : null}
+          </div>
         }
       />
 

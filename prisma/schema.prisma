@@ -378,6 +378,7 @@ model Department {
   code        String?    // e.g., "DEP-CARP"
   isProduction Boolean   @default(true) // Production departments configure Process Charts; Office belongs to HRM
   employees   Employee[]
+  processes   ManufacturingProcess[]
   createdAt   DateTime   @default(now())
 }
 
@@ -1979,6 +1980,25 @@ model D2cWishlistItem {
 
   @@unique([customerId, productId])
   @@index([customerId])
+}
+
+model ManufacturingProcess {
+  id            String     @id @default(uuid())
+  code          String     @unique
+  name          String
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  categoryTag   String     @default("General") // Cutting, Joinery, Metalwork, Finishing, Upholstery, Assembly, QC, Packaging
+  defaultMinutes Int       @default(30)
+  laborCostInr  Float      @default(150)
+  energyCostInr Float      @default(25)
+  description   String     @default("")
+  sortOrder     Int        @default(0)
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([departmentId, isActive, sortOrder])
 }
 
 

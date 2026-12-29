@@ -195,6 +195,11 @@ export const PERMISSION_MODULES: PermissionModuleDefinition[] = [
         label: 'Manage Catalogue & Pricing',
         description: 'Create/edit products, variants, and base selling rates',
       },
+      {
+        key: 'products.processes',
+        label: 'Manufacturing Processes',
+        description: 'Manage premade manufacturing processes, cycle times, and operation costs',
+      },
     ],
   },
   {
@@ -381,6 +386,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionMap> = {
     'products.catalogue',
     'products.hierarchy',
     'products.edit',
+    'products.processes',
     'inventory.view',
     'inventory.edit',
     'inventory.procure',
@@ -485,6 +491,7 @@ export function getFirstAllowedRoute(permMap: PermissionMap | undefined | null):
   if (permMap['enquiries.view']) return '/enquiries';
   if (permMap['quotations.view']) return '/quotations';
   if (permMap['products.catalogue']) return '/products';
+  if (permMap['products.processes']) return '/products/processes';
   if (permMap['products.hierarchy']) return '/products/hierarchy';
   if (permMap['inventory.view']) return '/inventory';
   if (permMap['hrm.employees']) return '/hrm/employees';
@@ -508,6 +515,7 @@ export function getRequiredPermissionsForPagePath(pathname: string): string[] | 
   if (pathname === '/hrm/attendance') return ['hrm.attendance'];
   if (pathname === '/hrm/attendance-register') return ['hrm.register'];
   if (pathname === '/hrm' || pathname.startsWith('/hrm/')) return ['hrm.employees', 'hrm.attendance', 'hrm.register'];
+  if (pathname === '/products/processes' || pathname.startsWith('/products/processes/')) return ['products.processes'];
   if (pathname === '/products/hierarchy' || pathname.startsWith('/products/hierarchy/')) return ['products.hierarchy'];
   if (pathname === '/products' || pathname.startsWith('/products/')) return ['products.catalogue'];
   if (pathname === '/inventory' || pathname.startsWith('/inventory/')) return ['inventory.view'];
@@ -538,6 +546,9 @@ export function getRequiredPermissionsForApiPath(pathname: string, method: strin
   if (pathname.startsWith('/api/quotations')) {
     if (pathname.includes('/action')) return ['quotations.approve'];
     return m === 'GET' ? ['quotations.view'] : ['quotations.edit'];
+  }
+  if (pathname.startsWith('/api/products/processes')) {
+    return m === 'GET' ? ['products.catalogue', 'products.processes'] : ['products.processes', 'products.edit'];
   }
   if (pathname.startsWith('/api/products')) return m === 'GET' ? ['products.catalogue', 'products.hierarchy'] : ['products.edit'];
   if (pathname.startsWith('/api/inventory')) return m === 'GET' ? ['inventory.view'] : ['inventory.edit'];
