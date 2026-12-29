@@ -13,12 +13,16 @@ export async function notifyOrderArrivalAndMaterialCheck(orderId: string): Promi
   });
   if (alreadyChecked) return;
 
-  const [order, evaluation] = await Promise.all([
+  const [order, evaluation, recipients] = await Promise.all([
     prisma.d2cOrder.findUnique({
       where: { id: orderId },
       select: { id: true, customerName: true, totalPaise: true },
     }),
     evaluateOrderRawMaterials(orderId),
+    prisma.user.findMany({
+      where: { role: { in: ['SUPER_ADMIN', 'MANAGER', 'INVENTORY'] } },
+      select: { id: true },
+    }),
   ]);
 
   if (!order || !evaluation) return;
@@ -30,23 +34,31 @@ export async function notifyOrderArrivalAndMaterialCheck(orderId: string): Promi
     evaluation,
   });
 
-  await prisma.$transaction(async (tx) => {
-    await persistOrderMaterialCheckTx(tx, order.id, evaluation);
-    await tx.erpInAppNotification.create({
-      data: {
-        roleTarget: 'INVENTORY',
-        kind: alert.kind,
-        title: alert.title,
-        body: alert.body,
-        href: alert.href,
-        payloadJson: {
-          orderId: order.id,
-          shortageCount: evaluation.shortageCount,
-          lowStockCount: evaluation.lowStockCount,
-        },
-      },
-    });
+  const persisted = await prisma.$transaction(async (tx) => {
+    const res = await persistOrderMaterialCheckTx(tx, order.id, evaluation);
+    if (!res.created) return false;
+
+    if (recipients.length > 0) {
+      await tx.erpInAppNotification.createMany({
+        data: recipients.map((u) => ({
+          userId: u.id,
+          roleTarget: 'INVENTORY',
+          kind: alert.kind,
+          title: alert.title,
+          body: alert.body,
+          href: alert.href,
+          payloadJson: {
+            orderId: order.id,
+            shortageCount: evaluation.shortageCount,
+            lowStockCount: evaluation.lowStockCount,
+          },
+        })),
+      });
+    }
+    return true;
   });
+
+  if (!persisted) return;
 
   await sendPushToAdmins('leadConverted', {
     title: alert.title,

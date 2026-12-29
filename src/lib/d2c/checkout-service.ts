@@ -13,6 +13,7 @@ import {
   assertSlotHasCapacity,
   evaluatePaymentSettlement,
   generateD2cOrderId,
+  selectVerifiedVariantForCheckout,
 } from './checkout-rules';
 import { issueOrderDocumentTx, syncOrderToErpJobTx } from './orders-service';
 import { sendD2cEmail, sendD2cSms } from './notify-service';
@@ -225,26 +226,19 @@ async function resolveServerOrderPricing(input: {
     }
 
     const verifiedVariants = product.variants.filter(isVariantPriceVerified);
-    const reqSize = reqItem.sizeCode || '';
     const isOwn = reqItem.shadeCode === 'OWN';
     const matchedShade = reqItem.shadeCode && !isOwn ? shadeByCode.get(reqItem.shadeCode) : undefined;
 
-    const variant =
-      (isOwn
-        ? verifiedVariants.find((v) => (!reqSize || v.sizeCode === reqSize) && v.isOwnFabric)
-        : verifiedVariants.find(
-            (v) =>
-              (!reqSize || v.sizeCode === reqSize) &&
-              (!reqItem.shadeCode || v.shadeCode === reqItem.shadeCode)
-          )) ??
-      verifiedVariants.find((v) => !reqSize || v.sizeCode === reqSize) ??
-      verifiedVariants[0];
+    const variant = selectVerifiedVariantForCheckout(verifiedVariants, {
+      sizeCode: reqItem.sizeCode,
+      shadeCode: reqItem.shadeCode,
+    });
 
     if (!variant || !variant.mrpPaise) {
       return {
         ok: false as const,
         status: 400,
-        error: `Price is not verified yet for "${product.name}".`,
+        error: `Selected variant for "${product.name}" is unavailable or pending price verification.`,
       };
     }
 

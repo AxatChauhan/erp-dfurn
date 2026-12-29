@@ -30,7 +30,7 @@ function CheckoutPayInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const orderId = searchParams.get('orderId') || '';
-  const { clearBag } = useShowcase();
+  const { clearBag, trackD2cEvent } = useShowcase();
 
   const [session, setSession] = useState<PaymentOrderSession | null>(null);
   const [error, setError] = useState('');
@@ -78,6 +78,9 @@ function CheckoutPayInner() {
           contact: session.mobile,
         },
         handler: () => {
+          trackD2cEvent('purchase', {
+            meta: { orderId: session.orderId, valueInr: Math.round(session.amountPaise / 100) },
+          });
           clearBag();
           router.push(`/showcase/order/${session.orderId}`);
         },
@@ -100,6 +103,9 @@ function CheckoutPayInner() {
         toast.error('Sandbox payment simulation failed.');
         return;
       }
+      trackD2cEvent('purchase', {
+        meta: { orderId: session.orderId, valueInr: Math.round(session.amountPaise / 100) },
+      });
       clearBag();
       toast.success(`Payment confirmed for ${session.orderId}`);
       router.push(`/showcase/order/${session.orderId}`);

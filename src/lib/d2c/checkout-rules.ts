@@ -55,3 +55,38 @@ export function isUnpaidOrderExpired(
     order.expiresAt.getTime() < now.getTime()
   );
 }
+
+export interface CheckoutVariantCandidate {
+  sizeCode: string;
+  shadeCode: string | null;
+  isOwnFabric: boolean;
+}
+
+export function selectVerifiedVariantForCheckout<T extends CheckoutVariantCandidate>(
+  verifiedVariants: T[],
+  req: { sizeCode?: string | null; shadeCode?: string | null }
+): T | null {
+  if (verifiedVariants.length === 0) return null;
+  const reqSize = (req.sizeCode || '').trim();
+  const reqShade = (req.shadeCode || '').trim();
+  const isOwn = reqShade === 'OWN';
+
+  if (reqSize && reqShade) {
+    return (
+      verifiedVariants.find((v) =>
+        isOwn
+          ? v.sizeCode === reqSize && v.isOwnFabric
+          : v.sizeCode === reqSize && v.shadeCode === reqShade
+      ) ?? null
+    );
+  }
+  if (reqSize) {
+    return verifiedVariants.find((v) => v.sizeCode === reqSize) ?? null;
+  }
+  if (reqShade) {
+    return (
+      verifiedVariants.find((v) => (isOwn ? v.isOwnFabric : v.shadeCode === reqShade)) ?? null
+    );
+  }
+  return verifiedVariants[0] ?? null;
+}

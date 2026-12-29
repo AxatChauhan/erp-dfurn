@@ -48,6 +48,7 @@ import {
 } from './originUtils';
 import { SearchOverlay } from './SearchOverlay';
 import { AccountSheet } from './AccountSheet';
+import { mergeCartSyncItems, type CartSyncRow } from '@/lib/d2c/cart-sync';
 
 export const INTRO_STORAGE_KEY = 'dfurn_d2c_intro_seen';
 export const BAG_STORAGE_KEY = 'dfurn_d2c_bag_v1';
@@ -217,6 +218,9 @@ export function ShowcaseProvider({
   const [searchQuery, setSearchQuery] = useState('');
   const [introState, setIntroState] = useState<D2CIntroState>('active');
   const pendingFocusRef = useRef<boolean>(false);
+  const cartSyncedForUserRef = useRef<string | null>(null);
+  const bagItemsRef = useRef<BagEntry[]>([]);
+  bagItemsRef.current = bagItems;
 
   const [navOrigin, setNavOrigin] = useState<TriggerOrigin | null>(null);
   const [activeBeacon, setActiveBeacon] = useState<TriggerOrigin | null>(null);
@@ -281,13 +285,67 @@ export function ShowcaseProvider({
   }, []);
 
   useEffect(() => {
+    const syncKey = user ? (user.mobile || user.email || 'signed-in') : null;
+    if (!syncKey) {
+      cartSyncedForUserRef.current = null;
+      return;
+    }
+    if (!hydrated || cartSyncedForUserRef.current === syncKey) return;
+    let active = true;
+    fetch('/api/showcase/cart', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; items?: CartSyncRow[] } | null) => {
+        if (!active || !json?.ok) return;
+        const serverRows = Array.isArray(json.items) ? json.items : [];
+        const currentBag = bagItemsRef.current;
+        const setEntries = currentBag.filter((entry) => entry.kind === 'set');
+        const localRows: CartSyncRow[] = currentBag
+          .filter((entry): entry is Exclude<BagEntry, { kind: 'set' }> => entry.kind !== 'set')
+          .map((entry) => ({
+            slug: entry.product.id,
+            sizeCode: entry.sizeCode || 'std',
+            shadeCode: entry.shadeCode ?? null,
+            swatchName: entry.swatchName,
+            qty: entry.quantity,
+          }));
+        const merged = mergeCartSyncItems(localRows, serverRows);
+        const mergedEntries: BagEntry[] = [...setEntries];
+        for (const row of merged) {
+          const prod = catalogProducts.find((p) => p.id === row.slug) ?? getD2CProductById(row.slug);
+          if (!prod) continue;
+          const dbSizes =
+            'sizes' in prod && Array.isArray((prod as StorefrontProduct).sizes)
+              ? (prod as StorefrontProduct).sizes
+              : [];
+          const sizeMeta = dbSizes.find((s) => s.code === row.sizeCode);
+          mergedEntries.push({
+            kind: 'product',
+            product: prod,
+            swatchName: row.swatchName || prod.swatches[0]?.name || 'Standard',
+            quantity: row.qty,
+            shadeCode: row.shadeCode ?? null,
+            sizeCode: row.sizeCode,
+            sizeLabel: sizeMeta?.label,
+          });
+        }
+        cartSyncedForUserRef.current = syncKey;
+        setBagItems(mergedEntries);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [catalogProducts, hydrated, user]);
+
+  useEffect(() => {
     if (!hydrated) return;
     try {
       window.localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bagItems));
     } catch {
       // Ignore quota errors
     }
-    if (!user) return;
+    const syncKey = user ? (user.mobile || user.email || 'signed-in') : null;
+    if (!syncKey || cartSyncedForUserRef.current !== syncKey) return;
     const flat = bagItems.flatMap((entry) =>
       entry.kind === 'set'
         ? entry.items.map((p) => ({
@@ -418,6 +476,44 @@ export function ShowcaseProvider({
           ...extra,
         }),
       }).catch(() => {});
+
+      try {
+        const w = window as unknown as {
+          gtag?: (...args: unknown[]) => void;
+          fbq?: (...args: unknown[]) => void;
+        };
+        const gaEventMap: Record<string, string> = {
+          product_view: 'view_item',
+          add_to_cart: 'add_to_cart',
+          begin_checkout: 'begin_checkout',
+          purchase: 'purchase',
+        };
+        const gaName = gaEventMap[eventType];
+        if (gaName && typeof w.gtag === 'function') {
+          w.gtag('event', gaName, {
+            item_id: extra?.productSlug,
+            transaction_id: extra?.meta?.orderId,
+            value: extra?.meta?.valueInr,
+            currency: 'INR',
+          });
+        }
+        const fbEventMap: Record<string, string> = {
+          product_view: 'ViewContent',
+          add_to_cart: 'AddToCart',
+          begin_checkout: 'InitiateCheckout',
+          purchase: 'Purchase',
+        };
+        const fbName = fbEventMap[eventType];
+        if (fbName && typeof w.fbq === 'function') {
+          w.fbq('track', fbName, {
+            content_ids: extra?.productSlug ? [extra.productSlug] : undefined,
+            value: extra?.meta?.valueInr,
+            currency: 'INR',
+          });
+        }
+      } catch {
+        // Ignore analytics pixel errors
+      }
     },
     [getVisitorAndSession, pathname]
   );

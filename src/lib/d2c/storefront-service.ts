@@ -1,6 +1,7 @@
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { evaluateProductReadiness, formatDimensionsLbh, parseSizesJson } from './readiness';
+import { buildEffectiveProductSpecs } from './spec-helpers';
 import { isVariantPriceVerified } from './pricing-engine';
 import type { D2CProduct, FabricGalleryItem, MaterialFamily } from '@/components/showcase/d2cCatalogEnrichment';
 import type { PrimaryCategoryMeta, PrimaryCategorySlug } from '@/components/showcase/showcaseCategories';
@@ -265,7 +266,12 @@ export const getCachedCatalog = unstable_cache(
         p.specsValuesJson && typeof p.specsValuesJson === 'object'
           ? (p.specsValuesJson as Record<string, string>)
           : {};
-      const specs = Object.entries(specsObj).map(([label, value]) => ({ label, value }));
+      const specs = buildEffectiveProductSpecs({
+        masterSpecsJson: p.category.masterSpecsJson,
+        specsValuesJson: p.specsValuesJson,
+        hiddenSpecs: p.hiddenSpecs,
+        extraSpecsJson: p.extraSpecsJson,
+      });
       const freeStockQty = stockByProduct.get(p.id) ?? 0;
 
       products.push({

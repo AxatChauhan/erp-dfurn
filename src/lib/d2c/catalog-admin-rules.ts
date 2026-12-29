@@ -23,6 +23,17 @@ export function buildVariantPriceEditPatch(input: {
   };
 }
 
+export function shouldResetVariantVerification(input: {
+  existing: { mrpPaise: number | null; discountPct: number | null } | null | undefined;
+  nextMrpPaise: number | null;
+  nextDiscountPct: number;
+}): boolean {
+  if (!input.existing) return true;
+  if (input.nextMrpPaise !== input.existing.mrpPaise) return true;
+  if (input.nextDiscountPct !== (input.existing.discountPct ?? 0)) return true;
+  return false;
+}
+
 export function validateMakerCheckerApproval(input: {
   typedById: string | null | undefined;
   actorId: string;

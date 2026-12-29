@@ -79,6 +79,17 @@ function roundQty(val: number): number {
   return Math.round(val * 1000) / 1000;
 }
 
+export function allocateFgFromPool(
+  fgPool: Map<string, number>,
+  sku: string,
+  requestedQty: number
+): number {
+  const avail = Math.max(0, Math.floor(fgPool.get(sku) ?? 0));
+  const used = Math.min(Math.max(0, Math.round(requestedQty)), avail);
+  fgPool.set(sku, avail - used);
+  return used;
+}
+
 export function computeMaterialBalances(
   entries: MaterialLedgerEntryInput[]
 ): Map<string, MaterialBalance> {

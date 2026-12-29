@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Eye, EyeOff, Palette, Plus, Trash2 } from 'lucide-react';
 import { PillToggle } from './AdminUIPrimitives';
 import ShadePickerModal, { type ShadePickerBook } from './ShadePickerModal';
+import { normalizeMasterSpecParam, type NormalizedExtraSpec } from '@/lib/d2c/spec-helpers';
 
 export interface ProductSizeRow {
   code: string;
@@ -79,15 +80,23 @@ export default function ProductSpecsTab({
   setOfferedShadeCodes: (v: string[]) => void;
   books: ShadePickerBook[];
   shades: any[];
-  categoryMasterSpecs: Array<{ key: string; label: string; kind?: string; defaultValue?: string }>;
+  categoryMasterSpecs: unknown[];
   specsValues: Record<string, string>;
   setSpecsValues: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   hiddenSpecs: string[];
   setHiddenSpecs: React.Dispatch<React.SetStateAction<string[]>>;
-  extraSpecs: Array<{ label: string; value: string }>;
-  setExtraSpecs: React.Dispatch<React.SetStateAction<Array<{ label: string; value: string }>>>;
+  extraSpecs: NormalizedExtraSpec[];
+  setExtraSpecs: React.Dispatch<React.SetStateAction<NormalizedExtraSpec[]>>;
 }) {
   const [shadeModalOpen, setShadeModalOpen] = useState(false);
+
+  const normalizedMasterSpecs = useMemo(
+    () =>
+      (categoryMasterSpecs || [])
+        .map(normalizeMasterSpecParam)
+        .filter((m): m is NonNullable<ReturnType<typeof normalizeMasterSpecParam>> => Boolean(m)),
+    [categoryMasterSpecs]
+  );
 
   const shadeMap = useMemo(() => new Map(shades.map((s) => [s.code, s])), [shades]);
 
@@ -413,7 +422,7 @@ export default function ProductSpecsTab({
           </div>
           <button
             type="button"
-            onClick={() => setExtraSpecs((prev) => [...prev, { label: '', value: '' }])}
+            onClick={() => setExtraSpecs((prev) => [...prev, { name: '', kind: 'fixed', value: '' }])}
             className="h-8 px-3 rounded-lg border border-[#D8D3CB] text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus size={13} />
@@ -421,27 +430,27 @@ export default function ProductSpecsTab({
           </button>
         </div>
 
-        {categoryMasterSpecs.length > 0 && (
+        {normalizedMasterSpecs.length > 0 && (
           <div className="space-y-2">
-            {categoryMasterSpecs.map((ms) => {
-              const isHidden = hiddenSpecs.includes(ms.key);
+            {normalizedMasterSpecs.map((ms) => {
+              const isHidden = hiddenSpecs.includes(ms.name);
               return (
                 <div
-                  key={ms.key}
+                  key={ms.name}
                   className={`grid grid-cols-12 gap-3 items-center p-2.5 rounded-lg border ${
                     isHidden ? 'bg-[#FAF8F5] border-dashed border-[#D8D3CB] opacity-60' : 'bg-[#FAF8F5] border-[#E5DFD3]'
                   }`}
                 >
                   <div className="col-span-4">
-                    <div className="text-[12.5px] font-semibold text-[#000000]">{ms.label}</div>
+                    <div className="text-[12.5px] font-semibold text-[#000000]">{ms.name}</div>
                     <div className="text-[10.5px] text-[#6B7280]">Master Spec</div>
                   </div>
                   <input
                     type="text"
                     disabled={isHidden}
-                    value={specsValues[ms.key] ?? ms.defaultValue ?? ''}
+                    value={specsValues[ms.name] ?? ms.value ?? ''}
                     onChange={(e) =>
-                      setSpecsValues((prev) => ({ ...prev, [ms.key]: e.target.value }))
+                      setSpecsValues((prev) => ({ ...prev, [ms.name]: e.target.value }))
                     }
                     className="col-span-7 h-9 px-3 rounded border border-[#D8D3CB] bg-white text-[12.5px]"
                   />
@@ -449,7 +458,7 @@ export default function ProductSpecsTab({
                     type="button"
                     onClick={() =>
                       setHiddenSpecs((prev) =>
-                        isHidden ? prev.filter((k) => k !== ms.key) : [...prev, ms.key]
+                        isHidden ? prev.filter((k) => k !== ms.name) : [...prev, ms.name]
                       )
                     }
                     className="col-span-1 h-9 flex items-center justify-center text-[#6B7280] hover:text-[#000000] cursor-pointer"
@@ -467,10 +476,10 @@ export default function ProductSpecsTab({
           <div key={idx} className="grid grid-cols-12 gap-3 items-center p-2.5 rounded-lg bg-white border border-[#E5DFD3]">
             <input
               type="text"
-              value={es.label}
+              value={es.name}
               placeholder="Specification Label"
               onChange={(e) =>
-                setExtraSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
+                setExtraSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))
               }
               className="col-span-4 h-9 px-3 rounded border border-[#D8D3CB] text-[12.5px]"
             />

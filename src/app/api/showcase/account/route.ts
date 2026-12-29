@@ -10,6 +10,7 @@ import {
   getAuthenticatedD2cCustomer,
 } from '@/lib/d2c/customer-session-server';
 import { sendD2cSms } from '@/lib/d2c/notify-service';
+import { releaseOrderMaterialReservationsTx } from '@/lib/inventory/bom-explosion';
 
 export async function GET() {
   const customer = await getAuthenticatedD2cCustomer();
@@ -205,6 +206,7 @@ export async function POST(req: Request) {
         cancelReason: reason,
       },
     });
+    await releaseOrderMaterialReservationsTx(tx, order.id, 'Customer cancelled order');
     if (order.paidPaise > 0) {
       await tx.d2cRefund.create({
         data: {

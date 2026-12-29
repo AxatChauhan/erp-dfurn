@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getInventorySnapshot } from '@/lib/d2c/inventory-service';
 import {
+  allocateFgFromPool,
   calculateOrderMaterialRequirements,
   computeMaterialBalances,
   type BomPartRequirement,
@@ -78,7 +79,7 @@ export async function evaluateOrderRawMaterials(orderId: string): Promise<OrderM
     }),
   ]);
 
-  const fgFreeBySku = new Map(fgSnap.rows.map((r) => [r.sku, r.free]));
+  const fgFreePool = new Map(fgSnap.rows.map((r) => [r.sku, r.free]));
   const productBySlug = new Map(products.map((p) => [p.slug, p]));
   const shadeByCode = new Map(shades.map((s) => [s.code, s]));
   const balances = computeMaterialBalances(entries);
@@ -102,7 +103,7 @@ export async function evaluateOrderRawMaterials(orderId: string): Promise<OrderM
       sizeCode: l.sizeCode,
       shadeCode: l.shadeCode,
       isOwnFabric: l.isOwnFabric,
-      fgFreeQty: fgFreeBySku.get(sku) ?? 0,
+      fgFreeQty: allocateFgFromPool(fgFreePool, sku, l.qty),
       fabricMetersPerUnit: fabricMeters,
       bomParts: extractBomParts(bomRaw),
       shadeMaterialCodes: shade?.catalogueEntry?.materialIds ?? [],
@@ -131,22 +132,29 @@ export async function persistOrderMaterialCheckTx(
   tx: Prisma.TransactionClient,
   orderId: string,
   evaluation: OrderMaterialEvaluation
-) {
+): Promise<{ created: boolean }> {
   const existing = await tx.d2cOrderMaterialCheck.findUnique({ where: { orderId } });
-  if (existing) return existing;
+  if (existing) return { created: false };
 
-  const created = await tx.d2cOrderMaterialCheck.create({
-    data: {
-      orderId,
-      fgCoveredUnits: evaluation.fgCoveredUnits,
-      mtoUnits: evaluation.mtoUnits,
-      hasShortage: evaluation.hasShortage,
-      shortageCount: evaluation.shortageCount,
-      lowStockCount: evaluation.lowStockCount,
-      breakdownJson: evaluation.materialsRequired as unknown as Prisma.InputJsonValue,
-      unmappedLines: evaluation.unmappedLines as unknown as Prisma.InputJsonValue,
-    },
-  });
+  try {
+    await tx.d2cOrderMaterialCheck.create({
+      data: {
+        orderId,
+        fgCoveredUnits: evaluation.fgCoveredUnits,
+        mtoUnits: evaluation.mtoUnits,
+        hasShortage: evaluation.hasShortage,
+        shortageCount: evaluation.shortageCount,
+        lowStockCount: evaluation.lowStockCount,
+        breakdownJson: evaluation.materialsRequired as unknown as Prisma.InputJsonValue,
+        unmappedLines: evaluation.unmappedLines as unknown as Prisma.InputJsonValue,
+      },
+    });
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'code' in err && (err as { code?: string }).code === 'P2002') {
+      return { created: false };
+    }
+    throw err;
+  }
 
   for (const row of evaluation.materialsRequired) {
     const reserveQty = Math.min(row.availableQty, row.requiredQty);
@@ -165,5 +173,52 @@ export async function persistOrderMaterialCheckTx(
     }
   }
 
-  return created;
+  return { created: true };
+}
+
+export async function releaseOrderMaterialReservationsTx(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  noteSuffix = 'Order cancelled'
+): Promise<void> {
+  const reservations = await tx.rawMaterialStockEntry.findMany({
+    where: {
+      referenceType: 'D2C_ORDER',
+      referenceId: orderId,
+      entryType: 'RESERVE',
+    },
+  });
+  if (reservations.length === 0) return;
+
+  const existingReleases = await tx.rawMaterialStockEntry.findMany({
+    where: {
+      referenceType: 'D2C_ORDER',
+      referenceId: orderId,
+      entryType: 'RELEASE',
+    },
+  });
+  const releasedByMat = new Map<string, number>();
+  for (const rel of existingReleases) {
+    releasedByMat.set(rel.materialId, (releasedByMat.get(rel.materialId) ?? 0) + Math.abs(rel.qty));
+  }
+
+  for (const res of reservations) {
+    const totalReserved = Math.abs(res.qty);
+    const alreadyReleased = releasedByMat.get(res.materialId) ?? 0;
+    const toRelease = Math.max(0, totalReserved - alreadyReleased);
+    if (toRelease > 0) {
+      releasedByMat.set(res.materialId, alreadyReleased + toRelease);
+      await tx.rawMaterialStockEntry.create({
+        data: {
+          materialId: res.materialId,
+          qty: toRelease,
+          entryType: 'RELEASE',
+          referenceType: 'D2C_ORDER',
+          referenceId: orderId,
+          unitCostPaise: 0,
+          note: `${noteSuffix} · released reservation for ${orderId}`,
+        },
+      });
+    }
+  }
 }

@@ -73,6 +73,9 @@ export async function recordStorefrontEvent(input: {
         lastSeenAt: new Date(),
         ...(input.customerId ? { customerId: input.customerId } : {}),
         ...(input.eventType === 'page_view' ? { pageCount: { increment: 1 } } : {}),
+        ...(input.eventType === 'purchase' && input.metaJson?.orderId
+          ? { convertedOrderId: String(input.metaJson.orderId) }
+          : {}),
       },
     })
     .catch(() => null);

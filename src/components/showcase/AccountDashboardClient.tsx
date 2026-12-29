@@ -71,6 +71,7 @@ export function AccountDashboardClient() {
   const router = useRouter();
   const { setAuthenticatedUser } = useShowcase();
   const [data, setData] = useState<AccountPayload | null>(null);
+  const [wishlist, setWishlist] = useState<Array<{ id: string; product?: { slug: string; name: string; tagline: string } }>>([]);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState(false);
 
@@ -107,6 +108,13 @@ export function AccountDashboardClient() {
       setBuyerGstin(json.customer.buyerGstin || '');
       setMarketingOptIn(json.customer.marketingOptIn);
       setWhatsappUpdates(json.customer.whatsappUpdates);
+      const wlRes = await fetch('/api/showcase/wishlist', { cache: 'no-store' });
+      if (wlRes.ok) {
+        const wlJson = await wlRes.json().catch(() => null);
+        if (wlJson?.ok && Array.isArray(wlJson.items)) {
+          setWishlist(wlJson.items);
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -212,6 +220,16 @@ export function AccountDashboardClient() {
     setAuthenticatedUser(null);
     toast.success('All active sessions revoked.');
     router.push('/showcase/login');
+  };
+
+  const handleRemoveWishlist = async (slug: string) => {
+    const res = await fetch(`/api/showcase/wishlist?slug=${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      setWishlist((prev) => prev.filter((w) => w.product?.slug !== slug));
+      toast.success('Removed from wishlist.');
+    }
   };
 
   const handleDpdpRequest = async (kind: 'copy' | 'deletion') => {
@@ -481,6 +499,44 @@ export function AccountDashboardClient() {
                   </form>
                 </section>
               </div>
+
+              {/* Saved Wishlist */}
+              <section className="border border-[#e6e3dd] p-6 space-y-4">
+                <h2 className="text-base font-semibold">Saved Wishlist ({wishlist.length})</h2>
+                {wishlist.length === 0 ? (
+                  <p className="text-xs text-[#5a564f]">No saved pieces in your wishlist yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {wishlist.map((w) => (
+                      <div
+                        key={w.id}
+                        className="p-3.5 bg-[#FAF8F5] flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <Link
+                            href={`/showcase/products/${w.product?.slug || ''}`}
+                            className="font-semibold text-[#141311] hover:text-[#FF7700] block truncate"
+                          >
+                            {w.product?.name || 'Saved Piece'}
+                          </Link>
+                          {w.product?.tagline && (
+                            <span className="text-[#5a564f] block truncate">{w.product.tagline}</span>
+                          )}
+                        </div>
+                        {w.product?.slug && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveWishlist(w.product!.slug)}
+                            className="text-[#726d64] hover:text-[#E74C3C] shrink-0 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
 
               {/* DPDP Privacy */}
               <section className="border border-[#e6e3dd] p-6 flex flex-wrap items-center justify-between gap-4">

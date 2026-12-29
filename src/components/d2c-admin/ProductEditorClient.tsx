@@ -20,6 +20,7 @@ import {
 } from './AdminUIPrimitives';
 import type { ProductReadinessReport } from '@/lib/d2c/readiness';
 import { isVariantPriceVerified } from '@/lib/d2c/pricing-engine';
+import { normalizeExtraSpecItem, type NormalizedExtraSpec } from '@/lib/d2c/spec-helpers';
 import ProductSpecsTab, { type ProductSizeRow } from './ProductSpecsTab';
 import ProductVariantsTab from './ProductVariantsTab';
 import ProductTextTab from './ProductTextTab';
@@ -75,8 +76,10 @@ export default function ProductEditorClient({
     product.specsValuesJson && typeof product.specsValuesJson === 'object' ? product.specsValuesJson : {}
   );
   const [hiddenSpecs, setHiddenSpecs] = useState<string[]>(product.hiddenSpecs || []);
-  const [extraSpecs, setExtraSpecs] = useState<Array<{ label: string; value: string }>>(
-    Array.isArray(product.extraSpecsJson) ? product.extraSpecsJson : []
+  const [extraSpecs, setExtraSpecs] = useState<NormalizedExtraSpec[]>(() =>
+    ((Array.isArray(product.extraSpecsJson) ? product.extraSpecsJson : []) as unknown[])
+      .map(normalizeExtraSpecItem)
+      .filter((s): s is NormalizedExtraSpec => Boolean(s))
   );
   const [extraOptions, setExtraOptions] = useState<any[]>(
     Array.isArray(product.extraOptionsJson) ? product.extraOptionsJson : []
@@ -138,7 +141,9 @@ export default function ProductEditorClient({
         offeredShadeCodes,
         specsValuesJson: specsValues,
         hiddenSpecs,
-        extraSpecsJson: extraSpecs.filter((s) => s.label.trim()),
+        extraSpecsJson: extraSpecs
+          .filter((s) => s.name.trim())
+          .map((s) => ({ name: s.name.trim(), kind: 'fixed' as const, value: s.value })),
         extraOptionsJson: extraOptions,
         mainVariantKey: mainVariantKey || null,
         intro: intro.trim(),

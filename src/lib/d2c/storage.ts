@@ -43,6 +43,12 @@ export function buildD2cStoragePath(folder: string, originalName: string): strin
   return `${prefix}${stem}-${nonce}.${ext}`;
 }
 
+export function assertSupabaseUploadOk(ok: boolean, status: number, errText: string): void {
+  if (!ok) {
+    throw new Error(`Supabase storage upload failed (${status}): ${errText.slice(0, 200)}`);
+  }
+}
+
 export async function uploadD2cMedia(
   buffer: Buffer,
   folder: string,
@@ -72,11 +78,14 @@ export async function uploadD2cMedia(
       signal: AbortSignal.timeout(15000),
     });
 
-    if (res.ok) {
-      // Public URL for public showcase bucket, or proxy URL if private
-      const publicUrl = `${supaUrl}/storage/v1/object/public/${encodeURIComponent(D2C_BUCKET)}/${encodedPath}`;
-      return { url: publicUrl, storagePath };
+    if (!res.ok) {
+      const errText = await res.text().catch(() => 'Upload error');
+      assertSupabaseUploadOk(false, res.status, errText);
     }
+
+    // Public URL for public showcase bucket, or proxy URL if private
+    const publicUrl = `${supaUrl}/storage/v1/object/public/${encodeURIComponent(D2C_BUCKET)}/${encodedPath}`;
+    return { url: publicUrl, storagePath };
   }
 
   const storageGuard = assertPersistentStorageConfigured();

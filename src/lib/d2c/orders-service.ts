@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { logD2cAudit } from './audit';
 import { getInventorySnapshot } from './inventory-service';
 import { sendD2cEmail, sendD2cSms } from './notify-service';
+import { releaseOrderMaterialReservationsTx } from '@/lib/inventory/bom-explosion';
 import {
   buildDocumentSnapshot,
   currentFinancialYearIst,
@@ -402,6 +403,9 @@ export async function processOrderRefund(input: {
         },
       });
       await issueOrderDocumentTx(tx, 'credit_note', order.id, refundRow.id, input.amountPaise);
+      if (input.cancelOrder) {
+        await releaseOrderMaterialReservationsTx(tx, order.id, 'Order refunded & cancelled');
+      }
     });
   } catch (err) {
     await prisma.d2cRefund.update({

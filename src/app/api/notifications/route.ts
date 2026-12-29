@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
+import { hasAnyPermission, resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
 
 export async function GET() {
   const session = await getAuthenticatedSession();
@@ -8,18 +9,27 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const resolved = await resolveUserPermissionsFromDb(session.userId, session.role);
+  const canSeeInventoryAlerts = hasAnyPermission(resolved.permissions, [
+    'inventory.view',
+    'd2c.view',
+    'd2c.orders',
+  ]);
+
+  const where = canSeeInventoryAlerts
+    ? { OR: [{ userId: session.userId }, { userId: null }] }
+    : { userId: session.userId };
+
   const [items, unreadCount] = await Promise.all([
     prisma.erpInAppNotification.findMany({
-      where: {
-        OR: [{ userId: session.userId }, { userId: null }],
-      },
+      where,
       orderBy: { createdAt: 'desc' },
       take: 25,
     }),
     prisma.erpInAppNotification.count({
       where: {
         isRead: false,
-        OR: [{ userId: session.userId }, { userId: null }],
+        ...where,
       },
     }),
   ]);
@@ -38,7 +48,7 @@ export async function PATCH(req: Request) {
     await prisma.erpInAppNotification.updateMany({
       where: {
         isRead: false,
-        OR: [{ userId: session.userId }, { userId: null }],
+        userId: session.userId,
       },
       data: { isRead: true },
     });
@@ -53,7 +63,7 @@ export async function PATCH(req: Request) {
   await prisma.erpInAppNotification.updateMany({
     where: {
       id,
-      OR: [{ userId: session.userId }, { userId: null }],
+      userId: session.userId,
     },
     data: { isRead: true },
   });

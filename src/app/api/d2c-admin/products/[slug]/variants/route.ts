@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
-import { buildVariantPriceEditPatch, validateMakerCheckerApproval } from '@/lib/d2c/catalog-admin-rules';
+import {
+  buildVariantPriceEditPatch,
+  shouldResetVariantVerification,
+  validateMakerCheckerApproval,
+} from '@/lib/d2c/catalog-admin-rules';
 import { logD2cAudit } from '@/lib/d2c/audit';
 import { revalidateD2cTags } from '@/lib/d2c/storefront-service';
 
@@ -40,8 +44,14 @@ export async function POST(
   const discountPct =
     body.discountPct != null ? Math.max(0, Math.min(90, Math.round(Number(body.discountPct)))) : existing?.discountPct ?? 0;
 
+  const needsVerificationReset = shouldResetVariantVerification({
+    existing,
+    nextMrpPaise: mrpPaise,
+    nextDiscountPct: discountPct,
+  });
+
   const pricePatch =
-    mrpPaise != null && (body.mrpInr != null || body.discountPct != null)
+    mrpPaise != null && (body.mrpInr != null || body.discountPct != null) && needsVerificationReset
       ? buildVariantPriceEditPatch({
           mrpPaise,
           discountPct,
