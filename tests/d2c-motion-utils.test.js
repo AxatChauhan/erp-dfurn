@@ -199,3 +199,16 @@ test('computeContinuousDoodleScroll and computeKineticBandOffset interpolate smo
   assert.ok(p65.loomDrawFraction > 0.8 && p65.crateDrawFraction < 0.3);
   assert.ok(p85.crateDrawFraction > 0.8 && p85.sunBeamScale < 0.5);
 });
+
+test('isPhoneViewport detects portrait phones and coarse landscape phones while preserving tablets and desktops', () => {
+  const { isPhoneViewport, selectHeroRooms } = require(utilsPath);
+  assert.equal(isPhoneViewport({ width: 320, height: 568, coarsePointer: true }), true);
+  assert.equal(isPhoneViewport({ width: 375, height: 812, coarsePointer: true }), true);
+  assert.equal(isPhoneViewport({ width: 844, height: 390, coarsePointer: true }), true);
+  assert.equal(isPhoneViewport({ width: 768, height: 1024, coarsePointer: true }), false);
+  assert.equal(isPhoneViewport({ width: 1280, height: 720, coarsePointer: false }), false);
+
+  const rooms = ['living', 'bedroom', 'outdoor', 'wfh', 'foyers'];
+  assert.deepEqual(selectHeroRooms(rooms, true), ['living']);
+  assert.deepEqual(selectHeroRooms(rooms, false), rooms);
+});

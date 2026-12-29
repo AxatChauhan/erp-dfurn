@@ -326,3 +326,24 @@ export function computeKineticBandOffset(
   const p = clamp01(progress01);
   return Math.round((p - 0.5) * 2 * maxShiftPx * 100) / 100;
 }
+
+export const PHONE_MEDIA_QUERY =
+  '(max-width: 767px), (max-height: 500px) and (pointer: coarse)';
+
+export const COMPACT_STAGE_MEDIA_QUERY =
+  '(max-width: 1023px), (max-height: 619px)';
+
+export function isPhoneViewport(viewport: {
+  width: number;
+  height: number;
+  coarsePointer?: boolean;
+}): boolean {
+  if (!Number.isFinite(viewport.width) || !Number.isFinite(viewport.height)) return false;
+  if (viewport.width < 768) return true;
+  return Boolean(viewport.coarsePointer && viewport.height <= 500);
+}
+
+export function selectHeroRooms<T>(rooms: T[], isPhone: boolean): T[] {
+  if (!isPhone) return rooms;
+  return rooms.slice(0, 1);
+}

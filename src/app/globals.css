@@ -16,8 +16,8 @@
 }
 
 html {
-  scroll-padding-top: 5rem;
-  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-top: calc(5.25rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 body {

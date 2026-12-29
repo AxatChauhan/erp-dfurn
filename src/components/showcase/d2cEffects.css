@@ -1,30 +1,49 @@
-/* D'furn Production D2C Storefront Design System (#FFFFFF + #FF7700 Brand Orange) */
+/* D'furn Production D2C Storefront Design System (OKLCH anchored to #FF7700 Brand Orange) */
 
 .df-d2c-root {
   --d2c-bg: #ffffff;
+  --d2c-bg: oklch(1 0 0);
   --d2c-surface: #f7f6f4;
+  --d2c-surface: oklch(0.974 0.004 80);
   --d2c-surface-deep: #eeece8;
+  --d2c-surface-deep: oklch(0.945 0.007 80);
   --d2c-line: #e6e3dd;
+  --d2c-line: oklch(0.916 0.008 80);
   --d2c-line-strong: #cfcac0;
+  --d2c-line-strong: oklch(0.84 0.012 80);
   --d2c-ink: #141311;
+  --d2c-ink: oklch(0.185 0.006 75);
   --d2c-ink-2: #4b4842;
+  --d2c-ink-2: oklch(0.40 0.01 75);
   --d2c-muted: #726d64;
+  --d2c-muted: oklch(0.54 0.012 75);
   --d2c-white: #ffffff;
   --d2c-orange: #ff7700;
+  --d2c-orange: oklch(0.705 0.195 47);
   --d2c-orange-hover: #e56a00;
-  --c-orange: #ff7700;
-  --c-ink: #141311;
-  --c-card: #ffffff;
-  --c-page: #f7f6f4;
-  --glass-bg: rgba(255, 255, 255, 0.86);
+  --d2c-orange-hover: oklch(0.64 0.19 46);
+  --d2c-orange-soft: oklch(0.95 0.045 48);
+  --d2c-success: #27ae60;
+  --d2c-success: oklch(0.65 0.16 148);
+  --d2c-danger: #e74c3c;
+  --d2c-danger: oklch(0.60 0.21 25);
+  --c-orange: var(--d2c-orange);
+  --c-ink: var(--d2c-ink);
+  --c-card: var(--d2c-white);
+  --c-page: var(--d2c-surface);
+  --df-follow-delay: 50ms;
+  --df-stagger-step: 50ms;
+  --df-arc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --df-spring-ease: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --glass-bg: oklch(1 0 0 / 0.86);
   --glass-backdrop: blur(16px) saturate(1.5);
-  --glass-border: 1px solid rgba(20, 19, 17, 0.14);
-  --glass-border-ink: 1px solid rgba(20, 19, 17, 0.24);
-  --glass-shadow: 0 12px 32px rgba(20, 19, 17, 0.14), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
-  --glass-pill-bg: rgba(255, 255, 255, 0.88);
-  --glass-pill-hover: rgba(255, 255, 255, 0.98);
-  --glass-dark-bg: rgba(20, 19, 17, 0.88);
-  --glass-dark-shadow: 0 12px 28px rgba(20, 19, 17, 0.26);
+  --glass-border: 1px solid oklch(0.185 0.006 75 / 0.14);
+  --glass-border-ink: 1px solid oklch(0.185 0.006 75 / 0.24);
+  --glass-shadow: 0 12px 32px oklch(0.185 0.006 75 / 0.14), 0 1px 0 oklch(1 0 0 / 0.72) inset;
+  --glass-pill-bg: oklch(1 0 0 / 0.88);
+  --glass-pill-hover: oklch(1 0 0 / 0.98);
+  --glass-dark-bg: oklch(0.185 0.006 75 / 0.88);
+  --glass-dark-shadow: 0 12px 28px oklch(0.185 0.006 75 / 0.26);
   --d2c-font: var(--font-plus-jakarta), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --d2c-font-display: var(--font-outfit), var(--font-plus-jakarta), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --d2c-font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -67,14 +86,107 @@
   max-inline-size: 100%;
 }
 
+.df-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .df-safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.df-safe-x {
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+}
+
+@media (max-width: 639px) {
+  .df-d2c-root :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
 }
 
 @media (pointer: coarse) {
   .df-d2c-root :where(button:not([data-df-compact]), select, input:not([type="checkbox"], [type="radio"]), textarea, [role="button"], nav a) {
     min-block-size: 44px;
   }
+}
+
+/* Container queries for product cards across 1-col, 2-col, 3-col, 4-col & drawers */
+.df-pc-container {
+  container: df-card / inline-size;
+}
+
+@container df-card (inline-size < 210px) {
+  .df-pc-meta-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .df-pc-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+/* Masked horizontal scroll rails + elastic rubberband edge resistance */
+.df-mask-edges-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%);
+}
+
+.df-rubberband-x {
+  overscroll-behavior-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tactile squash & stretch on press + follow-through (~50ms detail lag) */
+.df-squash-press {
+  transition: transform 180ms var(--df-spring-ease), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.df-squash-press:active:not(:disabled) {
+  transform: scale(0.96, 1.03);
+}
+
+.df-follow-detail {
+  transition-property: transform, opacity;
+  transition-duration: 210ms;
+  transition-delay: var(--df-follow-delay, 50ms);
+  transition-timing-function: var(--df-arc-ease);
+}
+
+@keyframes df-stagger-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(6px, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .df-stagger-item {
+    animation: df-stagger-enter 220ms var(--df-arc-ease) both;
+    animation-delay: calc(min(var(--stagger-idx, 0), 8) * var(--df-stagger-step, 50ms));
+  }
+}
+
+@keyframes df-skeleton-shimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -80% 0; }
+}
+
+.df-skeleton-pulse {
+  background: linear-gradient(
+    105deg,
+    var(--d2c-surface) 25%,
+    var(--d2c-surface-deep) 50%,
+    var(--d2c-surface) 75%
+  );
+  background-size: 220% 100%;
+  animation: df-skeleton-shimmer 1.35s ease-in-out infinite;
 }
 
 .df-d2c-root .tabular-nums {
@@ -341,11 +453,11 @@
   block-size: 16px;
 }
 
-/* Origin-aware overlay / sheet entry & exit */
+/* Origin-aware overlay / sheet entry & exit (arc motion, 0.95 popover start, shorter exits) */
 .df-origin-panel {
   transform-origin: var(--ox-pct, 50%) var(--oy-pct, 12%);
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.28s;
+  transition-duration: 210ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
@@ -359,15 +471,15 @@
   @starting-style {
     .df-origin-panel-enter {
       opacity: 0;
-      transform: translate3d(var(--odx, 0px), var(--ody, 8px), 0) scale(0.95);
+      transform: translate3d(calc(var(--odx, 0px) * 1.15), calc(var(--ody, 10px) * 0.85), 0) scale(0.95);
     }
   }
 }
 
 .df-origin-panel-exit {
   opacity: 0;
-  transform: translate3d(var(--odx, 0px), var(--ody, 6px), 0) scale(0.97);
-  transition-duration: 0.18s;
+  transform: translate3d(var(--odx, 0px), var(--ody, 6px), 0) scale(0.95);
+  transition-duration: 145ms;
 }
 
 /* Origin beacon pulse (from ShowcaseMicroUI) */
@@ -398,7 +510,7 @@
   }
 }
 
-/* Native popover / dialog top-layer animations with Firefox exit fallback */
+/* Native popover / dialog top-layer animations (start 0.95, shorter exits) */
 :is(dialog.df-d2c-dialog[open], .df-d2c-popover:is(:popover-open, .\:popover-open)):where(:not([data-closing])) {
   opacity: 1;
 
@@ -410,7 +522,7 @@
     transform: translate3d(0, 0, 0) scale(1);
 
     @starting-style {
-      transform: translate3d(var(--odx, 0px), var(--ody, -6px), 0) scale(0.97);
+      transform: translate3d(var(--odx, 0px), var(--ody, -6px), 0) scale(0.95);
     }
   }
 }
@@ -419,7 +531,7 @@ dialog.df-d2c-dialog,
 .df-d2c-popover {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.24s;
+  transition-duration: 185ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
@@ -594,8 +706,15 @@ dialog.df-d2c-dialog,
   .df-pulse-confirm,
   .df-native-scroll-line,
   .df-marquee-track,
-  .df-wobble-prompt {
+  .df-wobble-prompt,
+  .df-stagger-item,
+  .df-skeleton-pulse {
     animation: none !important;
+  }
+
+  .df-squash-press,
+  .df-follow-detail {
+    transition: none !important;
   }
 
   .df-pc:hover .df-ph {
