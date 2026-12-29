@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { assertPersistentStorageConfigured } from './image-pipeline';
 
 const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'mp4', 'webm', 'pdf']);
 const ALLOWED_MIME_TYPES = new Set([
@@ -76,6 +77,11 @@ export async function uploadD2cMedia(
       const publicUrl = `${supaUrl}/storage/v1/object/public/${encodeURIComponent(D2C_BUCKET)}/${encodedPath}`;
       return { url: publicUrl, storagePath };
     }
+  }
+
+  const storageGuard = assertPersistentStorageConfigured();
+  if (!storageGuard.ok) {
+    throw new Error(storageGuard.error);
   }
 
   // Local filesystem fallback (dev / local preview)

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
 import { uploadD2cMedia } from '@/lib/d2c/storage';
+import { validateMediaUpload } from '@/lib/d2c/image-pipeline';
 import { validateDualPersonMediaApproval } from '@/lib/d2c/catalog-admin-rules';
 import { logD2cAudit } from '@/lib/d2c/audit';
 import { revalidateD2cTags } from '@/lib/d2c/storefront-service';
@@ -36,7 +37,12 @@ export async function POST(
   const altText = String(form.get('altText') || `${product.name} architectural view`);
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const uploaded = await uploadD2cMedia(buffer, `products/${slug}`, file.name, file.type || 'image/webp');
+  const mime = file.type || 'image/webp';
+  const validation = validateMediaUpload(buffer, mime, file.name);
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: 400 });
+  }
+  const uploaded = await uploadD2cMedia(buffer, `products/${slug}`, file.name, mime);
 
   if (target === 'variant' && variantKey) {
     const updated = await prisma.d2cProductVariant.updateMany({

@@ -2,16 +2,27 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, AlertCircle, Upload, ShieldCheck, Trash2, Plus, Pause, Play } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  Pause,
+  Play,
+  Plus,
+  Upload,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
   BlockingSaveOverlay,
-  PillToggle,
   StatusBadge,
   formatRupeesFromPaise,
 } from './AdminUIPrimitives';
 import type { ProductReadinessReport } from '@/lib/d2c/readiness';
 import { isVariantPriceVerified } from '@/lib/d2c/pricing-engine';
+import ProductSpecsTab, { type ProductSizeRow } from './ProductSpecsTab';
+import ProductVariantsTab from './ProductVariantsTab';
+import ProductTextTab from './ProductTextTab';
 
 interface ProductEditorProps {
   initialProduct: any;
@@ -43,7 +54,6 @@ export default function ProductEditorClient({
   const [tab, setTab] = useState<EditorTab>('specs');
   const [saving, setSaving] = useState(false);
 
-  // Local editable fields
   const [name, setName] = useState<string>(product.name);
   const [tagline, setTagline] = useState<string>(product.tagline || '');
   const [masterProductId, setMasterProductId] = useState<string>(product.masterProductId || '');
@@ -57,21 +67,30 @@ export default function ProductEditorClient({
   const [ownFabricSend, setOwnFabricSend] = useState<'yes' | 'no'>(product.ownFabricSend ? 'yes' : 'no');
   const [ownFabricCollect, setOwnFabricCollect] = useState<'yes' | 'no'>(product.ownFabricCollect ? 'yes' : 'no');
 
-  const [sizes, setSizes] = useState<Array<{ code: string; label: string; lMm: number; bMm: number; hMm: number }>>(
+  const [sizes, setSizes] = useState<ProductSizeRow[]>(
     Array.isArray(product.sizesJson) ? product.sizesJson : []
   );
   const [offeredShadeCodes, setOfferedShadeCodes] = useState<string[]>(product.offeredShadeCodes || []);
+  const [specsValues, setSpecsValues] = useState<Record<string, string>>(
+    product.specsValuesJson && typeof product.specsValuesJson === 'object' ? product.specsValuesJson : {}
+  );
+  const [hiddenSpecs, setHiddenSpecs] = useState<string[]>(product.hiddenSpecs || []);
+  const [extraSpecs, setExtraSpecs] = useState<Array<{ label: string; value: string }>>(
+    Array.isArray(product.extraSpecsJson) ? product.extraSpecsJson : []
+  );
   const [extraOptions, setExtraOptions] = useState<any[]>(
     Array.isArray(product.extraOptionsJson) ? product.extraOptionsJson : []
   );
   const [mainVariantKey, setMainVariantKey] = useState<string>(product.mainVariantKey || '');
 
-  // Copy & SEO
   const [intro, setIntro] = useState<string>(product.intro || '');
   const [paragraphsText, setParagraphsText] = useState<string>(
     (product.descriptionParagraphs || []).join('\n\n')
   );
   const [highlightsText, setHighlightsText] = useState<string>((product.highlights || []).join('\n'));
+  const [faqs, setFaqs] = useState<Array<{ q: string; a: string }>>(
+    Array.isArray(product.faqsJson) ? product.faqsJson : []
+  );
   const [seoTitle, setSeoTitle] = useState<string>(product.seoTitle || '');
   const [seoDescription, setSeoDescription] = useState<string>(product.seoDescription || '');
   const [altTexts, setAltTexts] = useState<Record<string, string>>(
@@ -81,10 +100,16 @@ export default function ProductEditorClient({
     >
   );
 
-  // Variant inline edit state
-  const [priceEdits, setPriceEdits] = useState<Record<string, { mrpInr: string; discountPct: string }>>({});
+  const [priceEdits, setPriceEdits] = useState<
+    Record<string, { mrpInr: string; discountPct: string; erpVariantId?: string }>
+  >({});
 
-  const shadeMap = useMemo(() => new Map(shades.map((s) => [s.code, s])), [shades]);
+  const startingPriceLabel = useMemo(() => {
+    const prices = (product.variants || [])
+      .filter((v: any) => v.isActive !== false && isVariantPriceVerified(v) && v.sellingPaise > 0)
+      .map((v: any) => v.sellingPaise as number);
+    return prices.length ? formatRupeesFromPaise(Math.min(...prices)) : '–';
+  }, [product.variants]);
 
   const reloadProduct = async () => {
     const res = await fetch(`/api/d2c-admin/products/${product.slug}`);
@@ -111,6 +136,9 @@ export default function ProductEditorClient({
         ownFabricCollect: ownFabricCollect === 'yes',
         sizesJson: sizes,
         offeredShadeCodes,
+        specsValuesJson: specsValues,
+        hiddenSpecs,
+        extraSpecsJson: extraSpecs.filter((s) => s.label.trim()),
         extraOptionsJson: extraOptions,
         mainVariantKey: mainVariantKey || null,
         intro: intro.trim(),
@@ -122,6 +150,7 @@ export default function ProductEditorClient({
           .split('\n')
           .map((h) => h.trim())
           .filter(Boolean),
+        faqsJson: faqs.filter((f) => f.q.trim() && f.a.trim()),
         seoTitle: seoTitle.trim(),
         seoDescription: seoDescription.trim(),
         altTextsJson: altTexts,
@@ -139,7 +168,7 @@ export default function ProductEditorClient({
       }
       setProduct((prev: any) => ({ ...prev, ...data.product }));
       setReadiness(data.readiness);
-      toast.success('Saved to /showcase.');
+      toast.success('Saved and synced variant matrix.');
     } finally {
       setSaving(false);
     }
@@ -159,15 +188,21 @@ export default function ProductEditorClient({
           shadeCode: variant.shadeCode,
           shadeName: variant.shadeName,
           isOwnFabric: variant.isOwnFabric,
-          mrpInr: Number(edit.mrpInr),
-          discountPct: Number(edit.discountPct),
+          mrpInr: edit.mrpInr ? Number(edit.mrpInr) : undefined,
+          discountPct: edit.discountPct !== '' ? Number(edit.discountPct) : undefined,
+          erpVariantId: edit.erpVariantId !== undefined ? edit.erpVariantId || null : undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || 'Could not save variant price.');
+        toast.error(data.error || 'Could not save variant.');
         return;
       }
+      setPriceEdits((prev) => {
+        const copy = { ...prev };
+        delete copy[variant.variantKey];
+        return copy;
+      });
       toast.success(`Saved ${variant.variantKey}. Ready for maker-checker verify.`);
       await reloadProduct();
     } finally {
@@ -203,7 +238,7 @@ export default function ProductEditorClient({
       fd.append('target', 'variant');
       fd.append('variantKey', variantKey);
       fd.append('file', file);
-      const res = await fetch(`/api/d2c-admin/products/${product.slug}/variants`, {
+      const res = await fetch(`/api/d2c-admin/products/${product.slug}/media`, {
         method: 'POST',
         body: fd,
       });
@@ -212,7 +247,44 @@ export default function ProductEditorClient({
         toast.error(data.error || 'Upload failed.');
         return;
       }
-      toast.success('Uploaded variant cutout.');
+      toast.success(`Uploaded cutout for ${variantKey}.`);
+      await reloadProduct();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBulkUploadCutouts = async (files: FileList) => {
+    const activeVars = (product.variants || []).filter((v: any) => v.isActive !== false);
+    const matched: Array<{ variantKey: string; file: File }> = [];
+    for (const file of Array.from(files)) {
+      const stem = file.name.toLowerCase().replace(/\.[^.]+$/, '');
+      const hit = activeVars.find((v: any) => {
+        const keySlug = v.variantKey.toLowerCase().replace(':', '-');
+        const skuSlug = v.sku.toLowerCase();
+        return stem === keySlug || stem === skuSlug || stem.includes(keySlug) || stem.includes(skuSlug);
+      });
+      if (hit) matched.push({ variantKey: hit.variantKey, file });
+    }
+    if (matched.length === 0) {
+      toast.error('No filenames matched variant keys (e.g. 3s-novel-07.webp or SKU).');
+      return;
+    }
+    setSaving(true);
+    let okCount = 0;
+    try {
+      for (const item of matched) {
+        const fd = new FormData();
+        fd.append('target', 'variant');
+        fd.append('variantKey', item.variantKey);
+        fd.append('file', item.file);
+        const res = await fetch(`/api/d2c-admin/products/${product.slug}/media`, {
+          method: 'POST',
+          body: fd,
+        });
+        if (res.ok) okCount++;
+      }
+      toast.success(`Uploaded ${okCount} of ${matched.length} matched variant photo(s).`);
       await reloadProduct();
     } finally {
       setSaving(false);
@@ -263,13 +335,22 @@ export default function ProductEditorClient({
     }
   };
 
-  const pendingToVerifyKeys = useMemo(
-    () =>
-      (product.variants || [])
-        .filter((v: any) => v.mrpPaise > 0 && !isVariantPriceVerified(v) && v.typedById !== currentUserId)
-        .map((v: any) => v.variantKey),
-    [product.variants, currentUserId]
-  );
+  const openCustomerPreview = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/d2c-admin/products/${product.slug}/preview-link`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.previewPath) {
+        toast.error(data.error || 'Could not generate preview link.');
+        return;
+      }
+      window.open(data.previewPath, '_blank', 'noopener,noreferrer');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const stateBadge =
     readiness.state === 'live'
@@ -279,6 +360,10 @@ export default function ProductEditorClient({
         : readiness.state === 'needs-attention'
           ? { tone: 'red' as const, label: 'Needs Attention' }
           : { tone: 'orange' as const, label: 'Needs Assets' };
+
+  const categoryMasterSpecs = Array.isArray(product.category?.masterSpecsJson)
+    ? product.category.masterSpecsJson
+    : [];
 
   return (
     <div className="p-6 max-w-[1440px] mx-auto space-y-5">
@@ -299,11 +384,11 @@ export default function ProductEditorClient({
             <StatusBadge tone={stateBadge.tone} label={stateBadge.label} />
           </div>
           <p className="text-[12px] text-[#6B7280]">
-            {product.slug} · {product.category?.name} · HSN {hsnCode}
+            {product.slug} · {product.category?.name} · HSN {hsnCode} · Starting {startingPriceLabel}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {canEdit && (
             <button
               type="button"
@@ -314,13 +399,14 @@ export default function ProductEditorClient({
               <span>{product.isPaused ? 'Resume on Site' : 'Pause Product'}</span>
             </button>
           )}
-          <Link
-            href={`/showcase/products/${product.slug}`}
-            target="_blank"
-            className="h-9 px-3.5 rounded-lg border border-[#D8D3CB] bg-white hover:border-[#000000] text-[12.5px] font-semibold inline-flex items-center"
+          <button
+            type="button"
+            onClick={openCustomerPreview}
+            className="h-9 px-3.5 rounded-lg border border-[#D8D3CB] bg-white hover:border-[#000000] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            Open Live Page
-          </Link>
+            <Eye size={14} />
+            <span>Preview as Customer</span>
+          </button>
           {canEdit && (
             <button
               type="button"
@@ -362,9 +448,9 @@ export default function ProductEditorClient({
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ['specs', '1. Sizes & Specifications'],
-            ['options', '2. Custom Options'],
-            ['variants', `3. Variants & Pricing (${product.variants?.length || 0})`],
+            ['specs', '1. Specifications & Shades'],
+            ['variants', `2. Variants & Pricing (${(product.variants || []).filter((v: any) => v.isActive !== false).length})`],
+            ['options', '3. Custom Options'],
             ['media', `4. Lifestyle Media (${product.media?.length || 0})`],
             ['copy', '5. Website Text & SEO'],
           ] as Array<[EditorTab, string]>
@@ -384,239 +470,66 @@ export default function ProductEditorClient({
         ))}
       </div>
 
-      {/* TAB 1: SPECS & SIZES */}
       {tab === 'specs' && (
-        <div className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">Display Name</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">HSN Code</label>
-              <input
-                type="text"
-                value={hsnCode}
-                onChange={(e) => setHsnCode(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">Lead Time Text</label>
-              <input
-                type="text"
-                value={leadTimeText}
-                onChange={(e) => setLeadTimeText(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-            {masterProducts.length > 0 && (
-              <div className="md:col-span-3">
-                <label className="block text-[12px] font-semibold text-[#333333] mb-1">
-                  Linked ERP Master Product
-                </label>
-                <select
-                  value={masterProductId}
-                  onChange={(e) => setMasterProductId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px] bg-white"
-                >
-                  <option value="">Not linked to ERP Master Product</option>
-                  {masterProducts.map((mp) => (
-                    <option key={mp.id} value={mp.id}>
-                      {mp.code} · {mp.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-            <div>
-              <span className="block text-[12px] font-semibold text-[#333333] mb-1.5">Featured Bestseller</span>
-              <PillToggle
-                options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
-                ]}
-                value={isBestseller}
-                onChange={setIsBestseller}
-              />
-            </div>
-            <div>
-              <span className="block text-[12px] font-semibold text-[#333333] mb-1.5">Extended Fabric Books</span>
-              <PillToggle
-                options={[
-                  { value: 'yes', label: 'Enabled' },
-                  { value: 'no', label: 'Curated Only' },
-                ]}
-                value={allowExtendedBooks}
-                onChange={setAllowExtendedBooks}
-              />
-            </div>
-            <div>
-              <span className="block text-[12px] font-semibold text-[#333333] mb-1.5">Own Fabric (Send)</span>
-              <PillToggle
-                options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
-                ]}
-                value={ownFabricSend}
-                onChange={setOwnFabricSend}
-              />
-            </div>
-            <div>
-              <span className="block text-[12px] font-semibold text-[#333333] mb-1.5">Own Fabric (Collect)</span>
-              <PillToggle
-                options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
-                ]}
-                value={ownFabricCollect}
-                onChange={setOwnFabricCollect}
-              />
-            </div>
-          </div>
-
-          {/* Sizes Matrix (L x B x H mm) */}
-          <div className="space-y-3 pt-2 border-t border-[#E5DFD3]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-bold text-[#000000]">Sizes &amp; Dimensions (L × B × H mm)</h2>
-              <button
-                type="button"
-                onClick={() =>
-                  setSizes((prev) => [
-                    ...prev,
-                    { code: `sz-${prev.length + 1}`, label: 'New Size', lMm: 1800, bMm: 900, hMm: 750 },
-                  ])
-                }
-                className="h-8 px-3 rounded-lg border border-[#D8D3CB] text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Plus size={13} />
-                <span>Add Size</span>
-              </button>
-            </div>
-            <div className="space-y-2">
-              {sizes.map((sz, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-[#FAF8F5] p-2.5 rounded-lg">
-                  <input
-                    className="col-span-2 h-9 px-2.5 rounded border border-[#D8D3CB] bg-white text-[12.5px]"
-                    value={sz.code}
-                    placeholder="Code (e.g. 3s)"
-                    onChange={(e) =>
-                      setSizes((prev) => prev.map((x, i) => (i === idx ? { ...x, code: e.target.value } : x)))
-                    }
-                  />
-                  <input
-                    className="col-span-3 h-9 px-2.5 rounded border border-[#D8D3CB] bg-white text-[12.5px]"
-                    value={sz.label}
-                    placeholder="Label"
-                    onChange={(e) =>
-                      setSizes((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
-                    }
-                  />
-                  <input
-                    type="number"
-                    className="col-span-2 h-9 px-2.5 rounded border border-[#D8D3CB] bg-white text-[12.5px]"
-                    value={sz.lMm}
-                    aria-label="L mm"
-                    onChange={(e) =>
-                      setSizes((prev) => prev.map((x, i) => (i === idx ? { ...x, lMm: Number(e.target.value) } : x)))
-                    }
-                  />
-                  <input
-                    type="number"
-                    className="col-span-2 h-9 px-2.5 rounded border border-[#D8D3CB] bg-white text-[12.5px]"
-                    value={sz.bMm}
-                    aria-label="B mm"
-                    onChange={(e) =>
-                      setSizes((prev) => prev.map((x, i) => (i === idx ? { ...x, bMm: Number(e.target.value) } : x)))
-                    }
-                  />
-                  <input
-                    type="number"
-                    className="col-span-2 h-9 px-2.5 rounded border border-[#D8D3CB] bg-white text-[12.5px]"
-                    value={sz.hMm}
-                    aria-label="H mm"
-                    onChange={(e) =>
-                      setSizes((prev) => prev.map((x, i) => (i === idx ? { ...x, hMm: Number(e.target.value) } : x)))
-                    }
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setSizes((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 h-9 flex items-center justify-center text-[#E74C3C] cursor-pointer"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Offered Studio Shades */}
-          <div className="space-y-2 pt-2 border-t border-[#E5DFD3]">
-            <h2 className="text-[15px] font-bold text-[#000000]">
-              Offered Shades ({offeredShadeCodes.length})
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {offeredShadeCodes.map((code) => {
-                const sh = shadeMap.get(code);
-                return (
-                  <span
-                    key={code}
-                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#D8D3CB] text-[12px]"
-                  >
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border border-black/15"
-                      style={{ backgroundColor: sh?.hex || '#888' }}
-                    />
-                    <span className="font-semibold">{sh?.name || code}</span>
-                    <span className="text-[#6B7280]">{code}</span>
-                    <button
-                      type="button"
-                      onClick={() => setOfferedShadeCodes((prev) => prev.filter((c) => c !== code))}
-                      className="text-[#E74C3C] font-bold cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-            <div className="pt-2">
-              <select
-                value=""
-                onChange={(e) => {
-                  const code = e.target.value;
-                  if (code && !offeredShadeCodes.includes(code)) {
-                    setOfferedShadeCodes((prev) => [...prev, code]);
-                  }
-                }}
-                className="h-9 px-3 rounded-lg border border-[#D8D3CB] text-[12.5px] bg-white"
-              >
-                <option value="">+ Add shade from Master Books...</option>
-                {books.flatMap((b) =>
-                  (b.shades || [])
-                    .filter((s: any) => !s.isHidden && !offeredShadeCodes.includes(s.code))
-                    .map((s: any) => (
-                      <option key={s.code} value={s.code}>
-                        {b.code} · {s.name} ({s.code})
-                      </option>
-                    ))
-                )}
-              </select>
-            </div>
-          </div>
-        </div>
+        <ProductSpecsTab
+          name={name}
+          setName={setName}
+          tagline={tagline}
+          setTagline={setTagline}
+          hsnCode={hsnCode}
+          setHsnCode={setHsnCode}
+          leadTimeText={leadTimeText}
+          setLeadTimeText={setLeadTimeText}
+          warrantyText={warrantyText}
+          setWarrantyText={setWarrantyText}
+          masterProductId={masterProductId}
+          setMasterProductId={setMasterProductId}
+          masterProducts={masterProducts}
+          isBestseller={isBestseller}
+          setIsBestseller={setIsBestseller}
+          allowExtendedBooks={allowExtendedBooks}
+          setAllowExtendedBooks={setAllowExtendedBooks}
+          ownFabricSend={ownFabricSend}
+          setOwnFabricSend={setOwnFabricSend}
+          ownFabricCollect={ownFabricCollect}
+          setOwnFabricCollect={setOwnFabricCollect}
+          sizes={sizes}
+          setSizes={setSizes}
+          offeredShadeCodes={offeredShadeCodes}
+          setOfferedShadeCodes={setOfferedShadeCodes}
+          books={books}
+          shades={shades}
+          categoryMasterSpecs={categoryMasterSpecs}
+          specsValues={specsValues}
+          setSpecsValues={setSpecsValues}
+          hiddenSpecs={hiddenSpecs}
+          setHiddenSpecs={setHiddenSpecs}
+          extraSpecs={extraSpecs}
+          setExtraSpecs={setExtraSpecs}
+        />
       )}
 
-      {/* TAB 2: CUSTOM OPTIONS */}
+      {tab === 'variants' && (
+        <ProductVariantsTab
+          variants={product.variants || []}
+          sizes={sizes}
+          books={books}
+          shades={shades}
+          erpVariants={erpVariants}
+          mainVariantKey={mainVariantKey}
+          setMainVariantKey={setMainVariantKey}
+          currentUserId={currentUserId}
+          canEdit={canEdit}
+          canApprove={canApprove}
+          priceEdits={priceEdits}
+          setPriceEdits={setPriceEdits}
+          onSaveVariant={saveVariantPrice}
+          onVerifyVariants={verifyVariants}
+          onUploadCutout={handleUploadVariantCutout}
+          onBulkUploadCutouts={handleBulkUploadCutouts}
+        />
+      )}
+
       {tab === 'options' && (
         <div className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -636,7 +549,9 @@ export default function ProductEditorClient({
                     label: 'Frame Finish',
                     kind: 'values',
                     defaultCode: 'NATURAL-TEAK',
-                    values: [{ code: 'NATURAL-TEAK', name: 'Natural Teak', hex: '#9c744c', priceDeltaPaise: 0 }],
+                    values: [
+                      { code: 'NATURAL-TEAK', name: 'Natural Teak', hex: '#9c744c', priceDeltaPaise: 0 },
+                    ],
                   },
                 ])
               }
@@ -646,7 +561,6 @@ export default function ProductEditorClient({
               <span>Add Option Group</span>
             </button>
           </div>
-
           {extraOptions.length === 0 ? (
             <p className="text-[13px] text-[#6B7280] py-6 text-center">
               No product-specific option groups configured yet. Uses category defaults.
@@ -674,7 +588,9 @@ export default function ProductEditorClient({
                     </button>
                   </div>
                   <div className="text-[12px] text-[#6B7280]">
-                    {(opt.values || []).map((v: any) => `${v.name} (+${formatRupeesFromPaise(v.priceDeltaPaise || 0)})`).join(' · ')}
+                    {(opt.values || [])
+                      .map((v: any) => `${v.name} (+${formatRupeesFromPaise(v.priceDeltaPaise || 0)})`)
+                      .join(' · ')}
                   </div>
                 </div>
               ))}
@@ -683,153 +599,6 @@ export default function ProductEditorClient({
         </div>
       )}
 
-      {/* TAB 3: VARIANTS & MAKER-CHECKER PRICING */}
-      {tab === 'variants' && (
-        <div className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <label className="text-[12.5px] font-semibold text-[#333333]">
-                Main Hero Photo Variant:
-              </label>
-              <select
-                value={mainVariantKey}
-                onChange={(e) => setMainVariantKey(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-[#D8D3CB] text-[12.5px] bg-white"
-              >
-                <option value="">Select main variant...</option>
-                {(product.variants || []).map((v: any) => (
-                  <option key={v.variantKey} value={v.variantKey}>
-                    {v.sizeLabel} · {v.shadeName} ({v.variantKey})
-                  </option>
-                ))}
-              </select>
-            </div>
-            {canApprove && pendingToVerifyKeys.length > 0 && (
-              <button
-                type="button"
-                onClick={() => verifyVariants(pendingToVerifyKeys)}
-                className="h-9 px-4 rounded-lg bg-[#27AE60] hover:bg-[#219150] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <ShieldCheck size={15} />
-                <span>Verify {pendingToVerifyKeys.length} Pending Price(s)</span>
-              </button>
-            )}
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12.5px]">
-              <thead>
-                <tr className="bg-[#FAF8F5] border-y border-[#D8D3CB] text-[#6B7280] text-[11px] uppercase tracking-wider">
-                  <th className="py-2.5 px-3">Photo</th>
-                  <th className="py-2.5 px-3">Variant / SKU</th>
-                  <th className="py-2.5 px-3">MRP (₹)</th>
-                  <th className="py-2.5 px-3">Discount %</th>
-                  <th className="py-2.5 px-3">Selling</th>
-                  <th className="py-2.5 px-3">Checker Status</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0ECE4]">
-                {(product.variants || []).map((v: any) => {
-                  const verified = isVariantPriceVerified(v);
-                  const edit = priceEdits[v.variantKey] ?? {
-                    mrpInr: v.mrpPaise ? String(Math.round(v.mrpPaise / 100)) : '',
-                    discountPct: String(v.discountPct ?? 0),
-                  };
-                  return (
-                    <tr key={v.id}>
-                      <td className="py-2.5 px-3">
-                        <label className="w-11 h-11 rounded border border-[#D8D3CB] bg-[#FAF8F5] flex items-center justify-center overflow-hidden cursor-pointer">
-                          {v.cutoutImageUrl ? (
-                            <img src={v.cutoutImageUrl} alt={v.variantKey} className="w-full h-full object-contain" />
-                          ) : (
-                            <Upload size={14} className="text-[#6B7280]" />
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUploadVariantCutout(v.variantKey, file);
-                            }}
-                          />
-                        </label>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-bold text-[#000000]">
-                          {v.sizeLabel} · {v.shadeName}
-                        </div>
-                        <div className="text-[11px] text-[#6B7280]">{v.sku}</div>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="number"
-                          value={edit.mrpInr}
-                          onChange={(e) =>
-                            setPriceEdits((prev) => ({
-                              ...prev,
-                              [v.variantKey]: { ...edit, mrpInr: e.target.value },
-                            }))
-                          }
-                          className="w-24 h-8 px-2 rounded border border-[#D8D3CB] text-[12.5px]"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="number"
-                          min={0}
-                          max={90}
-                          value={edit.discountPct}
-                          onChange={(e) =>
-                            setPriceEdits((prev) => ({
-                              ...prev,
-                              [v.variantKey]: { ...edit, discountPct: e.target.value },
-                            }))
-                          }
-                          className="w-16 h-8 px-2 rounded border border-[#D8D3CB] text-[12.5px]"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3 font-semibold text-[#000000]">
-                        {formatRupeesFromPaise(v.sellingPaise)}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        {verified ? (
-                          <StatusBadge tone="green" label={`Verified · ${v.checkedByName || 'Checker'}`} />
-                        ) : (
-                          <StatusBadge tone="orange" label="Needs Check" />
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-right space-x-1.5">
-                        {priceEdits[v.variantKey] && canEdit && (
-                          <button
-                            type="button"
-                            onClick={() => saveVariantPrice(v)}
-                            className="h-7 px-2.5 rounded bg-[#000000] text-white text-[11.5px] font-semibold cursor-pointer"
-                          >
-                            Save
-                          </button>
-                        )}
-                        {!verified && canApprove && v.mrpPaise > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => verifyVariants([v.variantKey])}
-                            className="h-7 px-2.5 rounded bg-[#27AE60] text-white text-[11.5px] font-semibold cursor-pointer"
-                          >
-                            Verify
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: LIFESTYLE MEDIA & DUAL-PERSON APPROVAL */}
       {tab === 'media' && (
         <div className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -887,90 +656,27 @@ export default function ProductEditorClient({
         </div>
       )}
 
-      {/* TAB 5: COPY & SEO */}
       {tab === 'copy' && (
-        <div className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">
-                SEO Title ({seoTitle.length}/50 chars)
-              </label>
-              <input
-                type="text"
-                value={seoTitle}
-                onChange={(e) => setSeoTitle(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">
-                SEO Description ({seoDescription.length}/160 chars, min 120)
-              </label>
-              <input
-                type="text"
-                value={seoDescription}
-                onChange={(e) => setSeoDescription(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-semibold text-[#333333] mb-1">Intro Summary</label>
-            <textarea
-              rows={2}
-              value={intro}
-              onChange={(e) => setIntro(e.target.value)}
-              className="w-full p-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">
-                Description Paragraphs (blank line between paragraphs)
-              </label>
-              <textarea
-                rows={5}
-                value={paragraphsText}
-                onChange={(e) => setParagraphsText(e.target.value)}
-                className="w-full p-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#333333] mb-1">
-                Highlights (3 to 5 lines, one per line)
-              </label>
-              <textarea
-                rows={5}
-                value={highlightsText}
-                onChange={(e) => setHighlightsText(e.target.value)}
-                className="w-full p-3 rounded-lg border border-[#D8D3CB] text-[13px]"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-[#E5DFD3] space-y-2">
-            <h3 className="text-[13px] font-bold text-[#000000]">Shade Image Alt Texts</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              {offeredShadeCodes.map((code) => {
-                const key = code.toLowerCase();
-                return (
-                  <div key={code} className="flex items-center gap-2">
-                    <span className="text-[11.5px] font-semibold text-[#6B7280] w-28 shrink-0">{code}</span>
-                    <input
-                      type="text"
-                      value={altTexts[key] || ''}
-                      onChange={(e) => setAltTexts((prev) => ({ ...prev, [key]: e.target.value }))}
-                      placeholder={`Alt text for ${code}`}
-                      className="flex-1 h-9 px-3 rounded-lg border border-[#D8D3CB] text-[12.5px]"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <ProductTextTab
+          slug={product.slug}
+          productName={name}
+          startingPriceLabel={startingPriceLabel}
+          seoTitle={seoTitle}
+          setSeoTitle={setSeoTitle}
+          seoDescription={seoDescription}
+          setSeoDescription={setSeoDescription}
+          intro={intro}
+          setIntro={setIntro}
+          paragraphsText={paragraphsText}
+          setParagraphsText={setParagraphsText}
+          highlightsText={highlightsText}
+          setHighlightsText={setHighlightsText}
+          faqs={faqs}
+          setFaqs={setFaqs}
+          offeredShadeCodes={offeredShadeCodes}
+          altTexts={altTexts}
+          setAltTexts={setAltTexts}
+        />
       )}
     </div>
   );

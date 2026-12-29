@@ -130,7 +130,4 @@ export function D2cAdminHeader({
   );
 }
 
-export function formatRupeesFromPaise(paise: number | null | undefined): string {
-  if (paise == null || !Number.isFinite(paise)) return '–';
-  return `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
-}
+export { formatRupeesFromPaise } from '@/lib/d2c/format';
