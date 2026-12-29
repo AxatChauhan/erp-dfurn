@@ -6,6 +6,7 @@ import { ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { ShowcaseNavbar } from '@/components/showcase/ShowcaseNavbar';
 import { D2cFooter } from '@/components/showcase/D2cFooter';
+import { DetailListSkeleton } from '@/components/showcase/ShowcaseSkeletons';
 import { useShowcase } from '@/components/showcase/ShowcaseContext';
 import { formatInr } from '@/components/showcase/quotePricing';
 
@@ -117,13 +118,17 @@ function CheckoutPayInner() {
   return (
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
-      <main id="d2c-main-content" className="pt-28 pb-20 px-5 sm:px-8 lg:px-12">
-        <div className="max-w-lg mx-auto border border-[#e6e3dd] p-8 space-y-6">
+      <main id="d2c-main-content" className="pt-24 sm:pt-28 pb-20 px-4 sm:px-8 lg:px-12">
+        <div className="max-w-lg mx-auto border border-[#e6e3dd] p-5 sm:p-8 space-y-6">
           <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
             Secure Payment
           </p>
           {busy ? (
-            <p className="text-sm text-[#5a564f]">Preparing Razorpay order...</p>
+            <div className="space-y-3" aria-busy="true">
+              <div className="h-7 w-44 rounded df-skeleton-pulse" />
+              <div className="h-10 w-36 rounded df-skeleton-pulse" />
+              <div className="h-12 w-full rounded-full df-skeleton-pulse" />
+            </div>
           ) : error ? (
             <p className="text-sm text-[#E74C3C]">{error}</p>
           ) : session ? (
@@ -140,7 +145,7 @@ function CheckoutPayInner() {
                 <button
                   type="button"
                   onClick={handleOpenRazorpay}
-                  className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer"
+                  className="w-full min-h-[44px] h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer df-squash-press"
                 >
                   Pay with Razorpay (UPI / Cards / NetBanking)
                 </button>
@@ -153,7 +158,7 @@ function CheckoutPayInner() {
                     type="button"
                     data-testid="d2c-sandbox-pay-success"
                     onClick={handleSandboxSuccess}
-                    className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer"
+                    className="w-full min-h-[44px] h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer df-squash-press"
                   >
                     Complete Sandbox Payment
                   </button>
@@ -175,7 +180,7 @@ function CheckoutPayInner() {
 
 export default function ShowcaseCheckoutPayPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+    <Suspense fallback={<DetailListSkeleton />}>
       <CheckoutPayInner />
     </Suspense>
   );

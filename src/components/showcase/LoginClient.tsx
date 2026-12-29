@@ -9,6 +9,7 @@ import { D2C_MEDIA } from './d2cMediaManifest';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { D2cFooter } from './D2cFooter';
 import { CipherText } from './CipherText';
+import { DetailListSkeleton } from './ShowcaseSkeletons';
 import { useShowcase } from './ShowcaseContext';
 
 function LoginInner() {
@@ -234,7 +235,7 @@ function LoginInner() {
                               value={name}
                               onChange={(e) => setName(e.target.value)}
                               placeholder="Aarav Mehta"
-                              className="w-full h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-[15px]"
+                              className="w-full min-h-[44px] h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-[15px]"
                             />
                           </div>
                           <div className="space-y-1">
@@ -248,7 +249,7 @@ function LoginInner() {
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                               placeholder="you@domain.com"
-                              className="w-full h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-[15px]"
+                              className="w-full min-h-[44px] h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-[15px]"
                             />
                           </div>
                         </>
@@ -264,19 +265,23 @@ function LoginInner() {
                           inputMode="numeric"
                           autoComplete="tel"
                           value={mobile}
-                          onChange={(e) => setMobile(e.target.value)}
+                          onChange={(e) => {
+                            setMobile(e.target.value);
+                            if (error) setError('');
+                          }}
+                          aria-invalid={Boolean(error)}
                           placeholder="98765 43210"
-                          className="w-full h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-[15px]"
+                          className="w-full min-h-[44px] h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-[15px]"
                         />
                       </div>
 
-                      {error ? <p className="text-[12px] text-[#9e3f2d]">{error}</p> : null}
+                      {error ? <p className="text-[12px] text-[#E74C3C]">{error}</p> : null}
 
                       <button
                         type="submit"
                         disabled={busy}
                         data-testid="d2c-login-submit"
-                        className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors mt-2"
+                        className="w-full min-h-[44px] h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors mt-2 df-squash-press"
                       >
                         {busy ? 'Sending OTP...' : 'Send 6-Digit OTP'}
                       </button>
@@ -294,9 +299,13 @@ function LoginInner() {
                           autoComplete="one-time-code"
                           maxLength={6}
                           value={otp}
-                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          onChange={(e) => {
+                            setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                            if (error) setError('');
+                          }}
+                          aria-invalid={Boolean(error)}
                           placeholder="6-digit OTP"
-                          className="w-full h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-[18px] tracking-[0.25em] font-mono"
+                          className="w-full min-h-[44px] h-11 bg-transparent border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-[18px] tracking-[0.25em] font-mono"
                         />
                       </div>
 
@@ -306,7 +315,7 @@ function LoginInner() {
                         </div>
                       ) : null}
 
-                      {error ? <p className="text-[12px] text-[#9e3f2d]">{error}</p> : null}
+                      {error ? <p className="text-[12px] text-[#E74C3C]">{error}</p> : null}
 
                       <div className="flex gap-2.5">
                         <button
@@ -316,7 +325,7 @@ function LoginInner() {
                             setOtp('');
                             setError('');
                           }}
-                          className="px-5 h-12 rounded-full border border-[#cfc7b8] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
+                          className="min-h-[44px] px-5 h-12 rounded-full border border-[#cfc7b8] text-[12px] uppercase tracking-[0.08em] cursor-pointer"
                         >
                           Back
                         </button>
@@ -324,7 +333,7 @@ function LoginInner() {
                           type="submit"
                           disabled={busy}
                           data-testid="d2c-verify-otp-submit"
-                          className="flex-1 h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                          className="flex-1 min-h-[44px] h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-60 text-white text-[13px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press"
                         >
                           {busy ? 'Verifying...' : 'Verify & Sign in'}
                         </button>
@@ -349,7 +358,7 @@ function LoginInner() {
 
 export function LoginClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}>
+    <Suspense fallback={<DetailListSkeleton />}>
       <LoginInner />
     </Suspense>
   );

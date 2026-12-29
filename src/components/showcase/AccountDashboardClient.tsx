@@ -7,6 +7,7 @@ import { Download, LogOut, MapPin, Package, ShieldAlert, Trash2, XCircle } from 
 import { toast } from 'sonner';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { D2cFooter } from './D2cFooter';
+import { DetailListSkeleton } from './ShowcaseSkeletons';
 import { useShowcase } from './ShowcaseContext';
 import { formatInr } from './quotePricing';
 
@@ -72,6 +73,7 @@ export function AccountDashboardClient() {
   const { setAuthenticatedUser } = useShowcase();
   const [data, setData] = useState<AccountPayload | null>(null);
   const [wishlist, setWishlist] = useState<Array<{ id: string; product?: { slug: string; name: string; tagline: string } }>>([]);
+  const [ordersLimit, setOrdersLimit] = useState(10);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState(false);
 
@@ -92,10 +94,13 @@ export function AccountDashboardClient() {
     hasLift: false,
   });
 
-  const loadAccount = useCallback(async () => {
+  const loadAccount = useCallback(async (limit = 10) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/showcase/account', { cache: 'no-store' });
+      const [res, wlRes] = await Promise.all([
+        fetch(`/api/showcase/account?limit=${limit}&offset=0`, { cache: 'no-store' }),
+        fetch('/api/showcase/wishlist', { cache: 'no-store' }),
+      ]);
       if (res.status === 401) {
         setData(null);
         return;
@@ -108,7 +113,6 @@ export function AccountDashboardClient() {
       setBuyerGstin(json.customer.buyerGstin || '');
       setMarketingOptIn(json.customer.marketingOptIn);
       setWhatsappUpdates(json.customer.whatsappUpdates);
-      const wlRes = await fetch('/api/showcase/wishlist', { cache: 'no-store' });
       if (wlRes.ok) {
         const wlJson = await wlRes.json().catch(() => null);
         if (wlJson?.ok && Array.isArray(wlJson.items)) {
@@ -121,8 +125,8 @@ export function AccountDashboardClient() {
   }, []);
 
   useEffect(() => {
-    loadAccount();
-  }, [loadAccount]);
+    loadAccount(ordersLimit);
+  }, [loadAccount, ordersLimit]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -223,12 +227,18 @@ export function AccountDashboardClient() {
   };
 
   const handleRemoveWishlist = async (slug: string) => {
-    const res = await fetch(`/api/showcase/wishlist?slug=${encodeURIComponent(slug)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      setWishlist((prev) => prev.filter((w) => w.product?.slug !== slug));
+    const snapshot = wishlist;
+    // Optimistic UI removal before server responds
+    setWishlist((prev) => prev.filter((w) => w.product?.slug !== slug));
+    try {
+      const res = await fetch(`/api/showcase/wishlist?slug=${encodeURIComponent(slug)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Remove failed');
       toast.success('Removed from wishlist.');
+    } catch {
+      setWishlist(snapshot);
+      toast.error('Could not remove item. Please retry.');
     }
   };
 
@@ -254,7 +264,7 @@ export function AccountDashboardClient() {
       <main id="d2c-main-content" className="pt-28 pb-20 px-5 sm:px-8 lg:px-12">
         <div className="max-w-5xl mx-auto space-y-10">
           {loading ? (
-            <p className="text-sm text-[#726d64]">Loading customer workspace...</p>
+            <DetailListSkeleton />
           ) : !data ? (
             <div className="border border-[#e6e3dd] p-8 space-y-4 max-w-lg">
               <h1 className="text-2xl font-medium">Sign in required</h1>
@@ -382,6 +392,17 @@ export function AccountDashboardClient() {
                     ))}
                   </div>
                 )}
+                {data.orders.length >= ordersLimit ? (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setOrdersLimit((l) => l + 10)}
+                      className="min-h-[44px] px-5 rounded-full border border-[#cfc7b8] text-xs font-medium hover:border-[#FF7700] cursor-pointer"
+                    >
+                      Load older orders
+                    </button>
+                  </div>
+                ) : null}
               </section>
 
               {/* Profile + Addresses Grid */}
@@ -433,13 +454,13 @@ export function AccountDashboardClient() {
                       />
                       <span>Receive new fabric book releases &amp; seasonal previews</span>
                     </label>
-                    <button
-                      type="submit"
-                      disabled={busyAction}
-                      className="h-10 px-6 rounded-full bg-[#FF7700] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer"
-                    >
-                      Save Preferences
-                    </button>
+                      <button
+                        type="submit"
+                        disabled={busyAction}
+                        className="min-h-[44px] h-11 px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer df-squash-press"
+                      >
+                        Save Preferences
+                      </button>
                   </form>
                 </section>
 

@@ -75,10 +75,13 @@ export default function ShowcaseHelpPage() {
                   <label className="text-[11px] uppercase tracking-[0.1em] text-[#726d64]">10-Digit Mobile</label>
                   <input
                     required
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
                     value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
+                    onChange={(e) => setMobile(e.target.value.replace(/[^\d+\-\s]/g, '').slice(0, 14))}
                     placeholder="98765 43210"
-                    className="w-full h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-sm"
+                    className="w-full min-h-[44px] h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -87,7 +90,7 @@ export default function ShowcaseHelpPage() {
                     value={orderId}
                     onChange={(e) => setOrderId(e.target.value.toUpperCase())}
                     placeholder="DFW-100001"
-                    className="w-full h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-sm font-mono"
+                    className="w-full min-h-[44px] h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-sm font-mono"
                   />
                 </div>
               </div>
@@ -100,7 +103,7 @@ export default function ShowcaseHelpPage() {
                       key={t}
                       type="button"
                       onClick={() => setTopic(t)}
-                      className={`px-3.5 py-2 rounded-full text-xs border cursor-pointer transition-colors ${
+                      className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs border cursor-pointer transition-colors ${
                         topic === t
                           ? 'bg-[#141311] text-white border-[#141311]'
                           : 'bg-white text-[#4b4842] border-[#cfc7b8]'
@@ -120,7 +123,7 @@ export default function ShowcaseHelpPage() {
                       key={mode}
                       type="button"
                       onClick={() => setPreferredContact(mode)}
-                      className={`px-4 py-2 rounded-full text-xs border cursor-pointer ${
+                      className={`min-h-[44px] px-4 py-2 rounded-full text-xs border cursor-pointer ${
                         preferredContact === mode
                           ? 'bg-[#141311] text-white border-[#141311]'
                           : 'bg-white text-[#4b4842] border-[#cfc7b8]'
@@ -140,14 +143,14 @@ export default function ShowcaseHelpPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Share room floor, issue details, or customization notes..."
-                  className="w-full p-3 mt-1 border border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-sm"
+                  className="w-full p-3 mt-1 border border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-sm"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-12 px-8 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] h-12 px-8 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer df-squash-press"
               >
                 {submitting ? 'Submitting...' : 'Create Support Ticket'}
               </button>

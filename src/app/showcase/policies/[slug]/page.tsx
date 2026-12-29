@@ -73,7 +73,7 @@ async function PolicyResolver({ params }: { params: Promise<{ slug: string }> })
           <div className="space-y-2 border-b border-[#e6e3dd] pb-6">
             <Link
               href="/showcase/policies"
-              className="text-[11px] uppercase tracking-[0.12em] text-[#726d64] hover:text-[#FF7700]"
+              className="min-h-[44px] inline-flex items-center text-[11px] uppercase tracking-[0.12em] text-[#726d64] hover:text-[#FF7700]"
             >
               &larr; All Policies &amp; Legal Info
             </Link>

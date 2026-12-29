@@ -3,12 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, MapPin, ShieldCheck, Truck } from 'lucide-react';
+import { CheckCircle2, ChevronDown, MapPin, ShieldCheck, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { ShowcaseNavbar } from './ShowcaseNavbar';
 import { D2cFooter } from './D2cFooter';
 import { useShowcase } from './ShowcaseContext';
-import { formatInr } from './quotePricing';
+import {
+  FREE_DELIVERY_THRESHOLD_INR,
+  STANDARD_DELIVERY_FEE_INR,
+  formatInr,
+} from './quotePricing';
 
 const INDIA_STATES: Array<{ name: string; code: string }> = [
   { name: 'Gujarat', code: '24' },
@@ -199,6 +203,11 @@ export function CheckoutClient() {
     });
   }, [bagItems]);
 
+  const [mobileError, setMobileError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+
   const subtotalInr = useMemo(
     () =>
       bagItems.reduce((sum, entry) => {
@@ -207,6 +216,10 @@ export function CheckoutClient() {
       }, 0),
     [bagItems]
   );
+
+  const earlyShippingFallback =
+    subtotalInr >= FREE_DELIVERY_THRESHOLD_INR ? 0 : STANDARD_DELIVERY_FEE_INR;
+  const earlyTotalDisplay = previewPricing?.totalInr ?? (subtotalInr + earlyShippingFallback);
 
   const runPinCheck = useCallback(async (rawPin: string) => {
     const clean = rawPin.replace(/\D/g, '').slice(0, 6);
@@ -369,18 +382,18 @@ export function CheckoutClient() {
   return (
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar />
-      <main id="d2c-main-content" className="pt-28 pb-20 px-5 sm:px-8 lg:px-12">
-        <div className="max-w-5xl mx-auto space-y-8">
+      <main id="d2c-main-content" className="pt-24 sm:pt-28 pb-28 lg:pb-20 px-4 sm:px-8 lg:px-12">
+        <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e6e3dd] pb-5">
             <div>
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
                 Online Checkout · 18% GST Inclusive
               </p>
-              <h1 className="text-[clamp(1.85rem,3.4vw,2.75rem)] font-normal tracking-[-0.03em]">
+              <h1 className="text-[clamp(1.75rem,3.4vw,2.75rem)] font-normal tracking-[-0.03em]">
                 Delivery slot &amp; GST details
               </h1>
             </div>
-            <Link href="/showcase/cart" className="text-xs uppercase tracking-[0.08em] text-[#5a564f]">
+            <Link href="/showcase/cart" className="min-h-[44px] inline-flex items-center text-xs uppercase tracking-[0.08em] text-[#5a564f] hover:text-[#FF7700]">
               Edit bag
             </Link>
           </div>
@@ -390,39 +403,106 @@ export function CheckoutClient() {
               <p className="text-sm text-[#5a564f]">Your bag is empty. Add furniture pieces before checking out.</p>
               <Link
                 href="/showcase/products"
-                className="inline-flex h-11 px-6 rounded-full bg-[#FF7700] text-white text-xs font-semibold uppercase tracking-[0.08em] items-center"
+                className="inline-flex min-h-[44px] h-11 px-6 rounded-full bg-[#FF7700] text-white text-xs font-semibold uppercase tracking-[0.08em] items-center"
               >
                 Browse Products
               </Link>
             </div>
           ) : (
-            <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form id="d2c-checkout-form" onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+              {/* Collapsible Mobile Top Order Summary so fees & total stay transparent before scrolling */}
+              <div className="lg:hidden border border-[#e6e3dd] bg-[#FAF8F5] rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  aria-expanded={summaryExpanded}
+                  onClick={() => setSummaryExpanded((v) => !v)}
+                  className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[11px] uppercase tracking-[0.1em] text-[#726d64] block">
+                      {summaryExpanded ? 'Hide Order Summary' : 'Show Order Summary'} ({bagItems.length} item{bagItems.length === 1 ? '' : 's'})
+                    </span>
+                    <span className="text-xs text-[#4b4842]">
+                      {delivery?.serviceable && (previewPricing?.deliveryFeeInr ?? delivery.deliveryFeeInr) === 0
+                        ? 'Free delivery · Incl. 18% GST'
+                        : 'Includes delivery estimate & 18% GST'}
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-base tabular-nums shrink-0">
+                    {formatInr(earlyTotalDisplay)}
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#726d64] transition-transform duration-200 ${summaryExpanded ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+                {summaryExpanded ? (
+                  <div className="px-4 pb-4 pt-2 border-t border-[#e6e3dd] space-y-2 text-xs bg-white/60">
+                    <div className="flex justify-between">
+                      <span>Items Total (Incl. GST)</span>
+                      <span className="tabular-nums">{formatInr(previewPricing?.subtotalInr ?? subtotalInr)}</span>
+                    </div>
+                    {(previewPricing?.setDiscountInr ?? 0) > 0 ? (
+                      <div className="flex justify-between text-[#27AE60]">
+                        <span>Room Set Savings</span>
+                        <span>-{formatInr(previewPricing!.setDiscountInr)}</span>
+                      </div>
+                    ) : null}
+                    <div className="flex justify-between text-[#4b4842]">
+                      <span>Delivery &amp; Placement</span>
+                      <span className="tabular-nums">
+                        {delivery?.serviceable
+                          ? (previewPricing?.deliveryFeeInr ?? delivery.deliveryFeeInr) === 0
+                            ? 'FREE'
+                            : formatInr(previewPricing?.deliveryFeeInr ?? delivery.deliveryFeeInr)
+                          : earlyShippingFallback === 0
+                            ? 'FREE above ₹50,000'
+                            : formatInr(earlyShippingFallback)}
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
               <div className="lg:col-span-8 space-y-6">
                 {/* Step 1: Pincode & Delivery Slot */}
-                <section className="border border-[#e6e3dd] p-6 space-y-4">
+                <section className="border border-[#e6e3dd] p-4 sm:p-6 space-y-4">
                   <h2 className="text-base font-semibold flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-[#FF7700]" aria-hidden="true" />
                     <span>1. Verify Delivery Pincode &amp; Install Window</span>
                   </h2>
-                  <div className="flex gap-3">
+                  <div className="flex gap-2.5 sm:gap-3">
                     <input
                       data-testid="d2c-checkout-pincode"
                       inputMode="numeric"
                       autoComplete="postal-code"
                       value={pincode}
-                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setPincode(clean);
+                        if (pinError && clean.length === 6) setPinError('');
+                      }}
+                      onBlur={() => {
+                        if (pincode && !/^[1-9][0-9]{5}$/.test(pincode)) {
+                          setPinError('Enter a valid 6-digit Indian pincode.');
+                        } else {
+                          setPinError('');
+                        }
+                      }}
+                      aria-invalid={Boolean(pinError)}
                       placeholder="Enter 6-digit pincode (e.g. 380009)"
-                      className="flex-1 min-w-0 h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-sm"
+                      className="flex-1 min-w-0 min-h-[44px] h-11 border-b border-[#cfc7b8] focus:border-[#141311] focus:outline-none text-base sm:text-sm"
                     />
                     <button
                       type="button"
                       disabled={checkingPin}
                       onClick={handleCheckPin}
-                      className="h-11 px-6 rounded-full bg-[#141311] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer"
+                      className="min-h-[44px] h-11 px-5 sm:px-6 rounded-full bg-[#141311] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer df-squash-press"
                     >
                       {checkingPin ? 'Checking...' : 'Check'}
                     </button>
                   </div>
+                  {pinError ? <p className="text-[12px] text-[#E74C3C]">{pinError}</p> : null}
 
                   {delivery ? (
                     delivery.serviceable ? (
@@ -515,18 +595,33 @@ export function CheckoutClient() {
                       placeholder="Full Name *"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                      className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                     />
-                    <input
-                      required
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel"
-                      placeholder="10-Digit Mobile Number *"
-                      value={mobile}
-                      onChange={(e) => setMobile(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
-                    />
+                    <div>
+                      <input
+                        required
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        placeholder="10-Digit Mobile Number *"
+                        value={mobile}
+                        onChange={(e) => {
+                          setMobile(e.target.value);
+                          if (mobileError) setMobileError('');
+                        }}
+                        onBlur={() => {
+                          const d = mobile.replace(/\D/g, '').slice(-10);
+                          if (mobile && !/^[6-9]\d{9}$/.test(d)) {
+                            setMobileError('Enter a valid 10-digit Indian mobile number.');
+                          } else {
+                            setMobileError('');
+                          }
+                        }}
+                        aria-invalid={Boolean(mobileError)}
+                        className="w-full min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
+                      />
+                      {mobileError ? <p className="text-[11px] text-[#E74C3C] mt-1">{mobileError}</p> : null}
+                    </div>
                   </div>
                   {!isMobileVerified && normalizedInputMobile.length === 10 && (
                     <div className="p-3.5 rounded-lg bg-[#FAF8F5] border border-[#e6e3dd] space-y-2.5">
@@ -575,19 +670,33 @@ export function CheckoutClient() {
                     </p>
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      placeholder="Email (for Receipt & GST Invoice)"
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
-                    />
+                    <div>
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        placeholder="Email (for Receipt & GST Invoice)"
+                        value={customerEmail}
+                        onChange={(e) => {
+                          setCustomerEmail(e.target.value);
+                          if (emailError) setEmailError('');
+                        }}
+                        onBlur={() => {
+                          if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+                            setEmailError('Enter a valid email address.');
+                          } else {
+                            setEmailError('');
+                          }
+                        }}
+                        aria-invalid={Boolean(emailError)}
+                        className="w-full min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
+                      />
+                      {emailError ? <p className="text-[11px] text-[#E74C3C] mt-1">{emailError}</p> : null}
+                    </div>
                     <input
                       placeholder="Company GSTIN (optional)"
                       value={buyerGstin}
                       onChange={(e) => setBuyerGstin(e.target.value.toUpperCase())}
-                      className="h-11 border-b border-[#cfc7b8] text-sm font-mono focus:outline-none"
+                      className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm font-mono focus:outline-none"
                     />
                     <input
                       required
@@ -595,19 +704,20 @@ export function CheckoutClient() {
                       placeholder="House / Flat / Street Address *"
                       value={line1}
                       onChange={(e) => setLine1(e.target.value)}
-                      className="sm:col-span-2 h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                      className="sm:col-span-2 min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                     />
                     <input
                       required
+                      autoComplete="address-level2"
                       placeholder="City *"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                      className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                     />
                     <select
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] bg-transparent text-sm focus:outline-none"
+                      className="min-h-[44px] h-11 border-b border-[#cfc7b8] bg-transparent text-base sm:text-sm focus:outline-none"
                     >
                       {INDIA_STATES.map((s) => (
                         <option key={s.code} value={s.name}>
@@ -619,13 +729,13 @@ export function CheckoutClient() {
                       placeholder="Landmark"
                       value={landmark}
                       onChange={(e) => setLandmark(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                      className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                     />
                     <input
                       placeholder="Floor (e.g. 4th)"
                       value={floor}
                       onChange={(e) => setFloor(e.target.value)}
-                      className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                      className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                     />
                   </div>
                   <label className="flex items-center gap-2 text-xs text-[#4b4842] pt-1">
@@ -716,7 +826,7 @@ export function CheckoutClient() {
                   type="submit"
                   disabled={placing || !delivery?.serviceable || !isMobileVerified}
                   data-testid="d2c-checkout-place-order"
-                  className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors"
+                  className="w-full min-h-[44px] h-12 rounded-full bg-[#141311] lg:bg-[#FF7700] lg:hover:bg-[#e56a00] hover:bg-[#FF7700] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors df-squash-press"
                 >
                   {placing ? 'Securing Slot...' : 'Continue to Payment'}
                 </button>
@@ -726,6 +836,36 @@ export function CheckoutClient() {
         </div>
       </main>
       <D2cFooter />
+
+      {bagItems.length > 0 ? (
+        <div
+          data-testid="d2c-checkout-mobile-bar"
+          className="lg:hidden fixed inset-x-0 bottom-0 z-45 bg-white/95 backdrop-blur-md border-t border-[#e6e3dd] px-4 pt-2.5 df-safe-bottom shadow-[0_-8px_24px_rgba(20,19,17,0.08)]"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] text-[#726d64] truncate">
+                {delivery?.serviceable
+                  ? (previewPricing?.deliveryFeeInr ?? delivery.deliveryFeeInr) === 0
+                    ? 'Free shipping · Incl. GST'
+                    : `+ ${formatInr(previewPricing?.deliveryFeeInr ?? delivery.deliveryFeeInr)} shipping`
+                  : 'Enter pincode for slot'}
+              </p>
+              <p className="text-[16px] font-semibold text-[#141311] tabular-nums">
+                {formatInr(earlyTotalDisplay)}
+              </p>
+            </div>
+            <button
+              type="submit"
+              form="d2c-checkout-form"
+              disabled={placing || !delivery?.serviceable || !isMobileVerified}
+              className="min-h-[44px] h-11 px-5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-50 text-white text-[12px] font-semibold uppercase tracking-[0.08em] shrink-0 whitespace-nowrap df-squash-press cursor-pointer"
+            >
+              {placing ? 'Securing...' : 'Continue to Pay'}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

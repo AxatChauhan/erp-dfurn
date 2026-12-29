@@ -70,43 +70,50 @@ export default function ShowcaseDealerPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <input
                   required
+                  autoComplete="name"
                   placeholder="Your Name *"
                   value={form.name}
                   onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                  className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                 />
                 <input
+                  autoComplete="organization"
                   placeholder="Architecture Studio / Firm"
                   value={form.firm}
                   onChange={(e) => setForm((p) => ({ ...p, firm: e.target.value }))}
-                  className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                  className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                 />
                 <input
                   required
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
                   placeholder="10-Digit Mobile *"
                   value={form.mobile}
                   onChange={(e) => setForm((p) => ({ ...p, mobile: e.target.value }))}
-                  className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                  className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                 />
                 <input
                   type="email"
+                  autoComplete="email"
                   placeholder="Work Email"
                   value={form.email}
                   onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                  className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                  className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                 />
                 <input
                   required
+                  autoComplete="address-level2"
                   placeholder="City *"
                   value={form.city}
                   onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-                  className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
+                  className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
                 />
                 <input
                   placeholder="GSTIN (optional)"
                   value={form.gstin}
                   onChange={(e) => setForm((p) => ({ ...p, gstin: e.target.value.toUpperCase() }))}
-                  className="h-11 border-b border-[#cfc7b8] text-sm font-mono focus:outline-none"
+                  className="min-h-[44px] h-11 border-b border-[#cfc7b8] text-base sm:text-sm font-mono focus:outline-none"
                 />
               </div>
               <textarea
@@ -114,12 +121,12 @@ export default function ShowcaseDealerPage() {
                 placeholder="Tell us about your studio, typical project volume, or showroom interest..."
                 value={form.message}
                 onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))}
-                className="w-full p-3 border border-[#cfc7b8] text-sm focus:outline-none"
+                className="w-full p-3 border border-[#cfc7b8] text-base sm:text-sm focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-12 px-8 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] h-12 px-8 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold uppercase tracking-[0.08em] cursor-pointer df-squash-press"
               >
                 {submitting ? 'Submitting...' : 'Submit Partner Inquiry'}
               </button>

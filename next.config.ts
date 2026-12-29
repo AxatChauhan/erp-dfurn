@@ -74,13 +74,13 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        source: '/_next/static/(.*)',
+        source: '/showcase/:path*.(png|jpg|jpeg|webp|avif|mp4|webm)',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
       {
-        source: '/showcase/:path*.(png|jpg|jpeg|webp|avif|mp4|webm)',
+        source: '/photos/:path*.(png|jpg|jpeg|webp|avif)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],

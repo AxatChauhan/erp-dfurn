@@ -19,6 +19,12 @@ function getRedisRestConfig(): { url: string; token: string } | null {
   return { url: url.replace(/\/+$/, ''), token };
 }
 
+function monotonicNowMs(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : 0;
+}
+
 function setMemory<T>(key: string, value: T, ttlSeconds: number) {
   if (memoryCache.size >= MAX_MEMORY_ENTRIES && !memoryCache.has(key)) {
     const oldestKey = memoryCache.keys().next().value;
@@ -27,14 +33,14 @@ function setMemory<T>(key: string, value: T, ttlSeconds: number) {
   memoryCache.delete(key);
   memoryCache.set(key, {
     value,
-    expiresAt: Date.now() + Math.max(1, ttlSeconds) * 1000,
+    expiresAt: monotonicNowMs() + Math.max(1, ttlSeconds) * 1000,
   });
 }
 
 function getMemory<T>(key: string): T | null {
   const hit = memoryCache.get(key);
   if (!hit) return null;
-  if (Date.now() > hit.expiresAt) {
+  if (monotonicNowMs() > hit.expiresAt) {
     memoryCache.delete(key);
     return null;
   }

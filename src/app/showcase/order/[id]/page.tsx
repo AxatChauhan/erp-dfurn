@@ -7,6 +7,7 @@ import { CheckCircle2, CreditCard, Download, LifeBuoy, XCircle } from 'lucide-re
 import { toast } from 'sonner';
 import { ShowcaseNavbar } from '@/components/showcase/ShowcaseNavbar';
 import { D2cFooter } from '@/components/showcase/D2cFooter';
+import { DetailListSkeleton } from '@/components/showcase/ShowcaseSkeletons';
 import { formatInr } from '@/components/showcase/quotePricing';
 
 interface OrderDetailPayload {
@@ -114,7 +115,7 @@ export default function ShowcaseOrderTrackingPage() {
       <main id="d2c-main-content" className="pt-28 pb-20 px-5 sm:px-8 lg:px-12">
         <div className="max-w-4xl mx-auto space-y-8">
           {loading ? (
-            <p className="text-sm text-[#726d64]">Loading order timeline...</p>
+            <DetailListSkeleton />
           ) : unauthorized ? (
             <div className="border border-[#e6e3dd] p-8 space-y-4">
               <h1 className="text-xl font-medium">Sign in to view order {orderId}</h1>
@@ -161,9 +162,9 @@ export default function ShowcaseOrderTrackingPage() {
                     {order.status === 'awaiting_payment' && (
                       <Link
                         href={`/showcase/checkout/pay?orderId=${encodeURIComponent(order.id)}`}
-                        className="h-9 px-4 rounded-full bg-[#FF7700] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                        className="min-h-[44px] h-11 px-4 rounded-full bg-[#FF7700] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                       >
-                        <CreditCard className="w-3.5 h-3.5" />
+                        <CreditCard className="w-3.5 h-3.5" strokeWidth={1.75} />
                         <span>Complete / Retry Payment</span>
                       </Link>
                     )}
@@ -172,18 +173,18 @@ export default function ShowcaseOrderTrackingPage() {
                         type="button"
                         disabled={busy}
                         onClick={handleSelfCancel}
-                        className="h-9 px-4 rounded-full border border-[#E74C3C] text-[#E74C3C] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[44px] h-10 px-4 rounded-full border border-[#E74C3C] text-[#E74C3C] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <XCircle className="w-3.5 h-3.5" />
+                        <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
                         <span>Cancel Order</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setClaimOpen((v) => !v)}
-                      className="h-9 px-4 rounded-full border border-[#141311] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] h-10 px-4 rounded-full border border-[#141311] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <LifeBuoy className="w-3.5 h-3.5" />
+                      <LifeBuoy className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Need Help / Claim</span>
                     </button>
                   </div>
@@ -199,7 +200,7 @@ export default function ShowcaseOrderTrackingPage() {
                   <select
                     value={claimTopic}
                     onChange={(e) => setClaimTopic(e.target.value)}
-                    className="w-full h-10 px-3 border border-[#cfc7b8] bg-white text-xs"
+                    className="w-full min-h-[44px] h-11 px-3 border border-[#cfc7b8] bg-white text-base sm:text-xs"
                   >
                     <option value="Transit Damage / Replacement">Transit Damage / Replacement</option>
                     <option value="Install Slot Change">Install Slot Change</option>
@@ -212,20 +213,20 @@ export default function ShowcaseOrderTrackingPage() {
                     value={claimMsg}
                     onChange={(e) => setClaimMsg(e.target.value)}
                     placeholder="Describe your request or issue (at least 10 characters)..."
-                    className="w-full p-3 border border-[#cfc7b8] bg-white text-xs"
+                    className="w-full p-3 border border-[#cfc7b8] bg-white text-base sm:text-xs"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setClaimOpen(false)}
-                      className="h-9 px-4 rounded-full border border-[#cfc7b8] text-xs cursor-pointer"
+                      className="min-h-[44px] h-10 px-4 rounded-full border border-[#cfc7b8] text-xs cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={busy}
-                      className="h-9 px-5 rounded-full bg-[#FF7700] text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[44px] h-10 px-5 rounded-full bg-[#FF7700] text-white text-xs font-semibold cursor-pointer"
                     >
                       Submit Request
                     </button>
@@ -256,7 +257,7 @@ export default function ShowcaseOrderTrackingPage() {
                     </div>
 
                     {line.stages.length > 0 ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2">
                         {line.stages.map((st, idx) => {
                           const done = idx < line.currentStageIndex;
                           const current = idx === line.currentStageIndex;
@@ -290,7 +291,7 @@ export default function ShowcaseOrderTrackingPage() {
                     <a
                       key={doc.id}
                       href={`/api/showcase/account/orders/${order.id}/pdf?kind=${doc.kind}`}
-                      className="h-10 px-5 rounded-full border border-[#141311] text-xs font-medium inline-flex items-center gap-2 hover:bg-black/5"
+                      className="min-h-[44px] h-11 px-5 rounded-full border border-[#141311] text-xs font-medium inline-flex items-center gap-2 hover:bg-black/5"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Download {doc.kind} ({doc.number})</span>
