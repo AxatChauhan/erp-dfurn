@@ -1,5 +1,6 @@
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { cacheGetOrSet, cacheInvalidatePrefixes } from './cache';
 import { evaluateProductReadiness, formatDimensionsLbh, parseSizesJson } from './readiness';
 import { buildEffectiveProductSpecs } from './spec-helpers';
 import { isVariantPriceVerified } from './pricing-engine';
@@ -19,6 +20,7 @@ export function revalidateD2cTags(keys: D2cCacheTagKey[] = ['catalog', 'cms', 's
   for (const key of keys) {
     revalidateTag(D2C_CACHE_TAGS[key], 'max');
   }
+  void cacheInvalidatePrefixes(['d2c:']);
 }
 
 export interface StorefrontProduct extends D2CProduct {
@@ -112,7 +114,7 @@ function toMaterialFamily(raw: string): MaterialFamily {
   return valid.includes(raw as MaterialFamily) ? (raw as MaterialFamily) : 'Boucle';
 }
 
-export const getCachedCatalog = unstable_cache(
+const loadCatalogInternal = unstable_cache(
   async (): Promise<StorefrontCatalogPayload> => {
     const [spacesDb, categoriesDb, productsDb, booksDb, shadesDb, stockSums] = await Promise.all([
       prisma.d2cSpace.findMany({
@@ -346,7 +348,11 @@ export const getCachedCatalog = unstable_cache(
   { tags: [D2C_CACHE_TAGS.catalog], revalidate: 300 }
 );
 
-export const getCachedCms = unstable_cache(
+export async function getCachedCatalog(): Promise<StorefrontCatalogPayload> {
+  return cacheGetOrSet('d2c:catalog:v1', 300, () => loadCatalogInternal());
+}
+
+const loadCmsInternal = unstable_cache(
   async () => {
     const [config, sections, policies] = await Promise.all([
       prisma.d2cSiteConfig.findUnique({ where: { id: 'default' } }),
@@ -362,7 +368,11 @@ export const getCachedCms = unstable_cache(
   { tags: [D2C_CACHE_TAGS.cms], revalidate: 300 }
 );
 
-export const getCachedSets = unstable_cache(
+export async function getCachedCms() {
+  return cacheGetOrSet('d2c:cms:v1', 300, () => loadCmsInternal());
+}
+
+const loadSetsInternal = unstable_cache(
   async () => {
     const sets = await prisma.d2cBundleSet.findMany({
       where: { active: true },
@@ -373,3 +383,7 @@ export const getCachedSets = unstable_cache(
   ['d2c-storefront-sets-v1'],
   { tags: [D2C_CACHE_TAGS.sets], revalidate: 300 }
 );
+
+export async function getCachedSets() {
+  return cacheGetOrSet('d2c:sets:v1', 300, () => loadSetsInternal());
+}

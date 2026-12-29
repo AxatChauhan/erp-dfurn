@@ -1210,6 +1210,8 @@ model D2cProduct {
   @@index([categoryId])
   @@index([masterProductId])
   @@index([isPaused, isBestseller])
+  @@index([isPaused, bestsellerRank])
+  @@index([materialFamily])
 }
 
 model D2cProductVariant {
@@ -1537,6 +1539,8 @@ model D2cOrder {
 
   @@index([mobile])
   @@index([customerId])
+  @@index([customerId, placedAt(sort: Desc)])
+  @@index([mobile, placedAt(sort: Desc)])
   @@index([status, placedAt(sort: Desc)])
   @@index([installDate, installTime])
   @@index([couponCode])
@@ -1571,6 +1575,7 @@ model D2cOrderLine {
   photoUrl            String?
 
   @@index([orderId])
+  @@index([slug])
 }
 
 model D2cPayment {

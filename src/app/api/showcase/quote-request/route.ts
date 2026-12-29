@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
@@ -10,8 +10,10 @@ export async function POST(req: Request) {
 
   // Rate limit: max 10 quote submissions per IP per hour
   const oneHourAgo = new Date(Date.now() - 3_600_000);
-  await prisma.d2cFormAttempt.deleteMany({
-    where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } },
+  after(async () => {
+    await prisma.d2cFormAttempt.deleteMany({
+      where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } },
+    }).catch(() => {});
   });
   const recent = await prisma.d2cFormAttempt.count({
     where: { form: 'quote_request', ip, createdAt: { gte: oneHourAgo } },

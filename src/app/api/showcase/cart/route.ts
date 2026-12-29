@@ -37,29 +37,27 @@ export async function PUT(req: Request) {
       selectedOptionsJson: x.selectedOptions ?? {},
     }));
 
+  const deduped = new Map<string, (typeof clean)[number]>();
+  for (const item of clean) {
+    const shade = item.shadeCode ?? '';
+    const key = `${item.slug}::${item.sizeCode}::${shade}`;
+    const prev = deduped.get(key);
+    if (prev) {
+      prev.qty = Math.min(20, prev.qty + item.qty);
+      prev.swatchName = item.swatchName ?? prev.swatchName;
+    } else {
+      deduped.set(key, { ...item, shadeCode: shade });
+    }
+  }
+
+  const rows = Array.from(deduped.values());
+
   await prisma.$transaction(async (tx) => {
     await tx.d2cCustomerCartItem.deleteMany({ where: { customerId: customer.id } });
-    for (const item of clean) {
-      await tx.d2cCustomerCartItem.upsert({
-        where: {
-          customerId_slug_sizeCode_shadeCode: {
-            customerId: item.customerId,
-            slug: item.slug,
-            sizeCode: item.sizeCode,
-            shadeCode: item.shadeCode ?? '',
-          },
-        },
-        create: {
-          ...item,
-          shadeCode: item.shadeCode ?? '',
-        },
-        update: {
-          qty: { increment: item.qty },
-          swatchName: item.swatchName,
-        },
-      });
+    if (rows.length > 0) {
+      await tx.d2cCustomerCartItem.createMany({ data: rows });
     }
   });
 
-  return NextResponse.json({ ok: true, count: clean.length });
+  return NextResponse.json({ ok: true, count: rows.length });
 }

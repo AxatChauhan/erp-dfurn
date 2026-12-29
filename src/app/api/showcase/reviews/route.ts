@@ -5,6 +5,10 @@ import { getAuthenticatedD2cCustomer } from '@/lib/d2c/customer-session-server';
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const slug = String(searchParams.get('slug') || '').trim();
+  const page = Math.max(1, Math.round(Number(searchParams.get('page') ?? '1') || 1));
+  const limit = Math.max(1, Math.min(50, Math.round(Number(searchParams.get('limit') ?? '12') || 12)));
+  const skip = (page - 1) * limit;
+
   if (!slug) {
     return NextResponse.json({ error: 'Product slug is required.' }, { status: 400 });
   }
@@ -14,20 +18,41 @@ export async function GET(req: Request) {
     select: { id: true },
   });
   if (!product) {
-    return NextResponse.json({ ok: true, reviews: [], averageRating: 0, count: 0 });
+    return NextResponse.json({ ok: true, reviews: [], averageRating: 0, count: 0, page, hasMore: false });
   }
 
-  const reviews = await prisma.d2cProductReview.findMany({
-    where: { productId: product.id, status: 'APPROVED' },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
+  const [reviews, agg] = await Promise.all([
+    prisma.d2cProductReview.findMany({
+      where: { productId: product.id, status: 'APPROVED' },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.d2cProductReview.aggregate({
+      where: { productId: product.id, status: 'APPROVED' },
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
+  ]);
 
-  const avg = reviews.length
-    ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
-    : 0;
+  const totalCount = agg._count._all;
+  const avg = agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0;
 
-  return NextResponse.json({ ok: true, reviews, averageRating: avg, count: reviews.length });
+  return NextResponse.json(
+    {
+      ok: true,
+      reviews,
+      averageRating: avg,
+      count: totalCount,
+      page,
+      hasMore: skip + reviews.length < totalCount,
+    },
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      },
+    }
+  );
 }
 
 export async function POST(req: Request) {

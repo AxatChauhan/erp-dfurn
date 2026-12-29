@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {
   D2C_CUSTOMER_SESSION_COOKIE,
@@ -12,21 +12,29 @@ import {
 import { sendD2cSms } from '@/lib/d2c/notify-service';
 import { releaseOrderMaterialReservationsTx } from '@/lib/inventory/bom-explosion';
 
-export async function GET() {
+export async function GET(req: Request) {
   const customer = await getAuthenticatedD2cCustomer();
   if (!customer) {
     return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
   }
 
+  const { searchParams } = new URL(req.url);
+  const page = Math.max(1, Math.round(Number(searchParams.get('page') ?? '1') || 1));
+  const limit = Math.max(1, Math.min(30, Math.round(Number(searchParams.get('limit') ?? '10') || 10)));
+  const skip = (page - 1) * limit;
+
   const clean = customer.mobile.replace(/\D/g, '').slice(-10);
   const mobileCandidates = Array.from(new Set([customer.mobile, clean, `+91${clean}`]));
+  const orderWhere = {
+    OR: [{ customerId: customer.id }, { mobile: { in: mobileCandidates } }],
+  };
 
-  const [orders, tickets, dataRequests] = await Promise.all([
+  const [orders, ordersTotal, tickets, dataRequests] = await Promise.all([
     prisma.d2cOrder.findMany({
-      where: {
-        OR: [{ customerId: customer.id }, { mobile: { in: mobileCandidates } }],
-      },
+      where: orderWhere,
       orderBy: { placedAt: 'desc' },
+      skip,
+      take: limit,
       include: {
         lines: true,
         payments: { orderBy: { createdAt: 'desc' }, take: 1 },
@@ -34,10 +42,9 @@ export async function GET() {
         refunds: { select: { id: true, amountPaise: true, reason: true, status: true, createdAt: true } },
       },
     }),
+    prisma.d2cOrder.count({ where: orderWhere }),
     prisma.d2cSupportTicket.findMany({
-      where: {
-        OR: [{ customerId: customer.id }, { mobile: { in: mobileCandidates } }],
-      },
+      where: orderWhere,
       orderBy: { createdAt: 'desc' },
       take: 25,
     }),
@@ -83,6 +90,9 @@ export async function GET() {
       documents: o.documents,
       refunds: o.refunds,
     })),
+    ordersTotal,
+    ordersPage: page,
+    ordersHasMore: skip + orders.length < ordersTotal,
     tickets,
     dataRequests,
   });
@@ -219,7 +229,7 @@ export async function POST(req: Request) {
     }
   });
 
-  await sendD2cSms(clean, 'order_cancelled', { orderId: order.id });
+  after(() => sendD2cSms(clean, 'order_cancelled', { orderId: order.id }));
 
   return NextResponse.json({ ok: true, orderId: order.id, status: 'cancelled' });
 }

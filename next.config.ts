@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
     qualities: [75, 80, 85],
     remotePatterns: [
       {
@@ -72,6 +73,18 @@ const nextConfig: NextConfig = {
     }
 
     return [
+      {
+        source: '/_next/static/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/showcase/:path*.(png|jpg|jpeg|webp|avif|mp4|webm)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
       {
         source: '/(.*)',
         headers: baseHeaders,

@@ -45,7 +45,13 @@ export interface DeliveryCheckPayload {
 
 export async function checkDeliveryForPincode(rawPin: string): Promise<DeliveryCheckPayload> {
   const pin = String(rawPin || '').replace(/\D/g, '').slice(0, 6);
-  const config = await prisma.d2cSiteConfig.findUnique({ where: { id: 'default' } });
+  const [config, tiers] = await Promise.all([
+    prisma.d2cSiteConfig.findUnique({ where: { id: 'default' } }),
+    prisma.d2cDeliveryTier.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    }),
+  ]);
   const thresholdInr = Math.round((config?.freeShippingThresholdPaise ?? 5000000) / 100);
 
   if (!/^[1-8]\d{5}$/.test(pin)) {
@@ -61,10 +67,6 @@ export async function checkDeliveryForPincode(rawPin: string): Promise<DeliveryC
     };
   }
 
-  const tiers = await prisma.d2cDeliveryTier.findMany({
-    where: { isActive: true },
-    orderBy: { sortOrder: 'asc' },
-  });
   const matched = tiers.find((t) => t.pincodes.includes(pin));
 
   if (!matched) {

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { getAuthenticatedD2cCustomer } from '@/lib/d2c/customer-session-server';
 import { recordStorefrontEvent } from '@/lib/d2c/analytics-service';
 
@@ -28,18 +28,20 @@ export async function POST(req: Request) {
   const device = /mobile|android|iphone/i.test(ua) ? 'mobile' : 'desktop';
   const customer = await getAuthenticatedD2cCustomer().catch(() => null);
 
-  await recordStorefrontEvent({
-    sessionId,
-    visitorId,
-    customerId: customer?.id ?? null,
-    eventType,
-    path: rawPath,
-    productSlug: body?.productSlug ? String(body.productSlug).slice(0, 80) : null,
-    searchQuery: body?.searchQuery ? String(body.searchQuery).slice(0, 120) : null,
-    source,
-    campaign,
-    device,
-    metaJson: body?.meta && typeof body.meta === 'object' ? body.meta : undefined,
+  after(async () => {
+    await recordStorefrontEvent({
+      sessionId,
+      visitorId,
+      customerId: customer?.id ?? null,
+      eventType,
+      path: rawPath,
+      productSlug: body?.productSlug ? String(body.productSlug).slice(0, 80) : null,
+      searchQuery: body?.searchQuery ? String(body.searchQuery).slice(0, 120) : null,
+      source,
+      campaign,
+      device,
+      metaJson: body?.meta && typeof body.meta === 'object' ? body.meta : undefined,
+    }).catch(() => {});
   });
 
   return NextResponse.json({ ok: true });
