@@ -196,11 +196,11 @@ function ShowcaseProductCardInner({
         <div className="df-pc-actions flex items-center justify-between gap-2">
           {/* Swatch dots: clicking updates product cutout color immediately */}
           <div
-            className="flex items-center flex-wrap -ml-1"
+            className="flex items-center flex-nowrap -ml-1 min-w-0"
             role="group"
             aria-label={`Finishes for ${product.name}`}
           >
-            {product.swatches.slice(0, 5).map((sw, idx) => {
+            {product.swatches.slice(0, 4).map((sw, idx) => {
               const selected = idx === selectedSwatchIndex;
               return (
                 <button
@@ -213,7 +213,7 @@ function ShowcaseProductCardInner({
                   onMouseEnter={() => prefetchUrl(sw.image)}
                   onFocus={() => prefetchUrl(sw.image)}
                   onClick={() => onSelectSwatch(product.id, idx)}
-                  className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 transition-colors df-squash-press"
+                  className="min-w-[30px] min-h-[40px] sm:min-w-0 sm:min-h-0 sm:w-7 sm:h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 transition-colors df-squash-press"
                 >
                   <span
                     className={`w-3.5 h-3.5 rounded-full border border-black/15 transition-transform duration-200 ${
@@ -224,9 +224,9 @@ function ShowcaseProductCardInner({
                 </button>
               );
             })}
-            {product.swatches.length > 5 ? (
-              <span className="text-[11px] text-[#726d64] pl-1 tabular-nums">
-                +{product.swatches.length - 5}
+            {product.swatches.length > 4 ? (
+              <span className="text-[11px] text-[#726d64] pl-1 tabular-nums shrink-0">
+                +{product.swatches.length - 4}
               </span>
             ) : null}
           </div>

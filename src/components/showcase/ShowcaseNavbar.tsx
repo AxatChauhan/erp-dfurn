@@ -225,7 +225,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       }`}
     >
       <div
-        className={`relative z-20 h-16 px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-2 sm:gap-6 ${
+        className={`relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-2 sm:gap-6 ${
           hidden ? '' : 'transition-colors duration-300'
         } ${
           atHeroTop

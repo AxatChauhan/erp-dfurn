@@ -219,7 +219,7 @@ export function PdpCraftPillarsSection({
           compactStage
             ? ''
             : 'lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+4rem)] lg:h-[calc(100svh-4rem)]'
-        } flex items-center px-4 sm:px-8 lg:px-14 py-8 sm:py-10 lg:py-6 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
+        } flex items-center px-5 sm:px-8 lg:px-14 py-8 sm:py-10 lg:py-6 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
       >
         <div className="max-w-[1280px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left: Properly Scaled Workshop Photo + Adjacent 6-Thumbnail Vertical Rail */}

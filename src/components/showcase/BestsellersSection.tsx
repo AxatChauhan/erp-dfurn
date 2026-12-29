@@ -56,9 +56,9 @@ export function BestsellersSection() {
           </Link>
         </div>
 
-        <div className="flex overflow-x-auto gap-4 -mx-5 px-5 pb-2 df-no-scrollbar df-mask-edges-x df-rubberband-x md:overflow-visible md:mx-0 md:px-0 md:pb-0 md:[mask-image:none] md:[-webkit-mask-image:none] md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-8 max-w-[1160px] md:mx-auto w-full">
+        <div className="flex overflow-x-auto gap-4 -mx-5 px-5 sm:-mx-8 sm:px-8 pb-2 snap-x snap-mandatory df-no-scrollbar df-mask-edges-x df-rubberband-x md:overflow-visible md:mx-0 md:px-0 md:pb-0 md:[mask-image:none] md:[-webkit-mask-image:none] md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-8">
           {bestsellers.map((product, idx) => (
-            <div key={product.id} className="flex-[0_0_82vw] sm:flex-[0_0_46vw] md:w-auto snap-start">
+            <div key={product.id} className="flex-[0_0_78vw] sm:flex-[0_0_46vw] md:w-auto snap-start">
               <ShowcaseProductCard
                 product={product}
                 staggerIndex={idx}

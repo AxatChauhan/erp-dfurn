@@ -184,6 +184,16 @@ test.describe('Phone Hero Single-Category & Touch Behaviors (375x812)', () => {
     // Early shipping & total visible upfront
     await expect(page.getByTestId('d2c-pdp-shipping-estimate')).toBeVisible();
 
+    // Sticky gallery photos stay anchored at top:0 while the info sheet glides up over them
+    await page.evaluate(() => window.scrollTo(0, 180));
+    await page.waitForTimeout(150);
+    const carouselBox = await page.getByTestId('d2c-pdp-carousel').boundingBox();
+    const sheetBox = await page.getByTestId('d2c-pdp-sheet').boundingBox();
+    expect(carouselBox).not.toBeNull();
+    expect(sheetBox).not.toBeNull();
+    expect(Math.abs(carouselBox!.y)).toBeLessThanOrEqual(2);
+    expect(sheetBox!.y).toBeLessThan(carouselBox!.y + carouselBox!.height);
+
     // Scroll down and verify bottom CTA bar remains pinned at bottom
     await page.evaluate(() => window.scrollBy(0, 520));
     await page.waitForTimeout(200);

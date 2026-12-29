@@ -179,25 +179,25 @@ export function CraftProofReelSection() {
         className={
           disableSticky
             ? 'px-5 sm:px-8 py-10 overflow-hidden'
-            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] flex flex-col justify-center px-4 sm:px-8 lg:px-12 pt-16 pb-3 sm:py-6 lg:py-8 overflow-hidden'
+            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] flex flex-col justify-between lg:justify-center px-5 sm:px-8 lg:px-12 pt-20 pb-6 sm:py-8 lg:py-8 overflow-hidden'
         }
       >
-        <div className="max-w-[1440px] w-full mx-auto space-y-2.5 sm:space-y-4 lg:space-y-5">
+        <div className="max-w-[1440px] w-full mx-auto h-full lg:h-auto flex flex-col justify-between lg:block space-y-2.5 sm:space-y-4 lg:space-y-5">
           {/* Top Telemetry Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-            <div className="space-y-0.5">
-              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.15em] text-[#FF7700] font-semibold truncate">
                 Handcrafted at our Ahmedabad &amp; Pithampur benches
               </p>
-              <div className="flex items-baseline gap-3">
-                <span className="text-[11.5px] sm:text-[12px] font-semibold tabular-nums text-[#726d64]">
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-[11.5px] sm:text-[12px] font-semibold tabular-nums text-[#726d64] shrink-0">
                   STAGE {active.step} / 0{CRAFT_STAGES.length}
                 </span>
-                <span className="text-[12.5px] sm:text-[13px] font-medium text-[#141311]">{active.label}</span>
+                <span className="text-[12.5px] sm:text-[13px] font-medium text-[#141311] truncate">{active.label}</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full df-no-scrollbar df-mask-edges-x pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto -mx-5 px-5 lg:mx-0 lg:px-0 df-no-scrollbar df-mask-edges-x pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
               {CRAFT_STAGES.map((st, idx) => {
                 const selected = idx === activeIdx;
                 return (
@@ -272,8 +272,8 @@ export function CraftProofReelSection() {
             </div>
 
             {/* Right: Continuous Clip-Path Morphing Frame + Parallaxed Macro Detail Loupe */}
-            <div className="lg:col-span-7 relative h-[155px] min-[375px]:h-[210px] sm:h-[300px] lg:h-[465px]">
-              <div className="relative w-[92%] ml-auto h-full rounded-2xl overflow-hidden bg-[#141311] border border-[#e6e3dd] shadow-lg">
+            <div className="lg:col-span-7 relative h-[205px] min-[375px]:h-[245px] sm:h-[320px] lg:h-[465px]">
+              <div className="relative w-full sm:w-[92%] sm:ml-auto h-full rounded-2xl overflow-hidden bg-[#141311] border border-[#e6e3dd] shadow-lg">
                 {CRAFT_STAGES.map((st, idx) => {
                   const localDist = Math.abs(continuousPos - idx);
                   const zoomScale = 1 + Math.min(0.08, localDist * 0.04);

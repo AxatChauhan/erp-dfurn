@@ -641,12 +641,12 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
       <ShowcaseNavbar transparentAtTop />
 
       <main id="d2c-main-content" className="pb-24 lg:pb-0">
-          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery (stays sticky while sheet slides over it on lg+) */}
+          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery (stays sticky while sheet slides over it on all screen sizes) */}
           <section
             aria-roledescription="carousel"
             aria-label={`${product.name} photo gallery`}
             data-testid="d2c-pdp-carousel"
-            className="lg:sticky lg:top-0 z-0 bg-white group/gallery"
+            className="sticky top-0 z-0 bg-white group/gallery"
           >
             {/* Subtle edge prev/next buttons (always visible on touch/mobile, hover/focus revealed on desktop) */}
             <div className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-between opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
@@ -692,7 +692,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     slide.wide
                       ? 'flex-[0_0_90vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
                       : 'flex-[0_0_82vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
-                  } h-[44dvh] sm:h-[56dvh] lg:h-[calc(100dvh-4rem)] min-h-[220px] max-h-[820px]`}
+                  } h-[48dvh] sm:h-[58dvh] lg:h-[calc(100dvh-4rem)] min-h-[240px] max-h-[820px]`}
                 >
                   <Image
                     src={slide.src}
@@ -716,7 +716,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     slide.wide
                       ? 'flex-[0_0_90vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
                       : 'flex-[0_0_82vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
-                  } h-[44dvh] sm:h-[56dvh] lg:h-[calc(100dvh-4rem)] min-h-[220px] max-h-[820px]`}
+                  } h-[48dvh] sm:h-[58dvh] lg:h-[calc(100dvh-4rem)] min-h-[240px] max-h-[820px]`}
                 >
                   <Image
                     src={slide.src}
@@ -767,11 +767,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
           {/* Foreground Sheet Layer: glides up over the sticky photo gallery as the customer scrolls */}
           <div
             data-testid="d2c-pdp-sheet"
-            className="relative z-20 bg-white shadow-[0_-18px_48px_rgba(20,19,17,0.09)]"
+            className="relative z-20 bg-white rounded-t-2xl lg:rounded-none shadow-[0_-18px_48px_rgba(20,19,17,0.12)]"
           >
           {/* Mobile header strip (< lg) owns the sole semantic <h1> when desktop sticky bar is inactive */}
           {!isDesktopLg ? (
-            <div className="lg:hidden px-4 sm:px-8 pt-4 pb-3 border-b border-[#e6e3dd] flex items-center justify-between gap-3">
+            <div className="lg:hidden px-5 sm:px-8 pt-4 pb-3 border-b border-[#e6e3dd] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold truncate">
                   {product.rangeLabel} · {product.materialFamily}
@@ -886,7 +886,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
           {/* Lower 3-Column Lujo PDP Body + StageCraftOverlay joinery callouts */}
           <section
             id="d2c-pdp-customizer"
-            className="scroll-mt-16 max-w-[1360px] mx-auto px-4 sm:px-8 lg:px-12 pt-4 pb-8 sm:pt-5 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start"
+            className="scroll-mt-16 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 pb-8 sm:pt-5 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start"
           >
             {/* Left column (below live preview on < lg, pinned sticky left column on lg+) */}
             <div
@@ -974,9 +974,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             <div className="order-1 lg:order-none lg:col-span-5 sticky top-[var(--d2c-nav-h,64px)] [@media(max-height:599px)]:static lg:top-[calc(var(--d2c-nav-h,64px)+4.75rem)] z-30 lg:z-auto lg:self-start bg-white pb-2 lg:pb-0 space-y-2">
               <div
                 data-testid="d2c-pdp-craft-stage"
-                className="relative aspect-[4/3.1] sm:aspect-[4/3.4] max-h-[260px] sm:max-h-[320px] lg:aspect-auto lg:h-[calc(100dvh-12.5rem)] lg:min-h-[320px] lg:max-h-[460px] w-full bg-white overflow-hidden"
+                className="relative aspect-[4/2.8] sm:aspect-[4/3.4] max-h-[235px] sm:max-h-[320px] lg:aspect-auto lg:h-[calc(100dvh-12.5rem)] lg:min-h-[320px] lg:max-h-[460px] w-full bg-white overflow-hidden"
               >
-                <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
+                <div className="absolute top-1.5 left-0 sm:top-3 sm:left-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
                   <button
                     type="button"
                     data-testid="d2c-pdp-toggle-product"
@@ -1021,7 +1021,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 {hybridConfig.shownAsNote && stageMode === 'product' ? (
                   <div
                     data-testid="d2c-pdp-shown-chip"
-                    className="absolute right-2.5 top-2.5 sm:top-auto sm:right-3 sm:bottom-3 z-20 max-w-[46%] sm:max-w-[68%] inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/95 border border-[#e6e3dd] text-[10.5px] sm:text-[11px] font-medium text-[#141311] shadow-xs"
+                    className="absolute right-0 top-1.5 sm:top-auto sm:right-3 sm:bottom-3 z-20 max-w-[46%] sm:max-w-[68%] inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/95 border border-[#e6e3dd] text-[10.5px] sm:text-[11px] font-medium text-[#141311] shadow-xs"
                   >
                     <span
                       className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
@@ -1073,7 +1073,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                       imageAspect={measuredAspect ?? product.imageAspect ?? 1.6}
                       scale={1}
                       onActiveChange={setActiveCallout}
-                      hudClassName="max-sm:!-left-2 max-sm:!-bottom-2 sm:!-left-5 sm:!-bottom-5"
+                      hudClassName="max-sm:!-left-6 max-sm:!-bottom-2 sm:!-left-5 sm:!-bottom-5"
                     />
                   ) : null}
                 </div>
@@ -2216,7 +2216,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
       {/* Pinned mobile bottom CTA bar (< lg): single #FF7700 CTA with early total */}
       <div
         data-testid="d2c-pdp-mobile-bottom-bar"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-45 bg-white/95 backdrop-blur-md border-t border-[#e6e3dd] px-4 pt-2.5 df-safe-bottom shadow-[0_-8px_24px_rgba(20,19,17,0.08)]"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-45 bg-white/95 backdrop-blur-md border-t border-[#e6e3dd] px-5 pt-2.5 df-safe-bottom shadow-[0_-8px_24px_rgba(20,19,17,0.08)]"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">

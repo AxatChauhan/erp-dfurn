@@ -55,9 +55,9 @@ export function CustomizationFlexSection() {
       data-testid="d2c-customization-section"
       data-d2c-snap-section="true"
       aria-label="Custom weaves, ropes, fabrics, and tailored sizing"
-      className="bg-[#f7f6f4] text-[#141311] px-6 sm:px-10 lg:px-16 py-12 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[880px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
+      className="bg-[#f7f6f4] text-[#141311] px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-0 lg:h-[100svh] lg:min-h-[600px] lg:max-h-[880px] flex flex-col justify-center border-y border-[#e6e3dd] overflow-hidden"
     >
-      <div className="max-w-[1160px] w-full mx-auto flex flex-col justify-between gap-9 sm:gap-10">
+      <div className="max-w-[1440px] w-full mx-auto flex flex-col justify-between gap-8 sm:gap-10">
         <div className="space-y-4">
           <p className="text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
             Built to order

@@ -54,15 +54,15 @@ export function D2cFooter() {
   return (
     <footer
       data-testid="d2c-footer"
-      className="relative bg-[#f2efe8] text-[#141311] px-4 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-10 df-safe-bottom overflow-hidden"
+      className="relative bg-[#f2efe8] text-[#141311] px-5 sm:px-8 lg:px-12 pt-14 sm:pt-24 pb-10 df-safe-bottom overflow-hidden"
     >
       {/* Top trailing fade so the footer dissolves softly out of the page without a sharp edge */}
       <div
         aria-hidden="true"
-        className="df-footer-trailing-fade pointer-events-none absolute inset-x-0 top-0 h-16 sm:h-20"
+        className="df-footer-trailing-fade pointer-events-none absolute inset-x-0 top-0 h-14 sm:h-20"
       />
-      <div className="relative z-10 max-w-[1440px] mx-auto space-y-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="relative z-10 max-w-[1440px] mx-auto space-y-10 sm:space-y-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
           {/* Brand + Newsletter */}
           <div className="lg:col-span-5 space-y-6">
             <div className="inline-flex items-center">

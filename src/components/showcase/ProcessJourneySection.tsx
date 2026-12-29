@@ -216,7 +216,7 @@ export function ProcessJourneySection() {
       data-d2c-snap-section="true"
       data-d2c-stage-fractions="0,0.18,0.34,0.51,0.67,0.84,1"
       aria-label="Order to installation by D'furn Crew visual film journey"
-      className={`relative bg-white text-[#141311] px-3 sm:px-8 lg:px-12 py-4 sm:py-10 lg:py-12 ${
+      className={`relative bg-white text-[#141311] px-5 sm:px-8 lg:px-12 py-8 sm:py-10 lg:py-12 ${
         disableSticky ? '' : 'h-[225svh] lg:h-[275svh]'
       }`}
     >
@@ -225,13 +225,13 @@ export function ProcessJourneySection() {
         className={
           disableSticky
             ? 'max-w-[920px] w-full mx-auto'
-            : 'sticky top-[4.25rem] sm:top-[10svh] max-w-[920px] w-full mx-auto'
+            : 'sticky top-0 min-h-[100svh] flex items-center justify-center pt-16 pb-6 sm:py-10'
         }
       >
         <div
           data-testid="d2c-journey-card"
-          className={`relative overflow-hidden rounded-3xl bg-[#FAF8F5] border border-[#e6e3dd] shadow-[0_20px_54px_rgba(20,19,17,0.07)] px-4 sm:px-8 py-4 sm:py-6 space-y-3 sm:space-y-5 ${
-            disableSticky ? '' : 'max-h-[calc(100svh-5rem)]'
+          className={`relative overflow-hidden rounded-3xl bg-[#FAF8F5] border border-[#e6e3dd] shadow-[0_20px_54px_rgba(20,19,17,0.07)] max-w-[920px] w-full mx-auto px-4 sm:px-8 py-5 sm:py-6 space-y-3.5 sm:space-y-5 ${
+            disableSticky ? '' : 'max-h-[calc(100svh-5.5rem)]'
           }`}
         >
           {/* Phase 1 Center Big Statement Overlay: glides cleanly outward into film aperture */}

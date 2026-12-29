@@ -160,7 +160,7 @@ export function RoomWipeHero() {
       style={{ height: isPhone ? '165svh' : `${rooms.length * 105 + 100}svh` }}
     >
       {isPortraitPhone ? (
-        <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#141311] px-4 sm:px-6 pt-[calc(env(safe-area-inset-top)+4.25rem)] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-2.5">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#141311] px-5 sm:px-8 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-3">
           {/* Portrait Top Copy Header (cleanly above stage so furniture stays 100% unobstructed) */}
           <div className="space-y-1.5 text-white shrink-0">
             <div className="flex items-center justify-between gap-2">

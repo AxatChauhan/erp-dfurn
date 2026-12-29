@@ -172,7 +172,7 @@ export function BrandStoryAndSpacesSection() {
         className={
           disableSticky
             ? 'relative overflow-hidden flex flex-col justify-between gap-6 px-5 sm:px-8 py-12'
-            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] overflow-hidden flex flex-col justify-between gap-2 px-4 sm:px-8 lg:px-12 pt-16 pb-4 sm:py-10'
+            : 'sticky top-0 h-[100svh] min-h-[540px] max-h-[900px] overflow-hidden flex flex-col justify-between gap-3 px-5 sm:px-8 lg:px-12 pt-20 pb-6 sm:py-10'
         }
       >
         {/* Layer 1: Full-Bleed Cross-Morphing Backdrop with Continuous Zoom */}
@@ -213,17 +213,17 @@ export function BrandStoryAndSpacesSection() {
         />
 
         {/* Top Chapter Progress Rail */}
-        <div className="relative z-10 max-w-[1440px] w-full mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-[#FF7700] font-semibold">
-              Inside D&apos;furn · Architectural Storyline
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center justify-between sm:justify-start gap-3 w-full sm:w-auto">
+            <span className="text-[10.5px] sm:text-[11px] uppercase tracking-[0.15em] text-[#FF7700] font-semibold truncate">
+              Inside D&apos;furn · Storyline
             </span>
-            <span className="text-[12px] font-medium text-white/75 tabular-nums">
+            <span className="text-[11.5px] sm:text-[12px] font-medium text-white/75 tabular-nums shrink-0 whitespace-nowrap">
               {current.num} / 0{CHAPTERS.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto df-no-scrollbar df-mask-edges-x max-w-full pb-0.5 lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
+          <div className="flex items-center gap-1.5 overflow-x-auto -mx-5 px-5 lg:mx-0 lg:px-0 df-no-scrollbar df-mask-edges-x pb-0.5 lg:overflow-visible lg:pb-0 lg:[mask-image:none] lg:[-webkit-mask-image:none]">
             {CHAPTERS.map((ch, idx) => {
               const active = idx === activeIdx;
               return (
@@ -304,9 +304,9 @@ export function BrandStoryAndSpacesSection() {
           </div>
 
           {/* Right: Multi-Plane Parallaxed Architectural Detail Frame */}
-          <div className="hidden lg:flex lg:col-span-5 justify-end">
+          <div className="flex lg:col-span-5 justify-end w-full">
             <div
-              className="relative w-full max-w-[390px] aspect-[4/3] rounded-2xl overflow-hidden border border-white/25 shadow-2xl bg-[#1f1e1b]"
+              className="relative w-full lg:max-w-[390px] h-[145px] min-[375px]:h-[175px] sm:h-[220px] lg:h-auto lg:aspect-[4/3] rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-[#1f1e1b]"
               style={{
                 transform: `translate3d(0, ${insetDriftY}px, 0)`,
                 transition: manualIdx !== null ? 'transform 450ms cubic-bezier(0.22,1,0.36,1)' : undefined,

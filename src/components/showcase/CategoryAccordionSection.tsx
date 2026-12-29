@@ -131,7 +131,7 @@ export function CategoryAccordionSection() {
         </div>
 
         {/* Tablet & Mobile masked-edge horizontal snap carousel */}
-        <div className="flex overflow-x-auto gap-3 -mx-5 px-5 sm:-mx-8 sm:px-8 pb-2 df-no-scrollbar df-mask-edges-x df-rubberband-x lg:hidden">
+        <div className="flex overflow-x-auto gap-3 -mx-5 px-5 sm:-mx-8 sm:px-8 pb-2 snap-x snap-mandatory df-no-scrollbar df-mask-edges-x df-rubberband-x lg:hidden">
           {spaces.map((cat, idx) => (
             <Link
               key={cat.slug}
@@ -141,7 +141,7 @@ export function CategoryAccordionSection() {
                 navigateWithOrigin(`/showcase/categories/${cat.slug}`, e.currentTarget);
               }}
               style={{ '--stagger-idx': idx } as React.CSSProperties}
-              className="group relative flex-[0_0_80vw] sm:flex-[0_0_46vw] snap-start aspect-[4/3] overflow-hidden bg-[#141311] text-[#ffffff] df-stagger-item df-squash-press"
+              className="group relative flex-[0_0_78vw] sm:flex-[0_0_46vw] snap-start aspect-[4/3] overflow-hidden bg-[#141311] text-[#ffffff] df-stagger-item df-squash-press"
             >
               <Image
                 src={cat.stripImage}
