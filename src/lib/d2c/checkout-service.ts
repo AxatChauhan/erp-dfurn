@@ -262,6 +262,7 @@ async function resolveServerOrderPricing(input: {
     pricingLines.push({
       productId: product.id,
       slug: product.slug,
+      categorySlug: product.category.slug,
       title: product.name,
       hsnCode: product.hsnCode || product.category.hsnCode || '9403',
       sizeCode: variant.sizeCode,
@@ -322,6 +323,8 @@ async function resolveServerOrderPricing(input: {
       perMobile: couponDb.perMobile,
       mobileUsedCount,
       mobile: couponDb.mobile,
+      applicableCategorySlugs: couponDb.applicableCategorySlugs,
+      applicableProductSlugs: couponDb.applicableProductSlugs,
       active: couponDb.active,
     };
   } else if (input.couponCode) {

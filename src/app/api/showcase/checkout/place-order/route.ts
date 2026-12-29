@@ -8,6 +8,7 @@ import {
   D2C_ORDER_ACCESS_COOKIE,
   normalizeIndianMobile,
   signOrderAccessToken,
+  validateCheckoutMobileAuth,
 } from '@/lib/d2c/customer-session';
 import { placeAtomicD2cOrder } from '@/lib/d2c/checkout-service';
 
@@ -41,6 +42,14 @@ export async function POST(req: Request) {
       { error: 'Valid mobile, full name, and complete delivery address with 6-digit pincode are required.' },
       { status: 400 }
     );
+  }
+
+  const mobileAuth = validateCheckoutMobileAuth({
+    sessionMobile: customer?.mobile,
+    requestMobile: mobile,
+  });
+  if (!mobileAuth.ok) {
+    return NextResponse.json({ error: mobileAuth.error }, { status: 401 });
   }
 
   const items = Array.isArray(body?.items) ? body.items : [];

@@ -226,3 +226,92 @@ test('Task 3 RED: evaluateProductReadiness checks all 6 gates and L B H mm dimen
   assert.equal(badSeo.state, 'needs-assets');
   assert.equal(badSeo.checks.find((c) => c.id === 'text').ok, false);
 });
+
+test('Task 7 RED: computeOrderPricing enforces category and product coupon scoping', () => {
+  const { computeOrderPricing } = require(path.join(ROOT, 'src/lib/d2c/pricing-engine.ts'));
+
+  const baseInput = {
+    lines: [
+      {
+        productId: 'p1',
+        slug: 'kumo-sofa',
+        categorySlug: 'sofas',
+        title: 'Kumo Sofa',
+        hsnCode: '9401',
+        sizeCode: '3s',
+        shadeCode: 'NOVEL-07',
+        qty: 1,
+        baseUnitPaise: 4000000,
+      },
+      {
+        productId: 'p2',
+        slug: 'noor-bed',
+        categorySlug: 'beds',
+        title: 'Noor Bed',
+        hsnCode: '9403',
+        sizeCode: 'queen',
+        shadeCode: 'NOVEL-07',
+        qty: 1,
+        baseUnitPaise: 6000000,
+      },
+    ],
+    activeSets: [],
+    customerMobile: '9876543210',
+    todayIst: '2026-12-29',
+    deliveryFeePaise: 0,
+    freeShippingThresholdPaise: 5000000,
+    sellerStateCode: '24',
+    buyerStateCode: '24',
+  };
+
+  // Coupon scoped ONLY to sofas (10% off): applies 10% of 40,00,000 = 4,00,000 paise ONLY to line 0
+  const sofaOnly = computeOrderPricing({
+    ...baseInput,
+    coupon: {
+      code: 'SOFA10',
+      discountType: 'percent',
+      pct: 10,
+      offPaise: null,
+      capPaise: null,
+      minOrderPaise: 0,
+      fromDay: null,
+      toDay: null,
+      maxUses: null,
+      usedCount: 0,
+      perMobile: 1,
+      mobileUsedCount: 0,
+      mobile: null,
+      applicableCategorySlugs: ['sofas'],
+      applicableProductSlugs: [],
+      active: true,
+    },
+  });
+  assert.equal(sofaOnly.couponDiscountPaise, 400000);
+  assert.equal(sofaOnly.lines[0].couponSharePaise, 400000);
+  assert.equal(sofaOnly.lines[1].couponSharePaise, 0);
+
+  // Coupon scoped to chairs: rejects when cart has only sofas and beds
+  const wrongCat = computeOrderPricing({
+    ...baseInput,
+    coupon: {
+      code: 'CHAIR10',
+      discountType: 'percent',
+      pct: 10,
+      offPaise: null,
+      capPaise: null,
+      minOrderPaise: 0,
+      fromDay: null,
+      toDay: null,
+      maxUses: null,
+      usedCount: 0,
+      perMobile: 1,
+      mobileUsedCount: 0,
+      mobile: null,
+      applicableCategorySlugs: ['lounge-chairs'],
+      applicableProductSlugs: [],
+      active: true,
+    },
+  });
+  assert.equal(wrongCat.couponDiscountPaise, 0);
+  assert.ok(wrongCat.couponRejectionReason);
+});

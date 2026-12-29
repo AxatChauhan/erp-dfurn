@@ -66,6 +66,12 @@ export async function POST(req: Request) {
       toDay: body?.toDay ? String(body.toDay) : null,
       maxUses: body?.maxUses ? Math.max(1, Math.round(Number(body.maxUses))) : null,
       perMobile: Math.max(1, Math.round(Number(body?.perMobile || 1))),
+      applicableCategorySlugs: Array.isArray(body?.applicableCategorySlugs)
+        ? body.applicableCategorySlugs.map((s: unknown) => String(s).trim()).filter(Boolean)
+        : [],
+      applicableProductSlugs: Array.isArray(body?.applicableProductSlugs)
+        ? body.applicableProductSlugs.map((s: unknown) => String(s).trim()).filter(Boolean)
+        : [],
       active: true,
       note: String(body?.note || '').trim(),
       createdById: auth.ctx.session.userId,
@@ -102,6 +108,16 @@ export async function PATCH(req: Request) {
       ...(body?.fromDay !== undefined ? { fromDay: body.fromDay ? String(body.fromDay) : null } : {}),
       ...(body?.toDay !== undefined ? { toDay: body.toDay ? String(body.toDay) : null } : {}),
       ...(body?.note !== undefined ? { note: String(body.note).trim() } : {}),
+      ...(body?.minOrderInr !== undefined ? { minOrderPaise: Math.max(0, Math.round(Number(body.minOrderInr) * 100)) } : {}),
+      ...(body?.capInr !== undefined ? { capPaise: body.capInr ? Math.round(Number(body.capInr) * 100) : null } : {}),
+      ...(body?.maxUses !== undefined ? { maxUses: body.maxUses ? Math.max(1, Math.round(Number(body.maxUses))) : null } : {}),
+      ...(body?.perMobile !== undefined ? { perMobile: Math.max(1, Math.round(Number(body.perMobile || 1))) } : {}),
+      ...(Array.isArray(body?.applicableCategorySlugs)
+        ? { applicableCategorySlugs: body.applicableCategorySlugs.map((s: unknown) => String(s).trim()).filter(Boolean) }
+        : {}),
+      ...(Array.isArray(body?.applicableProductSlugs)
+        ? { applicableProductSlugs: body.applicableProductSlugs.map((s: unknown) => String(s).trim()).filter(Boolean) }
+        : {}),
     },
   });
 

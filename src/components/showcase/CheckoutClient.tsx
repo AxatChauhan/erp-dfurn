@@ -65,7 +65,7 @@ interface PricingPreviewResponse {
 
 export function CheckoutClient() {
   const router = useRouter();
-  const { bagItems, user, openBag } = useShowcase();
+  const { bagItems, user, setAuthenticatedUser, openBag } = useShowcase();
   const requestIdRef = useRef<string>(
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
@@ -95,6 +95,80 @@ export function CheckoutClient() {
   const [floor, setFloor] = useState('');
   const [hasLift, setHasLift] = useState(true);
   const [placing, setPlacing] = useState(false);
+
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+
+  const normalizedInputMobile = mobile.replace(/\D/g, '').slice(-10);
+  const normalizedUserMobile = (user?.mobile || '').replace(/\D/g, '').slice(-10);
+  const isMobileVerified = Boolean(
+    normalizedInputMobile.length === 10 && normalizedUserMobile === normalizedInputMobile
+  );
+
+  const handleCheckoutSendOtp = async () => {
+    if (!/^[6-9]\d{9}$/.test(normalizedInputMobile)) {
+      toast.error('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    setOtpBusy(true);
+    try {
+      const res = await fetch('/api/showcase/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: normalizedInputMobile, purpose: 'checkout' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not send OTP.');
+        return;
+      }
+      setOtpSent(true);
+      setDevOtpHint(json.devOtpHint ?? null);
+      toast.success(`OTP sent to +91 ${normalizedInputMobile}`);
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleCheckoutVerifyOtp = async () => {
+    const code = otpCode.replace(/\D/g, '');
+    if (code.length !== 6) {
+      toast.error('Enter the 6-digit OTP.');
+      return;
+    }
+    setOtpBusy(true);
+    try {
+      const res = await fetch('/api/showcase/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mobile: normalizedInputMobile,
+          otp: code,
+          ...(customerName.trim() ? { name: customerName.trim() } : {}),
+          ...(customerEmail.trim() ? { email: customerEmail.trim() } : {}),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.customer) {
+        toast.error(json.error || 'Invalid OTP.');
+        return;
+      }
+      setAuthenticatedUser({
+        name: json.customer.name || customerName || "D'furn Member",
+        email: json.customer.email || customerEmail || '',
+        mobile: json.customer.mobile,
+        signedInAt: Date.now(),
+      });
+      setOtpSent(false);
+      setOtpCode('');
+      setDevOtpHint(null);
+      toast.success('Mobile verified.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
 
   const flattenedItems = useMemo(() => {
     return bagItems.flatMap((entry) => {
@@ -234,6 +308,10 @@ export function CheckoutClient() {
     e.preventDefault();
     if (!delivery?.serviceable) {
       toast.error('Verify a serviceable delivery pincode first.');
+      return;
+    }
+    if (!isMobileVerified) {
+      toast.error('Verify your mobile number via OTP before continuing to payment.');
       return;
     }
     if (flattenedItems.length === 0) {
@@ -443,6 +521,54 @@ export function CheckoutClient() {
                       onChange={(e) => setMobile(e.target.value)}
                       className="h-11 border-b border-[#cfc7b8] text-sm focus:outline-none"
                     />
+                  </div>
+                  {!isMobileVerified && normalizedInputMobile.length === 10 && (
+                    <div className="p-3.5 rounded-lg bg-[#FAF8F5] border border-[#e6e3dd] space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#141311]">
+                          Verify +91 {normalizedInputMobile} via OTP to secure your order
+                        </span>
+                        <button
+                          type="button"
+                          disabled={otpBusy}
+                          onClick={handleCheckoutSendOtp}
+                          className="h-8 px-4 rounded-full bg-[#141311] text-white text-[11px] font-semibold uppercase tracking-[0.06em] cursor-pointer"
+                        >
+                          {otpBusy ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                        </button>
+                      </div>
+                      {otpSent && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="Enter 6-digit OTP"
+                            className="h-9 px-3 border border-[#cfc7b8] bg-white text-sm tracking-widest w-40 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={otpBusy}
+                            onClick={handleCheckoutVerifyOtp}
+                            className="h-9 px-4 rounded-full bg-[#FF7700] text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Verify OTP
+                          </button>
+                          {devOtpHint && (
+                            <span className="text-[11px] text-[#726d64]">Sandbox OTP: {devOtpHint}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {isMobileVerified && (
+                    <p className="text-xs font-semibold text-[#27AE60] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Mobile +91 {normalizedInputMobile} verified</span>
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <input
                       type="email"
                       autoComplete="email"
@@ -582,7 +708,7 @@ export function CheckoutClient() {
 
                 <button
                   type="submit"
-                  disabled={placing || !delivery?.serviceable}
+                  disabled={placing || !delivery?.serviceable || !isMobileVerified}
                   data-testid="d2c-checkout-place-order"
                   className="w-full h-12 rounded-full bg-[#FF7700] hover:bg-[#e56a00] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer transition-colors"
                 >

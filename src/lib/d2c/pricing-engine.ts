@@ -61,6 +61,7 @@ export function isVariantPriceVerified(v: VariantVerificationInput): boolean {
 export interface OrderPricingLineInput {
   productId: string;
   slug: string;
+  categorySlug?: string;
   title: string;
   hsnCode: string;
   sizeCode: string;
@@ -100,6 +101,8 @@ export interface CouponCandidate {
   perMobile: number;
   mobileUsedCount: number;
   mobile: string | null;
+  applicableCategorySlugs?: string[];
+  applicableProductSlugs?: string[];
   active: boolean;
 }
 
@@ -145,9 +148,22 @@ export interface OrderPricingResult {
   totalPaise: number;
 }
 
+function isLineEligibleForCoupon(
+  line: OrderPricingLineInput,
+  c: CouponCandidate
+): boolean {
+  const cats = (c.applicableCategorySlugs ?? []).filter(Boolean);
+  const prods = (c.applicableProductSlugs ?? []).filter(Boolean);
+  if (cats.length === 0 && prods.length === 0) return true;
+  if (prods.includes(line.slug)) return true;
+  if (line.categorySlug && cats.includes(line.categorySlug)) return true;
+  return false;
+}
+
 function validateCoupon(
   c: CouponCandidate,
   subtotalPaise: number,
+  eligibleSubtotalPaise: number,
   customerMobile: string | undefined,
   todayIst: string
 ): { valid: boolean; discountPaise: number; reason: string | null } {
@@ -167,6 +183,9 @@ function validateCoupon(
   if (c.mobileUsedCount >= c.perMobile) {
     return { valid: false, discountPaise: 0, reason: 'You have already used this coupon the maximum times allowed.' };
   }
+  if (eligibleSubtotalPaise <= 0) {
+    return { valid: false, discountPaise: 0, reason: 'This coupon applies only to specific categories or products.' };
+  }
   if (subtotalPaise < c.minOrderPaise) {
     const minInr = Math.ceil(c.minOrderPaise / 100).toLocaleString('en-IN');
     return { valid: false, discountPaise: 0, reason: `Minimum order of ₹${minInr} required for this coupon.` };
@@ -174,12 +193,12 @@ function validateCoupon(
 
   let discountPaise = 0;
   if (c.discountType === 'percent' && c.pct) {
-    discountPaise = Math.round((subtotalPaise * Math.max(0, Math.min(90, c.pct))) / 100);
+    discountPaise = Math.round((eligibleSubtotalPaise * Math.max(0, Math.min(90, c.pct))) / 100);
     if (c.capPaise !== null && c.capPaise > 0) {
       discountPaise = Math.min(discountPaise, c.capPaise);
     }
   } else if (c.offPaise) {
-    discountPaise = Math.min(subtotalPaise, Math.max(0, c.offPaise));
+    discountPaise = Math.min(eligibleSubtotalPaise, Math.max(0, c.offPaise));
   }
 
   return { valid: discountPaise > 0, discountPaise, reason: null };
@@ -272,8 +291,18 @@ export function computeOrderPricing(input: OrderPricingInput): OrderPricingResul
 
   let candidateCouponDiscount = 0;
   let couponRejectionReason: string | null = null;
+  const couponWeights = pricedLines.map((l) =>
+    input.coupon && isLineEligibleForCoupon(l, input.coupon) ? l.grossLinePaise : 0
+  );
+  const eligibleCouponSubtotal = couponWeights.reduce((a, b) => a + b, 0);
   if (input.coupon) {
-    const check = validateCoupon(input.coupon, subtotalPaise, input.customerMobile, input.todayIst);
+    const check = validateCoupon(
+      input.coupon,
+      subtotalPaise,
+      eligibleCouponSubtotal,
+      input.customerMobile,
+      input.todayIst
+    );
     if (check.valid) {
       candidateCouponDiscount = check.discountPaise;
     } else {
@@ -302,7 +331,7 @@ export function computeOrderPricing(input: OrderPricingInput): OrderPricingResul
 
   const weights = pricedLines.map((l) => l.grossLinePaise);
   const setShares = distributeShares(weights, setDiscountPaise);
-  const couponShares = distributeShares(weights, couponDiscountPaise);
+  const couponShares = distributeShares(couponWeights, couponDiscountPaise);
 
   const lines: PricedOrderLine[] = pricedLines.map((l, idx) => ({
     ...l,

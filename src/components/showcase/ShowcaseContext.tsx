@@ -283,7 +283,35 @@ export function ShowcaseProvider({
     } catch {
       // Ignore quota errors
     }
-  }, [bagItems, hydrated]);
+    if (!user) return;
+    const flat = bagItems.flatMap((entry) =>
+      entry.kind === 'set'
+        ? entry.items.map((p) => ({
+            slug: p.productId,
+            sizeCode: p.sizeCode,
+            shadeCode: p.shadeCode ?? null,
+            swatchName: p.swatchName,
+            qty: p.quantity * entry.quantity,
+          }))
+        : [
+            {
+              slug: entry.product.id,
+              sizeCode: entry.sizeCode,
+              shadeCode: entry.shadeCode ?? null,
+              swatchName: entry.swatchName,
+              qty: entry.quantity,
+            },
+          ]
+    );
+    const timer = window.setTimeout(() => {
+      fetch('/api/showcase/cart', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: flat }),
+      }).catch(() => {});
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [bagItems, hydrated, user]);
 
   useEffect(() => {
     if (!hydrated) return;

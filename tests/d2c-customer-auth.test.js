@@ -95,3 +95,20 @@ test('Security: guest order access token prevents cross-order enumeration', () =
   assert.equal(mod.verifyOrderAccessToken(`${tok}x`, 'DFW-100042'), false);
   assert.equal(mod.verifyOrderAccessToken('', 'DFW-100042'), false);
 });
+
+test('Task 8 RED: validateCheckoutMobileAuth enforces verified OTP customer mobile match', () => {
+  const mod = require(path.join(ROOT, 'src/lib/d2c/customer-session.ts'));
+
+  assert.equal(
+    mod.validateCheckoutMobileAuth({ sessionMobile: null, requestMobile: '9876543210' }).ok,
+    false
+  );
+  assert.equal(
+    mod.validateCheckoutMobileAuth({ sessionMobile: '9876543210', requestMobile: '9123456789' }).ok,
+    false
+  );
+  assert.equal(
+    mod.validateCheckoutMobileAuth({ sessionMobile: '+91 9876543210', requestMobile: '9876543210' }).ok,
+    true
+  );
+});

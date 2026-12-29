@@ -222,3 +222,21 @@ export function verifyOrderAccessToken(
     return false;
   }
 }
+
+export function validateCheckoutMobileAuth(input: {
+  sessionMobile: string | null | undefined;
+  requestMobile: string | null | undefined;
+}): { ok: boolean; error?: string } {
+  const reqNorm = normalizeIndianMobile(String(input.requestMobile || ''));
+  if (!reqNorm) {
+    return { ok: false, error: 'Enter a valid 10-digit Indian mobile number.' };
+  }
+  const sessNorm = normalizeIndianMobile(String(input.sessionMobile || ''));
+  if (!sessNorm || sessNorm !== reqNorm) {
+    return {
+      ok: false,
+      error: 'Please verify your mobile number via OTP before placing your order.',
+    };
+  }
+  return { ok: true };
+}
