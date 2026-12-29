@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { ChevronDown, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useShowcase } from './ShowcaseContext';
 import { CipherText } from './CipherText';
 import { RollingNumber } from './ShowcaseMicroUI';
@@ -12,9 +12,9 @@ import { computeNavbarHidden } from './d2cMotionUtils';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import {
   D2C_PRIMARY_CATEGORIES,
-  MEGA_MENU_RANGES,
   type PrimaryCategoryMeta,
 } from './showcaseCategories';
+import { usePhoneLayout } from './usePhoneLayout';
 
 export interface ShowcaseNavbarProps {
   transparentAtTop?: boolean;
@@ -51,6 +51,8 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
   const [overHero, setOverHero] = useState(true);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [expandedMobileRoom, setExpandedMobileRoom] = useState<string | null>(spaces[0]?.slug ?? null);
+  const isPhone = usePhoneLayout();
   const [hoveredCategory, setHoveredCategory] = useState<PrimaryCategoryMeta>(
     spaces[2] ?? spaces[0]
   );
@@ -223,7 +225,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       }`}
     >
       <div
-        className={`relative z-20 h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-6 ${
+        className={`relative z-20 h-16 px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-2 sm:gap-6 ${
           hidden ? '' : 'transition-colors duration-300'
         } ${
           atHeroTop
@@ -232,7 +234,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
         }`}
       >
         {/* Left: Real D'furn orange logo + Primary nav */}
-        <div className="flex items-center gap-8 lg:gap-12 min-w-0">
+        <div className="flex items-center gap-6 lg:gap-12 min-w-0">
           <Link
             href="/showcase"
             onClick={(e) => handleLinkNav(e, '/showcase')}
@@ -255,7 +257,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
 
           <nav
             aria-label="Primary"
-            className={`hidden md:flex items-center gap-8 text-[14px] font-medium transition-colors duration-300 ${
+            className={`${isPhone ? 'hidden' : 'hidden md:flex'} items-center gap-8 text-[14px] font-medium transition-colors duration-300 ${
               atHeroTop ? 'text-white' : 'text-[#141311]'
             }`}
           >
@@ -311,8 +313,8 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
           </nav>
         </div>
 
-        {/* Right: Minimal Icons (Search, Account, Cart with RollingNumber) */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        {/* Right: Labeled Minimal Actions (Search, Account, Cart with RollingNumber, Menu) */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             aria-label="Search products"
@@ -322,11 +324,12 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               setMobileOpen(false);
               openSearch(e.currentTarget);
             }}
-            className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:text-[#FF7700] ${
+            className={`min-h-[44px] sm:min-h-[38px] px-2.5 lg:px-3 rounded-full flex items-center justify-center gap-1.5 cursor-pointer transition-colors hover:text-[#FF7700] df-squash-press ${
               atHeroTop ? 'hover:bg-white/15 text-white' : 'hover:bg-[#f7f6f4] text-[#141311]'
             }`}
           >
-            <Search className="w-[18px] h-[18px]" strokeWidth={1.7} aria-hidden="true" />
+            <Search className="w-[18px] h-[18px]" strokeWidth={1.65} aria-hidden="true" />
+            <span className="hidden lg:inline text-[12px] font-medium">Search</span>
           </button>
 
           <button
@@ -338,11 +341,14 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               setMobileOpen(false);
               openAccount(e.currentTarget);
             }}
-            className={`relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:text-[#FF7700] ${
+            className={`relative min-h-[44px] sm:min-h-[38px] px-2.5 lg:px-3 rounded-full flex items-center justify-center gap-1.5 cursor-pointer transition-colors hover:text-[#FF7700] df-squash-press ${
               atHeroTop ? 'hover:bg-white/15 text-white' : 'hover:bg-[#f7f6f4] text-[#141311]'
             }`}
           >
-            <User className="w-[18px] h-[18px]" strokeWidth={1.7} aria-hidden="true" />
+            <User className="w-[18px] h-[18px]" strokeWidth={1.65} aria-hidden="true" />
+            <span className="hidden lg:inline text-[12px] font-medium max-w-[84px] truncate">
+              {user ? user.name.split(' ')[0] : 'Account'}
+            </span>
             {user ? (
               <span
                 aria-hidden="true"
@@ -360,14 +366,15 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
               setMobileOpen(false);
               openBag(e.currentTarget);
             }}
-            className={`relative h-9 px-3 rounded-full flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`relative min-h-[44px] sm:min-h-[38px] px-3 rounded-full flex items-center gap-1.5 cursor-pointer transition-colors df-squash-press ${
               atHeroTop
                 ? 'bg-white/20 backdrop-blur-md border border-white/25 hover:bg-[#FF7700] hover:border-[#FF7700] text-white'
                 : 'bg-[#141311] hover:bg-[#FF7700] text-white'
             }`}
           >
-            <ShoppingBag className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span className="text-[11px] font-semibold leading-none">
+            <ShoppingBag className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+            <span className="hidden sm:inline text-[11px] font-medium leading-none">Cart</span>
+            <span className="text-[11px] font-semibold leading-none tabular-nums">
               <RollingNumber value={bagCount} format="int" />
             </span>
           </button>
@@ -379,15 +386,18 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
             aria-expanded={mobileOpen}
             aria-controls="d2c-mobile-menu"
             onClick={() => setMobileOpen((v) => !v)}
-            className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+            className={`${isPhone ? 'flex' : 'md:hidden flex'} min-h-[44px] px-2.5 rounded-full items-center justify-center gap-1.5 cursor-pointer transition-colors df-squash-press ${
               atHeroTop ? 'hover:bg-white/15 text-white' : 'hover:bg-[#f7f6f4] text-[#141311]'
             }`}
           >
             {mobileOpen ? (
-              <X className="w-[19px] h-[19px]" strokeWidth={1.7} aria-hidden="true" />
+              <X className="w-[19px] h-[19px]" strokeWidth={1.65} aria-hidden="true" />
             ) : (
-              <Menu className="w-[19px] h-[19px]" strokeWidth={1.7} aria-hidden="true" />
+              <Menu className="w-[19px] h-[19px]" strokeWidth={1.65} aria-hidden="true" />
             )}
+            <span className="text-[11px] font-medium max-[359px]:sr-only">
+              {mobileOpen ? 'Close' : 'Menu'}
+            </span>
           </button>
         </div>
       </div>
@@ -401,7 +411,7 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
       ) : null}
 
       {/* Full-Width White Lujo Mega-Menu */}
-      {megaOpen ? (
+      {megaOpen && !isPhone ? (
         <div
           id="d2c-mega-menu"
           data-testid="d2c-mega-menu"
@@ -567,63 +577,138 @@ export function ShowcaseNavbar({ transparentAtTop = false }: ShowcaseNavbarProps
         </div>
       ) : null}
 
-      {/* Mobile Navigation Drawer inside semantic nav */}
+      {/* Mobile Navigation Drawer inside semantic nav (expandable room accordions, safe-area & scroll-contained) */}
       {mobileOpen ? (
         <nav
           id="d2c-mobile-menu"
           aria-label="Primary mobile"
-          className="md:hidden bg-white text-[#141311] border-b border-[#e6e3dd] max-h-[calc(100dvh-4rem)] overflow-y-auto px-5 py-6 space-y-6"
+          className={`${isPhone ? 'block' : 'md:hidden'} bg-white text-[#141311] border-b border-[#e6e3dd] h-[calc(100dvh-4rem)] overscroll-contain overflow-y-auto px-5 py-5 pb-10 df-safe-bottom flex flex-col justify-between gap-6`}
         >
-          <div className="space-y-3">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold">Rooms</p>
-            <ul className="space-y-2.5 text-[18px] font-normal">
-              {spaces.map((cat) => (
-                <li key={cat.slug}>
-                  <Link
-                    href={`/showcase/categories/${cat.slug}`}
-                    onClick={(e) => handleLinkNav(e, `/showcase/categories/${cat.slug}`)}
-                    className="block py-1 hover:text-[#FF7700]"
-                  >
-                    {cat.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={(e) => {
+                setMobileOpen(false);
+                openSearch(e.currentTarget);
+              }}
+              className="w-full min-h-[44px] px-4 rounded-full bg-[#f7f6f4] border border-[#e6e3dd] flex items-center gap-2.5 text-[14px] text-[#5c564d] cursor-pointer hover:border-[#141311] transition-colors"
+            >
+              <Search className="w-4 h-4 text-[#FF7700] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Search sofas, outdoor, desks...</span>
+            </button>
 
-          <div className="pt-4 border-t border-[#e6e3dd] space-y-3">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-[#726d64]">Ranges</p>
-            <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-[14px] text-[#4b4842]">
-              {MEGA_MENU_RANGES.map((range) => (
-                <Link
-                  key={range.slug}
-                  href={`/showcase/categories/${range.categorySlug}?range=${range.slug}`}
-                  onClick={(e) =>
-                    handleLinkNav(
-                      e,
-                      `/showcase/categories/${range.categorySlug}?range=${range.slug}`
-                    )
-                  }
-                  className="hover:text-[#FF7700]"
-                >
-                  {range.label}
-                </Link>
-              ))}
+            <div className="space-y-1">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold pb-1">
+                Rooms &amp; Ranges
+              </p>
+              <div className="divide-y divide-[#e6e3dd] border-y border-[#e6e3dd]">
+                {spaces.map((cat, idx) => {
+                  const isExpanded = expandedMobileRoom === cat.slug;
+                  return (
+                    <div
+                      key={cat.slug}
+                      style={{ '--stagger-idx': idx } as React.CSSProperties}
+                      className="df-stagger-item"
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedMobileRoom((curr) => (curr === cat.slug ? null : cat.slug))
+                        }
+                        className="w-full min-h-[44px] py-3 flex items-center justify-between gap-3 text-left text-[17px] font-medium text-[#141311] cursor-pointer"
+                      >
+                        <span>{cat.title}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#726d64] transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180 text-[#FF7700]' : ''
+                          }`}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      <div
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isExpanded ? 'grid-rows-[1fr] opacity-100 pb-3' : 'grid-rows-[0fr] opacity-0'
+                        }`}
+                      >
+                        <div className="overflow-hidden pl-2 space-y-1.5">
+                          <Link
+                            href={`/showcase/categories/${cat.slug}`}
+                            onClick={(e) => handleLinkNav(e, `/showcase/categories/${cat.slug}`)}
+                            className="inline-flex items-center min-h-[44px] text-[14px] font-semibold text-[#141311] hover:text-[#FF7700]"
+                          >
+                            All {cat.title} &rarr;
+                          </Link>
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                            {cat.ranges.map((range) => (
+                              <Link
+                                key={range.slug}
+                                href={`/showcase/categories/${cat.slug}?range=${range.slug}`}
+                                onClick={(e) =>
+                                  handleLinkNav(
+                                    e,
+                                    `/showcase/categories/${cat.slug}?range=${range.slug}`
+                                  )
+                                }
+                                className="inline-flex items-center min-h-[44px] text-[13.5px] text-[#4b4842] hover:text-[#FF7700]"
+                              >
+                                {range.label}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#e6e3dd] flex flex-wrap items-center gap-6 text-[15px] font-medium">
-            <Link href="/showcase/products" onClick={(e) => handleLinkNav(e, '/showcase/products')} className="hover:text-[#FF7700]">
+          <div className="pt-4 border-t border-[#e6e3dd] grid grid-cols-2 gap-2.5 text-[14px] font-medium">
+            <Link
+              href="/showcase/products"
+              onClick={(e) => handleLinkNav(e, '/showcase/products')}
+              className="min-h-[44px] px-4 rounded-full bg-[#FF7700] text-white flex items-center justify-center font-semibold"
+            >
               Shop all
             </Link>
-            <Link href="/showcase/sets" onClick={(e) => handleLinkNav(e, '/showcase/sets')} className="hover:text-[#FF7700]">
-              Sets
+            <Link
+              href="/showcase/sets"
+              onClick={(e) => handleLinkNav(e, '/showcase/sets')}
+              className="min-h-[44px] px-4 rounded-full border border-[#141311] text-[#141311] flex items-center justify-center"
+            >
+              Curated sets
             </Link>
-            <Link href="/showcase/about" onClick={(e) => handleLinkNav(e, '/showcase/about')} className="hover:text-[#FF7700]">
-              About
+            <Link
+              href="/showcase/about"
+              onClick={(e) => handleLinkNav(e, '/showcase/about')}
+              className="min-h-[44px] px-3 flex items-center text-[#4b4842] hover:text-[#FF7700]"
+            >
+              About D&apos;furn
             </Link>
-            <Link href="/showcase/login" onClick={(e) => handleLinkNav(e, '/showcase/login')} className="hover:text-[#FF7700]">
+            <Link
+              href={user ? '/showcase/account' : '/showcase/login'}
+              onClick={(e) => handleLinkNav(e, user ? '/showcase/account' : '/showcase/login')}
+              className="min-h-[44px] px-3 flex items-center text-[#4b4842] hover:text-[#FF7700]"
+            >
               {user ? user.name : 'Sign in'}
+            </Link>
+            <Link
+              href="/showcase/help"
+              onClick={(e) => handleLinkNav(e, '/showcase/help')}
+              className="min-h-[44px] px-3 flex items-center text-[#4b4842] hover:text-[#FF7700]"
+            >
+              Help &amp; Support
+            </Link>
+            <Link
+              href="/showcase/dealer"
+              onClick={(e) => handleLinkNav(e, '/showcase/dealer')}
+              className="min-h-[44px] px-3 flex items-center text-[#4b4842] hover:text-[#FF7700]"
+            >
+              Dealer &amp; Trade
             </Link>
           </div>
         </nav>
