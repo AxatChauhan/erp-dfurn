@@ -14,7 +14,7 @@ export default async function D2cProductDetailAdminPage({
   const canApprove = hasPermission(permissions, 'd2c.pricingApprove');
   const { slug } = await params;
 
-  const [product, shades, books, masterProducts] = await Promise.all([
+  const [product, shades, books, masterProducts, erpVariants] = await Promise.all([
     prisma.d2cProduct.findUnique({
       where: { slug },
       include: {
@@ -34,6 +34,11 @@ export default async function D2cProductDetailAdminPage({
       orderBy: { name: 'asc' },
       take: 500,
     }),
+    prisma.variant.findMany({
+      select: { id: true, code: true, name: true, masterProductId: true },
+      orderBy: { code: 'asc' },
+      take: 500,
+    }),
   ]);
 
   if (!product) notFound();
@@ -47,6 +52,7 @@ export default async function D2cProductDetailAdminPage({
       books={books}
       shades={shades}
       masterProducts={masterProducts}
+      erpVariants={erpVariants}
       currentUserId={session.userId}
       canEdit={canEdit}
       canApprove={canApprove}

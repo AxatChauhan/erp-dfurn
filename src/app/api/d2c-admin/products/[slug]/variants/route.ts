@@ -62,6 +62,7 @@ export async function POST(
       shadeName: isOwnFabric ? 'Own Fabric' : String(body.shadeName || shadeCode),
       isOwnFabric,
       cutoutImageUrl: body.cutoutImageUrl ? String(body.cutoutImageUrl) : null,
+      erpVariantId: body.erpVariantId ? String(body.erpVariantId) : null,
       isActive: body.isActive !== false,
       ...pricePatch,
     },
@@ -70,6 +71,9 @@ export async function POST(
       ...(body.shadeName ? { shadeName: String(body.shadeName) } : {}),
       ...(body.cutoutImageUrl !== undefined
         ? { cutoutImageUrl: body.cutoutImageUrl ? String(body.cutoutImageUrl) : null }
+        : {}),
+      ...(body.erpVariantId !== undefined
+        ? { erpVariantId: body.erpVariantId ? String(body.erpVariantId) : null }
         : {}),
       ...(body.isActive !== undefined ? { isActive: Boolean(body.isActive) } : {}),
       ...pricePatch,

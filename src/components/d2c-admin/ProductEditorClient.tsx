@@ -19,6 +19,7 @@ interface ProductEditorProps {
   books: any[];
   shades: any[];
   masterProducts?: Array<{ id: string; code: string; name: string }>;
+  erpVariants?: Array<{ id: string; code: string; name: string; masterProductId: string }>;
   currentUserId: string;
   canEdit: boolean;
   canApprove: boolean;
@@ -32,6 +33,7 @@ export default function ProductEditorClient({
   books,
   shades,
   masterProducts = [],
+  erpVariants = [],
   currentUserId,
   canEdit,
   canApprove,

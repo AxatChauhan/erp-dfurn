@@ -24,6 +24,7 @@ export default async function D2cOrderDetailAdminPage({
       installAssignment: { include: { vehicle: true, partner: true } },
       tickets: { orderBy: { createdAt: 'desc' } },
       erpJobOrder: { select: { id: true, jobNumber: true, status: true, productionStatus: true } },
+      materialCheck: true,
     },
   });
 

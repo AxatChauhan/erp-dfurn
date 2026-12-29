@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
-import { evaluateProductReadiness } from '@/lib/d2c/readiness';
+import { evaluateProductReadiness, parseSizesJson } from '@/lib/d2c/readiness';
+import { computeVariantMatrixPlan } from '@/lib/d2c/variant-matrix';
 import { logD2cAudit } from '@/lib/d2c/audit';
 import { revalidateD2cTags } from '@/lib/d2c/storefront-service';
 
@@ -107,12 +108,81 @@ export async function PUT(
     include: { category: true, variants: true },
   });
 
-  const shades = await prisma.d2cShade.findMany({ select: { code: true, name: true, isHidden: true } });
-  const readiness = evaluateProductReadiness(updated, updated.variants, shades, updated.category);
-  const becameLive = readiness.state === 'live' && !updated.everLive;
+  const shades = await prisma.d2cShade.findMany({
+    select: { code: true, name: true, isHidden: true },
+  });
+  const shadeMap = new Map(shades.map((s) => [s.code, s]));
+
+  // Auto-sync Size x Shade (+ Own Fabric) variant matrix when sizes, shades, or ownFabric flags change
+  const shouldSyncMatrix =
+    body.sizesJson !== undefined ||
+    Array.isArray(body.offeredShadeCodes) ||
+    body.ownFabricSend !== undefined ||
+    body.ownFabricCollect !== undefined;
+
+  if (shouldSyncMatrix) {
+    const sizes = parseSizesJson(updated.sizesJson);
+    const plan = computeVariantMatrixPlan({
+      slug: updated.slug,
+      sizes,
+      offeredShadeCodes: updated.offeredShadeCodes,
+      ownFabricSend: updated.ownFabricSend,
+      ownFabricCollect: updated.ownFabricCollect,
+      existingVariants: updated.variants.map((v) => ({
+        id: v.id,
+        variantKey: v.variantKey,
+        isActive: v.isActive,
+        mrpPaise: v.mrpPaise,
+        checkedById: v.checkedById,
+      })),
+      shadeMap,
+    });
+
+    await prisma.$transaction(async (tx) => {
+      for (const item of plan.toCreate) {
+        await tx.d2cProductVariant.create({
+          data: {
+            productId: updated.id,
+            variantKey: item.variantKey,
+            sku: item.sku,
+            sizeCode: item.sizeCode,
+            sizeLabel: item.sizeLabel,
+            shadeCode: item.shadeCode,
+            shadeName: item.shadeName,
+            isOwnFabric: item.isOwnFabric,
+            isActive: true,
+          },
+        });
+      }
+      for (const item of plan.toReactivate) {
+        await tx.d2cProductVariant.update({
+          where: { id: item.id },
+          data: { isActive: true, sizeLabel: item.sizeLabel, shadeName: item.shadeName },
+        });
+      }
+      if (plan.toDeactivate.length > 0) {
+        await tx.d2cProductVariant.updateMany({
+          where: { id: { in: plan.toDeactivate.map((d) => d.id) } },
+          data: { isActive: false },
+        });
+      }
+    });
+  }
+
+  const refreshed = await prisma.d2cProduct.findUniqueOrThrow({
+    where: { id: updated.id },
+    include: {
+      category: true,
+      variants: { orderBy: [{ sizeCode: 'asc' }, { shadeCode: 'asc' }] },
+      media: { orderBy: { sortOrder: 'asc' } },
+    },
+  });
+
+  const readiness = evaluateProductReadiness(refreshed, refreshed.variants, shades, refreshed.category);
+  const becameLive = readiness.state === 'live' && !refreshed.everLive;
 
   await prisma.d2cProduct.update({
-    where: { id: updated.id },
+    where: { id: refreshed.id },
     data: {
       readinessCacheJson: readiness as unknown as object,
       ...(becameLive ? { everLive: true } : {}),
@@ -123,13 +193,13 @@ export async function PUT(
     actorUserId: auth.ctx.session.userId,
     actorName: auth.ctx.session.name,
     area: 'Products',
-    action: `Updated product ${updated.name}`,
+    action: `Updated product ${refreshed.name}`,
     entity: 'product',
-    entityId: updated.slug,
+    entityId: refreshed.slug,
     before: { isPaused: existing.isPaused, mainVariantKey: existing.mainVariantKey },
-    after: { isPaused: updated.isPaused, mainVariantKey: updated.mainVariantKey, state: readiness.state },
+    after: { isPaused: refreshed.isPaused, mainVariantKey: refreshed.mainVariantKey, state: readiness.state },
   });
 
   revalidateD2cTags(['catalog', 'sets']);
-  return NextResponse.json({ ok: true, product: updated, readiness });
+  return NextResponse.json({ ok: true, product: refreshed, readiness });
 }

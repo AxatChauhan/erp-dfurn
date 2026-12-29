@@ -16,6 +16,7 @@ import {
 } from './checkout-rules';
 import { issueOrderDocumentTx, syncOrderToErpJobTx } from './orders-service';
 import { sendD2cEmail, sendD2cSms } from './notify-service';
+import { notifyOrderArrivalAndMaterialCheck } from './order-arrival-alert';
 
 function todayIstYmd(): string {
   const ist = new Date(Date.now() + 330 * 60_000);
@@ -786,6 +787,7 @@ export async function settleRazorpayWebhook(params: {
 
   const cleanMobile = payment.order.mobile.replace(/\D/g, '').slice(-10);
   await Promise.all([
+    notifyOrderArrivalAndMaterialCheck(payment.orderId).catch(() => {}),
     sendD2cSms(cleanMobile, 'order_confirmed', {
       orderId: payment.orderId,
       amount: String(Math.round(capturedPaise / 100)),

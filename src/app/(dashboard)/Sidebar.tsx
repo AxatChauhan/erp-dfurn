@@ -148,7 +148,8 @@ export default function Sidebar({
   const canHrmAny = canHrmEmployees || canHrmAttendance || canHrmRegister;
   const canProductsCat = hasPermission(permMap, 'products.catalogue');
   const canProductsHier = hasPermission(permMap, 'products.hierarchy');
-  const canProductsAny = canProductsCat || canProductsHier;
+  const canInventoryView = hasPermission(permMap, 'inventory.view');
+  const canProductsAny = canProductsCat || canProductsHier || canInventoryView;
   const canD2cView = hasPermission(permMap, 'd2c.view');
   const canD2cCatalog = hasPermission(permMap, 'd2c.catalog');
   const canD2cInventory = hasPermission(permMap, 'd2c.inventory');
@@ -202,14 +203,14 @@ export default function Sidebar({
     activePath.includes('/leads') ||
     activePath.includes('lead-engine');
   const isHrmActive = activePath.includes('/hrm');
-  const isProductsActive = activePath.includes('/products');
+  const isProductsActive = activePath.includes('/products') || activePath.startsWith('/inventory');
   const isD2cActive = activePath === '/d2c' || activePath.startsWith('/d2c/');
 
   // Accordion state: keep active section open by default
   const [openSection, setOpenSection] = useState<'sales' | 'hrm' | 'products' | 'd2c' | null>(() => {
     if ((pathname === '/d2c' || pathname.startsWith('/d2c/')) && canD2cAny) return 'd2c';
     if (pathname.includes('/hrm') && canHrmAny) return 'hrm';
-    if (pathname.includes('/products') && canProductsAny) return 'products';
+    if ((pathname.includes('/products') || pathname.startsWith('/inventory')) && canProductsAny) return 'products';
     if (canSalesAny) return 'sales';
     if (canHrmAny) return 'hrm';
     if (canProductsAny) return 'products';
@@ -223,7 +224,7 @@ export default function Sidebar({
       setOpenSection('d2c');
     } else if (activePath.includes('/hrm') && canHrmAny) {
       setOpenSection('hrm');
-    } else if (activePath.includes('/products') && canProductsAny) {
+    } else if ((activePath.includes('/products') || activePath.startsWith('/inventory')) && canProductsAny) {
       setOpenSection('products');
     } else if (
       canSalesAny &&
@@ -241,7 +242,7 @@ export default function Sidebar({
     setPendingPath(href);
     if (href === '/d2c' || href.startsWith('/d2c/')) setOpenSection('d2c');
     else if (href.includes('/hrm')) setOpenSection('hrm');
-    else if (href.includes('/products')) setOpenSection('products');
+    else if (href.includes('/products') || href.startsWith('/inventory')) setOpenSection('products');
     else if (href.includes('enquiries') || href.includes('quotations') || href.includes('clients') || href.includes('/leads') || href.includes('lead-engine')) setOpenSection('sales');
   };
 
@@ -564,6 +565,17 @@ export default function Sidebar({
                         expanded={isHovered}
                         onPrefetch={() => router.prefetch('/products/hierarchy')}
                         onSelect={() => handleNavClick('/products/hierarchy')}
+                      />
+                    )}
+                    {canInventoryView && (
+                      <SubNavLink
+                        href="/inventory"
+                        label="Main Inventory"
+                        icon={Boxes}
+                        active={activePath.startsWith('/inventory')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/inventory')}
+                        onSelect={() => handleNavClick('/inventory')}
                       />
                     )}
                   </div>

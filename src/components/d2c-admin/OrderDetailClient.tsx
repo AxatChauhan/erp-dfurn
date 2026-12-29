@@ -319,6 +319,42 @@ export default function OrderDetailClient({
             )}
           </section>
 
+          {order.materialCheck && (
+            <section className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-2.5 text-[12.5px]">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[14px] font-bold text-[#000000]">Raw Material BOM Check</h2>
+                <StatusBadge
+                  tone={order.materialCheck.hasShortage ? 'red' : order.materialCheck.lowStockCount > 0 ? 'orange' : 'green'}
+                  label={
+                    order.materialCheck.hasShortage
+                      ? `${order.materialCheck.shortageCount} shortage`
+                      : order.materialCheck.lowStockCount > 0
+                        ? `${order.materialCheck.lowStockCount} low stock`
+                        : 'Stock OK'
+                  }
+                />
+              </div>
+              <div className="text-[#6B7280]">
+                FG Covered: <strong>{order.materialCheck.fgCoveredUnits}</strong> · MTO: <strong>{order.materialCheck.mtoUnits}</strong>
+              </div>
+              <div className="divide-y divide-[#F0ECE4]">
+                {(Array.isArray(order.materialCheck.breakdownJson) ? order.materialCheck.breakdownJson : []).map((m: any) => (
+                  <div key={m.materialId} className="py-1.5 flex items-center justify-between gap-2">
+                    <span className="font-medium text-[#333333]">
+                      {m.name} ({m.requiredQty} {m.uom})
+                    </span>
+                    <span className={m.needsOrder ? 'font-bold text-[#E74C3C]' : m.belowReorder ? 'font-semibold text-[#FF7700]' : 'text-[#27AE60]'}>
+                      {m.needsOrder ? `Order ${m.recommendedOrderQty}` : m.belowReorder ? 'Low' : 'OK'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <Link href="/inventory" className="block text-[12px] font-semibold text-[#FF7700] hover:underline">
+                Open Main Inventory →
+              </Link>
+            </section>
+          )}
+
           <section className="bg-white border border-[#E5DFD3] rounded-xl p-5 space-y-3">
             <h2 className="text-[15px] font-bold text-[#000000]">Staff Notes</h2>
             <div className="space-y-2 max-h-60 overflow-y-auto">
