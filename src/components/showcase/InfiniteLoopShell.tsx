@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { shouldTriggerLoopWrap } from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
+import { useCompactStageLayout } from './usePhoneLayout';
 
 export interface InfiniteLoopShellProps {
   topBand: React.ReactNode;
@@ -22,6 +23,7 @@ export function InfiniteLoopShell({
   children,
 }: InfiniteLoopShellProps) {
   const { isOverlayOpen } = useShowcase();
+  const compactLayout = useCompactStageLayout();
   const cloneRef = useRef<HTMLDivElement | null>(null);
   const lastWrapAtRef = useRef<number>(0);
   const prevScrollYRef = useRef<number>(0);
@@ -69,7 +71,7 @@ export function InfiniteLoopShell({
           wrapLineY,
           lastWrapAt: lastWrapAtRef.current,
           now: performance.now(),
-          locked: isOverlayOpen,
+          locked: isOverlayOpen || compactLayout,
           hashActive: hashActiveRef.current,
           reducedMotion,
           scrollingDown,
@@ -84,11 +86,13 @@ export function InfiniteLoopShell({
 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [isOverlayOpen, reducedMotion]);
+  }, [isOverlayOpen, compactLayout, reducedMotion]);
 
   const handleBackToTop = () => {
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
+
+  const showBackToTop = reducedMotion || compactLayout;
 
   return (
     <div className="relative min-h-screen bg-white text-[#141311]">
@@ -96,33 +100,35 @@ export function InfiniteLoopShell({
 
       {footer}
 
-      {reducedMotion ? (
-        <div className="py-12 flex items-center justify-center bg-white border-t border-[#e6e3dd]">
+      {showBackToTop ? (
+        <div className="py-10 df-safe-bottom flex items-center justify-center bg-white border-t border-[#e6e3dd]">
           <button
             type="button"
             onClick={handleBackToTop}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-medium tracking-[0.08em] uppercase cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-xs font-medium tracking-[0.08em] uppercase cursor-pointer transition-colors df-squash-press"
           >
-            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Back to top</span>
           </button>
         </div>
       ) : null}
 
-      {/* Mirrored inert top band so scrolling past footer dissolves smoothly back to y=0 */}
-      <div
-        ref={cloneRef}
-        aria-hidden="true"
-        data-d2c-loop-clone="true"
-        className="relative pointer-events-none select-none overflow-hidden min-h-[112svh]"
-        inert
-      >
+      {/* Mirrored inert top band (desktop infinite-loop only; omitted on mobile/reduced-motion) */}
+      {!showBackToTop ? (
         <div
+          ref={cloneRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28 z-20 bg-gradient-to-b from-[#f2efe8] via-[#f2efe8]/55 to-transparent"
-        />
-        {topBand}
-      </div>
+          data-d2c-loop-clone="true"
+          className="relative pointer-events-none select-none overflow-hidden min-h-[112svh]"
+          inert
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-28 z-20 bg-gradient-to-b from-[#f2efe8] via-[#f2efe8]/55 to-transparent"
+          />
+          {topBand}
+        </div>
+      ) : null}
     </div>
   );
 }

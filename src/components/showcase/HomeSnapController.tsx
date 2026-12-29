@@ -3,20 +3,17 @@
 import { useEffect, useRef } from 'react';
 import { computeSnapStepTarget, easeInOutCubic } from './d2cMotionUtils';
 import { useShowcase } from './ShowcaseContext';
+import { useCompactStageLayout } from './usePhoneLayout';
 
-/**
- * Smooth eased section snapping for the Home page after the Hero walk-through.
- * Prevents free-scroll drift across post-hero sections while explicitly leaving
- * the Footer + Loopback zone snap-free so scrolling through the footer loops
- * cleanly back to the top.
- */
 export function HomeSnapController() {
   const { isOverlayOpen } = useShowcase();
+  const compactLayout = useCompactStageLayout();
   const animatingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (compactLayout) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -156,12 +153,12 @@ export function HomeSnapController() {
       }
     };
 
-    // Fallback touch/scrollbar settle so post-hero sections never stop halfway between sections
+    // Fallback touch/scrollbar settle on desktop only (never hijack touch scrolling on <1024px or short screens)
     const onScroll = () => {
-      if (animatingRef.current || isOverlayOpen) return;
+      if (animatingRef.current || isOverlayOpen || window.innerWidth < 1024 || window.innerHeight < 620) return;
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = window.setTimeout(() => {
-        if (animatingRef.current || isOverlayOpen) return;
+        if (animatingRef.current || isOverlayOpen || window.innerWidth < 1024 || window.innerHeight < 620) return;
         const { stops, footerStartY, continuousZones } = getGeometry();
         if (stops.length === 0) return;
         const y = window.scrollY;
@@ -196,7 +193,7 @@ export function HomeSnapController() {
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
       if (wheelResetTimer !== null) window.clearTimeout(wheelResetTimer);
     };
-  }, [isOverlayOpen]);
+  }, [isOverlayOpen, compactLayout]);
 
   return null;
 }

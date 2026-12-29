@@ -71,7 +71,7 @@ export function RoomWalkIntro() {
       const vh = window.innerHeight;
       const stageW = Math.max(vw, vh * (16 / 9));
       const stageH = stageW * (9 / 16);
-      const rawLeft = vw < stageW ? vw * 0.5 - stageW * 0.34 : 0;
+      const rawLeft = vw < stageW ? vw * 0.5 - stageW * (ENGRAVED_X_PCT / 100) : 0;
       const clampedLeft = Math.max(vw - stageW, Math.min(0, rawLeft));
       const clampedTop = (vh - stageH) * 0.5;
 
@@ -95,7 +95,8 @@ export function RoomWalkIntro() {
     const ctx = gsap.context(() => {
       const getCenterLogoTargetWidth = () => {
         const vw = window.innerWidth;
-        return Math.max(168, Math.min(236, vw * 0.44));
+        const vh = window.innerHeight;
+        return Math.max(132, Math.min(236, Math.min(vw * 0.48, vh * 0.52)));
       };
 
       const tl = gsap.timeline({
@@ -480,7 +481,6 @@ export function RoomWalkIntro() {
               alt=""
               fill
               priority
-              unoptimized
               sizes="100vw"
               className="object-fill"
             />
@@ -493,7 +493,6 @@ export function RoomWalkIntro() {
               alt=""
               fill
               priority
-              unoptimized
               sizes="100vw"
               className="object-fill"
             />
@@ -506,7 +505,6 @@ export function RoomWalkIntro() {
               alt=""
               fill
               priority
-              unoptimized
               sizes="100vw"
               className="object-fill"
             />
@@ -519,7 +517,6 @@ export function RoomWalkIntro() {
               alt=""
               fill
               priority
-              unoptimized
               sizes="100vw"
               className="object-fill"
             />
@@ -532,7 +529,6 @@ export function RoomWalkIntro() {
               alt=""
               fill
               priority
-              unoptimized
               sizes="100vw"
               className="object-fill"
             />
@@ -680,8 +676,8 @@ export function RoomWalkIntro() {
       />
 
       {/* Bottom caption + Skip control */}
-      <div className="ri-hud absolute inset-x-0 bottom-0 z-20 px-6 sm:px-10 pb-8 flex items-end justify-between gap-6">
-        <div className="max-w-md space-y-1">
+      <div className="ri-hud absolute inset-x-0 bottom-0 z-20 px-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] sm:px-10 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-8 flex items-end justify-between gap-4 sm:gap-6">
+        <div className="max-w-md space-y-1 min-w-0">
           <p className="text-[11px] uppercase tracking-[0.14em] text-[#ffffff]/72 tabular-nums">
             0{Math.min(5, beat + 1)} / 05
           </p>
@@ -690,7 +686,7 @@ export function RoomWalkIntro() {
             triggerKey={beat}
             as="p"
             durationMs={320}
-            className="text-[20px] sm:text-[26px] font-normal tracking-[-0.025em] leading-tight text-[#ffffff]"
+            className="text-[18px] sm:text-[26px] font-normal tracking-[-0.025em] leading-tight text-[#ffffff]"
           />
         </div>
 
@@ -699,10 +695,10 @@ export function RoomWalkIntro() {
             type="button"
             data-testid="d2c-skip-intro"
             onClick={skipIntro}
-            className="h-10 px-4 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-[44px] h-11 px-4 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 cursor-pointer transition-colors df-squash-press"
           >
             <span>Skip intro</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
           </button>
         </div>
       </div>

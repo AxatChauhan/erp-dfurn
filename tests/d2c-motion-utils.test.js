@@ -212,3 +212,22 @@ test('isPhoneViewport detects portrait phones and coarse landscape phones while 
   assert.deepEqual(selectHeroRooms(rooms, true), ['living']);
   assert.deepEqual(selectHeroRooms(rooms, false), rooms);
 });
+
+test('single-category mobile hero maps scroll progress 0..1 cleanly onto room 0', () => {
+  const { computeRoomWipeState } = require(utilsPath);
+  assert.deepEqual(computeRoomWipeState(0, 1), {
+    roomIndex: 0,
+    wipeProgress: 0,
+    roomTransitionProgress: 0,
+  });
+  assert.deepEqual(computeRoomWipeState(0.6, 1), {
+    roomIndex: 0,
+    wipeProgress: 0.6,
+    roomTransitionProgress: 0,
+  });
+  assert.deepEqual(computeRoomWipeState(1, 1), {
+    roomIndex: 0,
+    wipeProgress: 1,
+    roomTransitionProgress: 0,
+  });
+});

@@ -5,10 +5,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { D2C_PRIMARY_CATEGORIES } from './showcaseCategories';
-import { computeRoomWipeState } from './d2cMotionUtils';
+import { computeRoomWipeState, selectHeroRooms } from './d2cMotionUtils';
 import { CipherText } from './CipherText';
 import { CountUpNumber } from './CountUpValue';
 import { useShowcase } from './ShowcaseContext';
+import { usePhoneLayout } from './usePhoneLayout';
 
 /**
  * Sticky scroll-driven home hero: walks through Living, Bedroom, Outdoor,
@@ -21,8 +22,10 @@ export function RoomWipeHero() {
   const trackRef = useRef<HTMLElement | null>(null);
   const [state, setState] = useState({ roomIndex: 0, wipeProgress: 0, roomTransitionProgress: 0 });
   const [reducedMotion, setReducedMotion] = useState(false);
+  const isPhone = usePhoneLayout();
 
-  const rooms = catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES;
+  const allRooms = catalogSpaces.length > 0 ? catalogSpaces : D2C_PRIMARY_CATEGORIES;
+  const rooms = selectHeroRooms(allRooms, isPhone);
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -80,9 +83,10 @@ export function RoomWipeHero() {
     <section
       ref={trackRef}
       data-testid="d2c-room-wipe-hero"
-      aria-label="Walk through empty to furnished rooms"
+      data-mobile-single-category={isPhone ? 'true' : 'false'}
+      aria-label={isPhone ? `Walk through empty to furnished ${activeRoom.title}` : 'Walk through empty to furnished rooms'}
       className="relative w-full bg-[#141311]"
-      style={{ height: `${rooms.length * 105 + 100}svh` }}
+      style={{ height: isPhone ? '165svh' : `${rooms.length * 105 + 100}svh` }}
     >
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#141311]">
         {/* Stacked room layers */}
@@ -165,15 +169,19 @@ export function RoomWipeHero() {
         />
 
         {/* Top-left Editorial Copy (no prices!) */}
-        <div className="relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-between pt-24 pb-10">
-          <div className="max-w-lg space-y-4 text-[#ffffff]">
+        <div className="relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-between pt-20 sm:pt-24 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-10 [@media(max-height:500px)]:pt-16 [@media(max-height:500px)]:pb-4">
+          <div className="max-w-lg space-y-3 sm:space-y-4 [@media(max-height:500px)]:space-y-2 text-[#ffffff]">
             <p
               data-testid="d2c-hero-room-state"
-              className="w-fit px-3.5 py-1.5 rounded-full bg-[#141311]/55 backdrop-blur-md border border-white/20 text-[11.5px] font-medium uppercase tracking-[0.14em] text-[#ffffff] flex items-center gap-2 shadow-sm"
+              className="w-fit px-3.5 py-1.5 rounded-full bg-[#141311]/55 backdrop-blur-md border border-white/20 text-[11px] sm:text-[11.5px] font-medium uppercase tracking-[0.14em] text-[#ffffff] flex items-center gap-2 shadow-sm"
             >
-              <span>
-                <CountUpNumber value={state.roomIndex + 1} padStart={2} durationMs={260} /> / 05
-              </span>
+              {isPhone ? (
+                <span>{activeRoom.shortLabel}</span>
+              ) : (
+                <span>
+                  <CountUpNumber value={state.roomIndex + 1} padStart={2} durationMs={260} /> / 0{rooms.length}
+                </span>
+              )}
               <span aria-hidden="true" className="text-white/60">·</span>
               <CipherText
                 text={state.wipeProgress > 0.45 ? 'Furnished' : 'Empty space'}
@@ -185,78 +193,89 @@ export function RoomWipeHero() {
             <h1
               tabIndex={-1}
               data-d2c-page-heading="true"
-              className="text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] focus:outline-none drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]"
+              className="text-[clamp(2.15rem,8.5vw,5.25rem)] [@media(max-height:500px)]:text-[clamp(1.75rem,5vw,2.6rem)] font-medium leading-[0.98] tracking-[-0.04em] focus:outline-none drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]"
             >
               <CipherText text={activeRoom.title} triggerKey={activeRoom.slug} durationMs={320} />
             </h1>
 
-            <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#ffffff]/92 max-w-md drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
+            <p className="text-[14px] sm:text-[17px] [@media(max-height:500px)]:hidden leading-relaxed text-[#ffffff]/92 max-w-md drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
               {activeRoom.description}
             </p>
 
-            <div className="pt-2">
+            <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5">
               <Link
                 href={`/showcase/categories/${activeRoom.slug}`}
                 onClick={(e) => {
                   e.preventDefault();
                   navigateWithOrigin(`/showcase/categories/${activeRoom.slug}`, e.currentTarget);
                 }}
-                className="inline-flex items-center gap-2.5 h-12 px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[13px] font-medium uppercase tracking-[0.08em] transition-colors shadow-lg"
+                className="inline-flex items-center gap-2.5 min-h-[44px] h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12.5px] sm:text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors shadow-lg df-squash-press"
               >
                 <span>Explore {activeRoom.title}</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.7} aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
               </Link>
+
+              {isPhone ? (
+                <a
+                  href="#sec-categories"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full bg-[#141311]/55 backdrop-blur-md border border-white/25 text-white text-[12px] font-medium hover:bg-[#141311]/75 transition-colors"
+                >
+                  <span>All {allRooms.length} rooms</span>
+                </a>
+              ) : null}
             </div>
           </div>
 
-          <div className="flex items-end justify-between gap-4 text-[11.5px] tracking-[0.08em] uppercase">
-            <span className="px-3.5 py-1.5 rounded-full bg-[#141311]/52 backdrop-blur-md border border-white/15 text-[#ffffff] shadow-sm">
-              Scroll to furnish each room
+          <div className="flex items-end justify-between gap-2 sm:gap-4 text-[10.5px] sm:text-[11.5px] tracking-[0.08em] uppercase">
+            <span className="px-3 py-1.5 rounded-full bg-[#141311]/52 backdrop-blur-md border border-white/15 text-[#ffffff] shadow-sm">
+              {isPhone ? 'Scroll to furnish room' : 'Scroll to furnish each room'}
             </span>
             <span
               data-testid="d2c-hero-furnished-pct"
-              className="px-3.5 py-1.5 rounded-full bg-[#141311]/58 backdrop-blur-md border border-white/20 text-[#ffffff] font-medium tabular-nums shadow-sm"
+              className="px-3 py-1.5 rounded-full bg-[#141311]/58 backdrop-blur-md border border-white/20 text-[#ffffff] font-medium tabular-nums shadow-sm shrink-0"
             >
               {Math.round(wipePercent)}% furnished
             </span>
           </div>
         </div>
 
-        {/* Right-edge Room Index Rail with frosted dark pill backdrop for guaranteed visibility */}
-        <ul
-          aria-label="Room index"
-          className="hidden md:flex flex-col items-end gap-1 absolute right-6 lg:right-10 top-1/2 -translate-y-1/2 z-30 px-4 py-3 rounded-2xl bg-[#141311]/52 backdrop-blur-md border border-white/18 shadow-xl"
-        >
-          {rooms.map((room, idx) => {
-            const active = idx === state.roomIndex;
-            const fill =
-              idx < state.roomIndex
-                ? 1
-                : idx === state.roomIndex
-                  ? state.wipeProgress
-                  : 0;
-            return (
-              <li key={room.slug}>
-                <button
-                  type="button"
-                  onClick={() => jumpToRoom(idx)}
-                  aria-current={active ? 'true' : undefined}
-                  className={`flex items-center gap-3 py-1.5 text-[12px] tracking-[0.04em] cursor-pointer transition-colors ${
-                    active ? 'text-[#ffffff] font-semibold' : 'text-[#ffffff]/80 hover:text-[#ffffff]'
-                  }`}
-                >
-                  <span>{room.shortLabel}</span>
-                  <span className="relative block h-[2.5px] w-8 rounded-full bg-white/30 overflow-hidden">
-                    <span
-                      className="block h-full bg-[#FF7700] origin-left"
-                      style={{ transform: `scaleX(${fill.toFixed(3)})` }}
-                    />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        {/* Right-edge Room Index Rail (desktop & non-landscape tablet only) */}
+        {!isPhone ? (
+          <ul
+            aria-label="Room index"
+            className="hidden md:flex flex-col items-end gap-1 absolute right-6 lg:right-10 top-1/2 -translate-y-1/2 z-30 px-4 py-3 rounded-2xl bg-[#141311]/52 backdrop-blur-md border border-white/18 shadow-xl"
+          >
+            {rooms.map((room, idx) => {
+              const active = idx === state.roomIndex;
+              const fill =
+                idx < state.roomIndex
+                  ? 1
+                  : idx === state.roomIndex
+                    ? state.wipeProgress
+                    : 0;
+              return (
+                <li key={room.slug}>
+                  <button
+                    type="button"
+                    onClick={() => jumpToRoom(idx)}
+                    aria-current={active ? 'true' : undefined}
+                    className={`flex items-center gap-3 py-1.5 text-[12px] tracking-[0.04em] cursor-pointer transition-colors ${
+                      active ? 'text-[#ffffff] font-semibold' : 'text-[#ffffff]/80 hover:text-[#ffffff]'
+                    }`}
+                  >
+                    <span>{room.shortLabel}</span>
+                    <span className="relative block h-[2.5px] w-8 rounded-full bg-white/30 overflow-hidden">
+                      <span
+                        className="block h-full bg-[#FF7700] origin-left"
+                        style={{ transform: `scaleX(${fill.toFixed(3)})` }}
+                      />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </div>
     </section>
   );
