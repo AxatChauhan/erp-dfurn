@@ -107,8 +107,8 @@ export function HomeSnapController() {
       if (isInsideContinuousZone(y, wheelDir, continuousZones)) return;
 
       // Stay free-scrolling inside Hero above post-hero boundary
-      const enteringPostHero = e.deltaY > 0 && y >= heroBottomY - window.innerHeight * 0.45 && y < firstStop - 20;
-      const insidePostHero = y >= firstStop - 24 && y < footerStartY - window.innerHeight * 0.35;
+      const enteringPostHero = e.deltaY > 0 && y >= heroBottomY - window.innerHeight * 0.45 && y < firstStop - 40;
+      const insidePostHero = y >= firstStop - 36 && y < footerStartY - window.innerHeight * 0.35;
 
       // Inside or near Footer: NEVER snap (lets loopback flow naturally)
       if (y >= lastStop + 24 && e.deltaY > 0) return;

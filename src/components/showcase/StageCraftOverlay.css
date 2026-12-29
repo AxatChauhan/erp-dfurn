@@ -403,6 +403,9 @@
 }
 
 @media (pointer: coarse) {
+  .sco-node {
+    scale: 1;
+  }
   .sco-dot-btn {
     width: 44px;
     height: 44px;

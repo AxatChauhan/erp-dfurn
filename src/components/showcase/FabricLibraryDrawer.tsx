@@ -154,41 +154,10 @@ export function FabricLibraryDrawer({
             </button>
           </div>
 
-          {/* Mobile Compact Horizontal Preview Bar (< md: keeps >= 65% vertical space for fabric books) */}
-          <div className="md:hidden px-4 py-2.5 flex items-center gap-3 bg-[#FAF8F5]">
-            <div className="relative w-20 h-16 rounded-lg bg-white border border-[#e6e3dd] overflow-hidden shrink-0">
-              <LiveProductPreview
-                src={previewImageSrc}
-                alt={`${product.name} preview in ${previewLabel}`}
-                tintHex={previewTintHex}
-                applyLiveTint={previewNeedsTint}
-                isCalico={fabricMode === 'own'}
-                mirrorImage={previewMirrorImage}
-                sizes="120px"
-                className="object-contain p-1"
-              />
-            </div>
-            <div className="relative w-11 h-11 rounded-lg overflow-hidden border border-[#c7c0b5] shrink-0">
-              <DrapedMaterialSample hex={previewHex} family={previewFamily} name={previewLabel} variant="thumb" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] font-semibold text-[#141311] truncate">{previewLabel}</p>
-              <p className="text-[11px] text-[#5c564d] truncate">{previewBookName}</p>
-              <p className="text-[13px] font-semibold text-[#141311] tabular-nums">{formatInr(previewPriceInr)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-4 rounded-full bg-[#FF7700] text-white text-[11.5px] font-semibold uppercase tracking-[0.08em] shrink-0 df-squash-press"
-            >
-              Done
-            </button>
-          </div>
-
-          {/* Desktop Crisp Unblurred Piece + Cloth Pair */}
-          <div className="hidden md:flex p-5 space-y-3 flex-1 min-h-0 flex-col justify-between">
-            <div className="space-y-3">
-              <div className="relative h-40 sm:h-52 w-full rounded-xl bg-white border border-[#e6e3dd] overflow-hidden">
+          {/* Responsive Single Preview Block (compact horizontal strip < md, 2-pane studio preview >= md) */}
+          <div className="p-3 sm:px-5 md:p-5 md:flex-1 md:min-h-0 flex flex-col justify-between gap-3">
+            <div className="flex items-center gap-3 md:flex-col md:items-stretch md:space-y-3 md:gap-0">
+              <div className="relative w-20 h-16 md:w-full md:h-44 lg:h-52 rounded-lg md:rounded-xl bg-white border border-[#e6e3dd] overflow-hidden shrink-0">
                 <LiveProductPreview
                   src={previewImageSrc}
                   alt={`${product.name} preview in ${previewLabel}`}
@@ -196,17 +165,16 @@ export function FabricLibraryDrawer({
                   applyLiveTint={previewNeedsTint}
                   isCalico={fabricMode === 'own'}
                   mirrorImage={previewMirrorImage}
-                  sizes="420px"
-                  className="object-contain p-3"
+                  sizes="(min-width: 768px) 420px, 120px"
+                  className="object-contain p-1 md:p-3"
                 />
-                <span className="absolute left-3 top-2.5 px-2.5 py-0.5 rounded-full bg-[#FAF8F5] border border-[#e6e3dd] text-[10px] font-medium text-[#4b4842]">
+                <span className="hidden md:inline-block absolute left-3 top-2.5 px-2.5 py-0.5 rounded-full bg-[#FAF8F5] border border-[#e6e3dd] text-[10px] font-medium text-[#4b4842]">
                   On Your Piece
                 </span>
               </div>
 
-              {/* Real Cloth Texture Card side-by-side */}
-              <div className="rounded-xl bg-white border border-[#e6e3dd] p-2.5 flex items-center gap-3">
-                <div className="relative w-20 h-16 rounded-lg overflow-hidden border border-[#c7c0b5] shrink-0">
+              <div className="min-w-0 flex-1 flex items-center gap-2.5 md:gap-3 md:rounded-xl md:bg-white md:border md:border-[#e6e3dd] md:p-2.5">
+                <div className="relative w-11 h-11 md:w-20 md:h-16 rounded-lg overflow-hidden border border-[#c7c0b5] shrink-0">
                   <DrapedMaterialSample
                     hex={previewHex}
                     family={previewFamily}
@@ -214,27 +182,38 @@ export function FabricLibraryDrawer({
                     variant="thumb"
                   />
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-0.5 md:space-y-1">
                   <div className="flex items-center gap-1.5">
                     <span
                       aria-hidden="true"
-                      className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                      className="hidden md:inline-block w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
                       style={{ backgroundColor: previewHex }}
                     />
-                    <p className="text-[13px] font-semibold text-[#141311] truncate">
+                    <p className="text-[12.5px] md:text-[13px] font-semibold text-[#141311] truncate">
                       {previewLabel}
                     </p>
                   </div>
                   <p className="text-[11px] text-[#5c564d] truncate">
-                    {previewBookName} · {previewRubs}
+                    {previewBookName} <span className="hidden md:inline">· {previewRubs}</span>
                   </p>
-                  <p className="text-[10.5px] text-[#726d64] line-clamp-1">{previewCare}</p>
+                  <p className="text-[13px] md:hidden font-semibold text-[#141311] tabular-nums">
+                    {formatInr(previewPriceInr)}
+                  </p>
+                  <p className="hidden md:block text-[10.5px] text-[#726d64] line-clamp-1">{previewCare}</p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="md:hidden min-h-[44px] px-4 rounded-full bg-[#FF7700] text-white text-[11.5px] font-semibold uppercase tracking-[0.08em] shrink-0 df-squash-press cursor-pointer"
+              >
+                Done
+              </button>
             </div>
 
-            {/* Bottom Summary + Done Button */}
-            <div className="pt-3 border-t border-[#e6e3dd] flex items-center justify-between gap-3">
+            {/* Desktop Summary + Done Button */}
+            <div className="hidden md:flex pt-3 border-t border-[#e6e3dd] items-center justify-between gap-3">
               <div className="min-w-0">
                 <span className="text-[11px] text-[#726d64] block">
                   {previewDeltaInr > 0
@@ -248,7 +227,7 @@ export function FabricLibraryDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-7 py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors shrink-0"
+                className="px-7 py-2.5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors shrink-0 df-squash-press"
               >
                 Done
               </button>
