@@ -198,14 +198,41 @@ export const PERMISSION_MODULES: PermissionModuleDefinition[] = [
     ],
   },
   {
+    moduleKey: 'inventory',
+    label: 'Main Inventory & Raw Materials',
+    description: 'Raw material stock ledger, reorder levels, and D2C order BOM procurement alerts',
+    features: [
+      {
+        key: 'inventory.view',
+        label: 'View Raw Materials & Alerts',
+        description: 'Inspect main raw material balances, reorder levels, and order material checks',
+      },
+      {
+        key: 'inventory.edit',
+        label: 'Adjust Raw Material Stock',
+        description: 'Create raw materials and post inward, consumption, or adjustment ledger entries',
+      },
+      {
+        key: 'inventory.procure',
+        label: 'Manage Procurement Alerts',
+        description: 'Approve reorder thresholds and resolve low-stock order alerts',
+      },
+    ],
+  },
+  {
     moduleKey: 'd2c',
     label: 'D2C Storefront & E-Commerce',
     description: 'Control /showcase catalog, pricing approvals, orders, inventory, promotions, logistics, support, and CMS',
     features: [
       {
         key: 'd2c.view',
-        label: 'View D2C Overview & Analytics',
-        description: 'Open D2C executive KPIs, analytics reports, and read-only storefront screens',
+        label: 'View D2C Overview',
+        description: 'Open D2C executive KPIs and read-only storefront screens',
+      },
+      {
+        key: 'd2c.analytics',
+        label: 'View Site Analytics & Retention',
+        description: 'Inspect visitor funnels, retention cohorts, traffic UTM, and export analytics CSVs',
       },
       {
         key: 'd2c.catalog',
@@ -354,6 +381,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionMap> = {
     'products.catalogue',
     'products.hierarchy',
     'products.edit',
+    'inventory.view',
+    'inventory.edit',
+    'inventory.procure',
   ]),
   FINANCE: withTrue([
     'dashboard.view',
@@ -456,6 +486,7 @@ export function getFirstAllowedRoute(permMap: PermissionMap | undefined | null):
   if (permMap['quotations.view']) return '/quotations';
   if (permMap['products.catalogue']) return '/products';
   if (permMap['products.hierarchy']) return '/products/hierarchy';
+  if (permMap['inventory.view']) return '/inventory';
   if (permMap['hrm.employees']) return '/hrm/employees';
   if (permMap['hrm.attendance']) return '/hrm/attendance';
   if (permMap['hrm.register']) return '/hrm/attendance-register';
@@ -479,6 +510,8 @@ export function getRequiredPermissionsForPagePath(pathname: string): string[] | 
   if (pathname === '/hrm' || pathname.startsWith('/hrm/')) return ['hrm.employees', 'hrm.attendance', 'hrm.register'];
   if (pathname === '/products/hierarchy' || pathname.startsWith('/products/hierarchy/')) return ['products.hierarchy'];
   if (pathname === '/products' || pathname.startsWith('/products/')) return ['products.catalogue'];
+  if (pathname === '/inventory' || pathname.startsWith('/inventory/')) return ['inventory.view'];
+  if (pathname === '/d2c/analytics' || pathname.startsWith('/d2c/analytics/')) return ['d2c.view', 'd2c.analytics'];
   if (pathname === '/d2c/products' || pathname.startsWith('/d2c/products/') || pathname.startsWith('/d2c/categories/') || pathname.startsWith('/d2c/catalogues')) {
     return ['d2c.view', 'd2c.catalog'];
   }
@@ -507,6 +540,9 @@ export function getRequiredPermissionsForApiPath(pathname: string, method: strin
     return m === 'GET' ? ['quotations.view'] : ['quotations.edit'];
   }
   if (pathname.startsWith('/api/products')) return m === 'GET' ? ['products.catalogue', 'products.hierarchy'] : ['products.edit'];
+  if (pathname.startsWith('/api/inventory')) return m === 'GET' ? ['inventory.view'] : ['inventory.edit'];
+  if (pathname.startsWith('/api/d2c-admin/analytics')) return ['d2c.view', 'd2c.analytics'];
+  if (pathname.startsWith('/api/d2c-admin/reviews')) return m === 'GET' ? ['d2c.view', 'd2c.support'] : ['d2c.support', 'd2c.catalog'];
   if (pathname.startsWith('/api/d2c-admin/orders') && pathname.includes('/refund')) return ['d2c.refunds'];
   if (pathname.startsWith('/api/d2c-admin/orders') || pathname.startsWith('/api/d2c-admin/job-orders')) {
     return m === 'GET' ? ['d2c.view', 'd2c.orders'] : ['d2c.orders'];

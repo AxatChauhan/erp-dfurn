@@ -59,3 +59,20 @@ test('Task 2 RED: middleware allows public storefront APIs, webhooks, cron, and 
   assert.ok(mw.includes('/sitemap.xml'), 'middleware must allow /sitemap.xml');
   assert.ok(mw.includes('/robots.txt'), 'middleware must allow /robots.txt');
 });
+
+test('Task 1 RED: RBAC exposes main inventory and d2c.analytics permissions and route mappings', () => {
+  const perms = require(path.join(ROOT, 'src/lib/rbac/permissions.ts'));
+
+  for (const key of ['inventory.view', 'inventory.edit', 'inventory.procure', 'd2c.analytics']) {
+    assert.ok(perms.ALL_PERMISSION_KEYS.includes(key), `Missing RBAC permission key: ${key}`);
+  }
+
+  const invAdmin = perms.buildEffectivePermissionMap('INVENTORY', null, null);
+  assert.equal(invAdmin['inventory.view'], true);
+  assert.equal(invAdmin['inventory.edit'], true);
+
+  assert.deepEqual(perms.getRequiredPermissionsForPagePath('/inventory'), ['inventory.view']);
+  assert.deepEqual(perms.getRequiredPermissionsForPagePath('/d2c/analytics'), ['d2c.view', 'd2c.analytics']);
+  assert.deepEqual(perms.getRequiredPermissionsForApiPath('/api/inventory/raw-materials', 'GET'), ['inventory.view']);
+  assert.deepEqual(perms.getRequiredPermissionsForApiPath('/api/inventory/raw-materials', 'POST'), ['inventory.edit']);
+});

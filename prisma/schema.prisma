@@ -1201,6 +1201,8 @@ model D2cProduct {
   variants                 D2cProductVariant[]
   media                    D2cMediaAsset[]
   stockEntries             D2cStockEntry[]
+  reviews                  D2cProductReview[]
+  wishlistItems            D2cWishlistItem[]
   createdAt                DateTime            @default(now())
   updatedAt                DateTime            @updatedAt
 
@@ -1324,22 +1326,24 @@ model D2cBundleSet {
 }
 
 model D2cCoupon {
-  code          String   @id
-  mobile        String?
-  discountType  String   @default("percent") // percent | flat
-  pct           Int?
-  offPaise      Int?
-  capPaise      Int?
-  minOrderPaise Int      @default(0)
-  fromDay       String?
-  toDay         String?
-  maxUses       Int?
-  perMobile     Int      @default(1)
-  active        Boolean  @default(true)
-  note          String   @default("")
-  createdById   String?
-  createdByName String?
-  createdAt     DateTime @default(now())
+  code                    String   @id
+  mobile                  String?
+  discountType            String   @default("percent") // percent | flat
+  pct                     Int?
+  offPaise                Int?
+  capPaise                Int?
+  minOrderPaise           Int      @default(0)
+  fromDay                 String?
+  toDay                   String?
+  maxUses                 Int?
+  perMobile               Int      @default(1)
+  applicableCategorySlugs String[] @default([])
+  applicableProductSlugs  String[] @default([])
+  active                  Boolean  @default(true)
+  note                    String   @default("")
+  createdById             String?
+  createdByName           String?
+  createdAt               DateTime @default(now())
 
   @@index([active])
 }
@@ -1439,6 +1443,9 @@ model D2cCustomer {
   orders          D2cOrder[]
   tickets         D2cSupportTicket[]
   dataRequests    D2cDataRequest[]
+  cartItems       D2cCustomerCartItem[]
+  reviews         D2cProductReview[]
+  wishlistItems   D2cWishlistItem[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -1525,6 +1532,7 @@ model D2cOrder {
   notes               D2cOrderNote[]
   installAssignment   D2cInstallAssignment?
   tickets             D2cSupportTicket[]
+  materialCheck       D2cOrderMaterialCheck?
 
   @@index([mobile])
   @@index([customerId])
@@ -1808,4 +1816,169 @@ model D2cAuditLog {
   @@index([area, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
 }
+
+// =============================================================
+// MAIN INVENTORY & RAW MATERIAL DB + ORDER MATERIAL CHECKS
+// =============================================================
+
+model RawMaterial {
+  id            String                  @id @default(uuid())
+  code          String                  @unique // e.g. RM-PLY-18MM, RM-FAB-NOVEL07
+  name          String
+  category      String                  @default("Board") // Board | Laminate | Fabric | Hardware | Foam | Metal | Packaging
+  uom           String                  @default("Units") // Sheets | Meters | Kg | Nos | Liters | Sets
+  reorderLevel  Float                   @default(0)
+  minOrderQty   Float                   @default(1)
+  leadTimeDays  Int                     @default(5)
+  unitCostPaise Int                     @default(0)
+  supplierName  String?
+  notes         String?
+  isActive      Boolean                 @default(true)
+  stockEntries  RawMaterialStockEntry[]
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([category, isActive])
+  @@index([code])
+}
+
+model RawMaterialStockEntry {
+  id            String      @id @default(uuid())
+  materialId    String
+  material      RawMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  qty           Float       // Positive for INWARD/RELEASE, negative for CONSUME/RESERVE
+  entryType     String      @default("INWARD") // INWARD | CONSUME | RESERVE | RELEASE | ADJUSTMENT
+  referenceType String      @default("MANUAL") // D2C_ORDER | JOB_ORDER | PO | MANUAL
+  referenceId   String?
+  unitCostPaise Int         @default(0)
+  note          String      @default("")
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime    @default(now())
+
+  @@index([materialId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model D2cOrderMaterialCheck {
+  id             String   @id @default(uuid())
+  orderId        String   @unique
+  order          D2cOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fgCoveredUnits Int      @default(0)
+  mtoUnits       Int      @default(0)
+  hasShortage    Boolean  @default(false)
+  shortageCount  Int      @default(0)
+  lowStockCount  Int      @default(0)
+  breakdownJson  Json     // Array of { materialId, code, name, uom, requiredQty, availableQty, reorderLevel, shortageQty, needsOrder, belowReorder }
+  unmappedLines  Json?    // Array of { slug, sku, reason }
+  checkedAt      DateTime @default(now())
+
+  @@index([hasShortage, checkedAt(sort: Desc)])
+}
+
+model ErpInAppNotification {
+  id          String   @id @default(uuid())
+  userId      String?
+  roleTarget  String?  // SUPER_ADMIN | MANAGER | INVENTORY | null = broadcast
+  kind        String   @default("SYSTEM") // D2C_ORDER_ARRIVED | LOW_STOCK_ALERT | SYSTEM
+  title       String
+  body        String   @db.Text
+  href        String?
+  payloadJson Json?
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([isRead, createdAt(sort: Desc)])
+  @@index([userId, isRead])
+}
+
+// =============================================================
+// D2C SESSION / FUNNEL ANALYTICS, PERSISTENT CART, REVIEWS & WISHLIST
+// =============================================================
+
+model D2cAnalyticsSession {
+  id               String   @id @default(uuid())
+  visitorId        String
+  customerId       String?
+  landingPath      String   @default("/showcase")
+  source           String   @default("Direct")
+  campaign         String   @default("")
+  device           String   @default("desktop")
+  pageCount        Int      @default(1)
+  startedAt        DateTime @default(now())
+  lastSeenAt       DateTime @default(now())
+  convertedOrderId String?
+
+  @@index([visitorId, lastSeenAt(sort: Desc)])
+  @@index([customerId])
+  @@index([startedAt(sort: Desc)])
+}
+
+model D2cAnalyticsEvent {
+  id          String   @id @default(uuid())
+  sessionId   String
+  visitorId   String
+  customerId  String?
+  eventType   String   // page_view | product_view | add_to_cart | begin_checkout | otp_verified | payment_attempt | purchase | search_zero_result
+  path        String   @default("/showcase")
+  productSlug String?
+  searchQuery String?
+  metaJson    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([eventType, createdAt(sort: Desc)])
+  @@index([sessionId])
+  @@index([visitorId])
+  @@index([productSlug])
+}
+
+model D2cCustomerCartItem {
+  id                  String      @id @default(uuid())
+  customerId          String
+  customer            D2cCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  slug                String
+  sizeCode            String
+  shadeCode           String?
+  swatchName          String?
+  qty                 Int         @default(1)
+  selectedOptionsJson Json?
+  updatedAt           DateTime    @updatedAt
+
+  @@unique([customerId, slug, sizeCode, shadeCode])
+  @@index([customerId])
+}
+
+model D2cProductReview {
+  id              String       @id @default(uuid())
+  productId       String
+  product         D2cProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderId         String?
+  customerId      String?
+  customer        D2cCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  reviewerName    String
+  rating          Int
+  title           String       @default("")
+  comment         String       @db.Text
+  photoUrls       String[]     @default([])
+  isVerifiedBuyer Boolean      @default(false)
+  status          String       @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdAt       DateTime     @default(now())
+
+  @@index([productId, status, createdAt(sort: Desc)])
+  @@index([customerId])
+}
+
+model D2cWishlistItem {
+  id         String      @id @default(uuid())
+  customerId String
+  customer   D2cCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productId  String
+  product    D2cProduct  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantKey String?
+  createdAt  DateTime    @default(now())
+
+  @@unique([customerId, productId])
+  @@index([customerId])
+}
+
 
