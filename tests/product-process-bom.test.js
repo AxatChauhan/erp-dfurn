@@ -77,3 +77,43 @@ test('Task 2 RED: computeBomMaterialCostInr, computeProcessChartCostInr, and nor
   assert.equal(procCost.totalLaborCostInr, 720);
   assert.equal(procCost.totalEnergyCostInr, 190);
 });
+
+test('Task 3 RED: calculateOrderMaterialRequirements honors wastagePct across multi-section BOMs', async () => {
+  const bomRules = await import('../src/lib/inventory/bom-rules.ts');
+  const materials = [
+    {
+      id: 'm1',
+      code: 'RM-FOAM-40',
+      name: '40D PU Foam',
+      uom: 'Sheets',
+      reorderLevel: 5,
+      minOrderQty: 5,
+      leadTimeDays: 5,
+      unitCostPaise: 120000,
+      availableQty: 10,
+    },
+  ];
+  const evalRes = bomRules.calculateOrderMaterialRequirements({
+    lines: [
+      {
+        slug: 'test-sofa',
+        sku: 'TEST-SOFA-3S-GLC01',
+        title: 'Test Sofa',
+        qty: 2,
+        sizeCode: '3s',
+        shadeCode: 'GLC-01',
+        isOwnFabric: false,
+        fgFreeQty: 0,
+        bomParts: [
+          { code: 'P01', name: 'Seat Core', materialId: 'm1', qtyPerUnit: 2, wastagePct: 10 },
+        ],
+        shadeMaterialCodes: [],
+      },
+    ],
+    materials,
+  });
+
+  // 2 units * 2 qtyPerUnit * 1.10 wastage = 4.4 sheets
+  assert.equal(evalRes.materialsRequired.length, 1);
+  assert.equal(evalRes.materialsRequired[0].requiredQty, 4.4);
+});

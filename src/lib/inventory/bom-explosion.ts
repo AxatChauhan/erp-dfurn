@@ -38,6 +38,7 @@ function extractBomParts(rawBom: unknown): BomPartRequirement[] {
         materialId: obj.materialId ? String(obj.materialId) : undefined,
         materialCode: obj.materialCode ? String(obj.materialCode) : undefined,
         qtyPerUnit: obj.qtyPerUnit != null ? Number(obj.qtyPerUnit) : obj.qty != null ? Number(obj.qty) : 1,
+        wastagePct: obj.wastagePct != null ? Number(obj.wastagePct) : 0,
       });
     }
   }

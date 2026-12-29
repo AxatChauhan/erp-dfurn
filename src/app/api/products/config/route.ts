@@ -3,6 +3,8 @@ import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
 import { processStatusOf, bomStatusOf, packingStatusOf } from '@/lib/products/status';
+import { ensureDefaultProcessesSeeded } from '@/lib/products/default-processes';
+import { computeMaterialBalances } from '@/lib/inventory/bom-rules';
 
 /**
  * GET /api/products/config?entityType=...&id=...
@@ -17,6 +19,51 @@ export async function GET(req: NextRequest) {
     if (!id) {
       return NextResponse.json({ ok: false, error: 'Entity ID is required' }, { status: 400 });
     }
+
+    await ensureDefaultProcessesSeeded();
+
+    const [availableProcesses, materialsRaw, stockEntries] = await Promise.all([
+      prisma.manufacturingProcess.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          departmentId: true,
+          categoryTag: true,
+          defaultMinutes: true,
+          laborCostInr: true,
+          energyCostInr: true,
+        },
+      }),
+      prisma.rawMaterial.findMany({
+        where: { isActive: true },
+        orderBy: [{ category: 'asc' }, { name: 'asc' }],
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          category: true,
+          uom: true,
+          unitCostPaise: true,
+          reorderLevel: true,
+        },
+      }),
+      prisma.rawMaterialStockEntry.findMany({
+        select: { materialId: true, qty: true, entryType: true, unitCostPaise: true },
+      }),
+    ]);
+
+    const balances = computeMaterialBalances(stockEntries);
+    const rawMaterials = materialsRaw.map((m) => {
+      const bal = balances.get(m.id);
+      return {
+        ...m,
+        availableQty: bal?.available ?? 0,
+        unitCostInr: Math.round((m.unitCostPaise || 0) / 100),
+      };
+    });
 
     if (entityType === 'master-products') {
       const product = await prisma.masterProduct.findUnique({
@@ -51,6 +98,8 @@ export async function GET(req: NextRequest) {
             packing: packingStatusOf(product.packingList),
           },
         },
+        availableProcesses,
+        rawMaterials,
       });
     }
 
@@ -86,6 +135,8 @@ export async function GET(req: NextRequest) {
             packing: packingStatusOf(variant.packingList),
           },
         },
+        availableProcesses,
+        rawMaterials,
       });
     }
 

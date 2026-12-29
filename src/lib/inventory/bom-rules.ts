@@ -20,6 +20,7 @@ export interface BomPartRequirement {
   materialId?: string;
   materialCode?: string;
   qtyPerUnit?: number;
+  wastagePct?: number;
 }
 
 export interface OrderMaterialLineInput {
@@ -162,7 +163,8 @@ export function calculateOrderMaterialRequirements(input: {
         (part.materialCode ? byCode.get(part.materialCode.toUpperCase()) : undefined);
       if (mat) {
         const perUnit = Number(part.qtyPerUnit ?? 1) || 1;
-        addRequirement(mat, perUnit * mto, line.title);
+        const wastageFactor = 1 + Math.max(0, Number(part.wastagePct ?? 0)) / 100;
+        addRequirement(mat, perUnit * wastageFactor * mto, line.title);
         mappedAny = true;
       }
     }
