@@ -280,7 +280,7 @@ export function ProductDimensionsSection({
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (window.innerWidth < 1024 || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 2) return;
+      if (window.innerWidth < 1024 || window.innerHeight < 620 || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 2) return;
       const el = sectionRef.current;
       if (!el) return;
 
@@ -318,7 +318,7 @@ export function ProductDimensionsSection({
       ref={sectionRef}
       data-testid="d2c-pdp-dimensions"
       aria-label="Product dimensions schematic"
-      className="bg-white border-t border-[#e6e3dd] pt-5 sm:pt-6 scroll-mt-16 lg:h-[calc(100svh-4rem)] lg:min-h-[520px] lg:max-h-[820px] flex flex-col justify-between overflow-hidden"
+      className="bg-white border-t border-[#e6e3dd] pt-5 sm:pt-6 scroll-mt-16 lg:h-[calc(100svh-4rem)] lg:min-h-[520px] lg:max-h-[820px] flex flex-col justify-between overflow-visible lg:overflow-hidden"
     >
       <div className="max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pb-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="space-y-1">

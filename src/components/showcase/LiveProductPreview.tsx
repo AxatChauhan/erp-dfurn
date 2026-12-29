@@ -15,11 +15,18 @@ export interface LiveProductPreviewProps {
   sizes?: string;
   className?: string;
   onAspectMeasured?: (aspect: number) => void;
+  /** Optional live customization badges rendered inside preview for instant visual feedback. */
+  dimensionsText?: string;
+  frameLabel?: string;
+  frameHex?: string;
+  cushionLabel?: string;
+  showLiveSpecs?: boolean;
 }
 
 /**
  * Renders a product photograph with smooth optical crossfades on variant switches,
- * proportional scale transitions for size changes, and SVG luminance-masked weave tinting.
+ * proportional scale transitions for size changes, SVG luminance-masked weave tinting,
+ * and optional live specification pills (frame finish, cushion feel, L × B × H size).
  */
 export function LiveProductPreview({
   src,
@@ -33,6 +40,11 @@ export function LiveProductPreview({
   sizes = '(min-width: 1024px) 40vw, 100vw',
   className = 'object-contain',
   onAspectMeasured,
+  dimensionsText,
+  frameLabel,
+  frameHex,
+  cushionLabel,
+  showLiveSpecs = false,
 }: LiveProductPreviewProps) {
   const reactId = useId();
   const filterId = `df-live-tint-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -56,13 +68,14 @@ export function LiveProductPreview({
   const scaleX = mirrorImage ? -sizeScale : sizeScale;
 
   return (
-    <div
-      className="relative w-full h-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-      style={{
-        transform: `scale(${scaleX.toFixed(3)}, ${sizeScale.toFixed(3)})`,
-        opacity: switching ? 0.84 : 1,
-      }}
-    >
+    <div className="relative w-full h-full">
+      <div
+        className="relative w-full h-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        style={{
+          transform: `scale(${scaleX.toFixed(3)}, ${sizeScale.toFixed(3)})`,
+          opacity: switching ? 0.84 : 1,
+        }}
+      >
       {applyLiveTint ? (
         <svg
           aria-hidden="true"
@@ -143,6 +156,37 @@ export function LiveProductPreview({
               'repeating-linear-gradient(45deg, rgba(20,19,17,0.08) 0 1px, transparent 1px 6px), repeating-linear-gradient(-45deg, rgba(20,19,17,0.06) 0 1px, transparent 1px 6px)',
           }}
         />
+      ) : null}
+      </div>
+
+      {showLiveSpecs && (dimensionsText || frameLabel || cushionLabel) ? (
+        <div
+          data-testid="d2c-live-spec-overlay"
+          className="pointer-events-none absolute left-2 right-2 bottom-2 z-10 flex flex-wrap items-center gap-1.5"
+        >
+          {frameLabel ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-sm border border-[#e6e3dd] text-[10.5px] font-medium text-[#141311] shadow-2xs">
+              {frameHex ? (
+                <span
+                  aria-hidden="true"
+                  className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                  style={{ backgroundColor: frameHex }}
+                />
+              ) : null}
+              <span>{frameLabel}</span>
+            </span>
+          ) : null}
+          {cushionLabel ? (
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-sm border border-[#e6e3dd] text-[10.5px] font-medium text-[#141311] shadow-2xs">
+              {cushionLabel}
+            </span>
+          ) : null}
+          {dimensionsText ? (
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-sm border border-[#e6e3dd] text-[10.5px] font-mono text-[#4b4842] tabular-nums shadow-2xs">
+              {dimensionsText}
+            </span>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

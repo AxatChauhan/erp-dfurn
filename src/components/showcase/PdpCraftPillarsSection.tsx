@@ -8,6 +8,7 @@ import type { D2CProduct } from './d2cCatalogEnrichment';
 import type { ProductCapabilities } from './d2cHybridEngine';
 import { D2C_MEDIA } from './d2cMediaManifest';
 import { useShowcase } from './ShowcaseContext';
+import { useCompactStageLayout } from './usePhoneLayout';
 
 interface CraftProofChapter {
   id: string;
@@ -31,6 +32,7 @@ export function PdpCraftPillarsSection({
   capabilities: ProductCapabilities;
 }) {
   const { navigateWithOrigin } = useShowcase();
+  const compactStage = useCompactStageLayout();
   const trackRef = useRef<HTMLElement | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
 
@@ -137,6 +139,7 @@ export function PdpCraftPillarsSection({
       ];
 
   useEffect(() => {
+    if (compactStage) return;
     let raf = 0;
 
     const updateFromScroll = () => {
@@ -170,7 +173,7 @@ export function PdpCraftPillarsSection({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [chapters.length]);
+  }, [chapters.length, compactStage]);
 
   const selectChapter = (idx: number) => {
     setActiveIdx(idx);
@@ -207,9 +210,17 @@ export function PdpCraftPillarsSection({
       ref={trackRef}
       data-testid="d2c-pdp-craft-pillars"
       aria-label="D'furn craft trust pillars and component warranty"
-      className="relative bg-[#FAF8F5] border-y border-[#e6e3dd] lg:min-h-[250vh]"
+      className={`relative bg-[#FAF8F5] border-y border-[#e6e3dd] ${
+        compactStage ? '' : 'lg:min-h-[250vh]'
+      }`}
     >
-      <div className="lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+4rem)] lg:h-[calc(100svh-4rem)] flex items-center px-5 sm:px-8 lg:px-14 py-8 sm:py-10 lg:py-6 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <div
+        className={`${
+          compactStage
+            ? ''
+            : 'lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+4rem)] lg:h-[calc(100svh-4rem)]'
+        } flex items-center px-4 sm:px-8 lg:px-14 py-8 sm:py-10 lg:py-6 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
+      >
         <div className="max-w-[1280px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left: Properly Scaled Workshop Photo + Adjacent 6-Thumbnail Vertical Rail */}
           <div className="lg:col-span-6 flex items-center gap-2.5 sm:gap-3">
@@ -231,6 +242,7 @@ export function PdpCraftPillarsSection({
                       src={item.image}
                       alt={item.alt}
                       fill
+                      loading="lazy"
                       sizes="(min-width: 1024px) 42vw, 82vw"
                       className="object-cover"
                     />

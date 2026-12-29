@@ -26,6 +26,9 @@ export function ProductReviewsAndWishlist({
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [averageRating, setAverageRating] = useState(0);
   const [wishlisted, setWishlisted] = useState(false);
+  const [wishlistPulse, setWishlistPulse] = useState(false);
+  const [loadingReviews, setLoadingReviews] = useState(true);
+  const [visibleReviews, setVisibleReviews] = useState(3);
 
   const [formOpen, setFormOpen] = useState(false);
   const [rating, setRating] = useState(5);
@@ -34,46 +37,61 @@ export function ProductReviewsAndWishlist({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/showcase/reviews?slug=${encodeURIComponent(slug)}`)
+    let active = true;
+    setLoadingReviews(true);
+    const reviewsPromise = fetch(`/api/showcase/reviews?slug=${encodeURIComponent(slug)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.ok) {
-          setReviews(d.reviews || []);
-          setAverageRating(Number(d.averageRating || 0));
-        }
-      })
-      .catch(() => {});
-  }, [slug]);
+      .catch(() => null);
+    const wishlistPromise = user
+      ? fetch('/api/showcase/wishlist')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null);
 
-  useEffect(() => {
-    if (!user) return;
-    fetch('/api/showcase/wishlist')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.ok && Array.isArray(d.items)) {
-          setWishlisted(d.items.some((x: any) => x.product?.slug === slug));
-        }
-      })
-      .catch(() => {});
-  }, [user, slug]);
+    Promise.all([reviewsPromise, wishlistPromise]).then(([revData, wishData]) => {
+      if (!active) return;
+      if (revData?.ok) {
+        setReviews(revData.reviews || []);
+        setAverageRating(Number(revData.averageRating || 0));
+      }
+      if (wishData?.ok && Array.isArray(wishData.items)) {
+        setWishlisted(wishData.items.some((x: { product?: { slug?: string } }) => x.product?.slug === slug));
+      }
+      setLoadingReviews(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [slug, user]);
 
   const toggleWishlist = async () => {
     if (!user) {
       toast.error('Sign in with your mobile OTP to save pieces to your wishlist.');
       return;
     }
-    const method = wishlisted ? 'DELETE' : 'POST';
-    const url = wishlisted
-      ? `/api/showcase/wishlist?slug=${encodeURIComponent(slug)}`
-      : '/api/showcase/wishlist';
-    const res = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      ...(method === 'POST' ? { body: JSON.stringify({ slug }) } : {}),
-    });
-    if (res.ok) {
-      setWishlisted(!wishlisted);
-      toast.success(wishlisted ? 'Removed from wishlist.' : `Saved ${productName} to wishlist.`);
+    const prev = wishlisted;
+    const next = !prev;
+    // Optimistic UI update before server responds
+    setWishlisted(next);
+    setWishlistPulse(true);
+    window.setTimeout(() => setWishlistPulse(false), 520);
+
+    try {
+      const method = prev ? 'DELETE' : 'POST';
+      const url = prev
+        ? `/api/showcase/wishlist?slug=${encodeURIComponent(slug)}`
+        : '/api/showcase/wishlist';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        ...(method === 'POST' ? { body: JSON.stringify({ slug }) } : {}),
+      });
+      if (!res.ok) throw new Error('Wishlist update failed');
+      toast.success(prev ? 'Removed from wishlist.' : `Saved ${productName} to wishlist.`);
+    } catch {
+      setWishlisted(prev);
+      toast.error('Could not update wishlist. Please retry.');
     }
   };
 
@@ -116,19 +134,21 @@ export function ProductReviewsAndWishlist({
             <button
               type="button"
               onClick={toggleWishlist}
-              className={`h-10 px-4 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] h-11 px-4 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer df-squash-press ${
+                wishlistPulse ? 'df-pulse-confirm ' : ''
+              }${
                 wishlisted
-                  ? 'bg-[#000000] text-white border-[#000000]'
+                  ? 'bg-[#141311] text-white border-[#141311]'
                   : 'bg-white text-[#141311] border-[#cfc7b8]'
               }`}
             >
-              <Heart className="w-3.5 h-3.5" fill={wishlisted ? 'currentColor' : 'none'} />
+              <Heart className="w-3.5 h-3.5" strokeWidth={1.75} fill={wishlisted ? 'currentColor' : 'none'} />
               <span>{wishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}</span>
             </button>
             <button
               type="button"
               onClick={() => setFormOpen((o) => !o)}
-              className="h-10 px-5 rounded-full bg-[#FF7700] text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] h-11 px-5 rounded-full bg-[#141311] hover:bg-[#FF7700] text-white text-xs font-semibold cursor-pointer transition-colors df-squash-press"
             >
               Write a Review
             </button>
@@ -136,7 +156,7 @@ export function ProductReviewsAndWishlist({
         </div>
 
         {formOpen && (
-          <form onSubmit={submitReview} className="bg-white border border-[#e6e3dd] p-5 space-y-3 max-w-xl">
+          <form onSubmit={submitReview} className="bg-white border border-[#e6e3dd] p-5 space-y-3 max-w-xl rounded-xl">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold">Rating:</span>
               {[1, 2, 3, 4, 5].map((n) => (
@@ -144,7 +164,7 @@ export function ProductReviewsAndWishlist({
                   key={n}
                   type="button"
                   onClick={() => setRating(n)}
-                  className="p-1 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 flex items-center justify-center cursor-pointer"
                   aria-label={`${n} stars`}
                 >
                   <Star
@@ -159,28 +179,29 @@ export function ProductReviewsAndWishlist({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Headline (optional)"
-              className="w-full h-10 px-3 border border-[#cfc7b8] text-xs"
+              className="w-full min-h-[44px] h-11 px-3 border border-[#cfc7b8] rounded-lg text-base sm:text-xs"
             />
             <textarea
               required
+              minLength={10}
               rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Share build quality, upholstery feel, and delivery experience (min 10 chars)..."
-              className="w-full p-3 border border-[#cfc7b8] text-xs"
+              className="w-full p-3 border border-[#cfc7b8] rounded-lg text-base sm:text-xs"
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="h-9 px-4 rounded-full border border-[#cfc7b8] text-xs cursor-pointer"
+                className="min-h-[44px] h-10 px-4 rounded-full border border-[#cfc7b8] text-xs cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-9 px-5 rounded-full bg-[#000000] text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] h-10 px-5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-xs font-semibold cursor-pointer"
               >
                 Submit Review
               </button>
@@ -188,28 +209,55 @@ export function ProductReviewsAndWishlist({
           </form>
         )}
 
-        {reviews.length === 0 ? (
+        {loadingReviews ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="bg-white border border-[#e6e3dd] p-5 space-y-2.5">
+                <div className="h-4 w-28 rounded df-skeleton-pulse" />
+                <div className="h-3.5 w-full rounded df-skeleton-pulse" />
+                <div className="h-3.5 w-2/3 rounded df-skeleton-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : reviews.length === 0 ? (
           <p className="text-sm text-[#5a564f]">
             No published reviews yet for {productName}. Verified buyers can leave feedback after delivery.
           </p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {reviews.map((rev) => (
-              <div key={rev.id} className="bg-white border border-[#e6e3dd] p-5 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#141311]">{rev.reviewerName}</span>
-                  <span className="text-[#FF7700] font-bold">{'★'.repeat(rev.rating)}</span>
-                </div>
-                {rev.isVerifiedBuyer && (
-                  <div className="inline-flex items-center gap-1 text-[11px] text-[#27AE60] font-semibold">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>Verified Buyer</span>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {reviews.slice(0, visibleReviews).map((rev, idx) => (
+                <div
+                  key={rev.id}
+                  style={{ '--stagger-idx': idx % 6 } as React.CSSProperties}
+                  className="df-stagger-item bg-white border border-[#e6e3dd] p-5 space-y-2"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#141311]">{rev.reviewerName}</span>
+                    <span className="text-[#FF7700] font-bold">{'★'.repeat(rev.rating)}</span>
                   </div>
-                )}
-                {rev.title && <div className="text-sm font-semibold text-[#141311]">{rev.title}</div>}
-                <p className="text-xs text-[#4b4842] leading-relaxed">{rev.comment}</p>
+                  {rev.isVerifiedBuyer && (
+                    <div className="inline-flex items-center gap-1 text-[11px] text-[#27AE60] font-semibold">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Verified Buyer</span>
+                    </div>
+                  )}
+                  {rev.title && <div className="text-sm font-semibold text-[#141311]">{rev.title}</div>}
+                  <p className="text-xs text-[#4b4842] leading-relaxed">{rev.comment}</p>
+                </div>
+              ))}
+            </div>
+            {reviews.length > visibleReviews ? (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleReviews((n) => n + 6)}
+                  className="min-h-[44px] px-5 rounded-full border border-[#cfc7b8] bg-white text-xs font-medium text-[#141311] hover:border-[#FF7700] cursor-pointer"
+                >
+                  Show more reviews ({reviews.length - visibleReviews} remaining)
+                </button>
               </div>
-            ))}
+            ) : null}
           </div>
         )}
       </div>

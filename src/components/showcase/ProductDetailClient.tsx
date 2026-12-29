@@ -23,10 +23,11 @@ import { LiveProductPreview } from './LiveProductPreview';
 import { DrapedMaterialSample } from './DrapedMaterialSample';
 import { ProductDimensionsSection } from './ProductDimensionsSection';
 import { ShowcaseProductCard } from './ShowcaseProductCard';
-import { StageCraftOverlay } from './StageCraftOverlay';
+import { StageCraftMobileCard, StageCraftOverlay, type JoineryCallout } from './StageCraftOverlay';
 import { CipherText } from './CipherText';
 import { CountUpPrice } from './CountUpValue';
 import { computeWrappedSlideIndex, easeInOutCubic } from './d2cMotionUtils';
+import { useCompactStageLayout } from './usePhoneLayout';
 import {
   CUSHION_PROFILE_OPTIONS,
   FRAME_FINISH_OPTIONS,
@@ -51,7 +52,11 @@ import { ConfiguratorHelpPopover } from './ConfiguratorHelpPopover';
 import { SizeFootprintGlyph } from './SizeFootprintGlyph';
 import { PdpCraftPillarsSection } from './PdpCraftPillarsSection';
 import { ProductReviewsAndWishlist } from './ProductReviewsAndWishlist';
-import { formatInr } from './quotePricing';
+import {
+  FREE_DELIVERY_THRESHOLD_INR,
+  STANDARD_DELIVERY_FEE_INR,
+  formatInr,
+} from './quotePricing';
 import { useShowcase } from './ShowcaseContext';
 
 export function ProductDetailClient({ product }: { product: D2CProduct }) {
@@ -74,6 +79,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   const [stageMode, setStageMode] = useState<'product' | 'fabric' | 'craft'>('product');
   const [openAccordion, setOpenAccordion] = useState<string | null>('dimensions');
   const [measuredAspect, setMeasuredAspect] = useState<number | null>(null);
+  const [activeCallout, setActiveCallout] = useState<JoineryCallout | null>(null);
+  const compactStage = useCompactStageLayout();
   const accordionsTrackRef = useRef<HTMLDivElement | null>(null);
   const accordionManualLockYRef = useRef<number | null>(null);
 
@@ -216,6 +223,29 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
   );
 
   const fullConfigLabel = hybridConfig.summaryLabel;
+  const estimatedShippingInr =
+    hybridConfig.configuredPriceInr >= FREE_DELIVERY_THRESHOLD_INR ? 0 : STANDARD_DELIVERY_FEE_INR;
+  const estimatedOrderTotalInr = hybridConfig.configuredPriceInr + estimatedShippingInr;
+
+  const handlePdpAddToBag = (triggerEl?: HTMLElement | null) => {
+    const offered =
+      'offeredShadeCodes' in product && Array.isArray((product as { offeredShadeCodes?: string[] }).offeredShadeCodes)
+        ? (product as { offeredShadeCodes: string[] }).offeredShadeCodes[activeIdx] ?? null
+        : null;
+    const resolvedShadeCode =
+      fabricMode === 'catalogue'
+        ? catalogueShadeCode
+        : fabricMode === 'own'
+          ? 'OWN'
+          : offered;
+    addToBag(product, fullConfigLabel, hybridConfig.configuredPriceInr, {
+      shadeCode: resolvedShadeCode,
+      sizeCode: hybridConfig.size.id,
+      sizeLabel: hybridConfig.size.label,
+      sku: hybridConfig.sku,
+    });
+    openBag(triggerEl);
+  };
 
   // Hydrate initial ?shade= query param safely if shared via deep link (dfurn-d2c-main pattern)
   useEffect(() => {
@@ -263,7 +293,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
       raf = 0;
       const track = accordionsTrackRef.current;
       if (!track) return;
-      if (window.innerWidth < 1024) return;
+      if (window.innerWidth < 1024 || window.innerHeight < 620) return;
 
       if (
         accordionManualLockYRef.current !== null &&
@@ -609,16 +639,16 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
     <div className="min-h-screen bg-white text-[#141311]">
       <ShowcaseNavbar transparentAtTop />
 
-      <main id="d2c-main-content">
-          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery (stays sticky while sheet slides over it) */}
+      <main id="d2c-main-content" className="pb-24 lg:pb-0">
+          {/* Top Continuously Sliding & Looping Full-Bleed Editorial Photo Gallery (stays sticky while sheet slides over it on lg+) */}
           <section
             aria-roledescription="carousel"
             aria-label={`${product.name} photo gallery`}
             data-testid="d2c-pdp-carousel"
-            className="sticky top-0 z-0 bg-white group/gallery"
+            className="lg:sticky lg:top-0 z-0 bg-white group/gallery"
           >
-            {/* Subtle edge prev/next buttons revealed on hover or keyboard focus */}
-            <div className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-between opacity-0 group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
+            {/* Subtle edge prev/next buttons (always visible on touch/mobile, hover/focus revealed on desktop) */}
+            <div className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-between opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
               <button
                 type="button"
                 data-testid="d2c-pdp-carousel-prev"
@@ -626,9 +656,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 onClick={() => {
                   scrollToSlide(computeWrappedSlideIndex(activeSlide, gallerySlides.length, -1), true);
                 }}
-                className="pointer-events-auto w-10 h-10 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
+                className="pointer-events-auto w-11 h-11 lg:w-10 lg:h-10 rounded-full bg-white/90 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
               >
-                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                <ChevronLeft className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -637,9 +667,9 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 onClick={() => {
                   scrollToSlide(computeWrappedSlideIndex(activeSlide, gallerySlides.length, 1), true);
                 }}
-                className="pointer-events-auto w-10 h-10 rounded-full bg-white/88 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
+                className="pointer-events-auto w-11 h-11 lg:w-10 lg:h-10 rounded-full bg-white/90 backdrop-blur-md border border-[#141311]/15 text-[#141311] hover:border-[#FF7700] hover:text-[#FF7700] shadow-md flex items-center justify-center cursor-pointer transition-colors"
               >
-                <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                <ChevronRight className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
 
@@ -659,15 +689,16 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                   data-testid={`d2c-pdp-slide-${idx}`}
                   className={`relative bg-[#eeece8] overflow-hidden ${
                     slide.wide
-                      ? 'flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
-                      : 'flex-[0_0_78vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
-                  } h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] min-h-[220px]`}
+                      ? 'flex-[0_0_90vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
+                      : 'flex-[0_0_82vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
+                  } h-[44dvh] sm:h-[56dvh] lg:h-[calc(100dvh-4rem)] min-h-[220px] max-h-[820px]`}
                 >
                   <Image
                     src={slide.src}
                     alt={slide.alt}
                     fill
-                    priority={idx <= 2}
+                    priority={idx === 0}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
                     sizes="(min-width: 1024px) 41vw, 88vw"
                     className="object-cover"
                   />
@@ -682,14 +713,15 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                   inert
                   className={`relative bg-[#eeece8] overflow-hidden ${
                     slide.wide
-                      ? 'flex-[0_0_88vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
-                      : 'flex-[0_0_78vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
-                  } h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] min-h-[220px]`}
+                      ? 'flex-[0_0_90vw] sm:flex-[0_0_62vw] md:flex-[0_0_44vw] lg:flex-[0_0_41vw]'
+                      : 'flex-[0_0_82vw] sm:flex-[0_0_52vw] md:flex-[0_0_38vw] lg:flex-[0_0_35vw]'
+                  } h-[44dvh] sm:h-[56dvh] lg:h-[calc(100dvh-4rem)] min-h-[220px] max-h-[820px]`}
                 >
                   <Image
                     src={slide.src}
                     alt=""
                     fill
+                    loading="lazy"
                     sizes="(min-width: 1024px) 41vw, 88vw"
                     className="object-cover"
                   />
@@ -701,8 +733,8 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               {statusAnnouncement}
             </p>
 
-            {/* Centered slide marker pills revealed subtly on hover or focus */}
-            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-center opacity-0 group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
+            {/* Centered slide marker pills (visible on touch, hover/focus on desktop) */}
+            <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex items-center justify-center opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/gallery:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
               <nav
                 aria-label="Choose a photo slide"
                 className="pointer-events-auto flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-white/86 backdrop-blur-md border border-[#141311]/12 shadow-sm"
@@ -736,10 +768,25 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
             data-testid="d2c-pdp-sheet"
             className="relative z-20 bg-white shadow-[0_-18px_48px_rgba(20,19,17,0.09)]"
           >
-          {/* Sticky Purchase Bar (z-40 sits cleanly above PDP controls so sliders/buttons never clip over it) */}
+          {/* Mobile header strip (< lg) replaces sticky purchase bar without stealing sticky viewport space */}
+          <div className="lg:hidden px-4 sm:px-8 pt-4 pb-3 border-b border-[#e6e3dd] flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#FF7700] font-semibold truncate">
+                {product.rangeLabel} · {product.materialFamily}
+              </p>
+              <p className="text-[22px] sm:text-[26px] font-medium tracking-[-0.025em] leading-tight text-[#141311] truncate">
+                {product.name}
+              </p>
+            </div>
+            <p className="text-[17px] font-semibold text-[#141311] shrink-0 tabular-nums">
+              <CountUpPrice value={hybridConfig.configuredPriceInr} />
+            </p>
+          </div>
+
+          {/* Sticky Purchase Bar on lg+ (hidden on < lg in favor of fixed mobile bottom bar) */}
           <div
             data-testid="d2c-pdp-sticky-bar"
-            className="sticky top-[var(--d2c-nav-h,64px)] h-14 sm:h-16 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40 bg-white border-y border-[#e6e3dd] shadow-[0_1px_0_rgba(20,19,17,0.05)] px-5 sm:px-8 lg:px-12"
+            className="hidden lg:block sticky top-[var(--d2c-nav-h,64px)] h-14 sm:h-16 transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40 bg-white border-y border-[#e6e3dd] shadow-[0_1px_0_rgba(20,19,17,0.05)] px-5 sm:px-8 lg:px-12"
           >
             <div className="max-w-[1360px] mx-auto h-full flex items-center justify-between gap-4">
               <h1
@@ -815,25 +862,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               <button
                 type="button"
                 data-testid="d2c-pdp-add-to-cart"
-                onClick={(e) => {
-                  const offered =
-                    'offeredShadeCodes' in product && Array.isArray((product as { offeredShadeCodes?: string[] }).offeredShadeCodes)
-                      ? (product as { offeredShadeCodes: string[] }).offeredShadeCodes[activeIdx] ?? null
-                      : null;
-                  const resolvedShadeCode =
-                    fabricMode === 'catalogue'
-                      ? catalogueShadeCode
-                      : fabricMode === 'own'
-                        ? 'OWN'
-                        : offered;
-                  addToBag(product, fullConfigLabel, hybridConfig.configuredPriceInr, {
-                    shadeCode: resolvedShadeCode,
-                    sizeCode: hybridConfig.size.id,
-                    sizeLabel: hybridConfig.size.label,
-                    sku: hybridConfig.sku,
-                  });
-                  openBag(e.currentTarget);
-                }}
+                onClick={(e) => handlePdpAddToBag(e.currentTarget)}
                 className="h-11 sm:h-12 px-6 sm:px-9 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] sm:text-[13px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors shrink-0 whitespace-nowrap"
               >
                 Add to cart · <CountUpPrice value={hybridConfig.configuredPriceInr} tone="light" />
@@ -844,15 +873,15 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
           {/* Lower 3-Column Lujo PDP Body + StageCraftOverlay joinery callouts */}
           <section
             id="d2c-pdp-customizer"
-            className="scroll-mt-16 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 pb-8 sm:pt-5 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+            className="scroll-mt-16 max-w-[1360px] mx-auto px-4 sm:px-8 lg:px-12 pt-4 pb-8 sm:pt-5 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start"
           >
-            {/* Left column (pinned sticky alongside preview + tall configurator so left area stays balanced on scroll) */}
+            {/* Left column (below live preview on < lg, pinned sticky left column on lg+) */}
             <div
               data-testid="d2c-pdp-left-col"
-              className="lg:col-span-3 space-y-3 lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+4.75rem)] lg:self-start"
+              className="order-2 lg:order-none lg:col-span-3 space-y-3 lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+4.75rem)] lg:self-start"
             >
               <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
+                <p className="hidden lg:block text-[11px] uppercase tracking-[0.14em] text-[#FF7700] font-semibold">
                   {product.rangeLabel} · {product.materialFamily}
                 </p>
                 <p className="text-[14px] leading-snug text-[#4b4842]">{product.tagline}</p>
@@ -863,9 +892,22 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                   </p>
                   <s className="text-[13px] text-[#726d64]">{formatInr(hybridConfig.mrpPriceInr)}</s>
                   <span className="text-[12px] font-semibold text-[#27AE60]">
-                    {hybridConfig.discountPct}% off · Incl. taxes
+                    {hybridConfig.discountPct}% off · Incl. 18% GST
                   </span>
                 </div>
+
+                {/* Early upfront shipping & delivered estimate */}
+                <p
+                  data-testid="d2c-pdp-shipping-estimate"
+                  className="text-[12px] text-[#4b4842] tabular-nums"
+                >
+                  Shipping:{' '}
+                  <strong className={estimatedShippingInr === 0 ? 'text-[#27AE60]' : 'text-[#141311]'}>
+                    {estimatedShippingInr === 0 ? 'Free' : formatInr(estimatedShippingInr)}
+                  </strong>{' '}
+                  (free above {formatInr(FREE_DELIVERY_THRESHOLD_INR)}) · Total est.{' '}
+                  <strong className="text-[#141311]">{formatInr(estimatedOrderTotalInr)}</strong>
+                </p>
 
                   {/* Made-to-order status line (zero misleading stock claims or redundant links) */}
                   <span
@@ -915,19 +957,19 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
               </div>
             </div>
 
-            {/* Center column: Sticky PRODUCT (with StageCraftOverlay + Crossfade) / FABRIC draped wavy sample toggle */}
-            <div className="lg:col-span-5 lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+4.75rem)] lg:self-start space-y-2">
+            {/* Center column: Live PRODUCT / FABRIC / WOOD preview (first on mobile, height-guarded sticky on portrait phones) */}
+            <div className="order-1 lg:order-none lg:col-span-5 sticky top-[var(--d2c-nav-h,64px)] [@media(max-height:599px)]:static lg:top-[calc(var(--d2c-nav-h,64px)+4.75rem)] z-30 lg:z-auto lg:self-start bg-white pb-2 lg:pb-0 space-y-2">
               <div
                 data-testid="d2c-pdp-craft-stage"
-                className="relative aspect-[4/3.6] lg:h-[calc(100dvh-12.5rem)] lg:min-h-[320px] lg:max-h-[460px] w-full bg-white overflow-hidden"
+                className="relative aspect-[4/3.1] sm:aspect-[4/3.4] lg:aspect-auto lg:h-[calc(100dvh-12.5rem)] lg:min-h-[320px] lg:max-h-[460px] w-full bg-white overflow-hidden"
               >
-                <div className="absolute top-3 left-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
+                <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-sm p-0.5 rounded-sm border border-[#e6e3dd] shadow-xs">
                   <button
                     type="button"
                     data-testid="d2c-pdp-toggle-product"
                     aria-pressed={stageMode === 'product'}
                     onClick={() => setStageMode('product')}
-                    className={`px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
+                    className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 text-[11px] uppercase tracking-[0.08em] cursor-pointer transition-colors ${
                       stageMode === 'product'
                         ? 'bg-[#141311] text-white font-medium'
                         : 'text-[#4b4842] hover:text-[#141311]'
@@ -940,7 +982,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     data-testid="d2c-pdp-toggle-fabric"
                     aria-pressed={stageMode === 'fabric'}
                     onClick={() => setStageMode('fabric')}
-                    className={`px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
+                    className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 text-[11px] uppercase tracking-[0.08em] cursor-pointer transition-colors ${
                       stageMode === 'fabric'
                         ? 'bg-[#141311] text-white font-medium'
                         : 'text-[#4b4842] hover:text-[#141311]'
@@ -953,7 +995,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     data-testid="d2c-pdp-toggle-craft"
                     aria-pressed={stageMode === 'craft'}
                     onClick={() => setStageMode('craft')}
-                    className={`px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] cursor-pointer transition-colors ${
+                    className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 text-[11px] uppercase tracking-[0.08em] cursor-pointer transition-colors ${
                       stageMode === 'craft'
                         ? 'bg-[#141311] text-white font-medium'
                         : 'text-[#4b4842] hover:text-[#141311]'
@@ -966,7 +1008,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 {hybridConfig.shownAsNote && stageMode === 'product' ? (
                   <div
                     data-testid="d2c-pdp-shown-chip"
-                    className="absolute right-3 bottom-3 z-20 max-w-[68%] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 border border-[#e6e3dd] text-[11px] font-medium text-[#141311] shadow-xs"
+                    className="absolute right-2.5 top-2.5 sm:top-auto sm:right-3 sm:bottom-3 z-20 max-w-[46%] sm:max-w-[68%] inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/95 border border-[#e6e3dd] text-[10.5px] sm:text-[11px] font-medium text-[#141311] shadow-xs"
                   >
                     <span
                       className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
@@ -1000,6 +1042,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                             ? 1.07
                             : 1
                     }
+                    dimensionsText={hybridConfig.dimensionsText}
+                    frameLabel={activeFrame.name}
+                    frameHex={activeFrame.hex}
+                    cushionLabel={capabilities.hasCushions ? cushionFeel.name : undefined}
+                    showLiveSpecs={false}
                     transitionKey={`${sizeId}-${chaiseSide}-${weaveStyleIdx}-${ropeColorIdx}-${frameIdx}-${cushionIdx}`}
                     sizes="(min-width: 1024px) 40vw, 100vw"
                     onAspectMeasured={setMeasuredAspect}
@@ -1012,6 +1059,7 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                       sketchSrc={product.sketchSrc}
                       imageAspect={measuredAspect ?? product.imageAspect ?? 1.6}
                       scale={1}
+                      onActiveChange={setActiveCallout}
                       hudClassName="max-sm:!-left-2 max-sm:!-bottom-2 sm:!-left-5 sm:!-bottom-5"
                     />
                   ) : null}
@@ -1118,17 +1166,35 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 </div>
               </div>
 
-              {/* Quiet Live Spec Summary Strip anchoring the sticky preview stage */}
-              <div className="hidden lg:flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#e6e3dd] text-[11.5px] text-[#4b4842]">
-                <span className="truncate font-medium text-[#141311]">
-                  {hybridConfig.size.shortLabel} · {hybridConfig.activeSwatchName} · {activeFrame.name}
+              <StageCraftMobileCard
+                callout={stageMode === 'product' ? activeCallout : null}
+                onDismiss={() => setActiveCallout(null)}
+              />
+
+              {/* Quiet Live Spec Summary Strip anchoring the sticky preview stage (visible on all screens) */}
+              <div
+                data-testid="d2c-pdp-live-spec-strip"
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#e6e3dd] text-[11px] sm:text-[11.5px] text-[#4b4842]"
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0 font-medium text-[#141311]">
+                  <span
+                    aria-hidden="true"
+                    className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                    style={{ backgroundColor: activeFrame.hex }}
+                  />
+                  <span className="truncate">
+                    {hybridConfig.size.shortLabel} · {hybridConfig.activeSwatchName} · {activeFrame.name}
+                    {capabilities.hasCushions ? ` · ${cushionFeel.name}` : ''}
+                  </span>
                 </span>
-                <span className="text-[#726d64] shrink-0 tabular-nums">{hybridConfig.dispatchLabel}</span>
+                <span className="text-[#726d64] shrink-0 font-mono text-[10.5px] tabular-nums">
+                  {hybridConfig.dimensionsText}
+                </span>
               </div>
             </div>
 
             {/* Right column: Single Clear Linear 1-2-3 Configurator Card (zero hidden tabs) */}
-            <div id="d2c-pdp-customizer-panel" className="lg:col-span-4 scroll-mt-16">
+            <div id="d2c-pdp-customizer-panel" className="order-3 lg:order-none lg:col-span-4 scroll-mt-16">
               <div className="bg-[#FAF8F5] border border-[#e6e3dd] divide-y divide-[#e6e3dd]">
                 {/* Header */}
                 <div className="px-5 py-3.5 flex items-center justify-between gap-2 bg-white">
@@ -1746,22 +1812,25 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                       <input
                         id="d2c-pdp-pincode"
                         data-testid="d2c-pdp-pincode-input"
+                        type="text"
                         inputMode="numeric"
+                        autoComplete="postal-code"
                         maxLength={6}
                         value={pincodeInput}
                         onChange={(e) => setPincodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') checkLivePincode(pincodeInput);
                         }}
+                        aria-invalid={pincodeResult ? !pincodeResult.validFormat : undefined}
                         placeholder="6-digit pincode"
-                        className="flex-1 min-w-0 h-9 px-3.5 rounded-full bg-[#FAF8F5] border border-[#c7c0b5] text-[13px] focus:outline-none focus:border-[#141311]"
+                        className="flex-1 min-w-0 min-h-[44px] h-11 sm:h-10 px-3.5 rounded-full bg-[#FAF8F5] border border-[#c7c0b5] text-base sm:text-[13px] focus:outline-none focus:border-[#141311]"
                       />
                       <button
                         type="button"
                         data-testid="d2c-pdp-pincode-check"
                         disabled={checkingPincode}
                         onClick={() => checkLivePincode(pincodeInput)}
-                        className="px-4 h-9 rounded-full bg-[#141311] hover:bg-black disabled:opacity-50 text-white text-[11.5px] font-medium cursor-pointer transition-colors"
+                        className="min-h-[44px] px-4 h-11 sm:h-10 rounded-full bg-[#141311] hover:bg-black disabled:opacity-50 text-white text-[11.5px] font-medium cursor-pointer transition-colors df-squash-press"
                       >
                         {checkingPincode ? '...' : 'Check'}
                       </button>
@@ -1797,28 +1866,20 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                     />
                   </p>
 
+                  <div className="flex items-center justify-between text-[12px] text-[#4b4842] pt-1 border-t border-[#efece6] tabular-nums">
+                    <span>
+                      {estimatedShippingInr === 0 ? 'Shipping free' : 'Standard delivery'}
+                    </span>
+                    <strong className="text-[#141311]">
+                      {estimatedShippingInr === 0 ? 'FREE' : formatInr(estimatedShippingInr)} · Total {formatInr(estimatedOrderTotalInr)}
+                    </strong>
+                  </div>
+
+                  {/* Secondary inline confirmation button (dark ink on mobile so bottom bar owns #FF7700 CTA) */}
                   <button
                     type="button"
-                    onClick={(e) => {
-                      const offered =
-                        'offeredShadeCodes' in product && Array.isArray((product as { offeredShadeCodes?: string[] }).offeredShadeCodes)
-                          ? (product as { offeredShadeCodes: string[] }).offeredShadeCodes[activeIdx] ?? null
-                          : null;
-                      const resolvedShadeCode =
-                        fabricMode === 'catalogue'
-                          ? catalogueShadeCode
-                          : fabricMode === 'own'
-                            ? 'OWN'
-                            : offered;
-                      addToBag(product, fullConfigLabel, hybridConfig.configuredPriceInr, {
-                        shadeCode: resolvedShadeCode,
-                        sizeCode: hybridConfig.size.id,
-                        sizeLabel: hybridConfig.size.label,
-                        sku: hybridConfig.sku,
-                      });
-                      openBag(e.currentTarget);
-                    }}
-                    className="w-full h-11 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12.5px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                    onClick={(e) => handlePdpAddToBag(e.currentTarget)}
+                    className="w-full min-h-[44px] h-11 rounded-full bg-[#141311] hover:bg-[#FF7700] lg:bg-[#FF7700] lg:hover:bg-[#e56a00] text-white text-[12.5px] font-semibold uppercase tracking-[0.08em] cursor-pointer transition-colors df-squash-press"
                   >
                     Add to cart · <CountUpPrice value={hybridConfig.configuredPriceInr} tone="light" />
                   </button>
@@ -1857,11 +1918,11 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
                 </div>
               </div>
 
-              {/* Scroll-sequenced Specs accordions: open/close one-by-one then release into next section */}
+              {/* Scroll-sequenced Specs accordions: open/close one-by-one on tall desktop, flat interactive on compact */}
               <div
                 ref={accordionsTrackRef}
                 data-testid="d2c-pdp-accordions-track"
-                className="relative lg:min-h-[135vh]"
+                className={compactStage ? 'relative' : 'relative lg:min-h-[135vh]'}
               >
                 <div className="lg:sticky lg:top-[calc(var(--d2c-nav-h,64px)+5rem)] pt-2">
                   <div className="border-t border-[#e6e3dd] divide-y divide-[#e6e3dd] bg-white">
@@ -2136,6 +2197,31 @@ export function ProductDetailClient({ product }: { product: D2CProduct }) {
 
       <div className="relative z-20 bg-white">
         <D2cFooter />
+      </div>
+
+      {/* Pinned mobile bottom CTA bar (< lg): single #FF7700 CTA with early total */}
+      <div
+        data-testid="d2c-pdp-mobile-bottom-bar"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-45 bg-white/95 backdrop-blur-md border-t border-[#e6e3dd] px-4 pt-2.5 df-safe-bottom shadow-[0_-8px_24px_rgba(20,19,17,0.08)]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] text-[#726d64] truncate">
+              {estimatedShippingInr === 0 ? 'Free shipping' : `+ ${formatInr(estimatedShippingInr)} shipping`} · Incl. GST
+            </p>
+            <p className="text-[16px] font-semibold text-[#141311] tabular-nums">
+              <CountUpPrice value={estimatedOrderTotalInr} />
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="d2c-pdp-mobile-add-to-cart"
+            onClick={(e) => handlePdpAddToBag(e.currentTarget)}
+            className="min-h-[44px] h-11 px-5 rounded-full bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12px] font-semibold uppercase tracking-[0.08em] shrink-0 whitespace-nowrap df-squash-press cursor-pointer"
+          >
+            Add to cart · <CountUpPrice value={hybridConfig.configuredPriceInr} tone="light" />
+          </button>
+        </div>
       </div>
     </div>
   );
