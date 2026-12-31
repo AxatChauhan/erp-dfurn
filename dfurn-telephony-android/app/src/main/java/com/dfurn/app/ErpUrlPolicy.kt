@@ -132,14 +132,33 @@ object ErpUrlPolicy {
         return "/app"
     }
 
+    fun resolveIntentRoute(openRouteExtra: String?, dataExtras: Map<String, String?>): String {
+        val explicit = openRouteExtra?.trim().orEmpty()
+        if (explicit.isNotEmpty()) {
+            return sanitizeAppRoute(explicit)
+        }
+        val filtered = mutableMapOf<String, String>()
+        listOf("route", "href", "leadId", "orderId").forEach { key ->
+            val value = dataExtras[key]?.trim().orEmpty()
+            if (value.isNotEmpty()) {
+                filtered[key] = value
+            }
+        }
+        return resolveNotificationRoute(filtered)
+    }
+
     private fun sanitizeAppRoute(candidate: String): String {
         val trimmed = candidate.trim()
         if (trimmed.isEmpty()) return "/app"
+        val lowerTrimmed = trimmed.lowercase(Locale.ROOT)
         if (trimmed.startsWith("//") ||
             trimmed.contains("://") ||
             trimmed.contains('\\') ||
             trimmed.contains('\r') ||
-            trimmed.contains('\n')
+            trimmed.contains('\n') ||
+            lowerTrimmed.contains("%5c") ||
+            lowerTrimmed.contains("%0d") ||
+            lowerTrimmed.contains("%0a")
         ) {
             return "/app"
         }
@@ -151,6 +170,10 @@ object ErpUrlPolicy {
         if (!isExactOrChildAppPath) return "/app"
 
         val pathOnly = trimmed.substringBefore('?').substringBefore('#')
+        val lowerPath = pathOnly.lowercase(Locale.ROOT)
+        if (lowerPath.contains("%2e") || lowerPath.contains("%2f") || lowerPath.contains("%5c")) {
+            return "/app"
+        }
         val segments = pathOnly.split('/')
         if (segments.any { it == ".." || it == "." }) return "/app"
 

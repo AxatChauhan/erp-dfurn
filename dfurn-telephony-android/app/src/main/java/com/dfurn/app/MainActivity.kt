@@ -27,6 +27,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
@@ -57,6 +58,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_ROUTE = "openRoute"
+        private const val STATE_LAST_URL = "state_last_url"
         private const val JS_BRIDGE_NAME = "DfurnNative"
         private const val MOBILE_ACCESS_DISABLED_MSG =
             "Mobile App access is disabled for your account. Contact Super Admin."
@@ -71,6 +73,9 @@ class MainActivity : AppCompatActivity() {
     private var activePrintWebView: WebView? = null
     private var mainFrameLoadFailed = false
     private var accessRevoked = false
+    private var rendererGone = false
+    private var webViewDestroyed = false
+    private var lastAttemptedUrl: String? = null
 
     private var pendingFilePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingFileChooserParams: WebChromeClient.FileChooserParams? = null
@@ -145,7 +150,7 @@ class MainActivity : AppCompatActivity() {
 
         val session = AuthSessionManager.getSession(this)
         if (session == null || !session.canUseMobileApp) {
-            redirectToLogin()
+            redirectToLogin(forwardRoute = true)
             return
         }
 
@@ -163,20 +168,32 @@ class MainActivity : AppCompatActivity() {
         configureWebView()
         syncSessionCookies(session)
 
-        val initialRoute = resolveIntentRoute(intent)
-        binding.erpWebView.loadUrl("$baseUrl$initialRoute")
+        val restoredUrl = savedInstanceState
+            ?.getString(STATE_LAST_URL)
+            ?.takeIf { ErpUrlPolicy.isSameOrigin(it, baseUrl) }
+        val startUrl = restoredUrl ?: "$baseUrl${resolveIntentRoute(intent)}"
+        lastAttemptedUrl = startUrl
+        binding.erpWebView.loadUrl(startUrl)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val urlToSave = lastAttemptedUrl?.takeIf { ErpUrlPolicy.isSameOrigin(it, baseUrl) }
+        if (!urlToSave.isNullOrBlank()) {
+            outState.putString(STATE_LAST_URL, urlToSave)
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::binding.isInitialized && !isLoggingOut.get()) {
+        if (::binding.isInitialized && !isLoggingOut.get() && !webViewDestroyed) {
             binding.erpWebView.onResume()
             refreshLiveSession()
         }
     }
 
     override fun onPause() {
-        if (::binding.isInitialized) {
+        if (::binding.isInitialized && !webViewDestroyed) {
             binding.erpWebView.onPause()
         }
         super.onPause()
@@ -186,13 +203,17 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (!::binding.isInitialized) return
-        val rawRoute = intent.getStringExtra(EXTRA_OPEN_ROUTE)
-        if (!rawRoute.isNullOrBlank()) {
-            val safeRoute = ErpUrlPolicy.resolveNotificationRoute(mapOf("route" to rawRoute))
-            if (!accessRevoked) {
-                hideErrorOverlay()
-                binding.erpWebView.loadUrl("$baseUrl$safeRoute")
-            }
+        if (!hasRouteSignal(intent)) return
+        val safeRoute = resolveIntentRoute(intent)
+        val targetUrl = "$baseUrl$safeRoute"
+        lastAttemptedUrl = targetUrl
+        if (rendererGone || webViewDestroyed) {
+            recreate()
+            return
+        }
+        if (!accessRevoked) {
+            hideErrorOverlay()
+            binding.erpWebView.loadUrl(targetUrl)
         }
     }
 
@@ -210,7 +231,8 @@ class MainActivity : AppCompatActivity() {
 
         destroyTempWebViews()
         destroyPrintWebView()
-        if (::binding.isInitialized) {
+        if (::binding.isInitialized && !webViewDestroyed) {
+            webViewDestroyed = true
             binding.erpWebView.removeJavascriptInterface(JS_BRIDGE_NAME)
             binding.erpWebView.stopLoading()
             binding.erpWebView.destroy()
@@ -218,9 +240,24 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun extractFcmDataExtras(targetIntent: Intent?): Map<String, String?> = mapOf(
+        "route" to targetIntent?.getStringExtra("route"),
+        "href" to targetIntent?.getStringExtra("href"),
+        "leadId" to targetIntent?.getStringExtra("leadId"),
+        "orderId" to targetIntent?.getStringExtra("orderId")
+    )
+
+    private fun hasRouteSignal(targetIntent: Intent?): Boolean {
+        if (targetIntent == null) return false
+        if (!targetIntent.getStringExtra(EXTRA_OPEN_ROUTE).isNullOrBlank()) return true
+        return extractFcmDataExtras(targetIntent).values.any { !it.isNullOrBlank() }
+    }
+
     private fun resolveIntentRoute(targetIntent: Intent?): String {
-        val raw = targetIntent?.getStringExtra(EXTRA_OPEN_ROUTE).orEmpty()
-        return if (raw.isBlank()) "/app" else ErpUrlPolicy.resolveNotificationRoute(mapOf("route" to raw))
+        return ErpUrlPolicy.resolveIntentRoute(
+            targetIntent?.getStringExtra(EXTRA_OPEN_ROUTE),
+            extractFcmDataExtras(targetIntent)
+        )
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -237,12 +274,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupOverlayActions() {
         binding.btnRetry.setOnClickListener {
-            if (accessRevoked) {
+            if (rendererGone) {
+                recreate()
+            } else if (accessRevoked) {
                 refreshLiveSession(forceReloadIfAllowed = true)
             } else {
                 hideErrorOverlay()
                 mainFrameLoadFailed = false
-                binding.erpWebView.reload()
+                if (!webViewDestroyed) {
+                    binding.erpWebView.reload()
+                }
             }
         }
         binding.btnErrorLogout.setOnClickListener {
@@ -253,9 +294,14 @@ class MainActivity : AppCompatActivity() {
     private fun setupSwipeRefresh() {
         binding.swipeRefresh.setColorSchemeResources(R.color.dfurn_orange, R.color.dfurn_black)
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
-            binding.erpWebView.scrollY > 0 || binding.erpWebView.canScrollVertically(-1)
+            webViewDestroyed || binding.erpWebView.scrollY > 0 || binding.erpWebView.canScrollVertically(-1)
         }
         binding.swipeRefresh.setOnRefreshListener {
+            if (rendererGone || webViewDestroyed) {
+                binding.swipeRefresh.isRefreshing = false
+                recreate()
+                return@setOnRefreshListener
+            }
             mainFrameLoadFailed = false
             binding.erpWebView.reload()
         }
@@ -264,7 +310,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::binding.isInitialized && binding.erpWebView.canGoBack()) {
+                if (::binding.isInitialized && !webViewDestroyed && binding.erpWebView.canGoBack()) {
                     binding.erpWebView.goBack()
                 } else {
                     finish()
@@ -382,7 +428,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             ErpUrlPolicy.UrlAction.PDF_DOWNLOAD -> {
-                downloadAndOpenProtectedFile(url, null, "application/pdf")
+                downloadAndOpenProtectedFile(url, null, null)
                 true
             }
             ErpUrlPolicy.UrlAction.EXTERNAL_INTENT,
@@ -603,13 +649,19 @@ class MainActivity : AppCompatActivity() {
                 syncSessionCookies(refreshed)
                 if (!refreshed.canUseMobileApp) {
                     accessRevoked = true
-                    binding.erpWebView.stopLoading()
+                    if (!webViewDestroyed) {
+                        binding.erpWebView.stopLoading()
+                    }
                     showErrorOverlay(
                         title = "Mobile App Access Disabled",
                         body = MOBILE_ACCESS_DISABLED_MSG
                     )
                 } else if (accessRevoked || forceReloadIfAllowed) {
                     accessRevoked = false
+                    if (rendererGone || webViewDestroyed) {
+                        recreate()
+                        return@onSuccess
+                    }
                     hideErrorOverlay()
                     mainFrameLoadFailed = false
                     binding.erpWebView.reload()
@@ -624,7 +676,7 @@ class MainActivity : AppCompatActivity() {
             ErpApiClient.onUnauthorized = null
         }
 
-        if (::binding.isInitialized) {
+        if (::binding.isInitialized && !webViewDestroyed) {
             binding.erpWebView.stopLoading()
         }
 
@@ -642,11 +694,17 @@ class MainActivity : AppCompatActivity() {
                     AuthSessionManager.clearSession(applicationContext)
                     CrashReporter.syncUser(null)
                     try {
-                        val cm = CookieManager.getInstance()
-                        cm.removeAllCookies(null)
-                        cm.flush()
+                        WebStorage.getInstance().deleteAllData()
                     } catch (_: Exception) {}
-                    if (::binding.isInitialized) {
+                    try {
+                        val cm = CookieManager.getInstance()
+                        cm.removeAllCookies {
+                            try {
+                                CookieManager.getInstance().flush()
+                            } catch (_: Exception) {}
+                        }
+                    } catch (_: Exception) {}
+                    if (::binding.isInitialized && !webViewDestroyed) {
                         binding.erpWebView.clearHistory()
                     }
                     if (sessionExpired) {
@@ -676,8 +734,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun redirectToLogin() {
+    private fun redirectToLogin(forwardRoute: Boolean = false) {
         val loginIntent = Intent(this, LoginActivity::class.java).apply {
+            if (forwardRoute && hasRouteSignal(intent)) {
+                putExtra(EXTRA_OPEN_ROUTE, resolveIntentRoute(intent))
+            }
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         startActivity(loginIntent)
@@ -722,11 +783,20 @@ class MainActivity : AppCompatActivity() {
                 "${BuildConfig.APPLICATION_ID}.fileprovider",
                 photoFile
             )
-            pendingCameraOutputUri = photoUri
-            Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            val captureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }.takeIf { it.resolveActivity(packageManager) != null }
+            }
+            if (captureIntent.resolveActivity(packageManager) == null) {
+                pendingCameraOutputUri = null
+                try {
+                    photoFile.delete()
+                } catch (_: Exception) {}
+                null
+            } else {
+                pendingCameraOutputUri = photoUri
+                captureIntent
+            }
         } catch (e: Exception) {
             pendingCameraOutputUri = null
             CrashReporter.recordNonFatal("create_camera_intent", e)
@@ -831,6 +901,9 @@ class MainActivity : AppCompatActivity() {
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             super.onPageStarted(view, url, favicon)
             mainFrameLoadFailed = false
+            if (!url.isNullOrBlank() && ErpUrlPolicy.isSameOrigin(url, baseUrl)) {
+                lastAttemptedUrl = url
+            }
             if (!accessRevoked) {
                 hideErrorOverlay()
             }
@@ -870,6 +943,17 @@ class MainActivity : AppCompatActivity() {
                 "webview_render_gone",
                 RuntimeException("WebView renderer gone, didCrash=${detail?.didCrash()}")
             )
+            rendererGone = true
+            if (!webViewDestroyed) {
+                webViewDestroyed = true
+                try {
+                    binding.swipeRefresh.removeView(binding.erpWebView)
+                } catch (_: Exception) {}
+                try {
+                    binding.erpWebView.removeJavascriptInterface(JS_BRIDGE_NAME)
+                    binding.erpWebView.destroy()
+                } catch (_: Exception) {}
+            }
             showErrorOverlay(
                 title = "Display Reset Required",
                 body = "The ERP screen stopped unexpectedly. Tap Retry to reload."
@@ -1097,7 +1181,13 @@ class MainActivity : AppCompatActivity() {
             fun routePopupUrl(targetUrl: String?) {
                 if (!targetUrl.isNullOrBlank()) {
                     val handledExternally = handleNavigationUrl(targetUrl)
-                    if (!handledExternally && !isFinishing && !isDestroyed) {
+                    if (!handledExternally &&
+                        ErpUrlPolicy.isSameOrigin(targetUrl, baseUrl) &&
+                        !isFinishing &&
+                        !isDestroyed &&
+                        !webViewDestroyed
+                    ) {
+                        lastAttemptedUrl = targetUrl
                         binding.erpWebView.loadUrl(targetUrl)
                     }
                 }

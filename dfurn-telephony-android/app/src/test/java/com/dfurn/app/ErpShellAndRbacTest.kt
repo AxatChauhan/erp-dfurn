@@ -96,6 +96,86 @@ class ErpShellAndRbacTest {
     }
 
     @Test
+    fun classifyUrl_routesCsvAndXlsxExportsAsDownload() {
+        assertEquals(
+            ErpUrlPolicy.UrlAction.PDF_DOWNLOAD,
+            ErpUrlPolicy.classifyUrl("/api/exports/orders.csv", baseUrl)
+        )
+        assertEquals(
+            ErpUrlPolicy.UrlAction.PDF_DOWNLOAD,
+            ErpUrlPolicy.classifyUrl("$baseUrl/exports/inventory-report.xlsx", baseUrl)
+        )
+        assertEquals(
+            ErpUrlPolicy.UrlAction.EXTERNAL_BROWSER,
+            ErpUrlPolicy.classifyUrl("https://evil.com/exports/orders.csv", baseUrl)
+        )
+    }
+
+    @Test
+    fun resolveIntentRoute_handlesBackgroundFcmExtrasAndOpenRouteOverride() {
+        assertEquals(
+            "/app/delivery",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = null,
+                dataExtras = mapOf("route" to "/app/delivery", "href" to "/inventory")
+            )
+        )
+        assertEquals(
+            "/app/orders",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = null,
+                dataExtras = mapOf("href" to "/d2c/orders/ORD-9")
+            )
+        )
+        assertEquals(
+            "/app/leads",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = null,
+                dataExtras = mapOf("leadId" to "lead-77")
+            )
+        )
+        assertEquals(
+            "/app/quotations",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = "/app/quotations",
+                dataExtras = mapOf("route" to "/app/delivery", "leadId" to "lead-77")
+            )
+        )
+        assertEquals(
+            "/app",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = "/app/%2e%2e/login",
+                dataExtras = emptyMap()
+            )
+        )
+        assertEquals(
+            "/app",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = "/app/%2E%2E%2Flogin",
+                dataExtras = emptyMap()
+            )
+        )
+        assertEquals(
+            "/app",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = "/app/test%5c..%5clogin",
+                dataExtras = emptyMap()
+            )
+        )
+        assertEquals(
+            "/app",
+            ErpUrlPolicy.resolveIntentRoute(
+                openRouteExtra = null,
+                dataExtras = mapOf("route" to "https://evil.com", "href" to "/inventory")
+            )
+        )
+        assertEquals(
+            "/app",
+            ErpUrlPolicy.resolveIntentRoute(openRouteExtra = "  ", dataExtras = emptyMap())
+        )
+    }
+
+    @Test
     fun resolveNotificationRoute_mapsRoutesAndBlocksOpenRedirects() {
         assertEquals(
             "/app/delivery",

@@ -45,15 +45,26 @@ class ErpJsBridge(
             cleanupOldExports(exportsDir)
 
             val outFile = File(exportsDir, safeName)
-            val tempFile = File(exportsDir, "$safeName.tmp")
-            tempFile.writeBytes(bytes)
-            if (outFile.exists()) outFile.delete()
-            if (!tempFile.renameTo(outFile)) {
-                tempFile.copyTo(outFile, overwrite = true)
-                tempFile.delete()
+            val tempFile = File.createTempFile("exp-", ".tmp", exportsDir)
+            try {
+                tempFile.writeBytes(bytes)
+                if (outFile.exists()) outFile.delete()
+                if (!tempFile.renameTo(outFile)) {
+                    tempFile.copyTo(outFile, overwrite = true)
+                    tempFile.delete()
+                }
+            } finally {
+                if (tempFile.exists()) {
+                    try {
+                        tempFile.delete()
+                    } catch (_: Exception) {}
+                }
             }
 
             onShareFile(outFile, safeMime, safeName)
+        } catch (oom: OutOfMemoryError) {
+            CrashReporter.recordNonFatal("js_bridge_save_file_oom", oom)
+            onError("Not enough memory to export this file.")
         } catch (e: Exception) {
             CrashReporter.recordNonFatal("js_bridge_save_file", e)
             onError("Could not save file for sharing.")

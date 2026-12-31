@@ -108,9 +108,21 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun launchMainAndFinish() {
+        val dataExtras = mapOf(
+            "route" to intent?.getStringExtra("route"),
+            "href" to intent?.getStringExtra("href"),
+            "leadId" to intent?.getStringExtra("leadId"),
+            "orderId" to intent?.getStringExtra("orderId")
+        )
+        val openRouteExtra = intent?.getStringExtra(MainActivity.EXTRA_OPEN_ROUTE)
+        val hasRouteSignal = !openRouteExtra.isNullOrBlank() || dataExtras.values.any { !it.isNullOrBlank() }
+
         val nextIntent = Intent(this, MainActivity::class.java).apply {
-            intent?.getStringExtra(MainActivity.EXTRA_OPEN_ROUTE)?.let { rawRoute ->
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, rawRoute)
+            if (hasRouteSignal) {
+                putExtra(
+                    MainActivity.EXTRA_OPEN_ROUTE,
+                    ErpUrlPolicy.resolveIntentRoute(openRouteExtra, dataExtras)
+                )
             }
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
