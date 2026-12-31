@@ -114,7 +114,7 @@ export default function DownloadAppPage() {
     }
   };
 
-  const resolvedVersion = meta?.version || '4.0.0';
+  const resolvedVersion = meta?.version || '4.1.0';
 
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
     `Install d'furn Mobile ERP v${resolvedVersion} on your Android phone:\n${shareUrl}\n\nOpen the link in Chrome, tap Download Android APK, allow installation, and sign in with your ERP username & password.`
@@ -235,6 +235,13 @@ export default function DownloadAppPage() {
               </span>
             </a>
           </div>
+
+          <Link
+            href="/app"
+            className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-transparent px-4 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+          >
+            <span>Open Mobile ERP &amp; Crew Web App (/app) →</span>
+          </Link>
         </section>
 
         {/* 3-Step Installation Floating Card */}

@@ -31,6 +31,7 @@ import {
   LifeBuoy,
   Sliders,
   Workflow,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -141,8 +142,9 @@ export default function Sidebar({
   const canLeads = hasPermission(permMap, 'leads.view');
   const canEnquiries = hasPermission(permMap, 'enquiries.view');
   const canQuotations = hasPermission(permMap, 'quotations.view');
+  const canJobOrders = hasPermission(permMap, 'jobOrders.view');
   const canClients = hasPermission(permMap, 'clients.view');
-  const canSalesAny = canLeads || canEnquiries || canQuotations || canClients;
+  const canSalesAny = canLeads || canEnquiries || canQuotations || canJobOrders || canClients;
   const canHrmEmployees = hasPermission(permMap, 'hrm.employees');
   const canHrmAttendance = hasPermission(permMap, 'hrm.attendance');
   const canHrmRegister = hasPermission(permMap, 'hrm.register');
@@ -201,6 +203,7 @@ export default function Sidebar({
   const isSalesActive =
     activePath.includes('enquiries') ||
     activePath.includes('quotations') ||
+    activePath.includes('job-orders') ||
     activePath.includes('clients') ||
     activePath.includes('/leads') ||
     activePath.includes('lead-engine');
@@ -232,6 +235,7 @@ export default function Sidebar({
       canSalesAny &&
       (activePath.includes('enquiries') ||
         activePath.includes('quotations') ||
+        activePath.includes('job-orders') ||
         activePath.includes('clients') ||
         activePath.includes('/leads') ||
         activePath.includes('lead-engine'))
@@ -245,7 +249,7 @@ export default function Sidebar({
     if (href === '/d2c' || href.startsWith('/d2c/')) setOpenSection('d2c');
     else if (href.includes('/hrm')) setOpenSection('hrm');
     else if (href.includes('/products') || href.startsWith('/inventory')) setOpenSection('products');
-    else if (href.includes('enquiries') || href.includes('quotations') || href.includes('clients') || href.includes('/leads') || href.includes('lead-engine')) setOpenSection('sales');
+    else if (href.includes('enquiries') || href.includes('quotations') || href.includes('job-orders') || href.includes('clients') || href.includes('/leads') || href.includes('lead-engine')) setOpenSection('sales');
   };
 
   return (
@@ -393,6 +397,17 @@ export default function Sidebar({
                         expanded={isHovered}
                         onPrefetch={() => router.prefetch('/quotations')}
                         onSelect={() => handleNavClick('/quotations')}
+                      />
+                    )}
+                    {canJobOrders && (
+                      <SubNavLink
+                        href="/job-orders"
+                        label="Job Orders"
+                        icon={Wrench}
+                        active={activePath.includes('job-orders')}
+                        expanded={isHovered}
+                        onPrefetch={() => router.prefetch('/job-orders')}
+                        onSelect={() => handleNavClick('/job-orders')}
                       />
                     )}
                     {canClients && (
@@ -897,7 +912,7 @@ export default function Sidebar({
                   Download D'furn Mobile ERP
                 </h3>
                 <p className="text-xs text-gray-600 mb-4">
-                  Scan this QR code with your Android phone to install com.dfurn.app v4.0.0 (.apk) – full RBAC ERP across 13 modules with PDF/print export, camera &amp; delivery checklists, and push alerts.
+                  Scan this QR code with your Android phone to install com.dfurn.app v4.1.0 (.apk) - native RBAC ERP across 13 modules + Leads CRM, PDF export, delivery camera checklists, and push alerts.
                 </p>
 
                 <div className="bg-[#FAF9F5] p-4 rounded-xl border border-gray-200 inline-block mb-4 shadow-inner">

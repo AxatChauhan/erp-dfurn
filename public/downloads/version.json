@@ -1,9 +1,9 @@
 {
   "packageId": "com.dfurn.app",
-  "versionName": "4.0.0",
+  "versionName": "4.1.0",
   "filename": "dfurn-field-crm.apk",
-  "versionCode": 21,
-  "sizeBytes": 5536463,
+  "versionCode": 22,
+  "sizeBytes": 6219980,
   "minSupportedVersionCode": 21,
-  "releaseNotes": "Full RBAC-enabled D'furn Mobile ERP v4.0.0 · All 13 ERP modules, role-based access, instant PDF & print export, camera & delivery checklists, and real-time push alerts with deep-links."
+  "releaseNotes": "Native D'furn Mobile ERP v4.1.0 - Intact Leads CRM (call logs, recordings, overlay, auto-SMS) + 12 native Kotlin ERP modules, RBAC bottom nav, PDF export, delivery camera checklists, and deep-linked push alerts."
 }

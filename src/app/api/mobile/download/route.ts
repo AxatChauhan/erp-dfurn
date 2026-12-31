@@ -4,8 +4,8 @@ import path from 'path';
 
 const DEFAULT_APK_FILENAME = 'dfurn-field-crm.apk';
 const LOCAL_APK_PATH = path.join(process.cwd(), 'public', 'downloads', DEFAULT_APK_FILENAME);
-const DEFAULT_APP_VERSION = '4.0.0';
-const DEFAULT_VERSION_CODE = 21;
+const DEFAULT_APP_VERSION = '4.1.0';
+const DEFAULT_VERSION_CODE = 22;
 
 function extractManifestMeta(data: any): {
   version?: string;
