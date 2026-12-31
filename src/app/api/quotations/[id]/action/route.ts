@@ -260,11 +260,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const fu = followupInfo(updatedVersion);
     const effectiveStatus = fu.followupNeeded ? 'Followup Needed' : updatedVersion.status;
 
-    const quoteLabel = updatedQuote.code || updatedQuote.quotationNumber;
+    const quoteLabel = updatedQuote.code || updatedQuote.quotationNumber || 'Quotation';
     const clientName = quotation.client?.name || 'Client';
 
     if (action === 'SUBMIT_FOR_VERIFICATION' || action === 'SUBMIT_VERIFICATION') {
-      sendPushToRoles(
+      await sendPushToRoles(
         ['SUPER_ADMIN', 'MANAGER'],
         {
           title: 'Quotation Submitted for Verification',
@@ -291,7 +291,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             ? { title: 'Quotation Approved', type: 'QUOTATION_APPROVED', verb: 'approved' }
             : { title: 'Quotation Not Approved', type: 'QUOTATION_REJECTED', verb: 'rejected' };
 
-      sendPushToEmployee(quotation.salespersonId, {
+      await sendPushToEmployee(quotation.salespersonId, {
         title: actionMeta.title,
         body: `${quoteLabel} · ${clientName} · ${actionMeta.verb} by ${userName}`,
         data: {

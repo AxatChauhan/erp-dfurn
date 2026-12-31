@@ -551,7 +551,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (createdEnquiry.salespersonId) {
-      sendPushToEmployee(createdEnquiry.salespersonId, {
+      await sendPushToEmployee(createdEnquiry.salespersonId, {
         title: 'New Enquiry Assigned',
         body: `${client.name} (${createdEnquiry.enquiryNumber})`,
         data: {

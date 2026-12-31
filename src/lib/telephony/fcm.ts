@@ -116,7 +116,7 @@ export async function sendPushToTokens(
 
   const normalizedData: Record<string, string> = {
     ...(payload.data || {}),
-    route: mapHrefToMobileRoute(payload.data?.route || payload.data?.href, payload.data),
+    route: mapHrefToMobileRoute(payload.data?.href, payload.data),
   };
 
   let sent = 0;

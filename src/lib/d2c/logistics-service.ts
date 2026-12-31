@@ -143,74 +143,80 @@ export async function assignInstallResources(input: {
     after: { crewIds: input.crewIds, vehicleId: input.vehicleId, partnerId: input.partnerId },
   });
 
+  await notifyAssignedDeliveryResources(input).catch(() => {});
+
+  return assignment;
+}
+
+async function notifyAssignedDeliveryResources(input: {
+  orderId: string;
+  crewIds: string[];
+  actor: { userId: string; name: string };
+}): Promise<void> {
   const last10Digits = (value?: string | null): string => {
     const digits = String(value || '').replace(/\D/g, '');
     return digits.length >= 10 ? digits.slice(-10) : digits;
   };
 
-  void (async () => {
-    const [adminUsers, assignedCrew] = await Promise.all([
-      prisma.user.findMany({
-        where: { role: { in: ['SUPER_ADMIN', 'MANAGER'] } },
-        select: { id: true },
-      }),
-      input.crewIds.length > 0
-        ? prisma.d2cLogisticsCrew.findMany({
-            where: { id: { in: input.crewIds } },
-            select: { id: true, name: true, mobile: true },
-          })
-        : Promise.resolve([]),
-    ]);
+  const [adminUsers, assignedCrew] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: { in: ['SUPER_ADMIN', 'MANAGER'] } },
+      select: { id: true },
+    }),
+    input.crewIds.length > 0
+      ? prisma.d2cLogisticsCrew.findMany({
+          where: { id: { in: input.crewIds } },
+          select: { id: true, name: true, mobile: true },
+        })
+      : Promise.resolve([]),
+  ]);
 
-    const targetUserIds = new Set<string>(adminUsers.map((u) => u.id));
-    const crewPhones = new Set(
-      assignedCrew.map((c) => last10Digits(c.mobile)).filter((d) => d.length === 10)
-    );
-    const crewNames = new Set(
-      assignedCrew.map((c) => c.name.trim().toLowerCase()).filter(Boolean)
-    );
+  const targetUserIds = new Set<string>(adminUsers.map((u) => u.id));
+  const crewPhones = new Set(
+    assignedCrew.map((c) => last10Digits(c.mobile)).filter((d) => d.length === 10)
+  );
+  const crewNames = new Set(
+    assignedCrew.map((c) => c.name.trim().toLowerCase()).filter(Boolean)
+  );
 
-    if (crewPhones.size > 0 || crewNames.size > 0) {
-      const employees = await prisma.employee.findMany({
-        where: { isActive: true, user: { isNot: null } },
-        select: {
-          id: true,
-          name: true,
-          phone: true,
-          user: { select: { id: true } },
-        },
-      });
-      for (const emp of employees) {
-        if (!emp.user?.id) continue;
-        const empPhone = last10Digits(emp.phone);
-        const empName = emp.name.trim().toLowerCase();
-        if (
-          (empPhone.length === 10 && crewPhones.has(empPhone)) ||
-          (empName && crewNames.has(empName))
-        ) {
-          targetUserIds.add(emp.user.id);
-        }
-      }
-    }
-
-    const names = assignedCrew.map((c) => c.name.trim()).filter(Boolean);
-    const body =
-      names.length > 0
-        ? `Order ${input.orderId} assigned to ${names.join(', ')} by ${input.actor.name}`
-        : `Order ${input.orderId} delivery resources updated by ${input.actor.name}`;
-
-    await sendPushToUsers(Array.from(targetUserIds), {
-      title: 'Delivery Crew Assigned',
-      body,
-      data: {
-        type: 'DELIVERY_ASSIGNED',
-        orderId: input.orderId,
-        route: '/app/delivery',
+  if (crewPhones.size > 0 || crewNames.size > 0) {
+    const employees = await prisma.employee.findMany({
+      where: { isActive: true, user: { isNot: null } },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        user: { select: { id: true } },
       },
     });
-  })().catch(() => {});
+    for (const emp of employees) {
+      if (!emp.user?.id) continue;
+      const empPhone = last10Digits(emp.phone);
+      const empName = emp.name.trim().toLowerCase();
+      if (
+        (empPhone.length === 10 && crewPhones.has(empPhone)) ||
+        (empName && crewNames.has(empName))
+      ) {
+        targetUserIds.add(emp.user.id);
+      }
+    }
+  }
 
-  return assignment;
+  const names = assignedCrew.map((c) => c.name.trim()).filter(Boolean);
+  const body =
+    names.length > 0
+      ? `Order ${input.orderId} assigned to ${names.join(', ')} by ${input.actor.name}`
+      : `Order ${input.orderId} delivery resources updated by ${input.actor.name}`;
+
+  await sendPushToUsers(Array.from(targetUserIds), {
+    title: 'Delivery Crew Assigned',
+    body,
+    data: {
+      type: 'DELIVERY_ASSIGNED',
+      orderId: input.orderId,
+      route: '/app/delivery',
+    },
+  });
 }
 
 export async function updateInstallExecution(input: {

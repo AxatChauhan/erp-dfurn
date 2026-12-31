@@ -147,6 +147,19 @@ describe('mapHrefToMobileRoute', () => {
       assert.equal(captured.body?.message?.data?.route, '/app/orders');
       assert.equal(captured.body?.message?.data?.orderId, 'DFW-100001');
       assert.equal(captured.body?.message?.data?.href, '/d2c/orders/DFW-100001');
+
+      // Non-/app data.route must not shadow a valid data.href
+      const resShadow = await sendPushToTokens(['tok-1'], {
+        title: 'Quotation Update',
+        body: 'Quote updated',
+        data: {
+          type: 'QUOTATION_VERIFIED',
+          route: '/dashboard',
+          href: '/quotations/q-123',
+        },
+      });
+      assert.deepEqual(resShadow, { sent: 1, failed: 0 });
+      assert.equal(captured.body?.message?.data?.route, '/app/quotations');
     } finally {
       globalThis.fetch = prevFetch;
       if (prevProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;
