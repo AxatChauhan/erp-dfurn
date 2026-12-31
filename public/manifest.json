@@ -2,7 +2,7 @@
   "name": "D'furn Sales & Quotations",
   "short_name": "D'furn App",
   "description": "D'furn Modular Systems Mobile Portal for Enquiries & Quotations",
-  "start_url": "/app/enquiries",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

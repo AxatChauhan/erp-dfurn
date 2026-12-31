@@ -132,6 +132,23 @@ export const PERMISSION_MODULES: PermissionModuleDefinition[] = [
     ],
   },
   {
+    moduleKey: 'jobOrders',
+    label: 'Operations -> Job Orders',
+    description: 'Production work orders, BOM tracking, and delivery readiness',
+    features: [
+      {
+        key: 'jobOrders.view',
+        label: 'View Job Orders',
+        description: 'Open ERP Job Orders board and inspect production progress',
+      },
+      {
+        key: 'jobOrders.edit',
+        label: 'Manage Job Orders & Production',
+        description: 'Create job orders, update BOM/procurement/production stages, and complete builds',
+      },
+    ],
+  },
+  {
     moduleKey: 'clients',
     label: 'Sales -> Clients',
     description: 'Client directory, GSTIN profiles, and contacts',
@@ -379,9 +396,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionMap> = {
     'leads.teamActivity',
     'leads.discover',
     'leads.aiQualifier',
+    'mobileApp.view',
   ]),
-  SALES: withTrue(['leads.view']),
-  USER: withTrue(['leads.view']),
+  SALES: withTrue(['leads.view', 'mobileApp.view']),
+  USER: withTrue(['leads.view', 'mobileApp.view']),
   INVENTORY: withTrue([
     'products.catalogue',
     'products.hierarchy',
@@ -390,11 +408,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionMap> = {
     'inventory.view',
     'inventory.edit',
     'inventory.procure',
+    'mobileApp.view',
   ]),
   FINANCE: withTrue([
     'dashboard.view',
     'quotations.view',
     'clients.view',
+    'mobileApp.view',
   ]),
 };
 
@@ -510,6 +530,7 @@ export function getRequiredPermissionsForPagePath(pathname: string): string[] | 
   }
   if (pathname === '/enquiries' || pathname.startsWith('/enquiries/')) return ['enquiries.view'];
   if (pathname === '/quotations' || pathname.startsWith('/quotations/')) return ['quotations.view'];
+  if (pathname === '/job-orders' || pathname.startsWith('/job-orders/')) return ['jobOrders.view'];
   if (pathname === '/clients' || pathname.startsWith('/clients/')) return ['clients.view'];
   if (pathname === '/hrm/employees' || pathname.startsWith('/hrm/employees/')) return ['hrm.employees'];
   if (pathname === '/hrm/attendance') return ['hrm.attendance'];
@@ -546,6 +567,9 @@ export function getRequiredPermissionsForApiPath(pathname: string, method: strin
   if (pathname.startsWith('/api/quotations')) {
     if (pathname.includes('/action')) return ['quotations.approve'];
     return m === 'GET' ? ['quotations.view'] : ['quotations.edit'];
+  }
+  if (pathname.startsWith('/api/job-orders')) {
+    return m === 'GET' ? ['jobOrders.view', 'd2c.orders'] : ['jobOrders.edit', 'd2c.orders'];
   }
   if (pathname.startsWith('/api/products/processes')) {
     return m === 'GET' ? ['products.catalogue', 'products.processes'] : ['products.processes', 'products.edit'];
