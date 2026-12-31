@@ -8,7 +8,7 @@
     },
     {
       "path": "/api/cron/d2c-expire-unpaid",
-      "schedule": "0 * * * *"
+      "schedule": "30 20 * * *"
     }
   ]
 }
