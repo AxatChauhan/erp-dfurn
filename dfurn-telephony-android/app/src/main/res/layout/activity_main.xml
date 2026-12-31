@@ -92,14 +92,23 @@
             android:contentDescription="Permissions and Setup" />
     </LinearLayout>
 
-    <!-- Segmented Mode Switcher matching Sidebar Active Black + Orange Dot -->
+    <!-- Native Leads Workspace Wrapper (preserves 9d97cde Leads CRM UI intact) -->
     <LinearLayout
+        android:id="@+id/llLeadsWorkspace"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/dfurn_card"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="8dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- Segmented Mode Switcher matching Sidebar Active Black + Orange Dot -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/dfurn_card"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -1035,4 +1044,32 @@
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
+    </LinearLayout>
+
+    <!-- Native ERP Module Host Container (Home, Enquiries, Quotations, Delivery, Orders, Jobs, Inventory, Products, HRM, D2C, Users, Modules) -->
+    <FrameLayout
+        android:id="@+id/erpModuleContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="visible" />
+
+    <View
+        android:id="@+id/erpBottomDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/dfurn_border" />
+
+    <!-- RBAC Dynamic Bottom Navigation (Max 5 Tabs: Home + 3 Role Tabs + Modules) -->
+    <LinearLayout
+        android:id="@+id/erpBottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/dfurn_card"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp" />
 </LinearLayout>

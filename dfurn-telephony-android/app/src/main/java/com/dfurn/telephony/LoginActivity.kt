@@ -100,7 +100,16 @@ class LoginActivity : AppCompatActivity() {
 
     private fun goToMain() {
         if (isFinishing || isDestroyed) return
-        startActivity(Intent(this, MainActivity::class.java))
+        val next = Intent(this, MainActivity::class.java).apply {
+            intent?.let { src ->
+                val keys = listOf("openLeadId", "leadId", "openRoute", "route", "href", "openOrderId", "orderId")
+                for (k in keys) {
+                    val v = src.getStringExtra(k)
+                    if (!v.isNullOrBlank()) putExtra(k, v)
+                }
+            }
+        }
+        startActivity(next)
         finish()
     }
 }

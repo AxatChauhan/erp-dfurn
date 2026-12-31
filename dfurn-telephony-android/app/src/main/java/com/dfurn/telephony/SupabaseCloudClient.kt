@@ -8,6 +8,7 @@ import okhttp3.CacheControl
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -64,6 +65,13 @@ object SupabaseCloudClient {
         }
     }
 
+    private fun isSameErpOrigin(url: okhttp3.HttpUrl): Boolean {
+        val base = erpBaseUrl().toHttpUrlOrNull() ?: return false
+        return url.scheme == base.scheme &&
+            url.host.equals(base.host, ignoreCase = true) &&
+            url.port == base.port
+    }
+
     private val client: OkHttpClient by lazy {
         val dispatcher = Dispatcher().apply {
             maxRequests = 32
@@ -81,8 +89,13 @@ object SupabaseCloudClient {
             .addInterceptor { chain ->
                 val req = chain.request()
                 val res = chain.proceed(req)
-                val path = req.url.encodedPath
-                if (res.code == 401 && !path.startsWith("/api/auth/login")) {
+                val finalUrl = res.request.url
+                val path = finalUrl.encodedPath
+                if (res.code == 401 &&
+                    isSameErpOrigin(finalUrl) &&
+                    !path.startsWith("/api/auth/login") &&
+                    !path.startsWith("/api/auth/logout")
+                ) {
                     onUnauthorized?.invoke()
                 }
                 res
@@ -101,6 +114,11 @@ object SupabaseCloudClient {
         get() = BuildConfig.ERP_BASE_URL.isNotBlank()
 
     private fun erpBaseUrl(): String = (baseUrlOverride ?: BuildConfig.ERP_BASE_URL).trimEnd('/')
+
+    internal fun sharedOkHttpClient(): OkHttpClient = client
+    internal fun sharedBaseUrl(): String = erpBaseUrl()
+    internal fun sharedToken(): String? = requireToken()
+    internal fun sharedIsSameOrigin(url: okhttp3.HttpUrl): Boolean = isSameErpOrigin(url)
 
     private fun requireToken(): String? {
         tokenOverride?.let { return it }

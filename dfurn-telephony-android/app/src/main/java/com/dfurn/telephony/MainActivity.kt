@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
@@ -17,17 +18,21 @@ import android.os.Process
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -36,6 +41,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.dfurn.telephony.data.local.DfurnDatabase
 import com.dfurn.telephony.data.sync.MutationSyncWorker
+import com.dfurn.telephony.erp.ErpHostBridge
+import com.dfurn.telephony.erp.ErpModuleController
+import com.dfurn.telephony.erp.ErpModuleId
+import com.dfurn.telephony.erp.ErpRbacNavigator
+import com.dfurn.telephony.erp.ErpUiUtils
 import com.dfurn.telephony.ui.MainViewModel
 import com.dfurn.telephony.databinding.ActivityMainBinding
 import com.dfurn.telephony.databinding.DialogAddManagerBinding
@@ -104,12 +114,90 @@ class MainActivity : AppCompatActivity() {
     private var photoCaptureCallback: ((File) -> Unit)? = null
     private var currentPhotoFile: File? = null
     private var audioPickCallback: ((File) -> Unit)? = null
+    private var erpImageCallback: ((File) -> Unit)? = null
+    private var erpPhotoFile: File? = null
+
+    private var currentErpModule: ErpModuleId = ErpModuleId.LEADS
+    private val erpControllers = mutableMapOf<ErpModuleId, ErpModuleController>()
+    private val erpModuleViews = mutableMapOf<ErpModuleId, View>()
+
+    private val erpHostBridge = object : ErpHostBridge {
+        override val session: LoggedInUserSession
+            get() = activeSession ?: AuthSessionManager.getSession(this@MainActivity)!!
+
+        override fun openModule(moduleId: ErpModuleId, deepLinkEntityId: String?) {
+            this@MainActivity.openModule(moduleId, deepLinkEntityId)
+        }
+
+        override fun updateHeaderStatus(subtitle: String) {
+            if (!isFinishing && !isDestroyed && currentErpModule != ErpModuleId.LEADS) {
+                binding.tvHeaderStatus.text = ErpUiUtils.sanitizeText(subtitle)
+                binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.dfurn_green))
+            }
+        }
+
+        override fun requestImagePick(onPicked: (File) -> Unit) {
+            erpImageCallback = onPicked
+            val options = arrayOf("Take Photo (Camera)", "Choose from Gallery")
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("Upload Site / Delivery Proof Photo")
+                .setItems(options) { _, which ->
+                    if (which == 0) {
+                        val photoDir = File(cacheDir, "erp_photos").apply { mkdirs() }
+                        val file = File(photoDir, "proof_${System.currentTimeMillis()}.jpg")
+                        erpPhotoFile = file
+                        val uri = FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${packageName}.fileprovider",
+                            file
+                        )
+                        erpTakePictureLauncher.launch(uri)
+                    } else {
+                        erpPickImageLauncher.launch("image/*")
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
+        override fun performLogout() {
+            this@MainActivity.performLogout()
+        }
+    }
 
     private val takePictureLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && currentPhotoFile != null) {
             photoCaptureCallback?.invoke(currentPhotoFile!!)
+        }
+    }
+
+    private val erpTakePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val file = erpPhotoFile
+        if (success && file != null && file.exists() && file.length() > 0L) {
+            erpImageCallback?.invoke(file)
+        }
+    }
+
+    private val erpPickImageLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val photoDir = File(cacheDir, "erp_photos").apply { mkdirs() }
+                val dest = File(photoDir, "gallery_${System.currentTimeMillis()}.jpg")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { out -> input.copyTo(out) }
+                }
+                if (dest.exists() && dest.length() > 0L) {
+                    erpImageCallback?.invoke(dest)
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this, "Could not read image: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -240,8 +328,25 @@ class MainActivity : AppCompatActivity() {
 
         setupTabNavigation()
         observeViewModel()
+        registerErpControllers()
+        renderErpBottomNav(session)
+
+        val initialModule = ErpRbacNavigator.resolveDefaultModule(
+            session = session,
+            openLeadId = intent?.getStringExtra("openLeadId") ?: intent?.getStringExtra("leadId"),
+            openRoute = intent?.getStringExtra("openRoute")
+                ?: intent?.getStringExtra("route")
+                ?: intent?.getStringExtra("href")
+        )
+        openModule(
+            initialModule,
+            intent?.getStringExtra("openOrderId") ?: intent?.getStringExtra("orderId")
+        )
+
         // Give initial Leads queue uncontended priority over cold Vercel / Postgres connections
-        loadLeads()
+        if (session.hasPermission("leads.view")) {
+            loadLeads()
+        }
 
         val justLoggedIn = AuthSessionManager.wasRecentlyAuthenticated(this, 90_000L)
         if (justLoggedIn) {
@@ -273,10 +378,12 @@ class MainActivity : AppCompatActivity() {
             if (!justLoggedIn) {
                 refreshPermissionsFromCloud(force = true)
             }
-            if (session.canViewTelemetryAndRecordings) {
-                loadAdminMonitorData()
-            } else {
-                loadTodayActivityTab()
+            if (session.hasPermission("leads.view")) {
+                if (session.canViewTelemetryAndRecordings) {
+                    loadAdminMonitorData()
+                } else {
+                    loadTodayActivityTab()
+                }
             }
             delay(300L)
             if (!isFinishing && !isDestroyed) {
@@ -321,13 +428,15 @@ class MainActivity : AppCompatActivity() {
                         activeSession = updated
                         AuthSessionManager.saveSession(this@MainActivity, updated)
                         applyRoleAndUserUi(updated)
+                        renderErpBottomNav(updated)
                         if (!recentlyToggledDuty) {
                             updateDutyToggleUi()
                             updateServiceStatusUi()
                         }
-                        if (previous?.canViewTelemetryAndRecordings != updated.canViewTelemetryAndRecordings ||
-                            previous?.assignedCategories != updated.assignedCategories ||
-                            previous?.employeeId != updated.employeeId
+                        if (updated.hasPermission("leads.view") &&
+                            (previous?.canViewTelemetryAndRecordings != updated.canViewTelemetryAndRecordings ||
+                                previous?.assignedCategories != updated.assignedCategories ||
+                                previous?.employeeId != updated.employeeId)
                         ) {
                             loadLeads()
                             if (updated.canViewTelemetryAndRecordings) {
@@ -544,9 +653,19 @@ class MainActivity : AppCompatActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
 
-        val openLeadId = intent.getStringExtra("openLeadId")
+        val session = activeSession ?: AuthSessionManager.getSession(this)
+        val openLeadId = intent.getStringExtra("openLeadId") ?: intent.getStringExtra("leadId")
+        val openRoute = intent.getStringExtra("openRoute")
+            ?: intent.getStringExtra("route")
+            ?: intent.getStringExtra("href")
+        val openOrderId = intent.getStringExtra("openOrderId") ?: intent.getStringExtra("orderId")
+
         if (!openLeadId.isNullOrBlank()) {
             intent.removeExtra("openLeadId")
+            intent.removeExtra("leadId")
+            if (session != null && ErpRbacNavigator.isModulePermitted(ErpModuleId.LEADS, session)) {
+                openModule(ErpModuleId.LEADS)
+            }
             val match = viewModel.uiState.value.leads.firstOrNull { it.id == openLeadId }
             if (match != null) {
                 openLeadDetail(match)
@@ -561,6 +680,26 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            return
+        }
+
+        if (!openRoute.isNullOrBlank() && session != null) {
+            intent.removeExtra("openRoute")
+            intent.removeExtra("route")
+            intent.removeExtra("href")
+            val target = ErpRbacNavigator.moduleForRoute(openRoute)
+            if (target != null && ErpRbacNavigator.isModulePermitted(target, session)) {
+                openModule(target, openOrderId)
+                return
+            }
+        }
+
+        if (!openOrderId.isNullOrBlank() && session != null &&
+            ErpRbacNavigator.isModulePermitted(ErpModuleId.ORDERS, session)
+        ) {
+            intent.removeExtra("openOrderId")
+            intent.removeExtra("orderId")
+            openModule(ErpModuleId.ORDERS, openOrderId)
             return
         }
 
@@ -2052,6 +2191,119 @@ class MainActivity : AppCompatActivity() {
         } else {
             binding.tvHeaderStatus.text = "Off Duty"
             binding.tvHeaderStatus.setTextColor(ContextCompat.getColor(this, R.color.dfurn_text_muted))
+        }
+    }
+
+    private fun registerErpControllers() {
+        erpControllers.clear()
+        // Controllers registered incrementally across Tasks 3-5
+    }
+
+    private fun renderErpBottomNav(session: LoggedInUserSession) {
+        val tabs = ErpRbacNavigator.resolveBottomNavTabs(session)
+        binding.erpBottomNav.removeAllViews()
+        for (mod in tabs) {
+            val isSelected = currentErpModule == mod
+            val tabView = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    marginStart = ErpUiUtils.dp(this@MainActivity, 2)
+                    marginEnd = ErpUiUtils.dp(this@MainActivity, 2)
+                }
+                if (isSelected) {
+                    setBackgroundResource(R.drawable.bg_segmented_active)
+                } else {
+                    background = null
+                }
+                setOnClickListener {
+                    openModule(mod)
+                }
+            }
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val labelTv = TextView(this).apply {
+                text = mod.shortLabel
+                textSize = 11.5f
+                setTypeface(null, Typeface.BOLD)
+                maxLines = 1
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@MainActivity,
+                        if (isSelected) R.color.dfurn_card else R.color.dfurn_text_secondary
+                    )
+                )
+            }
+            row.addView(labelTv)
+            if (isSelected) {
+                val dot = View(this).apply {
+                    setBackgroundResource(R.drawable.dot_orange)
+                    val d = ErpUiUtils.dp(this@MainActivity, 5)
+                    layoutParams = LinearLayout.LayoutParams(d, d).apply {
+                        marginStart = ErpUiUtils.dp(this@MainActivity, 4)
+                    }
+                }
+                row.addView(dot)
+            }
+            tabView.addView(row)
+            binding.erpBottomNav.addView(tabView)
+        }
+    }
+
+    private fun openModule(moduleId: ErpModuleId, deepLinkEntityId: String? = null) {
+        val session = activeSession ?: AuthSessionManager.getSession(this) ?: return
+        val target = if (ErpRbacNavigator.isModulePermitted(moduleId, session)) {
+            moduleId
+        } else {
+            ErpRbacNavigator.resolveDefaultModule(session, null, null)
+        }
+        currentErpModule = target
+        renderErpBottomNav(session)
+
+        if (target == ErpModuleId.LEADS) {
+            binding.llLeadsWorkspace.visibility = View.VISIBLE
+            binding.erpModuleContainer.visibility = View.GONE
+            if (::leadAdapter.isInitialized && leadAdapter.itemCount == 0 && session.hasPermission("leads.view")) {
+                loadLeads()
+            }
+            return
+        }
+
+        binding.llLeadsWorkspace.visibility = View.GONE
+        binding.erpModuleContainer.visibility = View.VISIBLE
+
+        val controller = erpControllers[target]
+        if (controller != null) {
+            val view = erpModuleViews.getOrPut(target) {
+                controller.createView(layoutInflater, binding.erpModuleContainer)
+            }
+            binding.erpModuleContainer.removeAllViews()
+            binding.erpModuleContainer.addView(view)
+            controller.onShow(deepLinkEntityId)
+        } else {
+            binding.erpModuleContainer.removeAllViews()
+            val placeholder = LayoutInflater.from(this).inflate(
+                R.layout.layout_erp_module_shell,
+                binding.erpModuleContainer,
+                false
+            )
+            val holder = com.dfurn.telephony.erp.ErpModuleShellHolder(placeholder)
+            holder.configureHeader(
+                title = target.title,
+                subtitle = "${target.group} · ${target.subtitle}",
+                onRefresh = { openModule(target, deepLinkEntityId) }
+            )
+            holder.showList(
+                emptyList(),
+                emptyTitle = target.title,
+                emptySubtitle = "${target.subtitle} · Initializing module"
+            )
+            binding.erpModuleContainer.addView(placeholder)
         }
     }
 

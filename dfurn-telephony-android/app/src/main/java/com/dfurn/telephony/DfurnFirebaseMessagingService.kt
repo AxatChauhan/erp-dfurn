@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.dfurn.telephony.erp.ErpRbacNavigator
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -65,12 +66,15 @@ class DfurnFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val title = message.notification?.title ?: message.data["title"] ?: "d'furn"
-        val body = message.notification?.body ?: message.data["body"] ?: "New update in your lead queue"
+        val body = message.notification?.body ?: message.data["body"] ?: "New update in your ERP queue"
         val leadId = message.data["leadId"]
+        val resolvedRoute = ErpRbacNavigator.resolveNotificationRoute(message.data)
 
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             if (!leadId.isNullOrBlank()) putExtra("openLeadId", leadId)
+            if (!resolvedRoute.isNullOrBlank()) putExtra("openRoute", resolvedRoute)
+            message.data["orderId"]?.takeIf { it.isNotBlank() }?.let { putExtra("openOrderId", it) }
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
