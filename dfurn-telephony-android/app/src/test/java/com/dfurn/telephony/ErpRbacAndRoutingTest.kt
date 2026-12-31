@@ -210,4 +210,39 @@ class ErpRbacAndRoutingTest {
         assertEquals("/api/d2c-admin/logistics/proof-photo", req.path)
         assertTrue(req.getHeader("Content-Type")?.contains("multipart/form-data") == true)
     }
+
+    @Test
+    fun `ErpApiGateway handles Inventory, Products, HRM, D2C Admin, and Users RBAC endpoints`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"ok":true,"rows":[{"id":"rm1","code":"PLY-18","name":"Plywood 18mm","availableQty":40}],"recentChecks":[]}"""
+        ))
+        val raw = ErpApiGateway.getJson("/api/inventory/raw-materials").getOrThrow()
+        assertEquals("PLY-18", raw.getJSONArray("rows").getJSONObject(0).getString("code"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"ok":true,"products":[{"slug":"exec-desk","name":"Executive Desk","variants":[]}]}"""
+        ))
+        val prod = ErpApiGateway.getJson("/api/d2c-admin/products?limit=60").getOrThrow()
+        assertEquals("exec-desk", prod.getJSONArray("products").getJSONObject(0).getString("slug"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"date":"2026-12-31","buckets":{"notCheckedIn":[],"onGoing":[{"id":"e1","name":"Karan"}],"checkedOut":[]}}"""
+        ))
+        val att = ErpApiGateway.getJson("/api/hrm/attendance").getOrThrow()
+        assertEquals("Karan", att.getJSONObject("buckets").getJSONArray("onGoing").getJSONObject(0).getString("name"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"kpis":{"paidOrdersCount":5,"netRevenuePaise":12500000}}"""
+        ))
+        val ana = ErpApiGateway.getJson("/api/d2c-admin/analytics?period=30d").getOrThrow()
+        assertEquals(5, ana.getJSONObject("kpis").getInt("paidOrdersCount"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""[{"id":"u1","username":"admin","role":"SUPER_ADMIN"}]"""))
+        val usr = ErpApiGateway.getJsonArray("/api/users?includeMeta=1").getOrThrow()
+        assertEquals("admin", usr.getJSONObject(0).getString("username"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"success":true}"""))
+        val putPerm = ErpApiGateway.putJson("/api/users/permissions", JSONObject().put("role", "SALES")).getOrThrow()
+        assertTrue(putPerm.getBoolean("success"))
+    }
 }
