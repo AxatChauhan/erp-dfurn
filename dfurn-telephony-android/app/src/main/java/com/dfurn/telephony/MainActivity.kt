@@ -2196,7 +2196,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun registerErpControllers() {
         erpControllers.clear()
-        // Controllers registered incrementally across Tasks 3-5
+        val list = listOf(
+            com.dfurn.telephony.erp.HomeAndModulesController(ErpModuleId.HOME, erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.HomeAndModulesController(ErpModuleId.MODULES, erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.EnquiriesController(erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.QuotationsController(erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.ClientsController(erpHostBridge, lifecycleScope)
+        )
+        list.forEach { erpControllers[it.moduleId] = it }
     }
 
     private fun renderErpBottomNav(session: LoggedInUserSession) {

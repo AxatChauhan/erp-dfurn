@@ -3,6 +3,7 @@ package com.dfurn.telephony
 import com.dfurn.telephony.erp.ErpApiGateway
 import com.dfurn.telephony.erp.ErpModuleId
 import com.dfurn.telephony.erp.ErpRbacNavigator
+import com.dfurn.telephony.erp.ErpUiUtils
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -131,5 +132,43 @@ class ErpRbacAndRoutingTest {
         val postRes = ErpApiGateway.postJson("/api/users", JSONObject().put("name", "Test"))
         assertTrue(postRes.isFailure)
         assertEquals("Forbidden module", postRes.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `ErpApiGateway decodes Enquiries, Quotations, Clients, Search, and Notifications payloads`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"enquiries":[{"id":"e1","enquiryNumber":"ENQ-001","stage":"Qualified","opportunityValue":150000}],"kpis":{"totalInView":1}}"""
+        ))
+        val enq = ErpApiGateway.getJson("/api/enquiries").getOrThrow()
+        assertEquals("ENQ-001", enq.getJSONArray("enquiries").getJSONObject(0).getString("enquiryNumber"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"quotations":[{"id":"q1","displayCode":"QTN-001","status":"Admin Approval Required","totalAmount":245000}]}"""
+        ))
+        val qtn = ErpApiGateway.getJson("/api/quotations").getOrThrow()
+        assertEquals("QTN-001", qtn.getJSONArray("quotations").getJSONObject(0).getString("displayCode"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"clients":[{"id":"c1","clientCode":"CL-001","name":"Apex Corp","businessMode":"B2B"}]}"""
+        ))
+        val cli = ErpApiGateway.getJson("/api/clients?limit=150").getOrThrow()
+        assertEquals("Apex Corp", cli.getJSONArray("clients").getJSONObject(0).getString("name"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"ok":true,"items":[{"kind":"Order","id":"DFW-101","appHref":"/app/orders"}]}"""
+        ))
+        val srch = ErpApiGateway.getJson("/api/erp-search?q=DFW").getOrThrow()
+        assertEquals("/app/orders", srch.getJSONArray("items").getJSONObject(0).getString("appHref"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok":true,"unreadCount":2,"items":[]}"""))
+        val notif = ErpApiGateway.getJson("/api/notifications").getOrThrow()
+        assertEquals(2, notif.getInt("unreadCount"))
+    }
+
+    @Test
+    fun `ErpUiUtils sanitizes em dashes and formats INR cleanly`() {
+        assertEquals("Client - Ahmedabad", ErpUiUtils.sanitizeText("Client — Ahmedabad"))
+        val inr = ErpUiUtils.formatInr(125000.0)
+        assertTrue(inr.contains("1,25,000") || inr.contains("125,000"))
     }
 }
