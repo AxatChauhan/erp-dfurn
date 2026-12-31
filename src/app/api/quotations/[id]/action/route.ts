@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 import { readinessOf, nextQuoteNumber, followupInfo, versionLabelOf, normalizeQuoteStatus } from '@/lib/quotations/quoteService';
+import { sendPushToEmployee, sendPushToRoles } from '@/lib/telephony/fcm';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -258,6 +259,48 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const fu = followupInfo(updatedVersion);
     const effectiveStatus = fu.followupNeeded ? 'Followup Needed' : updatedVersion.status;
+
+    const quoteLabel = updatedQuote.code || updatedQuote.quotationNumber;
+    const clientName = quotation.client?.name || 'Client';
+
+    if (action === 'SUBMIT_FOR_VERIFICATION' || action === 'SUBMIT_VERIFICATION') {
+      sendPushToRoles(
+        ['SUPER_ADMIN', 'MANAGER'],
+        {
+          title: 'Quotation Submitted for Verification',
+          body: `${quoteLabel} · ${clientName} · submitted by ${userName}`,
+          data: {
+            type: 'QUOTATION_SUBMITTED',
+            quotationId: updatedQuote.id,
+            route: '/app/quotations',
+          },
+        },
+        session.userId
+      ).catch(() => {});
+    } else if (
+      (action === 'VERIFY' ||
+        action === 'APPROVE' ||
+        action === 'REJECT' ||
+        action === 'REJECT_APPROVAL') &&
+      quotation.salespersonId
+    ) {
+      const actionMeta =
+        action === 'VERIFY'
+          ? { title: 'Quotation Verified', type: 'QUOTATION_VERIFIED', verb: 'verified' }
+          : action === 'APPROVE'
+            ? { title: 'Quotation Approved', type: 'QUOTATION_APPROVED', verb: 'approved' }
+            : { title: 'Quotation Not Approved', type: 'QUOTATION_REJECTED', verb: 'rejected' };
+
+      sendPushToEmployee(quotation.salespersonId, {
+        title: actionMeta.title,
+        body: `${quoteLabel} · ${clientName} · ${actionMeta.verb} by ${userName}`,
+        data: {
+          type: actionMeta.type,
+          quotationId: updatedQuote.id,
+          route: '/app/quotations',
+        },
+      }).catch(() => {});
+    }
 
     return NextResponse.json({
       id: updatedQuote.id,

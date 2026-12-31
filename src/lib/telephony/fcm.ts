@@ -74,6 +74,33 @@ async function getAccessToken(cfg: FcmConfig): Promise<string | null> {
   return json.access_token;
 }
 
+export function mapHrefToMobileRoute(
+  href?: string | null,
+  data?: Record<string, string>
+): string {
+  const explicitRoute = (data?.route || '').trim();
+  if (explicitRoute.startsWith('/app')) return explicitRoute;
+
+  const cleanHref = (href || '').trim();
+  if (cleanHref.startsWith('/app')) return cleanHref;
+  if (cleanHref.startsWith('/d2c/logistics')) return '/app/delivery';
+  if (cleanHref.startsWith('/d2c/orders')) return '/app/orders';
+  if (cleanHref.startsWith('/d2c')) return '/app/d2c';
+  if (cleanHref.startsWith('/inventory')) return '/app/inventory';
+  if (cleanHref.startsWith('/enquiries')) return '/app/enquiries';
+  if (cleanHref.startsWith('/quotations')) return '/app/quotations';
+  if (cleanHref.startsWith('/job-orders')) return '/app/jobs';
+  if (cleanHref.startsWith('/lead-engine') || cleanHref.startsWith('/leads')) return '/app/leads';
+  if (cleanHref.startsWith('/clients')) return '/app/clients';
+  if (cleanHref.startsWith('/hrm')) return '/app/hrm';
+  if (cleanHref.startsWith('/products')) return '/app/products';
+  if (cleanHref.startsWith('/users')) return '/app/users';
+
+  if (data?.leadId) return '/app/leads';
+  if (data?.orderId) return '/app/orders';
+  return '/app';
+}
+
 export async function sendPushToTokens(
   tokens: string[],
   payload: { title: string; body: string; data?: Record<string, string> }
@@ -86,6 +113,11 @@ export async function sendPushToTokens(
 
   const accessToken = await getAccessToken(cfg).catch(() => null);
   if (!accessToken) return { sent: 0, failed: uniqueTokens.length };
+
+  const normalizedData: Record<string, string> = {
+    ...(payload.data || {}),
+    route: mapHrefToMobileRoute(payload.data?.route || payload.data?.href, payload.data),
+  };
 
   let sent = 0;
   let failed = 0;
@@ -109,7 +141,7 @@ export async function sendPushToTokens(
                   title: payload.title,
                   body: payload.body,
                 },
-                data: payload.data || {},
+                data: normalizedData,
                 android: {
                   priority: 'high',
                   notification: {
@@ -152,6 +184,46 @@ export async function sendPushToEmployee(
   if (!employeeId) return { sent: 0, failed: 0 };
   const rows = await prisma.deviceToken
     .findMany({ where: { employeeId }, select: { token: true } })
+    .catch(() => []);
+  return sendPushToTokens(
+    rows.map((r) => r.token),
+    payload
+  );
+}
+
+export async function sendPushToUsers(
+  userIds: string[],
+  payload: { title: string; body: string; data?: Record<string, string> }
+): Promise<{ sent: number; failed: number }> {
+  const uniqueUserIds = Array.from(new Set(userIds.map((id) => id.trim()).filter(Boolean)));
+  if (uniqueUserIds.length === 0) return { sent: 0, failed: 0 };
+  const rows = await prisma.deviceToken
+    .findMany({
+      where: { userId: { in: uniqueUserIds } },
+      select: { token: true },
+    })
+    .catch(() => []);
+  return sendPushToTokens(
+    rows.map((r) => r.token),
+    payload
+  );
+}
+
+export async function sendPushToRoles(
+  roles: string[],
+  payload: { title: string; body: string; data?: Record<string, string> },
+  excludeUserId?: string
+): Promise<{ sent: number; failed: number }> {
+  const uniqueRoles = Array.from(new Set(roles.map((r) => r.trim()).filter(Boolean)));
+  if (uniqueRoles.length === 0) return { sent: 0, failed: 0 };
+  const rows = await prisma.deviceToken
+    .findMany({
+      where: {
+        user: { role: { in: uniqueRoles } },
+        ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
+      },
+      select: { token: true },
+    })
     .catch(() => []);
   return sendPushToTokens(
     rows.map((r) => r.token),

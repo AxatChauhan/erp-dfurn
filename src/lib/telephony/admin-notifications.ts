@@ -253,7 +253,7 @@ export async function runDailyTeamDigest(options: {
       ? `Test Daily Digest (${ist.dateStr})`
       : `Daily Team Digest (${ist.dateStr})`,
     body: summary,
-    data: { type: 'DAILY_DIGEST', date: ist.dateStr },
+    data: { type: 'DAILY_DIGEST', date: ist.dateStr, route: '/app/leads' },
   });
 
   return {

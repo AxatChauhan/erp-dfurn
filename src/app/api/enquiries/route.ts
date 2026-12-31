@@ -6,6 +6,7 @@ import { fiscalYearOf, currentFiscalYearKey, todayCodeDate } from '@/lib/dates';
 import { generateNextClientCode } from '@/app/api/clients/route';
 import { requirePermissionApi } from '@/lib/rbac/server-access';
 import { toSecureMediaUrl } from '@/lib/telephony/supabase-storage';
+import { sendPushToEmployee } from '@/lib/telephony/fcm';
 
 /**
  * Generate sequential daily enquiry code: DF_ENQ_DDMMYYYY_NN
@@ -548,6 +549,18 @@ export async function POST(req: NextRequest) {
         items: true,
       }
     });
+
+    if (createdEnquiry.salespersonId) {
+      sendPushToEmployee(createdEnquiry.salespersonId, {
+        title: 'New Enquiry Assigned',
+        body: `${client.name} (${createdEnquiry.enquiryNumber})`,
+        data: {
+          type: 'ENQUIRY_ASSIGNED',
+          enquiryId: createdEnquiry.id,
+          route: '/app/enquiries',
+        },
+      }).catch(() => {});
+    }
 
     return NextResponse.json({
       enquiry: {

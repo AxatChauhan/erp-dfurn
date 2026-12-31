@@ -3,7 +3,7 @@ import {
   evaluateOrderRawMaterials,
   persistOrderMaterialCheckTx,
 } from '@/lib/inventory/bom-explosion';
-import { sendPushToAdmins } from '@/lib/telephony/admin-notifications';
+import { sendPushToUsers } from '@/lib/telephony/fcm';
 import { buildOrderArrivalAlertPayload } from './order-arrival-rules';
 
 export async function notifyOrderArrivalAndMaterialCheck(orderId: string): Promise<void> {
@@ -60,13 +60,17 @@ export async function notifyOrderArrivalAndMaterialCheck(orderId: string): Promi
 
   if (!persisted) return;
 
-  await sendPushToAdmins('leadConverted', {
-    title: alert.title,
-    body: alert.body,
-    data: {
-      type: alert.kind,
-      orderId: order.id,
-      href: alert.href,
-    },
-  }).catch(() => {});
+  await sendPushToUsers(
+    recipients.map((r) => r.id),
+    {
+      title: alert.title,
+      body: alert.body,
+      data: {
+        type: alert.kind,
+        orderId: order.id,
+        href: alert.href,
+        route: '/app/inventory',
+      },
+    }
+  ).catch(() => {});
 }
