@@ -3,8 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getAuthenticatedSession } from '@/lib/auth';
 import { hasAnyPermission, resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
 
-export async function GET() {
-  const session = await getAuthenticatedSession();
+export async function GET(req: Request) {
+  const session = await getAuthenticatedSession(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -38,7 +38,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const session = await getAuthenticatedSession();
+  const session = await getAuthenticatedSession(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

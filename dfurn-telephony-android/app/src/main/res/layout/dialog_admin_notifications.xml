@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
+
+        <!-- Top Grab Handle -->
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_grab_handle"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ADMIN SETTINGS"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_orange_text" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Notifications Menu"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_black" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnAdminNotifClose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:text="✕"
+                android:textSize="18sp"
+                android:textColor="@color/dfurn_text_secondary"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAdminNotifStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Control real-time team push alerts and daily team digest timing."
+            android:textSize="12sp"
+            android:textColor="@color/dfurn_text_secondary"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Alert Switches Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/dfurn_border"
+            app:cardBackgroundColor="@color/dfurn_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="REAL-TIME ADMIN ALERTS"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:layout_marginBottom="6dp" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchAdminNoteReview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Caller / Analyst Notes for Review"
+                    android:textSize="13sp"
+                    android:textColor="@color/dfurn_black" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchLeadConverted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Lead Converted to Enquiry"
+                    android:textSize="13sp"
+                    android:textColor="@color/dfurn_black" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchSiteVisitCompleted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Site Visit Inspection Completed"
+                    android:textSize="13sp"
+                    android:textColor="@color/dfurn_black" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchAiVerified"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Pending AI Leads Verified"
+                    android:textSize="13sp"
+                    android:textColor="@color/dfurn_black" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Daily Team Digest Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/dfurn_border"
+            app:cardBackgroundColor="@color/dfurn_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DAILY TEAM DIGEST"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_text_secondary"
+                    android:layout_marginBottom="6dp" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchDailyDigest"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="Enable Daily Team Digest"
+                    android:textSize="13sp"
+                    android:textColor="@color/dfurn_black" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Scheduled Digest Time (IST)"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/dfurn_text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tvDigestTimeValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="6:15 PM IST"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/dfurn_black" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChangeDigestTime"
+                        style="@style/Widget.Dfurn.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="Change Time"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/dfurn_orange"
+                        app:strokeColor="@color/dfurn_orange"
+                        app:cornerRadius="10dp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviewDigest"
+                    style="@style/Widget.Dfurn.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="Preview Today's Digest"
+                    android:textAllCaps="false"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/dfurn_black"
+                    app:strokeColor="@color/dfurn_border"
+                    app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveAdminNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Save Notification Settings"
+            android:textAllCaps="false"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/dfurn_card"
+            android:backgroundTint="@color/dfurn_orange"
+            app:cornerRadius="10dp" />
+
+    </LinearLayout>
+</ScrollView>

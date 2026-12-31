@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
 }
@@ -18,19 +19,19 @@ val configuredErpBaseUrl = (
 ).trim().trimEnd('/').replace("\"", "\\\"")
 
 android {
-    namespace = "com.dfurn.app"
+    namespace = "com.dfurn.telephony"
     compileSdk = 34
 
     defaultConfig {
         applicationId = "com.dfurn.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "4.0.0"
+        versionCode = 22
+        versionName = "4.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Zero-Secret APK: All database, storage, and AI operations
+        // Zero-Secret APK: All database, storage, and Gemini transcription operations
         // execute server-side behind authenticated ERP session tokens.
         buildConfigField("String", "ERP_BASE_URL", "\"$configuredErpBaseUrl\"")
     }
@@ -93,15 +94,24 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    implementation(libs.androidx.swiperefreshlayout)
+    implementation(libs.androidx.lifecycle.service)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.coroutines)
+    implementation(libs.coil)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.crashlytics)
+    implementation(libs.play.services.location)
     implementation(libs.androidx.security.crypto)
-    testImplementation(libs.junit)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    kapt(libs.androidx.room.compiler)
+    implementation(libs.androidx.paging.runtime)
+    testImplementation("junit:junit:4.13.2")
     testImplementation(libs.okhttp.mockwebserver)
-    testImplementation(libs.org.json)
+    testImplementation("org.json:json:20240303")
 }

@@ -1,4 +1,4 @@
-package com.dfurn.app
+package com.dfurn.telephony
 
 import android.app.Application
 import android.app.NotificationChannel
@@ -57,9 +57,9 @@ class DfurnApp : Application() {
             )
         }
 
-        ErpApiClient.init(applicationContext)
+        SupabaseCloudClient.init(applicationContext)
         createAlertNotificationChannel()
-        // Warm Android Keystore EncryptedSharedPreferences off the main thread
+        // Warm Android Keystore EncryptedSharedPreferences off the main thread to keep first open instant
         appScope.launch {
             val session = AuthSessionManager.getSession(applicationContext)
             CrashReporter.syncUser(session)
@@ -71,10 +71,10 @@ class DfurnApp : Application() {
             val mgr = getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 ALERTS_CHANNEL_ID,
-                "d'furn Alerts",
+                "d'furn Lead & Shift Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Alerts for assigned leads, orders, approvals, and updates"
+                description = "Alerts for newly assigned leads, priority notes, and follow-ups"
             }
             mgr.createNotificationChannel(channel)
         }
