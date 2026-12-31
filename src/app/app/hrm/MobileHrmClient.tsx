@@ -10,12 +10,14 @@ export default function MobileHrmClient({
   todayIso,
   canAttendance,
   canManageEmployees,
+  isSuperAdmin,
 }: {
   initialEmployees: any[];
   departments: Array<{ id: string; name: string }>;
   todayIso: string;
   canAttendance: boolean;
   canManageEmployees: boolean;
+  isSuperAdmin: boolean;
 }) {
   const [tab, setTab] = useState<'attendance' | 'employees'>(canAttendance ? 'attendance' : 'employees');
   const [employees, setEmployees] = useState(initialEmployees);
@@ -107,16 +109,19 @@ export default function MobileHrmClient({
     if (!canManageEmployees || !editEmp) return;
     setBusy(true);
     try {
+      const payload: Record<string, any> = {
+        name: editEmp.name,
+        phone: editEmp.phone,
+        designation: editEmp.designation,
+        isActive: editEmp.isActive !== false,
+      };
+      if (isSuperAdmin && editEmp.baseRate !== null && editEmp.baseRate !== undefined) {
+        payload.baseRate = Number(editEmp.baseRate || 0);
+      }
       const res = await fetch(`/api/hrm/employees/${editEmp.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: editEmp.name,
-          phone: editEmp.phone,
-          designation: editEmp.designation,
-          baseRate: Number(editEmp.baseRate || 0),
-          isActive: editEmp.isActive !== false,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
@@ -276,7 +281,9 @@ export default function MobileHrmClient({
             <input value={editEmp.name || ''} onChange={(e) => setEditEmp({ ...editEmp, name: e.target.value })} placeholder="Name *" className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs" required />
             <input value={editEmp.designation || ''} onChange={(e) => setEditEmp({ ...editEmp, designation: e.target.value })} placeholder="Designation *" className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs" required />
             <div className="grid grid-cols-2 gap-2">
-              <input type="number" value={editEmp.baseRate ?? 0} onChange={(e) => setEditEmp({ ...editEmp, baseRate: e.target.value })} placeholder="Base Rate ₹" className="h-10 px-3 rounded-xl border border-gray-200 text-xs" />
+              {isSuperAdmin && editEmp.baseRate !== null && editEmp.baseRate !== undefined && (
+                <input type="number" value={editEmp.baseRate} onChange={(e) => setEditEmp({ ...editEmp, baseRate: e.target.value })} placeholder="Base Rate ₹" className="h-10 px-3 rounded-xl border border-gray-200 text-xs" />
+              )}
               <label className="flex items-center gap-2 text-xs font-semibold px-2">
                 <input type="checkbox" checked={editEmp.isActive !== false} onChange={(e) => setEditEmp({ ...editEmp, isActive: e.target.checked })} />
                 <span>Active Staff</span>

@@ -52,6 +52,7 @@ export default async function MobileHrmPage() {
       todayIso={todayIso}
       canAttendance={canAttendance}
       canManageEmployees={canManageEmployees}
+      isSuperAdmin={isSuperAdmin}
     />
   );
 }

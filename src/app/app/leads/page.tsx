@@ -21,20 +21,23 @@ export default async function MobileLeadsPage() {
     );
   }
 
+  const skipLeadsQuery = session.role === 'SALES' && !session.employeeId;
   const where: any = {};
   if (session.role === 'SALES' && session.employeeId) {
     where.assignedToId = session.employeeId;
   }
 
   const [leads, reps] = await Promise.all([
-    prisma.leadEngineItem.findMany({
-      where,
-      take: 150,
-      orderBy: [{ isStarredByBoss: 'desc' }, { updatedAt: 'desc' }],
-      include: {
-        assignedTo: { select: { id: true, name: true } },
-      },
-    }),
+    skipLeadsQuery
+      ? Promise.resolve([])
+      : prisma.leadEngineItem.findMany({
+          where,
+          take: 150,
+          orderBy: [{ isStarredByBoss: 'desc' }, { updatedAt: 'desc' }],
+          include: {
+            assignedTo: { select: { id: true, name: true } },
+          },
+        }),
     prisma.employee.findMany({
       where: { isActive: true },
       select: { id: true, name: true },

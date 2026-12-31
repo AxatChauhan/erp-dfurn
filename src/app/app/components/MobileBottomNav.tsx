@@ -27,7 +27,7 @@ export default function MobileBottomNav() {
     { href: '/app/enquiries', label: 'Enquiries', icon: ClipboardList, show: canAny(['enquiries.view']) },
     { href: '/app/quotations', label: 'Quotes', icon: FileText, show: canAny(['quotations.view']) },
     { href: '/app/leads', label: 'Leads', icon: Target, show: canAny(['leads.view']) },
-    { href: '/app/inventory', label: 'Inventory', icon: Boxes, show: canAny(['inventory.view', 'd2c.inventory']) },
+    { href: '/app/inventory', label: 'Inventory', icon: Boxes, show: canAny(['inventory.view', 'd2c.view', 'd2c.inventory']) },
     { href: '/app/products', label: 'Products', icon: Package, show: canAny(['products.catalogue', 'd2c.catalog', 'd2c.view']) },
     { href: '/app/hrm', label: 'HRM', icon: CalendarCheck, show: canAny(['hrm.attendance', 'hrm.employees']) },
     { href: '/app/clients', label: 'Clients', icon: Building2, show: canAny(['clients.view']) },

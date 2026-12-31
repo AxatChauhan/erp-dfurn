@@ -216,7 +216,7 @@ export default function MobileInventoryClient({
               </div>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                  r.status === 'OUT_OF_STOCK' ? 'bg-red-50 text-[#E74C3C] border-red-200' :
+                  r.status === 'OUT_OF_STOCK' ? 'bg-red-50 text-[#EB5757] border-red-200' :
                   r.status === 'LOW_STOCK' ? 'bg-orange-50 text-[#FF7700] border-orange-200' :
                   'bg-emerald-50 text-[#27AE60] border-emerald-200'
                 }`}>
@@ -268,7 +268,7 @@ export default function MobileInventoryClient({
             <div key={c.id} className="bg-white rounded-2xl p-3.5 border border-gray-200 space-y-1 text-xs">
               <div className="flex justify-between font-bold text-black">
                 <span>Order {c.orderId}</span>
-                <span className={c.hasShortage ? 'text-[#E74C3C]' : 'text-[#27AE60]'}>
+                <span className={c.hasShortage ? 'text-[#EB5757]' : 'text-[#27AE60]'}>
                   {c.hasShortage ? `${c.shortageCount} shortages` : 'Stock OK'}
                 </span>
               </div>

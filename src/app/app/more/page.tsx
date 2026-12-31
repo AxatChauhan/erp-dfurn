@@ -21,7 +21,7 @@ export const instant = false;
 
 export default async function MobileMoreModulesPage() {
   await connection();
-  const { permissions: p, hasMobileAccess } = await requireMobileAppPageAccess();
+  const { session, permissions: p, hasMobileAccess } = await requireMobileAppPageAccess();
   if (!hasMobileAccess) {
     return null;
   }
@@ -48,11 +48,11 @@ export default async function MobileMoreModulesPage() {
     {
       title: 'Factory, Catalog & Admin',
       items: [
-        { href: '/app/inventory', label: 'Raw & FG Inventory', desc: 'Stock inward, consumption, BOM shortages', icon: Boxes, show: hasAnyPermission(p, ['inventory.view', 'd2c.inventory']) },
+        { href: '/app/inventory', label: 'Raw & FG Inventory', desc: 'Stock inward, consumption, BOM shortages', icon: Boxes, show: hasAnyPermission(p, ['inventory.view', 'd2c.view', 'd2c.inventory']) },
         { href: '/app/products', label: 'Products & Pricing', desc: 'Verify prices, toggle pause/live, specs', icon: Package, show: hasAnyPermission(p, ['products.catalogue', 'd2c.catalog', 'd2c.view']) },
         { href: '/app/hrm', label: 'HRM & Attendance', desc: 'Daily 1-tap attendance & employee directory', icon: CalendarCheck, show: hasAnyPermission(p, ['hrm.attendance', 'hrm.employees']) },
-        { href: '/app/d2c', label: 'D2C Storefront Admin', desc: 'Store config, coupons, sets, reviews, support, analytics', icon: Store, show: hasAnyPermission(p, ['d2c.view', 'd2c.coupons', 'd2c.support', 'd2c.cms']) },
-        { href: '/app/users', label: 'Users & Permissions', desc: 'Create users, reset passwords, RBAC controls', icon: ShieldCheck, show: hasPermission(p, 'users.manage') },
+        { href: '/app/d2c', label: 'D2C Storefront Admin', desc: 'Store config, coupons, sets, reviews, support, analytics', icon: Store, show: hasAnyPermission(p, ['d2c.view', 'd2c.analytics', 'd2c.coupons', 'd2c.sets', 'd2c.promotions', 'd2c.support', 'd2c.cms']) },
+        { href: '/app/users', label: 'Users & Permissions', desc: 'Create users, reset passwords, RBAC controls', icon: ShieldCheck, show: session.role === 'SUPER_ADMIN' },
       ],
     },
   ];

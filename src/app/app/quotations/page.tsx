@@ -41,23 +41,42 @@ async function MobileQuotationsDataLoader() {
     );
   }
 
+  const canQueryWaitingEnquiries =
+    session?.role === 'SUPER_ADMIN' ||
+    (hasPermission(permissions, 'quotations.edit') && hasPermission(permissions, 'enquiries.view'));
+  const waitingEnquiryOwnerOr =
+    session?.role === 'SALES'
+      ? [
+          ...(session.employeeId ? [{ salespersonId: session.employeeId }] : []),
+          ...(session.userId ? [{ enteredById: session.userId }] : []),
+        ]
+      : null;
+  const shouldFetchWaitingEnquiries =
+    canQueryWaitingEnquiries && (waitingEnquiryOwnerOr === null || waitingEnquiryOwnerOr.length > 0);
+
   const [data, qualifiedEnquiries] = await Promise.all([
     fetchQuotationsData({
       role: session?.role,
       employeeId: session?.employeeId,
       userId: session?.userId,
     }),
-    prisma.enquiry.findMany({
-      where: { stage: 'Qualified', outcome: 'Open' },
-      take: 60,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        enquiryNumber: true,
-        client: { select: { name: true } },
-        quotations: { select: { id: true } },
-      },
-    }),
+    shouldFetchWaitingEnquiries
+      ? prisma.enquiry.findMany({
+          where: {
+            stage: 'Qualified',
+            outcome: 'Open',
+            ...(waitingEnquiryOwnerOr ? { OR: waitingEnquiryOwnerOr } : {}),
+          },
+          take: 60,
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            enquiryNumber: true,
+            client: { select: { name: true } },
+            quotations: { select: { id: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const waitingEnquiries = qualifiedEnquiries
