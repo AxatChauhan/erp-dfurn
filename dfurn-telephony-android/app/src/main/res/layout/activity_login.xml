@@ -82,7 +82,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="18dp"
-                    android:text="Access your assigned leads, today's activity, site visits, and instant WhatsApp outreach."
+                    android:text="Sign in with your ERP account to access your permitted modules."
                     android:textColor="@color/dfurn_text_secondary"
                     android:textSize="12.5sp" />
 
