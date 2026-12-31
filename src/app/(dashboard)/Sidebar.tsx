@@ -807,7 +807,7 @@ export default function Sidebar({
           )}
         </nav>
 
-        {/* 3. COMPACT FIELD APP FOOTER */}
+        {/* 3. COMPACT MOBILE ERP APP FOOTER */}
         {canMobileApp && (
           <div className="h-[60px] px-3 border-t border-[#F0ECE4] shrink-0 flex items-center">
             {isHovered ? (
@@ -817,13 +817,13 @@ export default function Sidebar({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 min-w-0 group"
-                  title="Download D'furn Field App (.apk)"
+                  title="Download D'furn Mobile ERP App (.apk)"
                 >
                   <div className="w-7 h-7 rounded-lg bg-[#FF7700] text-white flex items-center justify-center shrink-0">
                     <Smartphone size={14} />
                   </div>
                   <span className="text-[13px] font-bold text-[#000000] group-hover:text-[#FF7700] transition-colors whitespace-nowrap">
-                    Field App
+                    Mobile App
                   </span>
                 </Link>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -831,7 +831,7 @@ export default function Sidebar({
                     type="button"
                     onClick={() => setShowQrModal(true)}
                     className="h-7 px-2.5 flex items-center justify-center gap-1 text-[11.5px] font-semibold bg-white hover:bg-[#F4F3ED] text-[#333333] border border-[#E5E7EB] rounded-md transition-colors cursor-pointer"
-                    title="Show Field App (.apk) QR code"
+                    title="Show Mobile ERP App (.apk) QR code"
                   >
                     <QrCode size={12} className="text-[#FF7700]" />
                     <span>QR</span>
@@ -841,7 +841,7 @@ export default function Sidebar({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="h-7 px-2.5 flex items-center justify-center gap-1 text-[11.5px] font-semibold bg-[#000000] hover:bg-[#333333] text-white rounded-md transition-colors cursor-pointer"
-                    title="Download Android Field App (.apk)"
+                    title="Download Android Mobile ERP App (.apk)"
                   >
                     <span>.apk</span>
                     <ExternalLink size={11} />
@@ -854,8 +854,8 @@ export default function Sidebar({
                   href="/download-app"
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="D'furn Field App (.apk)"
-                  aria-label="D'furn Field App (/download-app)"
+                  title="D'furn Mobile ERP App (.apk)"
+                  aria-label="D'furn Mobile ERP App (/download-app)"
                   className="w-10 h-10 rounded-lg flex items-center justify-center text-[#6B7280] hover:bg-[#FAF8F5] hover:text-[#FF7700] transition-colors"
                 >
                   <Smartphone size={19} />
@@ -894,17 +894,17 @@ export default function Sidebar({
                 </div>
 
                 <h3 className="text-base font-bold text-gray-900 mb-1">
-                  Download D'furn Field App
+                  Download D'furn Mobile ERP
                 </h3>
                 <p className="text-xs text-gray-600 mb-4">
-                  Scan this QR code with your Android phone to download and install the D'furn Field CRM app (.apk).
+                  Scan this QR code with your Android phone to install com.dfurn.app v4.0.0 (.apk) – full RBAC ERP across 13 modules with PDF/print export, camera &amp; delivery checklists, and push alerts.
                 </p>
 
                 <div className="bg-[#FAF9F5] p-4 rounded-xl border border-gray-200 inline-block mb-4 shadow-inner">
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
-                      alt="QR Code to download D'furn Field App"
+                      alt="QR Code to download D'furn Mobile ERP App"
                       width={180}
                       height={180}
                       className="w-[180px] h-[180px] mx-auto rounded"

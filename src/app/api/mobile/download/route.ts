@@ -2,13 +2,23 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 
-const LOCAL_APK_PATH = path.join(process.cwd(), 'public', 'downloads', 'dfurn-field-crm.apk');
-const DEFAULT_APP_VERSION = '3.0.2';
+const DEFAULT_APK_FILENAME = 'dfurn-field-crm.apk';
+const LOCAL_APK_PATH = path.join(process.cwd(), 'public', 'downloads', DEFAULT_APK_FILENAME);
+const DEFAULT_APP_VERSION = '4.0.0';
+const DEFAULT_VERSION_CODE = 21;
 
-function extractManifestMeta(data: any): { version?: string; sizeBytes?: number; sizeMb?: string } {
+function extractManifestMeta(data: any): {
+  version?: string;
+  versionCode?: number;
+  sizeBytes?: number;
+  sizeMb?: string;
+} {
   if (!data || typeof data !== 'object') return {};
-  const out: { version?: string; sizeBytes?: number; sizeMb?: string } = {};
+  const out: { version?: string; versionCode?: number; sizeBytes?: number; sizeMb?: string } = {};
   if (data.versionName) out.version = String(data.versionName);
+  if (typeof data.versionCode === 'number' && data.versionCode > 0) {
+    out.versionCode = data.versionCode;
+  }
   if (typeof data.sizeBytes === 'number' && data.sizeBytes > 0) {
     out.sizeBytes = data.sizeBytes;
     out.sizeMb = (data.sizeBytes / (1024 * 1024)).toFixed(2);
@@ -31,10 +41,12 @@ export async function GET(req: Request) {
   const localVersionPath = path.join(process.cwd(), 'public', 'downloads', 'version.json');
 
   let localVersion = DEFAULT_APP_VERSION;
+  let localVersionCode = DEFAULT_VERSION_CODE;
   try {
     if (fs.existsSync(localVersionPath)) {
       const localMeta = extractManifestMeta(JSON.parse(fs.readFileSync(localVersionPath, 'utf8')));
       if (localMeta.version) localVersion = localMeta.version;
+      if (localMeta.versionCode) localVersionCode = localMeta.versionCode;
     }
   } catch {
     // Ignore malformed local version manifest
@@ -47,10 +59,11 @@ export async function GET(req: Request) {
         {
           available: true,
           source: 'local',
-          filename: 'dfurn-field-crm.apk',
+          filename: DEFAULT_APK_FILENAME,
           sizeBytes: stat.size,
           sizeMb: (stat.size / (1024 * 1024)).toFixed(2),
           version: localVersion,
+          versionCode: localVersionCode,
           cloudUrl: cloudApkUrl,
         },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -62,7 +75,7 @@ export async function GET(req: Request) {
       status: 200,
       headers: {
         'Content-Type': 'application/vnd.android.package-archive',
-        'Content-Disposition': 'attachment; filename="dfurn-field-crm.apk"',
+        'Content-Disposition': `attachment; filename="${DEFAULT_APK_FILENAME}"`,
         'Content-Length': String(stat.size),
         'Cache-Control': 'no-store',
       },
@@ -72,6 +85,7 @@ export async function GET(req: Request) {
   if (cloudApkUrl) {
     if (checkOnly) {
       let version = localVersion;
+      let versionCode = localVersionCode;
       let sizeBytes: number | undefined;
       let sizeMb: string | undefined;
 
@@ -80,11 +94,13 @@ export async function GET(req: Request) {
         if (res && res.ok) {
           const parsed = extractManifestMeta(await res.json());
           if (parsed.version) version = parsed.version;
+          if (parsed.versionCode) versionCode = parsed.versionCode;
           sizeBytes = parsed.sizeBytes;
           sizeMb = parsed.sizeMb;
         } else if (fs.existsSync(localVersionPath)) {
           const parsed = extractManifestMeta(JSON.parse(fs.readFileSync(localVersionPath, 'utf8')));
           if (parsed.version) version = parsed.version;
+          if (parsed.versionCode) versionCode = parsed.versionCode;
           sizeBytes = parsed.sizeBytes;
           sizeMb = parsed.sizeMb;
         }
@@ -96,10 +112,11 @@ export async function GET(req: Request) {
         {
           available: true,
           source: 'supabase',
-          filename: 'dfurn-field-crm.apk',
+          filename: DEFAULT_APK_FILENAME,
           sizeBytes,
           sizeMb,
           version,
+          versionCode,
           cloudUrl: cloudApkUrl,
         },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -109,7 +126,7 @@ export async function GET(req: Request) {
   }
 
   return NextResponse.json(
-    { error: 'Field CRM APK package has not been published yet.' },
+    { error: "d'furn Mobile ERP APK package has not been published yet." },
     { status: 404 }
   );
 }

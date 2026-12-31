@@ -5,13 +5,13 @@ import Link from 'next/link';
 import {
   Smartphone,
   Download,
-  CheckCircle2,
   ShieldCheck,
   Copy,
   Check,
-  MapPin,
-  Mic,
-  Users,
+  LayoutGrid,
+  FileText,
+  Camera,
+  Bell,
   Share2,
 } from 'lucide-react';
 
@@ -50,7 +50,7 @@ const INSTALL_STEPS = [
     title: 'Sign In with ERP Credentials',
     body: (
       <>
-        Open <strong className="font-semibold text-[#000000]">d&apos;furn</strong>, sign in with your ERP username and password, and allow Location, Phone, and Notifications permissions.
+        Open <strong className="font-semibold text-[#000000]">d&apos;furn</strong>, sign in with your ERP username and password, and allow Camera, Notifications, Location, and Media permissions as needed.
       </>
     ),
   },
@@ -58,32 +58,32 @@ const INSTALL_STEPS = [
 
 const FEATURE_HIGHLIGHTS = [
   {
-    icon: Users,
+    icon: LayoutGrid,
     iconColor: 'text-[#FF7700]',
-    title: 'Call & Text Tracking + Stage Lock',
+    title: '13 ERP Modules & Role-Based Access',
     description:
-      'Displays By Call, By Text, and Call & Text badges on every lead, advances Dial Queue on WhatsApp outreach, and keeps stages forward-only.',
+      'Command Center, Leads CRM, Enquiries, Quotations, Job Orders, Clients, Products, Inventory, D2C Orders, Delivery & Install, HRM, Storefront, and Users & Access matched to your RBAC role.',
   },
   {
-    icon: Mic,
+    icon: FileText,
     iconColor: 'text-[#FF7700]',
-    title: 'Standalone AI Call Transcripts',
+    title: 'Instant PDF & Print Export',
     description:
-      'Auto-captures call recordings, uploads securely to cloud storage, extracts AI insights, and logs clear plain-language outcomes.',
+      'Generate, preview, print, and share quotations, job sheets, and ERP documents natively from Android with zero desktop dependency.',
   },
   {
-    icon: MapPin,
+    icon: Camera,
     iconColor: 'text-[#16A34A]',
-    title: 'Live GPS & Quick Field Controls',
+    title: 'Camera & Delivery Checklists',
     description:
-      '1-tap Google Maps navigation on lead cards, manual lead capture for managers, Manager Notes, and crisp status labels.',
+      'Capture site survey and proof-of-delivery photos straight from the camera chooser into job orders and D2C installation checklists.',
   },
   {
-    icon: CheckCircle2,
+    icon: Bell,
     iconColor: 'text-[#16A34A]',
-    title: 'Site Visit Specs & WhatsApp Sync',
+    title: 'Real-Time Push Alerts & Deep-Links',
     description:
-      'Capture catalogue product specs and site measurements during visits, with WhatsApp greeting dispatch logged straight to lead history.',
+      'Receive role-targeted Firebase notifications for leads, approvals, dispatches, and follow-ups that open directly to the right ERP screen.',
   },
 ];
 
@@ -114,11 +114,11 @@ export default function DownloadAppPage() {
     }
   };
 
-  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
-    `Install d'furn on your Android phone:\n${shareUrl}\n\nOpen the link in Chrome, tap Download Android APK, allow installation, and sign in with your ERP username & password.`
-  )}`;
+  const resolvedVersion = meta?.version || '4.0.0';
 
-  const resolvedVersion = meta?.version || '3.0.1';
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
+    `Install d'furn Mobile ERP v${resolvedVersion} on your Android phone:\n${shareUrl}\n\nOpen the link in Chrome, tap Download Android APK, allow installation, and sign in with your ERP username & password.`
+  )}`;
 
   return (
     <div
@@ -160,7 +160,7 @@ export default function DownloadAppPage() {
           </div>
 
           <p className="mb-4 text-[13.5px] leading-relaxed text-[#D6D2C9] sm:mb-5 sm:text-sm">
-            Standalone Android Field App for Sales Reps &amp; Managers. Works anywhere on 4G/5G/Wi-Fi syncing leads, calls, recordings, WhatsApp outreach, and site visits directly with the cloud database.
+            Full RBAC-enabled D&apos;furn Mobile ERP for Android (<code className="font-mono text-[12px] text-white">com.dfurn.app</code>). Works anywhere on 4G/5G/Wi-Fi with all 13 ERP modules, role-based access, instant PDF &amp; print export, delivery camera checklists, and real-time push alerts.
           </p>
 
           {/* Compact 3-Column Spec Strip (fits 1 clean row on mobile) */}
@@ -280,7 +280,7 @@ export default function DownloadAppPage() {
               What&apos;s Included in v{resolvedVersion}
             </h2>
             <span className="rounded-full border border-[#E5DFD3] bg-[#FAF8F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#666258]">
-              Field CRM Release
+              Full Mobile ERP · RBAC
             </span>
           </div>
 
@@ -309,7 +309,7 @@ export default function DownloadAppPage() {
 
         {/* Footer Note */}
         <p className="pb-1 text-center text-xs text-[#666258]">
-          D&apos;furn Modular Systems ERP · Internal Field Team Distribution ·{' '}
+          D&apos;furn Modular Systems ERP · Internal Team Distribution ·{' '}
           <Link href="/privacy" className="underline hover:text-[#000000]">
             Privacy Notice &amp; Grievance Officer
           </Link>
