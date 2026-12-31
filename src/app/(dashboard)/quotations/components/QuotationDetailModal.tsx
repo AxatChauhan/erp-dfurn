@@ -621,7 +621,7 @@ export default function QuotationDetailModal({
                 {canonicalStatus === 'Converted' && (
                   quote.linkedJobOrder ? (
                     <a
-                      href={`/production/job-orders?open=${quote.linkedJobOrder.id}`}
+                      href={`/job-orders?open=${quote.linkedJobOrder.id}`}
                       className="hier-cancel-btn qd-btn"
                       style={{ textDecoration: 'none' }}
                     >
@@ -631,7 +631,24 @@ export default function QuotationDetailModal({
                     <button
                       type="button"
                       className="btn-primary qd-btn"
-                      onClick={() => toast.info('Job order conversion wizard is active in production')}
+                      onClick={async () => {
+                        try {
+                          const res = await fetch('/api/job-orders', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ quotationId: quote.id }),
+                          });
+                          const d = await res.json();
+                          if (!res.ok) {
+                            toast.error(d.error || 'Could not create Job Order');
+                            return;
+                          }
+                          toast.success(`Created Job Order ${d.jobOrder.jobNumber}`);
+                          if (onChanged) onChanged();
+                        } catch {
+                          toast.error('Network error creating Job Order');
+                        }
+                      }}
                     >
                       Convert to job order
                     </button>

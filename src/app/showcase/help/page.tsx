@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ShowcaseNavbar } from '@/components/showcase/ShowcaseNavbar';
 import { D2cFooter } from '@/components/showcase/D2cFooter';
@@ -14,6 +15,8 @@ const TOPICS = [
 ];
 
 export default function ShowcaseHelpPage() {
+  const router = useRouter();
+  const [trackOrderId, setTrackOrderId] = useState('');
   const [mobile, setMobile] = useState('');
   const [orderId, setOrderId] = useState('');
   const [topic, setTopic] = useState(TOPICS[0]);
@@ -59,6 +62,34 @@ export default function ShowcaseHelpPage() {
               Our D&apos;furn Studio Care desk responds within 4 business hours via WhatsApp or phone.
             </p>
           </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const cleanId = trackOrderId.trim().toUpperCase();
+              if (!cleanId) return;
+              router.push(`/showcase/order/${encodeURIComponent(cleanId)}`);
+            }}
+            className="p-4 border border-[#e6e3dd] bg-[#FAF8F5] flex flex-col sm:flex-row gap-2.5 sm:items-end"
+          >
+            <div className="flex-1">
+              <label className="text-[11px] uppercase tracking-[0.1em] text-[#726d64] block mb-1">
+                Quick Order Track
+              </label>
+              <input
+                value={trackOrderId}
+                onChange={(e) => setTrackOrderId(e.target.value)}
+                placeholder="Enter Order ID (e.g. DFW-100001)"
+                className="w-full h-10 px-3 bg-white border border-[#d5d0c7] text-sm font-mono focus:outline-none focus:border-black"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-10 px-5 bg-black text-white text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer shrink-0"
+            >
+              Track Order →
+            </button>
+          </form>
 
           {ticketCode ? (
             <div className="p-6 border border-[#27AE60] bg-[#FAF8F5] space-y-2">

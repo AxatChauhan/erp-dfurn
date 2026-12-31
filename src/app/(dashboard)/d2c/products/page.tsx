@@ -4,10 +4,12 @@ import { evaluateProductReadiness } from '@/lib/d2c/readiness';
 import ProductListClient, { type AdminProductRow, type AdminSpaceRow } from '@/components/d2c-admin/ProductListClient';
 
 export default async function D2cProductsAdminPage() {
-  const { permissions } = await requireAnyPagePermission(['d2c.view', 'd2c.catalog']);
+  const { session, permissions } = await requireAnyPagePermission(['d2c.view', 'd2c.catalog']);
   const canEdit = hasPermission(permissions, 'd2c.catalog');
+  const canApprove = hasPermission(permissions, 'd2c.pricingApprove');
+  const isSuperAdmin = session.role === 'SUPER_ADMIN';
 
-  const [productsDb, spacesDb, shades, masterProducts] = await Promise.all([
+  const [productsDb, spacesDb, shades, booksDb, masterProducts] = await Promise.all([
     prisma.d2cProduct.findMany({
       take: 150,
       orderBy: [{ isBestseller: 'desc' }, { updatedAt: 'desc' }],
@@ -43,10 +45,21 @@ export default async function D2cProductsAdminPage() {
       },
     }),
     prisma.d2cShade.findMany({ select: { code: true, name: true, isHidden: true } }),
+    prisma.d2cFabricBook.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        shades: {
+          where: { isHidden: false },
+          orderBy: { sortOrder: 'asc' },
+          select: { id: true, code: true, name: true, hex: true, isHidden: true },
+        },
+      },
+    }),
     prisma.masterProduct.findMany({
       take: 200,
       orderBy: { name: 'asc' },
-      select: { id: true, code: true, name: true },
+      select: { id: true, code: true, name: true, baseSellingRate: true, nakedDimensions: true },
     }),
   ]);
 
@@ -89,6 +102,7 @@ export default async function D2cProductsAdminPage() {
       slug: c.slug,
       name: c.name,
       hsnCode: c.hsnCode,
+      masterSpecsJson: c.masterSpecsJson,
       isActive: c.isActive,
       showComingSoon: c.showComingSoon,
       _count: c._count,
@@ -99,8 +113,11 @@ export default async function D2cProductsAdminPage() {
     <ProductListClient
       initialProducts={initialProducts}
       initialSpaces={initialSpaces}
-      masterProducts={masterProducts}
+      books={booksDb}
+      masterProducts={JSON.parse(JSON.stringify(masterProducts))}
       canEdit={canEdit}
+      canApprove={canApprove}
+      isSuperAdmin={isSuperAdmin}
     />
   );
 }

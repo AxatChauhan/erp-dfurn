@@ -223,7 +223,7 @@ export function D2cFooter() {
                 </li>
                 <li>
                   <Link href="/showcase/help" onClick={(e) => handleNav(e, '/showcase/help')} className="hover:text-[#FF7700] transition-colors">
-                    Help &amp; Support
+                    Track Order &amp; Support
                   </Link>
                 </li>
                 <li>

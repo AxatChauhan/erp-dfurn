@@ -14,6 +14,7 @@ const PUBLIC_ALLOW = [
 ];
 
 const PRIVATE_DISALLOW = [
+  '/app',
   '/d2c',
   '/api/',
   '/showcase/checkout',

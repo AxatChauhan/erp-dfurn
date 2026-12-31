@@ -29,6 +29,7 @@ interface MilestoneWizardShellProps {
   errorMsg?: string | null;
   maxWidthClass?: string;
   bodyMinHeightClass?: string;
+  headerActions?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -52,6 +53,7 @@ export default function MilestoneWizardShell({
   errorMsg = null,
   maxWidthClass = 'max-w-[620px]',
   bodyMinHeightClass = 'min-h-[224px]',
+  headerActions,
   children,
 }: MilestoneWizardShellProps) {
   const activeStep = steps[step] || steps[0];
@@ -101,14 +103,17 @@ export default function MilestoneWizardShell({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={`Close ${title}`}
-            className="text-[#8B8778] hover:text-[#000000] cursor-pointer p-1 shrink-0"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerActions}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`Close ${title}`}
+              className="text-[#8B8778] hover:text-[#000000] cursor-pointer p-1 shrink-0"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Horizontal Milestone Progress Pills */}

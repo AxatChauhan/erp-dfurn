@@ -2,9 +2,12 @@
 
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Search } from 'lucide-react';
-import { D2cAdminHeader, PillToggle, StatusBadge, formatRupeesFromPaise, type TriTone } from './AdminUIPrimitives';
+import { useRouter } from 'next/navigation';
+import { ChevronRight, Download, Plus, Search, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { BlockingSaveOverlay, D2cAdminHeader, PillToggle, StatusBadge, formatRupeesFromPaise, type TriTone } from './AdminUIPrimitives';
 import { ORDER_STATUS_LABELS, type D2cOrderStatus } from '@/lib/d2c/order-rules';
+import { downloadCsvRows } from '@/lib/d2c/print-sheets';
 
 const STATUS_TONE: Record<string, TriTone> = {
   awaiting_payment: 'orange',
@@ -23,25 +26,108 @@ export default function OrdersListClient({
   initialOrders: any[];
   counts: Record<string, number>;
 }) {
+  const router = useRouter();
+  const [orders, setOrders] = useState(initialOrders);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [cName, setCName] = useState('');
+  const [cMobile, setCMobile] = useState('');
+  const [cCity, setCCity] = useState('Ahmedabad');
+  const [cPin, setCPin] = useState('380015');
+  const [cAddr, setCAddr] = useState('');
+  const [itemTitle, setItemTitle] = useState('');
+  const [itemQty, setItemQty] = useState('1');
+  const [itemPrice, setItemPrice] = useState('');
+  const [installDate, setInstallDate] = useState('');
 
   const filtered = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
-    return initialOrders.filter((o) => {
+    return orders.filter((o) => {
       if (statusFilter === 'flagged' && !o.flag) return false;
       if (statusFilter !== 'all' && statusFilter !== 'flagged' && o.status !== statusFilter) return false;
       if (q && !`${o.id} ${o.mobile} ${o.customerName}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [initialOrders, statusFilter, deferredSearch]);
+  }, [orders, statusFilter, deferredSearch]);
+
+  const handleCreateOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch('/api/d2c-admin/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: cName,
+          mobile: cMobile,
+          city: cCity,
+          pincode: cPin,
+          addressLine1: cAddr,
+          itemTitle,
+          qty: Number(itemQty || 1),
+          unitInr: Number(itemPrice || 0),
+          installDate: installDate || null,
+          markPaid: true,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        toast.error(d.error || 'Could not create order.');
+        return;
+      }
+      toast.success(`Created Showroom Order ${d.order.id}`);
+      setOrders((prev) => [d.order, ...prev]);
+      setCreateOpen(false);
+      router.push(`/d2c/orders/${encodeURIComponent(d.order.id)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 max-w-[1440px] mx-auto space-y-5">
+      <BlockingSaveOverlay active={saving} />
       <D2cAdminHeader
         title="D2C Orders"
-        subtitle="Every order placed on /showcase, newest first. Open any order to advance production, verify payment flags, issue GST invoices, or refund."
+        subtitle="Every order placed on /showcase or Showroom Assisted desk, newest first."
+        actions={
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsvRows(
+                  'dfurn-d2c-orders.csv',
+                  ['Order ID', 'Customer', 'Mobile', 'Placed Date', 'Install Date', 'Status', 'Total INR', 'Paid INR'],
+                  filtered.map((o) => [
+                    o.id,
+                    o.customerName,
+                    o.mobile,
+                    new Date(o.placedAt).toLocaleDateString('en-IN'),
+                    o.installDate || '',
+                    o.status,
+                    Math.round((o.totalPaise || 0) / 100),
+                    Math.round((o.paidPaise || 0) / 100),
+                  ])
+                )
+              }
+              className="h-9 px-3 rounded-lg border border-[#D8D3CB] bg-white hover:border-[#000000] text-[#000000] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="h-9 px-3.5 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>Showroom Order</span>
+            </button>
+          </div>
+        }
       />
 
       <div className="bg-white border border-[#E5DFD3] rounded-xl p-4 space-y-3">
@@ -134,6 +220,37 @@ export default function OrdersListClient({
         </div>
         </div>
       </div>
+
+      {createOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setCreateOpen(false)}>
+          <form onSubmit={handleCreateOrder} onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-3.5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+              <h2 className="text-[17px] font-bold">New Showroom / Assisted Order</h2>
+              <button type="button" onClick={() => setCreateOpen(false)}><X size={16} /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Customer Name *" className="h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" required />
+              <input value={cMobile} onChange={(e) => setCMobile(e.target.value)} placeholder="10-digit Mobile *" className="h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" required />
+            </div>
+            <input value={cAddr} onChange={(e) => setCAddr(e.target.value)} placeholder="Delivery Address Line *" className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" required />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input value={cCity} onChange={(e) => setCCity(e.target.value)} placeholder="City" className="h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" />
+              <input value={cPin} onChange={(e) => setCPin(e.target.value)} placeholder="Pincode" className="h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" />
+            </div>
+            <input value={itemTitle} onChange={(e) => setItemTitle(e.target.value)} placeholder="Furniture Item / SKU *" className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" required />
+            <div className="grid grid-cols-3 gap-2.5">
+              <input type="number" min={1} value={itemQty} onChange={(e) => setItemQty(e.target.value)} placeholder="Qty" className="h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" required />
+              <input type="number" min={1} value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} placeholder="Unit ₹ *" className="h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]" required />
+              <input type="date" value={installDate} onChange={(e) => setInstallDate(e.target.value)} className="h-10 px-2.5 rounded-lg border border-[#D8D3CB] text-[12px]" />
+            </div>
+            <p className="text-[11px] text-[#6B7280]">Automatically generates GST receipt, syncs an ERP Job Order, and creates a Delivery OTP assignment.</p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setCreateOpen(false)} className="h-9 px-4 rounded-lg border border-[#D8D3CB] text-[13px] cursor-pointer">Cancel</button>
+              <button type="submit" className="h-9 px-4 rounded-lg bg-[#FF7700] text-white text-[13px] font-semibold cursor-pointer">Create &amp; Confirm</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -13,7 +13,7 @@ test.describe('D2C Storefront & Admin Launch Smoke', () => {
     await expect(page.getByTestId('d2c-products-grid')).toBeVisible();
 
     await page.goto('/showcase/login', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('input')).toHaveCount(1);
+    await expect(page.getByPlaceholder('98765 43210')).toBeVisible();
 
     expect(errors).toEqual([]);
   });

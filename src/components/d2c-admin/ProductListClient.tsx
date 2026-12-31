@@ -6,14 +6,9 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  BlockingSaveOverlay,
-  D2cAdminHeader,
-  PillToggle,
-  StatusBadge,
-  formatRupeesFromPaise,
-  type TriTone,
-} from './AdminUIPrimitives';
+import { BlockingSaveOverlay, D2cAdminHeader, PillToggle, StatusBadge, formatRupeesFromPaise, type TriTone } from './AdminUIPrimitives';
+import type { FabricBookLight } from '@/lib/d2c/product-defaults';
+import type { WizardCategoryOption, WizardMasterProductOption } from './CreateProductWizardModal';
 
 const CreateProductWizardModal = dynamic(() => import('./CreateProductWizardModal'), { ssr: false });
 
@@ -43,6 +38,7 @@ export interface AdminSpaceRow {
     slug: string;
     name: string;
     hsnCode: string;
+    masterSpecsJson?: unknown;
     isActive: boolean;
     showComingSoon: boolean;
     _count: { products: number };
@@ -60,13 +56,18 @@ const STATE_TONE: Record<AdminProductRow['readinessState'], { tone: TriTone; lab
 export default function ProductListClient({
   initialProducts,
   initialSpaces,
+  books = [],
   masterProducts,
   canEdit,
+  isSuperAdmin = false,
 }: {
   initialProducts: AdminProductRow[];
   initialSpaces: AdminSpaceRow[];
-  masterProducts: Array<{ id: string; code: string; name: string }>;
+  books?: FabricBookLight[];
+  masterProducts: WizardMasterProductOption[];
   canEdit: boolean;
+  canApprove?: boolean;
+  isSuperAdmin?: boolean;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
@@ -78,10 +79,17 @@ export default function ProductListClient({
   const [wizardOpen, setWizardOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const flatCategories = useMemo(
+  const flatCategories = useMemo<WizardCategoryOption[]>(
     () =>
       spaces.flatMap((sp) =>
-        sp.categories.map((c) => ({ id: c.id, slug: c.slug, name: c.name, spaceName: sp.name }))
+        sp.categories.map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          spaceName: sp.name,
+          hsnCode: c.hsnCode,
+          masterSpecsJson: c.masterSpecsJson,
+        }))
       ),
     [spaces]
   );
@@ -369,10 +377,13 @@ export default function ProductListClient({
         <CreateProductWizardModal
           categories={flatCategories}
           masterProducts={masterProducts}
+          books={books}
           defaultCategoryId={selectedCategoryObj?.id}
-          onCreated={(newSlug) => {
+          isSuperAdmin={isSuperAdmin}
+          onCreated={(newRow) => {
             setWizardOpen(false);
-            router.push(`/d2c/products/${newSlug}`);
+            setProducts((prev) => [newRow, ...prev]);
+            router.refresh();
           }}
           onClose={() => setWizardOpen(false)}
         />

@@ -196,6 +196,34 @@ export default function OrderDetailClient({
               <span>Refund</span>
             </button>
           )}
+          {canEdit && order.status !== 'installed' && order.status !== 'cancelled' && (
+            <button
+              type="button"
+              onClick={async () => {
+                const reason = window.prompt(`Reason to cancel ${order.id}:`);
+                if (!reason) return;
+                setSaving(true);
+                try {
+                  const res = await fetch(`/api/d2c-admin/orders/${encodeURIComponent(order.id)}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'cancel_order', reason }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) toast.error(data.error || 'Could not cancel order.');
+                  else {
+                    toast.success('Order cancelled.');
+                    await reload();
+                  }
+                } finally {
+                  setSaving(false);
+                }
+              }}
+              className="h-9 px-3.5 rounded-lg border border-[#D8D3CB] bg-white hover:border-[#E74C3C] hover:text-[#E74C3C] text-[12.5px] font-semibold cursor-pointer"
+            >
+              Cancel Order
+            </button>
+          )}
         </div>
       </div>
 
@@ -315,6 +343,31 @@ export default function OrderDetailClient({
                   tone="green"
                   label={`ERP Job: ${order.erpJobOrder.jobNumber} (${order.erpJobOrder.productionStatus || order.erpJobOrder.status})`}
                 />
+              </div>
+            )}
+            {order.installAssignment && (
+              <div className="pt-2 border-t border-[#F0ECE4] space-y-1 text-[12px]">
+                <div className="font-bold text-[#000000]">
+                  Install Stage: {String(order.installAssignment.status || 'scheduled').replace(/_/g, ' ')}
+                </div>
+                {order.installAssignment.deliveryOtpCode && (
+                  <div className="text-[#6B7280]">
+                    Handover OTP: <strong className="text-[#000000]">{order.installAssignment.deliveryOtpCode}</strong>
+                    {order.installAssignment.otpVerifiedAt ? ' (Verified)' : ''}
+                  </div>
+                )}
+                {order.installAssignment.vehicle && (
+                  <div className="text-[#6B7280]">Vehicle: {order.installAssignment.vehicle.number}</div>
+                )}
+                {order.installAssignment.customerSignName && (
+                  <div className="text-[#27AE60] font-semibold">
+                    Signed off by {order.installAssignment.customerSignName}
+                    {order.installAssignment.customerRating ? ` (${order.installAssignment.customerRating}/5)` : ''}
+                  </div>
+                )}
+                <Link href="/d2c/logistics" className="inline-block font-semibold text-[#FF7700] hover:underline pt-1">
+                  Manage in Delivery &amp; Crew →
+                </Link>
               </div>
             )}
           </section>

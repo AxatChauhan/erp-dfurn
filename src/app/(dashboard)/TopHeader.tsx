@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, Search } from 'lucide-react';
 import LogoutButton from './LogoutButton';
+import ErpGlobalSearchModal from '@/components/ErpGlobalSearchModal';
 
 interface NotificationRow {
   id: string;
@@ -19,6 +20,7 @@ interface NotificationRow {
 export default function TopHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -26,6 +28,7 @@ export default function TopHeader({ userName }: { userName: string }) {
   if (pathname.includes('/lead-engine') || pathname.includes('/leads')) pageTitle = 'Sales · Autonomous Lead Engine';
   if (pathname.includes('/enquiries')) pageTitle = 'Enquiries Pipeline';
   if (pathname.includes('/quotations')) pageTitle = 'Quotations';
+  if (pathname.includes('/job-orders')) pageTitle = 'Production Job Orders';
   if (pathname.includes('/clients')) pageTitle = 'Clients Directory';
   if (pathname.includes('/inventory')) pageTitle = 'Main Inventory & Raw Materials';
   if (pathname.startsWith('/d2c/analytics')) pageTitle = 'D2C Site Analytics & Retention';
@@ -53,7 +56,17 @@ export default function TopHeader({ userName }: { userName: string }) {
   useEffect(() => {
     loadNotifications();
     const timer = setInterval(loadNotifications, 30_000);
-    return () => clearInterval(timer);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   const markRead = async (id?: string) => {
@@ -72,6 +85,21 @@ export default function TopHeader({ userName }: { userName: string }) {
       <h1 className="text-[22px] font-bold text-gray-900 tracking-tight">{pageTitle}</h1>
 
       <div className="flex items-center gap-3 relative">
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="h-10 px-3 rounded-full bg-white border border-[#E5DFD3] hover:border-[#000000] text-[12.5px] text-[#6B7280] flex items-center gap-2 transition-colors cursor-pointer"
+          title="Quick Search (Ctrl+K)"
+        >
+          <Search size={14} className="text-[#333333]" />
+          <span className="hidden sm:inline">Search ERP...</span>
+          <kbd className="hidden md:inline text-[10px] font-mono bg-[#FAF8F5] border border-[#E5DFD3] px-1.5 py-0.5 rounded text-[#333333]">
+            Ctrl K
+          </kbd>
+        </button>
+
+        <ErpGlobalSearchModal mode="desktop" open={searchOpen} onClose={() => setSearchOpen(false)} />
+
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}

@@ -13,6 +13,7 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/auth') ||
+    pathname === '/api/health' ||
     pathname === '/api/telephony/call-log' ||
     pathname === '/api/telephony/recording' ||
     pathname === '/api/telephony/site-photos' ||

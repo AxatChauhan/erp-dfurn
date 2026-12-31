@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAnyPermissionApi, requirePermissionApi } from '@/lib/rbac/server-access';
 import { advanceD2cOrderStatus } from '@/lib/d2c/orders-service';
+import { rescheduleOrderInstallation } from '@/lib/d2c/logistics-service';
+import { releaseOrderMaterialReservationsTx } from '@/lib/inventory/bom-explosion';
 import { logD2cAudit } from '@/lib/d2c/audit';
 
 export async function GET(
@@ -89,6 +91,61 @@ export async function PATCH(
       entity: 'order',
       entityId: orderId,
       after: { note },
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'reschedule_install') {
+    const res = await rescheduleOrderInstallation({
+      orderId,
+      installDate: String(body.installDate || ''),
+      installTime: String(body.installTime || ''),
+      reason: String(body.reason || 'Admin reschedule'),
+      actor: { userId: auth.ctx.session.userId, name: auth.ctx.session.name },
+    });
+    if (!res.ok) return NextResponse.json({ error: res.error }, { status: res.status });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === 'cancel_order') {
+    if (auth.ctx.session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Only Super Admin can directly cancel orders.' }, { status: 403 });
+    }
+    const reason = String(body.reason || 'Admin cancellation').replaceAll('\u2014', '·').trim();
+    const existing = await prisma.d2cOrder.findUnique({ where: { id: orderId } });
+    if (!existing) return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+    if (existing.status === 'cancelled') {
+      return NextResponse.json({ error: 'Order is already cancelled.' }, { status: 400 });
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.d2cOrder.update({
+        where: { id: orderId },
+        data: { status: 'cancelled', cancelledAt: new Date(), cancelReason: reason },
+      });
+      if (existing.erpJobOrderId) {
+        await tx.jobOrder.update({
+          where: { id: existing.erpJobOrderId },
+          data: { status: 'Cancelled', cancelledReason: reason },
+        });
+      }
+      await tx.d2cOrderNote.create({
+        data: {
+          orderId,
+          authorId: auth.ctx.session.userId,
+          authorName: auth.ctx.session.name,
+          text: `Order cancelled by Admin: ${reason}`,
+        },
+      });
+      await releaseOrderMaterialReservationsTx(tx, orderId, `Cancelled: ${reason}`);
+    });
+    await logD2cAudit({
+      actorUserId: auth.ctx.session.userId,
+      actorName: auth.ctx.session.name,
+      area: 'Orders',
+      action: `Cancelled order ${orderId}`,
+      entity: 'order',
+      entityId: orderId,
+      after: { reason },
     });
     return NextResponse.json({ ok: true });
   }

@@ -363,6 +363,24 @@ export default function CmsSettingsClient({
                   className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
                 />
               </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Google Analytics 4 ID (G-...)</label>
+                <input
+                  value={config.ga4Id || ''}
+                  onChange={(e) => setConfig({ ...config, ga4Id: e.target.value })}
+                  placeholder="G-XXXXXXXXXX"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Meta Pixel ID</label>
+                <input
+                  value={config.metaPixelId || ''}
+                  onChange={(e) => setConfig({ ...config, metaPixelId: e.target.value })}
+                  placeholder="123456789012345"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D8D3CB] text-[13px]"
+                />
+              </div>
             </div>
           </div>
 

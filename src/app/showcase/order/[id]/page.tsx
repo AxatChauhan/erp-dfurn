@@ -21,6 +21,22 @@ interface OrderDetailPayload {
   isOwner: boolean;
   canSelfCancel?: boolean;
   customerName: string;
+  installInfo?: {
+    status: string;
+    statusLabel: string;
+    crewNames: string[];
+    vehicleNumber: string | null;
+    partnerName: string | null;
+    deliveryOtpCode: string | null;
+    otpVerified: boolean;
+    checklistDoneCount: number;
+    checklistTotalCount: number;
+    checklist: Array<{ key: string; label: string; done: boolean }>;
+    afterPhotoUrls: string[];
+    customerSignName: string | null;
+    customerRating: number | null;
+    customerFeedback: string | null;
+  } | null;
   documents: Array<{ id: string; number: string; kind: string }>;
   lines: Array<{
     id: string;
@@ -45,6 +61,9 @@ export default function ShowcaseOrderTrackingPage() {
   const [claimOpen, setClaimOpen] = useState(false);
   const [claimTopic, setClaimTopic] = useState('Transit Damage / Replacement');
   const [claimMsg, setClaimMsg] = useState('');
+  const [ratingVal, setRatingVal] = useState(5);
+  const [feedbackVal, setFeedbackVal] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
 
   const loadOrder = useCallback(() => {
     if (!orderId) return;
@@ -235,9 +254,100 @@ export default function ShowcaseOrderTrackingPage() {
               )}
 
               {order.installDate ? (
-                <div className="p-4 bg-[#FAF8F5] border border-[#e6e3dd] text-sm">
-                  Scheduled Delivery &amp; Crew Assembly:{' '}
-                  <strong>{order.installDate}</strong> ({order.installTime || 'TBD'})
+                <div className="p-4 bg-[#FAF8F5] border border-[#e6e3dd] space-y-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      Scheduled Delivery &amp; Crew Assembly:{' '}
+                      <strong>{order.installDate}</strong> ({order.installTime || 'TBD'})
+                    </div>
+                    {order.installInfo && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-black text-white">
+                        {order.installInfo.statusLabel}
+                      </span>
+                    )}
+                  </div>
+                  {order.installInfo && (
+                    <div className="text-xs text-[#5a564f] space-y-1.5 pt-1 border-t border-[#e6e3dd]">
+                      {(order.installInfo.crewNames.length > 0 || order.installInfo.vehicleNumber) && (
+                        <div>
+                          Assigned Team:{' '}
+                          <strong>{order.installInfo.crewNames.join(', ') || order.installInfo.partnerName || 'D\'furn Crew'}</strong>
+                          {order.installInfo.vehicleNumber ? ` · Vehicle ${order.installInfo.vehicleNumber}` : ''}
+                        </div>
+                      )}
+                      {order.installInfo.deliveryOtpCode && (
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#141311] text-[#141311]">
+                          <span>Handover OTP for Installation Crew:</span>
+                          <strong className="font-mono text-sm tracking-widest text-[#FF7700]">
+                            {order.installInfo.deliveryOtpCode}
+                          </strong>
+                        </div>
+                      )}
+                      {order.installInfo.status === 'installed' && (
+                        <div className="space-y-2 pt-1">
+                          <div className="text-[#27AE60] font-semibold">
+                            Installed &amp; Signed Off ({order.installInfo.checklistDoneCount}/{order.installInfo.checklistTotalCount} checks verified)
+                            {order.installInfo.customerSignName ? ` · Receiver: ${order.installInfo.customerSignName}` : ''}
+                          </div>
+                          {order.installInfo.afterPhotoUrls.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {order.installInfo.afterPhotoUrls.map((u, idx) => (
+                                <a key={idx} href={u} target="_blank" rel="noopener noreferrer" className="w-16 h-16 border border-[#e6e3dd] overflow-hidden">
+                                  <img src={u} alt={`Installed proof ${idx + 1}`} className="w-full h-full object-cover" />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                          {order.isOwner && !order.installInfo.customerRating && !feedbackSent && (
+                            <form
+                              onSubmit={async (e) => {
+                                e.preventDefault();
+                                setBusy(true);
+                                try {
+                                  const res = await fetch(`/api/showcase/order/${encodeURIComponent(order.id)}`, {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ rating: ratingVal, feedback: feedbackVal }),
+                                  });
+                                  if (res.ok) {
+                                    toast.success('Thank you for rating your installation!');
+                                    setFeedbackSent(true);
+                                    loadOrder();
+                                  }
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                              className="pt-2 border-t border-[#e6e3dd] flex flex-wrap items-center gap-2"
+                            >
+                              <select
+                                value={ratingVal}
+                                onChange={(e) => setRatingVal(Number(e.target.value))}
+                                className="h-9 px-2.5 border border-[#cfc7b8] bg-white text-xs"
+                              >
+                                {[5, 4, 3, 2, 1].map((n) => (
+                                  <option key={n} value={n}>{n} Star{n > 1 ? 's' : ''}</option>
+                                ))}
+                              </select>
+                              <input
+                                value={feedbackVal}
+                                onChange={(e) => setFeedbackVal(e.target.value)}
+                                placeholder="Share installation feedback (optional)"
+                                className="flex-1 min-w-[180px] h-9 px-3 border border-[#cfc7b8] bg-white text-xs"
+                              />
+                              <button
+                                type="submit"
+                                disabled={busy}
+                                className="h-9 px-4 rounded-full bg-black text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Submit Rating
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : null}
 

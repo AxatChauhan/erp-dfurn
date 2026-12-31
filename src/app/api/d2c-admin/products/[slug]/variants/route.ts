@@ -182,3 +182,77 @@ export async function PATCH(
   revalidateD2cTags(['catalog']);
   return NextResponse.json({ ok: true, verifiedIds, skippedSelf });
 }
+
+export async function PUT(
+  req: Request,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const auth = await requirePermissionApi(req, 'd2c.catalog');
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const { slug } = await context.params;
+  const product = await prisma.d2cProduct.findUnique({ where: { slug } });
+  if (!product) {
+    return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const mrpInr = Number(body?.mrpInr || 0);
+  const discountPct = Math.max(0, Math.min(90, Math.round(Number(body?.discountPct ?? 0))));
+  const sizeCode = body?.sizeCode && body.sizeCode !== 'all' ? String(body.sizeCode) : undefined;
+  const variantKeys = Array.isArray(body?.variantKeys) ? body.variantKeys.map(String) : undefined;
+  const autoVerify = Boolean(body?.autoVerify) && auth.ctx.session.role === 'SUPER_ADMIN';
+
+  if (!(mrpInr > 0)) {
+    return NextResponse.json({ error: 'Enter a valid MRP in INR greater than 0.' }, { status: 400 });
+  }
+
+  const targets = await prisma.d2cProductVariant.findMany({
+    where: {
+      productId: product.id,
+      isActive: true,
+      ...(sizeCode ? { sizeCode } : {}),
+      ...(variantKeys && variantKeys.length > 0 ? { variantKey: { in: variantKeys } } : {}),
+    },
+    select: { id: true, variantKey: true },
+  });
+
+  if (targets.length === 0) {
+    return NextResponse.json({ error: 'No matching active variants to update.' }, { status: 404 });
+  }
+
+  const pricePatch = buildVariantPriceEditPatch({
+    mrpPaise: Math.round(mrpInr * 100),
+    discountPct,
+    actorId: auth.ctx.session.userId,
+    actorName: auth.ctx.session.name,
+  });
+
+  const verifyPatch = autoVerify
+    ? {
+        checkedById: auth.ctx.session.userId,
+        checkedByName: auth.ctx.session.name,
+        checkedAt: new Date(),
+        checkedMrpPaise: pricePatch.mrpPaise,
+        checkedDiscountPct: pricePatch.discountPct,
+      }
+    : {};
+
+  await prisma.d2cProductVariant.updateMany({
+    where: { id: { in: targets.map((t) => t.id) } },
+    data: { ...pricePatch, ...verifyPatch },
+  });
+
+  await logD2cAudit({
+    actorUserId: auth.ctx.session.userId,
+    actorName: auth.ctx.session.name,
+    area: 'Products',
+    action: `Bulk priced ${targets.length} variants on ${slug} at ₹${Math.round(mrpInr)} (${discountPct}% off)`,
+    entity: 'product',
+    entityId: slug,
+    after: { count: targets.length, sizeCode: sizeCode || 'all', mrpInr, discountPct, autoVerify },
+  });
+
+  revalidateD2cTags(['catalog']);
+  return NextResponse.json({ ok: true, updatedCount: targets.length });
+}

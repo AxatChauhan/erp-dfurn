@@ -50,6 +50,8 @@ export async function PUT(req: Request) {
         announcementActive: Boolean(body.announcementActive),
         defaultSeoTitle: String(body.defaultSeoTitle || ''),
         defaultSeoDescription: String(body.defaultSeoDescription || ''),
+        ga4Id: String(body.ga4Id || '').trim(),
+        metaPixelId: String(body.metaPixelId || '').trim(),
         freeShippingThresholdPaise: Math.max(0, Math.round(Number(body.freeShippingThresholdInr ?? 50000) * 100)),
         perSlotCapacity: Math.max(1, Math.min(20, Math.round(Number(body.perSlotCapacity ?? 2)))),
         installLeadDays: Math.max(0, Math.min(60, Math.round(Number(body.installLeadDays ?? 14)))),
@@ -79,6 +81,8 @@ export async function PUT(req: Request) {
         ...(body.announcementActive !== undefined ? { announcementActive: Boolean(body.announcementActive) } : {}),
         ...(body.defaultSeoTitle !== undefined ? { defaultSeoTitle: String(body.defaultSeoTitle) } : {}),
         ...(body.defaultSeoDescription !== undefined ? { defaultSeoDescription: String(body.defaultSeoDescription) } : {}),
+        ...(body.ga4Id !== undefined ? { ga4Id: String(body.ga4Id).trim() } : {}),
+        ...(body.metaPixelId !== undefined ? { metaPixelId: String(body.metaPixelId).trim() } : {}),
         ...(body.freeShippingThresholdInr !== undefined
           ? { freeShippingThresholdPaise: Math.max(0, Math.round(Number(body.freeShippingThresholdInr) * 100)) }
           : {}),

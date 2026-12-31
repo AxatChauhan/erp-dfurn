@@ -25,6 +25,7 @@ export default function ProductVariantsTab({
   priceEdits,
   setPriceEdits,
   onSaveVariant,
+  onBulkPrice,
   onVerifyVariants,
   onUploadCutout,
   onBulkUploadCutouts,
@@ -51,6 +52,7 @@ export default function ProductVariantsTab({
     React.SetStateAction<Record<string, { mrpInr: string; discountPct: string; erpVariantId?: string }>>
   >;
   onSaveVariant: (v: any) => void;
+  onBulkPrice?: (sizeCode: string, mrpInr: number, discountPct: number) => void;
   onVerifyVariants: (keys: string[]) => void;
   onUploadCutout: (variantKey: string, file: File) => void;
   onBulkUploadCutouts: (files: FileList) => void;
@@ -58,6 +60,9 @@ export default function ProductVariantsTab({
   const [sizeFilter, setSizeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<VariantFilter>('all');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [bulkSize, setBulkSize] = useState<string>('all');
+  const [bulkMrp, setBulkMrp] = useState<string>('');
+  const [bulkDisc, setBulkDisc] = useState<string>('15');
 
   const activeVariants = useMemo(() => variants.filter((v) => v.isActive !== false), [variants]);
   const shadeByCode = useMemo(() => new Map(shades.map((s) => [s.code, s])), [shades]);
@@ -246,6 +251,61 @@ export default function ProductVariantsTab({
           </select>
         </div>
       </div>
+
+      {/* Quick Bulk Price Bar + ERP BOM Strip */}
+      {canEdit && onBulkPrice && activeVariants.length > 0 && (
+        <div className="bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5 text-[12px]">
+          <span className="font-bold text-[#000000]">1-Click Bulk Price:</span>
+          <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+            <select
+              value={bulkSize}
+              onChange={(e) => setBulkSize(e.target.value)}
+              className="h-8 px-2.5 rounded-lg border border-[#D8D3CB] bg-white text-[12px]"
+            >
+              <option value="all">All Sizes ({activeVariants.length})</option>
+              {sizes.map((s) => (
+                <option key={s.code} value={s.code}>{s.label}</option>
+              ))}
+            </select>
+            <div className="relative">
+              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#6B7280]">₹</span>
+              <input
+                type="number"
+                min={100}
+                value={bulkMrp}
+                onChange={(e) => setBulkMrp(e.target.value)}
+                placeholder="MRP (₹)"
+                aria-label="Bulk MRP in Rupees"
+                className="w-28 h-8 pl-5 pr-2.5 rounded-lg border border-[#D8D3CB] bg-white text-[12px]"
+              />
+            </div>
+            <div className="relative">
+              <input
+                type="number"
+                min={0}
+                max={90}
+                value={bulkDisc}
+                onChange={(e) => setBulkDisc(e.target.value)}
+                placeholder="0"
+                aria-label="Bulk Discount percent"
+                className="w-24 h-8 pl-2.5 pr-9 rounded-lg border border-[#D8D3CB] bg-white text-[12px]"
+              />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#6B7280]">% off</span>
+            </div>
+            <button
+              type="button"
+              disabled={!(Number(bulkMrp) > 0)}
+              onClick={() => {
+                onBulkPrice(bulkSize, Number(bulkMrp), Number(bulkDisc || 0));
+                setBulkMrp('');
+              }}
+              className="h-8 px-3.5 rounded-lg bg-[#FF7700] disabled:opacity-40 text-white text-[12px] font-semibold cursor-pointer"
+            >
+              Apply to Shades
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]">
         <div>

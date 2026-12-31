@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 test('Lead Engine Production Suite: Configuration & Zero Outreach Script Policy', () => {
-  const { LEAD_CATEGORIES, ZONES, getWhatsAppBrandIntroMessage } = require('../src/lib/lead-engine/config');
+  const { LEAD_CATEGORIES, ZONES, getWhatsAppBrandIntroMessage } = require('../src/lib/lead-engine/config.ts');
 
   // Verify core commercial B2B categories exist
   assert.ok(LEAD_CATEGORIES.TOWER_SWEEP, 'TOWER_SWEEP category must exist');
@@ -28,7 +28,7 @@ test('Lead Engine Production Suite: Configuration & Zero Outreach Script Policy'
 });
 
 test('Lead Engine Production Suite: Phone Normalization & WhatsApp Detection', () => {
-  const { normalizeIndianPhone } = require('../src/lib/lead-engine/enricher');
+  const { normalizeIndianPhone } = require('../src/lib/lead-engine/enricher.ts');
 
   // Standard 10-digit Indian mobile
   const r1 = normalizeIndianPhone('9898123456');
@@ -46,7 +46,7 @@ test('Lead Engine Production Suite: Phone Normalization & WhatsApp Detection', (
 });
 
 test('Lead Engine Production Suite: 5D Composite Scoring & Tier Calculation', () => {
-  const { computeLeadScore } = require('../src/lib/lead-engine/scorer');
+  const { computeLeadScore } = require('../src/lib/lead-engine/scorer.ts');
 
   // Tier A+ Lead (High Commercial Fit + Decision Maker + WhatsApp + Email + Rating)
   const tierAPlus = computeLeadScore(

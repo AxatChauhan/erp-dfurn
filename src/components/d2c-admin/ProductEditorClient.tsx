@@ -405,6 +405,65 @@ export default function ProductEditorClient({
     }
   };
 
+  const handleBulkPrice = async (sizeCode: string, mrpInr: number, discountPct: number) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/d2c-admin/products/${product.slug}/variants`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sizeCode,
+          mrpInr,
+          discountPct,
+          autoVerify: canApprove,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Bulk pricing failed.');
+        return;
+      }
+      toast.success(`Applied MRP ₹${mrpInr.toLocaleString('en-IN')} across ${data.updatedCount} variant(s).`);
+      await reloadProduct();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAutoFillCopy = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/d2c-admin/products/${product.slug}/ai-draft`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.draft) {
+        const d = data.draft;
+        const nextSeoTitle = seoTitle.trim() || d.seoTitle;
+        const nextSeoDesc = seoDescription.trim() || d.seoDescription;
+        const nextIntro = intro.trim() || d.intro;
+        const nextPara = paragraphsText.trim() || (d.descriptionParagraphs || []).join('\n\n');
+        const nextHi = highlightsText.trim() || (d.highlights || []).join('\n');
+        const nextAlt = { ...(d.altTexts || {}), ...altTexts };
+        setSeoTitle(nextSeoTitle);
+        setSeoDescription(nextSeoDesc);
+        setIntro(nextIntro);
+        setParagraphsText(nextPara);
+        setHighlightsText(nextHi);
+        setAltTexts(nextAlt);
+        toast.success('Filled empty SEO, highlights & shade alt texts. Saving...');
+        await saveProductFields({
+          seoTitle: nextSeoTitle,
+          seoDescription: nextSeoDesc,
+          intro: nextIntro,
+          descriptionParagraphs: nextPara.split(/\n{2,}/).filter(Boolean),
+          highlights: nextHi.split('\n').filter(Boolean),
+          altTextsJson: nextAlt,
+        });
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const verifyVariants = async (keys: string[]) => {
     if (!keys.length) return;
     setSaving(true);
@@ -642,29 +701,46 @@ export default function ProductEditorClient({
         </div>
       </div>
 
-      {/* 6-Check Readiness Bar */}
-      <div className="bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl p-4">
-        <div className="text-[11.5px] font-bold uppercase tracking-wider text-[#333333] mb-2.5">
-          6-Point Storefront Readiness Gate
+      {/* Slim 1-Line Readiness Strip (click any check to jump directly to its step) */}
+      <div className="bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11.5px] font-bold uppercase tracking-wider text-[#333333] mr-1">
+            Readiness ({readiness.checks.filter((c) => c.ok).length}/6):
+          </span>
+          {readiness.checks.map((ck) => {
+            const targetTab: EditorTab =
+              ck.id === 'shades' || ck.id === 'sizes'
+                ? 'specs'
+                : ck.id === 'variants' || ck.id === 'main'
+                  ? 'variants'
+                  : 'copy';
+            return (
+              <button
+                key={ck.id}
+                type="button"
+                title={ck.why}
+                onClick={() => setTab(targetTab)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 border cursor-pointer transition-colors ${
+                  ck.ok
+                    ? 'bg-[#EAF9F0] text-[#1E8449] border-[#BBF7D0]'
+                    : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] hover:border-[#B91C1C]'
+                }`}
+              >
+                {ck.ok ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                <span>{ck.label}</span>
+              </button>
+            );
+          })}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {readiness.checks.map((ck) => (
-            <div
-              key={ck.id}
-              className="bg-white border border-[#E5DFD3] rounded-lg px-3 py-2 flex items-start gap-2.5"
-            >
-              {ck.ok ? (
-                <CheckCircle2 size={16} className="text-[#27AE60] shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle size={16} className="text-[#E74C3C] shrink-0 mt-0.5" />
-              )}
-              <div className="min-w-0">
-                <div className="text-[12.5px] font-bold text-[#000000]">{ck.label}</div>
-                <div className="text-[11.5px] text-[#6B7280]">{ck.why}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {canEdit && readiness.checks.some((c) => !c.ok && (c.id === 'text' || c.id === 'alt')) && (
+          <button
+            type="button"
+            onClick={handleAutoFillCopy}
+            className="h-7 px-3 rounded-lg bg-[#000000] text-white text-[11px] font-semibold cursor-pointer"
+          >
+            Auto-Fill Copy &amp; Alt Text
+          </button>
+        )}
       </div>
 
       {/* 5 Tabs (Black Active) */}
@@ -748,6 +824,7 @@ export default function ProductEditorClient({
           priceEdits={priceEdits}
           setPriceEdits={setPriceEdits}
           onSaveVariant={saveVariantPrice}
+          onBulkPrice={handleBulkPrice}
           onVerifyVariants={verifyVariants}
           onUploadCutout={handleUploadVariantCutout}
           onBulkUploadCutouts={handleBulkUploadCutouts}
@@ -948,6 +1025,48 @@ export default function ProductEditorClient({
           setAltTexts={setAltTexts}
         />
       )}
+
+      {/* Guided Step Navigation Bar */}
+      <div className="bg-[#FAF8F5] border border-[#E5DFD3] rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          disabled={tab === 'specs'}
+          onClick={() => {
+            const order: EditorTab[] = ['specs', 'variants', 'options', 'media', 'copy'];
+            const idx = order.indexOf(tab);
+            if (idx > 0) setTab(order[idx - 1]);
+          }}
+          className="h-9 px-3.5 rounded-lg border border-[#D8D3CB] bg-white disabled:opacity-40 text-[12.5px] font-semibold cursor-pointer"
+        >
+          ← Previous Step
+        </button>
+
+        <div className="flex items-center gap-2">
+          {canEdit && tab !== 'copy' && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (isDirty) await saveProductFields();
+                const order: EditorTab[] = ['specs', 'variants', 'options', 'media', 'copy'];
+                const idx = order.indexOf(tab);
+                if (idx >= 0 && idx < order.length - 1) setTab(order[idx + 1]);
+              }}
+              className="h-9 px-4 rounded-lg bg-[#FF7700] hover:bg-[#e56a00] text-white text-[12.5px] font-semibold cursor-pointer"
+            >
+              {isDirty ? 'Save & Continue →' : 'Continue →'}
+            </button>
+          )}
+          {canEdit && tab === 'copy' && (
+            <button
+              type="button"
+              onClick={() => saveProductFields()}
+              className="h-9 px-4 rounded-lg bg-[#27AE60] hover:bg-[#219150] text-white text-[12.5px] font-semibold cursor-pointer"
+            >
+              Save Final Copy &amp; Check Live Status
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
