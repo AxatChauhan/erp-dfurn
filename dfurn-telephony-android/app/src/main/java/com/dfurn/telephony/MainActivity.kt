@@ -2201,7 +2201,10 @@ class MainActivity : AppCompatActivity() {
             com.dfurn.telephony.erp.HomeAndModulesController(ErpModuleId.MODULES, erpHostBridge, lifecycleScope),
             com.dfurn.telephony.erp.EnquiriesController(erpHostBridge, lifecycleScope),
             com.dfurn.telephony.erp.QuotationsController(erpHostBridge, lifecycleScope),
-            com.dfurn.telephony.erp.ClientsController(erpHostBridge, lifecycleScope)
+            com.dfurn.telephony.erp.ClientsController(erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.DeliveryController(erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.OrdersController(erpHostBridge, lifecycleScope),
+            com.dfurn.telephony.erp.JobOrdersController(erpHostBridge, lifecycleScope)
         )
         list.forEach { erpControllers[it.moduleId] = it }
     }

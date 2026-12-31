@@ -171,4 +171,43 @@ class ErpRbacAndRoutingTest {
         val inr = ErpUiUtils.formatInr(125000.0)
         assertTrue(inr.contains("1,25,000") || inr.contains("125,000"))
     }
+
+    @Test
+    fun `ErpApiGateway handles Delivery, Orders, JobOrders, and multipart proof upload`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"ok":true,"schedule":[{"id":"DFW-101","customerName":"Rohan","installDate":"2026-12-31"}],"crew":[],"vehicles":[],"partners":[],"kpis":{"todayCount":1}}"""
+        ))
+        val deliv = ErpApiGateway.getJson("/api/d2c-admin/logistics").getOrThrow()
+        assertEquals(1, deliv.getJSONObject("kpis").getInt("todayCount"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"ok":true,"rows":[{"id":"DFW-101","customerName":"Rohan","totalPaise":2500000,"status":"confirmed"}]}"""
+        ))
+        val ord = ErpApiGateway.getJson("/api/d2c-admin/orders").getOrThrow()
+        assertEquals(2500000, ord.getJSONArray("rows").getJSONObject(0).getInt("totalPaise"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"ok":true,"jobOrders":[{"id":"j1","jobNumber":"JOB-2026-01","status":"In Progress"}]}"""
+        ))
+        val jobs = ErpApiGateway.getJson("/api/job-orders").getOrThrow()
+        assertEquals("JOB-2026-01", jobs.getJSONArray("jobOrders").getJSONObject(0).getString("jobNumber"))
+        repeat(3) { server.takeRequest() }
+
+        val tmp = kotlin.io.path.createTempFile("proof", ".jpg").toFile().apply {
+            writeBytes(byteArrayOf(0x01, 0x02, 0x03))
+            deleteOnExit()
+        }
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok":true,"url":"/uploads/test.jpg"}"""))
+        val up = ErpApiGateway.uploadMultipartFile(
+            path = "/api/d2c-admin/logistics/proof-photo",
+            fieldName = "file",
+            file = tmp,
+            mimeType = "image/jpeg",
+            extraFields = mapOf("orderId" to "DFW-101", "phase" to "after")
+        ).getOrThrow()
+        assertEquals("/uploads/test.jpg", up.getString("url"))
+        val req = server.takeRequest()
+        assertEquals("/api/d2c-admin/logistics/proof-photo", req.path)
+        assertTrue(req.getHeader("Content-Type")?.contains("multipart/form-data") == true)
+    }
 }
