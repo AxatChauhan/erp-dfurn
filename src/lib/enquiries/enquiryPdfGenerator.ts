@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/dates';
+import { isDfurnNativeApp, saveBase64InNativeApp } from '@/lib/mobile-native-bridge';
 import { numberToWordsINR } from '@/lib/quotations/quotePdfGenerator';
 
 export interface EnquiryPdfOptions {
@@ -292,6 +293,13 @@ export async function generateEnquiryPDF(
   const targetFileName = options.fileName || `DFurn_Enquiry_${cleanCode}.pdf`;
 
   if (options.autoDownload !== false) {
+    if (isDfurnNativeApp()) {
+      const dataUrl = doc.output('datauristring');
+      const base64 = dataUrl.split(',')[1] || '';
+      if (saveBase64InNativeApp(base64, targetFileName, 'application/pdf')) {
+        return;
+      }
+    }
     doc.save(targetFileName);
   }
 }

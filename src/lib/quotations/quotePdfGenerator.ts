@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/dates';
+import { isDfurnNativeApp, saveBase64InNativeApp } from '@/lib/mobile-native-bridge';
 import { versionLabelOf } from './quoteService';
 
 /**
@@ -497,6 +498,13 @@ export async function generateQuotationPDF(
     options.fileName || `Quotation-${sanitizedNum}-${versionLabel}.pdf`;
 
   if (options.autoDownload !== false) {
+    if (isDfurnNativeApp()) {
+      const dataUrl = doc.output('datauristring');
+      const base64 = dataUrl.split(',')[1] || '';
+      if (saveBase64InNativeApp(base64, finalFileName, 'application/pdf')) {
+        return;
+      }
+    }
     doc.save(finalFileName);
   }
 }

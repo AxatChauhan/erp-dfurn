@@ -7,6 +7,7 @@ import { Bell, CheckCheck, LogOut, Search, WifiOff } from 'lucide-react';
 import { useMobileApp } from '../MobileAppContext';
 import { resolveMobileAppTitle } from '../routeTitles';
 import ErpGlobalSearchModal from '@/components/ErpGlobalSearchModal';
+import { notifyNativeLogout } from '@/lib/mobile-native-bridge';
 
 interface NotificationItem {
   id: string;
@@ -82,6 +83,7 @@ export default function MobileTopBar() {
     } catch {
       // ignore
     }
+    notifyNativeLogout();
     window.location.href = '/login';
   };
 
