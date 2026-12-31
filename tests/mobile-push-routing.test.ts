@@ -80,9 +80,12 @@ describe('mapHrefToMobileRoute', () => {
     assert.equal(mapHrefToMobileRoute(), '/app');
   });
 
-  it('preserves an already-mobile /app href when data.route is omitted', () => {
+  it('preserves an already-mobile /app href when data.route is omitted and rejects unsafe routes', () => {
     assert.equal(mapHrefToMobileRoute('/app/quotations'), '/app/quotations');
     assert.equal(mapHrefToMobileRoute('  /app/delivery  '), '/app/delivery');
+    assert.equal(mapHrefToMobileRoute('/app-evil'), '/app');
+    assert.equal(mapHrefToMobileRoute('/unknown', { route: '/app/../login' }), '/app');
+    assert.equal(mapHrefToMobileRoute('/unknown', { route: '/app//evil.com' }), '/app');
   });
 
   it('short-circuits empty user and role arrays without sending', async () => {

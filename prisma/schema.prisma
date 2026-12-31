@@ -1715,17 +1715,37 @@ model D2cLogisticsVehicle {
 }
 
 model D2cInstallAssignment {
-  orderId   String               @id
-  order     D2cOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  crewIds   String[]             @default([])
-  vehicleId String?
-  vehicle   D2cLogisticsVehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
-  partnerId String?
-  partner   D2cLogisticsPartner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
-  updatedAt DateTime             @updatedAt
+  orderId               String               @id
+  order                 D2cOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  crewIds               String[]             @default([])
+  vehicleId             String?
+  vehicle               D2cLogisticsVehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  partnerId             String?
+  partner               D2cLogisticsPartner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  status                String               @default("scheduled") // scheduled | in_transit | arrived | installing | installed | issue_reported
+  deliveryOtpCode       String?
+  otpVerifiedAt         DateTime?
+  checklistJson         Json                 @default("[]")
+  beforePhotoUrls       String[]             @default([])
+  afterPhotoUrls        String[]             @default([])
+  customerSignName      String?
+  customerSignConfirmed Boolean              @default(false)
+  customerRating        Int?
+  customerFeedback      String?              @db.Text
+  crewNotes             String?              @db.Text
+  snagNotes             String?              @db.Text
+  dispatchedAt          DateTime?
+  arrivedAt             DateTime?
+  completedAt           DateTime?
+  rescheduledCount      Int                  @default(0)
+  rescheduleReason      String?
+  updatedById           String?
+  updatedByName         String?
+  updatedAt             DateTime             @updatedAt
 
   @@index([vehicleId])
   @@index([partnerId])
+  @@index([status])
 }
 
 model D2cSupportTicket {

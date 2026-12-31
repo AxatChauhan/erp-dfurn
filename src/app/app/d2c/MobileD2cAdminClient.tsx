@@ -84,6 +84,9 @@ export default function MobileD2cAdminClient({
       if (res.ok) {
         setCoupons((prev) => prev.map((x) => (x.code === c.code ? { ...x, active: !c.active } : x)));
         toast.success(`Coupon ${c.code} ${!c.active ? 'activated' : 'paused'}.`);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Could not update coupon.');
       }
     } finally {
       setBusy(false);
@@ -130,6 +133,9 @@ export default function MobileD2cAdminClient({
       if (res.ok) {
         setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
         toast.success(`Ticket ${status}.`);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Could not update ticket.');
       }
     } finally {
       setBusy(false);
@@ -148,6 +154,9 @@ export default function MobileD2cAdminClient({
       if (res.ok) {
         setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
         toast.success(`Review ${status}.`);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Could not update review.');
       }
     } finally {
       setBusy(false);
@@ -163,10 +172,12 @@ export default function MobileD2cAdminClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kind: 'convert_dealer', id }),
       });
-      const d = await res.json();
+      const d = await res.json().catch(() => ({}));
       if (res.ok) {
         setDealers((prev) => prev.map((x) => (x.id === id ? { ...x, status: 'Converted' } : x)));
         toast.success(`Converted to Enquiry ${d.enquiryNumber || ''}`);
+      } else {
+        toast.error(d.error || 'Could not convert dealer enquiry.');
       }
     } finally {
       setBusy(false);
@@ -185,6 +196,9 @@ export default function MobileD2cAdminClient({
       if (res.ok) {
         setSets((prev) => prev.map((x) => (x.id === s.id ? { ...x, active: !s.active } : x)));
         toast.success(`Set ${s.name} ${!s.active ? 'activated' : 'paused'}.`);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Could not update room set.');
       }
     } finally {
       setBusy(false);

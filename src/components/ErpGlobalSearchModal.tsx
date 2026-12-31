@@ -31,10 +31,10 @@ const APP_SHORTCUTS: ShortcutItem[] = [
   { label: 'Quotations & Approvals', href: '/app/quotations', tag: 'Quotes', permKeys: ['quotations.view'] },
   { label: 'Clients Directory', href: '/app/clients', tag: 'CRM', permKeys: ['clients.view'] },
   { label: 'Lead Engine Queue', href: '/app/leads', tag: 'Sales', permKeys: ['leads.view'] },
-  { label: 'Raw & FG Inventory', href: '/app/inventory', tag: 'Stock', permKeys: ['inventory.view', 'd2c.inventory'] },
+  { label: 'Raw & FG Inventory', href: '/app/inventory', tag: 'Stock', permKeys: ['inventory.view', 'd2c.view', 'd2c.inventory'] },
   { label: 'Products & Pricing', href: '/app/products', tag: 'Catalog', permKeys: ['products.catalogue', 'd2c.catalog', 'd2c.view'] },
   { label: 'HRM & Attendance', href: '/app/hrm', tag: 'HR', permKeys: ['hrm.attendance', 'hrm.employees'] },
-  { label: 'Storefront Admin & Config', href: '/app/d2c', tag: 'D2C', permKeys: ['d2c.view', 'd2c.coupons', 'd2c.support', 'd2c.cms'] },
+  { label: 'Storefront Admin & Config', href: '/app/d2c', tag: 'D2C', permKeys: ['d2c.view', 'd2c.analytics', 'd2c.coupons', 'd2c.sets', 'd2c.promotions', 'd2c.support', 'd2c.cms'] },
   { label: 'Users & Permissions', href: '/app/users', tag: 'Admin', permKeys: ['users.manage'] },
 ];
 

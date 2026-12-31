@@ -1,7 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, MessageCircle, Phone, Download, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  X,
+  MessageCircle,
+  Phone,
+  Download,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { generateEnquiryPDF } from '@/lib/enquiries/enquiryPdfGenerator';
 import { toast } from 'sonner';
 
@@ -10,14 +21,33 @@ interface MobileEnquiryDetailSheetProps {
   onClose: () => void;
   onUpdate?: (updated: any) => void;
   lostReasons?: any[];
+  canEdit?: boolean;
+  canDelete?: boolean;
+  isSuperAdmin?: boolean;
 }
 
 export default function MobileEnquiryDetailSheet({
   enquiry,
   onClose,
+  onUpdate,
+  lostReasons = [],
+  canEdit = false,
+  canDelete = false,
+  isSuperAdmin = false,
 }: MobileEnquiryDetailSheetProps) {
   const [downloading, setDownloading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [itemsExpanded, setItemsExpanded] = useState(true);
+
+  const [logOpen, setLogOpen] = useState(false);
+  const [logMode, setLogMode] = useState('Phone');
+  const [logDesc, setLogDesc] = useState('');
+
+  const [qualOpen, setQualOpen] = useState(false);
+  const [qualBrief, setQualBrief] = useState(enquiry?.brief || enquiry?.scopeBrief || '');
+  const [lostOpen, setLostOpen] = useState(false);
+  const [lostReasonId, setLostReasonId] = useState(lostReasons[0]?.id || '');
+  const [lostNote, setLostNote] = useState('');
 
   if (!enquiry) return null;
 
@@ -30,7 +60,16 @@ export default function MobileEnquiryDetailSheet({
   const isLost = enquiry.outcome === 'Lost';
   const items = Array.isArray(enquiry.items) ? enquiry.items : [];
 
-  // Download Enquiry PDF
+  const refreshEnquiry = async () => {
+    const res = await fetch(`/api/enquiries/${enquiry.id}/details`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.enquiry) onUpdate?.(data.enquiry);
+    } else {
+      onUpdate?.(enquiry);
+    }
+  };
+
   const handleDownloadPDF = async () => {
     setDownloading(true);
     try {
@@ -43,36 +82,120 @@ export default function MobileEnquiryDetailSheet({
     }
   };
 
+  const handleAddLog = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!logDesc.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/enquiries/${enquiry.id}/logs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: logMode, description: logDesc.trim(), stage }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Could not log communication.');
+        return;
+      }
+      setLogDesc('');
+      setLogOpen(false);
+      toast.success('Communication logged.');
+      await refreshEnquiry();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQualify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/enquiries/${enquiry.id}/qualification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'qualify', brief: qualBrief }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(d.error || 'Brief is required to qualify.');
+        return;
+      }
+      setQualOpen(false);
+      toast.success('Enquiry qualified.');
+      await refreshEnquiry();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleOutcome = async (outcome: 'Lost' | 'Open') => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/enquiries/${enquiry.id}/outcome`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          outcome === 'Lost' ? { outcome: 'Lost', lostReasonId, lostNote } : { outcome: 'Open' }
+        ),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(d.error || 'Could not update outcome.');
+        return;
+      }
+      setLostOpen(false);
+      toast.success(outcome === 'Lost' ? 'Marked as Lost.' : 'Enquiry reopened.');
+      await refreshEnquiry();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete enquiry ${enquiry.enquiryNumber || ''}?`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/enquiries/${enquiry.id}`, { method: 'DELETE' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(d.error || 'Cannot delete enquiry.');
+        return;
+      }
+      toast.success('Enquiry deleted.');
+      onUpdate?.(null);
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs transition-opacity"
       onClick={onClose}
     >
-      {/* Screen-blocking download overlay */}
-      {downloading && (
+      {(downloading || busy) && (
         <div className="fixed inset-0 z-60 bg-black/70 flex flex-col items-center justify-center text-white">
           <Loader2 className="w-8 h-8 animate-spin text-[#FF7700] mb-2" />
-          <span className="text-sm font-semibold tracking-wide">Generating Enquiry PDF...</span>
+          <span className="text-sm font-semibold tracking-wide">
+            {downloading ? 'Generating Enquiry PDF...' : 'Saving changes...'}
+          </span>
         </div>
       )}
 
       <div
-        className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl border-t border-gray-200 flex flex-col max-h-[85vh] animate-in slide-in-from-bottom duration-200"
+        className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl border-t border-gray-200 flex flex-col max-h-[88vh] animate-in slide-in-from-bottom duration-200"
         style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Grab Handle */}
         <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-3" />
 
-        {/* Header */}
         <div className="flex items-start justify-between pb-3 border-b border-gray-100">
           <div>
             <div className="text-[11px] font-mono text-gray-500 uppercase tracking-wider">
               {enquiry.enquiryNumber || enquiry.enquiryCode || 'ENQ–DRAFT'}
             </div>
-            <h2 className="text-lg font-bold text-gray-900 leading-tight">
-              {clientName}
-            </h2>
+            <h2 className="text-lg font-bold text-gray-900 leading-tight">{clientName}</h2>
           </div>
           <button
             type="button"
@@ -84,9 +207,7 @@ export default function MobileEnquiryDetailSheet({
           </button>
         </div>
 
-        {/* Content Body */}
         <div className="flex-1 overflow-y-auto py-3 space-y-4">
-          {/* Quick Communication & Export Actions */}
           <div className="flex gap-2">
             <button
               type="button"
@@ -120,7 +241,91 @@ export default function MobileEnquiryDetailSheet({
             ) : null}
           </div>
 
-          {/* Details Grid */}
+          {canEdit && (
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLogOpen((v) => !v)}
+                className="px-3 py-1.5 rounded-xl bg-black text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Log Follow-up
+              </button>
+              {stage === 'New' && !isLost && (
+                <button
+                  type="button"
+                  onClick={() => setQualOpen((v) => !v)}
+                  className="px-3 py-1.5 rounded-xl bg-[#27AE60] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Qualify
+                </button>
+              )}
+              {!isLost ? (
+                <button
+                  type="button"
+                  onClick={() => setLostOpen((v) => !v)}
+                  className="px-3 py-1.5 rounded-xl border border-red-200 text-[#E74C3C] text-[11px] font-bold cursor-pointer"
+                >
+                  Mark Lost
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleOutcome('Open')}
+                  className="px-3 py-1.5 rounded-xl border border-emerald-200 text-[#27AE60] text-[11px] font-bold cursor-pointer"
+                >
+                  Reopen
+                </button>
+              )}
+              {(canDelete || isSuperAdmin) && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="px-2.5 py-1.5 rounded-xl border border-red-200 text-[#E74C3C] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                </button>
+              )}
+            </div>
+          )}
+
+          {logOpen && (
+            <form onSubmit={handleAddLog} className="bg-[#FAF8F5] border border-gray-200 rounded-2xl p-3 space-y-2">
+              <div className="flex gap-1.5">
+                {['Phone', 'WhatsApp', 'Site Visit', 'Meeting'].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setLogMode(m)}
+                    className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
+                      logMode === m ? 'bg-black text-white' : 'bg-white border border-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <input value={logDesc} onChange={(e) => setLogDesc(e.target.value)} placeholder="Follow-up notes..." className="w-full h-9 px-3 rounded-xl border border-gray-200 bg-white text-xs" required />
+              <button type="submit" className="w-full py-2 rounded-xl bg-black text-white text-xs font-bold cursor-pointer">Save Log</button>
+            </form>
+          )}
+
+          {qualOpen && (
+            <form onSubmit={handleQualify} className="bg-[#FAF8F5] border border-gray-200 rounded-2xl p-3 space-y-2">
+              <textarea rows={2} value={qualBrief} onChange={(e) => setQualBrief(e.target.value)} placeholder="Project scope / brief (mandatory)..." className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-xs" required />
+              <button type="submit" className="w-full py-2 rounded-xl bg-[#27AE60] text-white text-xs font-bold cursor-pointer">Confirm Qualification</button>
+            </form>
+          )}
+
+          {lostOpen && (
+            <div className="bg-red-50 border border-red-200 rounded-2xl p-3 space-y-2">
+              <select value={lostReasonId} onChange={(e) => setLostReasonId(e.target.value)} className="w-full h-9 px-3 rounded-xl border border-red-200 bg-white text-xs">
+                {lostReasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+              <input value={lostNote} onChange={(e) => setLostNote(e.target.value)} placeholder="Optional note..." className="w-full h-9 px-3 rounded-xl border border-red-200 bg-white text-xs" />
+              <button type="button" onClick={() => handleOutcome('Lost')} className="w-full py-2 rounded-xl bg-[#E74C3C] text-white text-xs font-bold cursor-pointer">Confirm Lost</button>
+            </div>
+          )}
+
           <div className="bg-[#FAF9F5] p-3.5 rounded-2xl border border-gray-200 space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-gray-500">Stage:</span>
@@ -128,19 +333,13 @@ export default function MobileEnquiryDetailSheet({
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Outcome:</span>
-              <span
-                className={`font-bold ${
-                  isLost ? 'text-[#EB5757]' : 'text-[#27AE60]'
-                }`}
-              >
+              <span className={`font-bold ${isLost ? 'text-[#EB5757]' : 'text-[#27AE60]'}`}>
                 {isLost ? 'Lost' : 'Open'}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Category:</span>
-              <span className="font-semibold text-gray-800">
-                {enquiry.category?.name || 'Modular Furniture'}
-              </span>
+              <span className="font-semibold text-gray-800">{enquiry.category?.name || 'Modular Furniture'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Opportunity Value:</span>
@@ -152,13 +351,10 @@ export default function MobileEnquiryDetailSheet({
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Salesperson:</span>
-              <span className="font-medium text-gray-800">
-                {enquiry.salesperson?.name || 'Unassigned'}
-              </span>
+              <span className="font-medium text-gray-800">{enquiry.salesperson?.name || 'Unassigned'}</span>
             </div>
           </div>
 
-          {/* Scope & Brief */}
           <div>
             <div className="text-xs font-semibold text-gray-700 mb-1">Project Scope / Brief</div>
             <div className="p-3 bg-gray-50 rounded-xl text-xs text-gray-700 border border-gray-200 whitespace-pre-wrap leading-relaxed">
@@ -166,7 +362,6 @@ export default function MobileEnquiryDetailSheet({
             </div>
           </div>
 
-          {/* Scoped Products Accordion */}
           {items.length > 0 && (
             <div className="border border-gray-200 rounded-2xl overflow-hidden">
               <button
@@ -192,11 +387,6 @@ export default function MobileEnquiryDetailSheet({
                           <span>{dim || `Qty: ${item.quantity || 1}`}</span>
                           <span>Rate: ₹{Math.round(Number(item.unitPrice || 0)).toLocaleString('en-IN')}</span>
                         </div>
-                        {item.materialPreference && (
-                          <div className="text-[10px] text-gray-400 mt-0.5">
-                            Mat: {item.materialPreference}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -205,7 +395,6 @@ export default function MobileEnquiryDetailSheet({
             </div>
           )}
 
-          {/* Outcome Reason if Lost */}
           {isLost && enquiry.lostReason && (
             <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-800">
               <span className="font-bold">Lost Reason: </span>
@@ -215,7 +404,6 @@ export default function MobileEnquiryDetailSheet({
           )}
         </div>
 
-        {/* View-Only Bottom Actions */}
         <div className="space-y-2 pt-3 border-t border-gray-100">
           <button
             type="button"

@@ -320,13 +320,13 @@ export const PERMISSION_MODULES: PermissionModuleDefinition[] = [
   },
   {
     moduleKey: 'mobileApp',
-    label: 'Field App Launcher',
-    description: 'Sidebar Android Field App (.apk) download and QR launcher',
+    label: 'Mobile ERP App (com.dfurn.app)',
+    description: 'Sign in to com.dfurn.app and open /app mobile ERP modules (and desktop APK launcher)',
     features: [
       {
         key: 'mobileApp.view',
-        label: 'Field App Launcher',
-        description: 'Access Field App (.apk) download link and QR launcher in sidebar',
+        label: 'Mobile ERP App Access',
+        description: 'Sign in to com.dfurn.app, use /app mobile ERP, and see APK launcher in sidebar',
       },
     ],
   },

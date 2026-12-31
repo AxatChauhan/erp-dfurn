@@ -1,14 +1,26 @@
 // D'furn ERP Service Worker - Safe Pass-Through Shell
-// Target mobile routes: /app/enquiries and /app/quotations
+// Target mobile routes: /app, /app/delivery, /app/enquiries, /app/quotations, and all ERP modules
 // Does NOT intercept or cache dynamic HTML requests to prevent SSR / HMR issues.
 
-const CACHE_NAME = 'dfurn-app-v3';
+const CACHE_NAME = 'dfurn-app-v4';
 const APP_SHELL_ROUTES = [
+  '/app',
+  '/app/delivery',
   '/app/enquiries',
   '/app/quotations',
+  '/app/orders',
+  '/app/jobs',
+  '/app/clients',
+  '/app/leads',
+  '/app/inventory',
+  '/app/products',
+  '/app/hrm',
+  '/app/d2c',
+  '/app/users',
+  '/app/more',
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 

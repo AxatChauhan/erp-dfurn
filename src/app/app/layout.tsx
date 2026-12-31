@@ -1,28 +1,12 @@
 import React, { Suspense } from 'react';
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
-import { LogOut, ShieldOff } from 'lucide-react';
+import { ShieldOff } from 'lucide-react';
 import { requireMobileAppPageAccess } from '@/lib/rbac/server-access';
 import { MobileAppProvider } from './MobileAppContext';
 import MobileTopBar from './components/MobileTopBar';
 import MobileBottomNav from './components/MobileBottomNav';
+import MobileSignOutButton from './components/MobileSignOutButton';
 
 export const instant = false;
-
-async function signOutAction() {
-  'use server';
-  const cookieStore = await cookies();
-  const clearOptions = {
-    path: '/',
-    maxAge: 0,
-    sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
-  };
-  for (const name of ['auth_token', 'user_role', 'user_name', 'user_id', 'employee_id']) {
-    cookieStore.set(name, '', clearOptions);
-  }
-  redirect('/login');
-}
 
 export default async function MobileLayout({
   children,
@@ -51,15 +35,9 @@ export default async function MobileLayout({
               Hi {userName}, mobile app access is currently disabled for your account. Contact your Super Admin to enable the Field App Launcher permission.
             </p>
           </div>
-          <form action={signOutAction} className="pt-1">
-            <button
-              type="submit"
-              className="w-full h-11 rounded-xl bg-[#FF7700] hover:bg-[#e66b00] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
-            </button>
-          </form>
+          <div className="pt-1">
+            <MobileSignOutButton />
+          </div>
         </div>
       </div>
     );

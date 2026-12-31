@@ -32,7 +32,7 @@ export async function GET(req: Request) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '');
   const cloudApkUrl = supabaseUrl
-    ? `${supabaseUrl}/storage/v1/object/public/app-releases/dfurn-field-crm.apk`
+    ? `${supabaseUrl}/storage/v1/object/public/app-releases/${DEFAULT_APK_FILENAME}`
     : null;
 
   const cloudVersionUrl = supabaseUrl

@@ -67,7 +67,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if (body.designation !== undefined) updateData.designation = body.designation.trim();
     if (body.employmentType !== undefined) updateData.employmentType = body.employmentType;
     if (body.payType !== undefined) updateData.payType = body.payType;
-    if (body.baseRate !== undefined) updateData.baseRate = parseFloat(body.baseRate) || 0;
+    if (body.baseRate !== undefined && session.role === 'SUPER_ADMIN') {
+      updateData.baseRate = parseFloat(body.baseRate) || 0;
+    }
     if (body.aadhaarNumber !== undefined) updateData.aadhaarNumber = maskAadhaarForStorage(body.aadhaarNumber);
     if (body.panNumber !== undefined) updateData.panNumber = body.panNumber?.trim()?.toUpperCase() || null;
     if (body.bankName !== undefined) updateData.bankName = body.bankName?.trim() || null;

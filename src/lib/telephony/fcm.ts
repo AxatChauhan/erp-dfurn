@@ -74,15 +74,21 @@ async function getAccessToken(cfg: FcmConfig): Promise<string | null> {
   return json.access_token;
 }
 
+function isSafeAppRoute(candidate: string): boolean {
+  if (!/^\/app(?:$|[/?#])/.test(candidate)) return false;
+  if (candidate.includes('..') || candidate.includes('//') || candidate.includes('\\')) return false;
+  return true;
+}
+
 export function mapHrefToMobileRoute(
   href?: string | null,
   data?: Record<string, string>
 ): string {
   const explicitRoute = (data?.route || '').trim();
-  if (explicitRoute.startsWith('/app')) return explicitRoute;
+  if (isSafeAppRoute(explicitRoute)) return explicitRoute;
 
   const cleanHref = (href || '').trim();
-  if (cleanHref.startsWith('/app')) return cleanHref;
+  if (isSafeAppRoute(cleanHref)) return cleanHref;
   if (cleanHref.startsWith('/d2c/logistics')) return '/app/delivery';
   if (cleanHref.startsWith('/d2c/orders')) return '/app/orders';
   if (cleanHref.startsWith('/d2c')) return '/app/d2c';

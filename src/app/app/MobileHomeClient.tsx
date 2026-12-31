@@ -117,7 +117,7 @@ export default function MobileHomeClient({
       sub: `${stats.rawMaterialsCount} raw materials`,
       icon: Boxes,
       accent: 'bg-purple-50 text-purple-700',
-      show: canAny(['inventory.view', 'd2c.inventory']),
+      show: canAny(['inventory.view', 'd2c.view', 'd2c.inventory']),
     },
     {
       href: '/app/products',
@@ -141,7 +141,7 @@ export default function MobileHomeClient({
       sub: 'Coupons, sets, support',
       icon: Store,
       accent: 'bg-orange-50 text-[#FF7700]',
-      show: canAny(['d2c.view', 'd2c.coupons', 'd2c.support', 'd2c.cms']),
+      show: canAny(['d2c.view', 'd2c.analytics', 'd2c.coupons', 'd2c.sets', 'd2c.promotions', 'd2c.support', 'd2c.cms']),
     },
     {
       href: '/app/users',
@@ -159,7 +159,7 @@ export default function MobileHomeClient({
     { href: '/app/enquiries', label: 'Enquiries', icon: ClipboardList, show: can('enquiries.view') },
     { href: '/app/quotations', label: 'Quotes', icon: FileText, show: can('quotations.view') },
     { href: '/app/leads', label: 'Leads', icon: Target, show: can('leads.view') },
-    { href: '/app/inventory', label: 'Inventory', icon: Boxes, show: canAny(['inventory.view', 'd2c.inventory']) },
+    { href: '/app/inventory', label: 'Inventory', icon: Boxes, show: canAny(['inventory.view', 'd2c.view', 'd2c.inventory']) },
     { href: '/app/hrm', label: 'HRM', icon: CalendarCheck, show: canAny(['hrm.attendance', 'hrm.employees']) },
     { href: '/app/more', label: 'Modules', icon: Grid3X3, show: true },
   ];

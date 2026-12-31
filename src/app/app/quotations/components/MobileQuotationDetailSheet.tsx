@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Download, MessageCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  X,
+  Download,
+  MessageCircle,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  Send,
+  ShieldCheck,
+  Wrench,
+  XCircle,
+} from 'lucide-react';
 import { generateQuotationPDF } from '@/lib/quotations/quotePdfGenerator';
 import { normalizeQuoteStatus } from '@/lib/quotations/quoteService';
 import { toast } from 'sonner';
@@ -10,14 +22,22 @@ interface MobileQuotationDetailSheetProps {
   quotation: any;
   onClose: () => void;
   onUpdate?: (updated: any) => void;
+  onReload?: () => Promise<void>;
   userRole?: string;
+  canEdit?: boolean;
+  canApprove?: boolean;
 }
 
 export default function MobileQuotationDetailSheet({
   quotation,
   onClose,
+  onReload,
+  userRole = 'USER',
+  canEdit = false,
+  canApprove = false,
 }: MobileQuotationDetailSheetProps) {
   const [downloading, setDownloading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [itemsExpanded, setItemsExpanded] = useState(true);
 
   if (!quotation) return null;
@@ -29,6 +49,7 @@ export default function MobileQuotationDetailSheet({
     : quotation.clientPhone || '';
   const cleanPhone = String(phone).replace(/[^0-9]/g, '');
   const status = normalizeQuoteStatus(quotation.status);
+  const isSuperAdmin = userRole === 'SUPER_ADMIN';
 
   const latestVersion = quotation.versions?.[0] || {};
   const items = latestVersion.items || [];
@@ -41,7 +62,45 @@ export default function MobileQuotationDetailSheet({
   const gstAmount = Number(latestVersion.gstAmount || 0);
   const grandTotal = Number(latestVersion.grandTotal || quotation.totalAmount || 0);
 
-  // PDF Download
+  const runAction = async (action: string, extra: Record<string, any> = {}) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/quotations/${quotation.id}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...extra }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || `Action ${action} failed.`);
+        return;
+      }
+      toast.success(`Updated status: ${data.status || action}`);
+      if (onReload) await onReload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createJobOrder = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/job-orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quotationId: quotation.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not create Job Order.');
+        return;
+      }
+      toast.success(`Job Order ${data.jobOrder.jobNumber} created.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDownloadPDF = async () => {
     setDownloading(true);
     try {
@@ -54,7 +113,6 @@ export default function MobileQuotationDetailSheet({
     }
   };
 
-  // WhatsApp Share
   const handleWhatsAppShare = () => {
     const text = encodeURIComponent(
       `Hello ${clientName},\nHere is your quotation reference ${quoteNo} from D'furn Modular Systems.\nGrand Total: ₹${Math.round(grandTotal).toLocaleString('en-IN')}.\nPlease let us know if you have any questions!`
@@ -70,11 +128,12 @@ export default function MobileQuotationDetailSheet({
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs transition-opacity"
       onClick={onClose}
     >
-      {/* Screen-blocking overlay */}
-      {downloading && (
+      {(downloading || busy) && (
         <div className="fixed inset-0 z-60 bg-black/70 flex flex-col items-center justify-center text-white">
           <Loader2 className="w-8 h-8 animate-spin text-[#FF7700] mb-2" />
-          <span className="text-sm font-semibold tracking-wide">Generating PDF...</span>
+          <span className="text-sm font-semibold tracking-wide">
+            {downloading ? 'Generating PDF...' : 'Updating quotation...'}
+          </span>
         </div>
       )}
 
@@ -83,23 +142,17 @@ export default function MobileQuotationDetailSheet({
         style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Grab Handle */}
         <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-3" />
 
-        {/* Header */}
         <div className="flex items-start justify-between pb-3 border-b border-gray-100">
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-mono font-bold text-gray-900">
-                {quoteNo}
-              </span>
+              <span className="text-xs font-mono font-bold text-gray-900">{quoteNo}</span>
               <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 bg-[#FAF9F5] text-gray-700 rounded border border-gray-200">
                 v{versionNo}
               </span>
             </div>
-            <h2 className="text-base font-bold text-gray-900 leading-tight mt-0.5">
-              {clientName}
-            </h2>
+            <h2 className="text-base font-bold text-gray-900 leading-tight mt-0.5">{clientName}</h2>
           </div>
           <button
             type="button"
@@ -111,9 +164,7 @@ export default function MobileQuotationDetailSheet({
           </button>
         </div>
 
-        {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto py-3 space-y-4">
-          {/* Quick Actions (PDF & WhatsApp) */}
           <div className="flex gap-2">
             <button
               type="button"
@@ -134,7 +185,84 @@ export default function MobileQuotationDetailSheet({
             </button>
           </div>
 
-          {/* Line Items Accordion */}
+          {/* Workflow & Admin Approval Controls */}
+          {(canEdit || canApprove) && (
+            <div className="flex flex-wrap gap-1.5">
+              {status === 'Draft' && canEdit && (
+                <button
+                  type="button"
+                  onClick={() => runAction('SUBMIT_FOR_VERIFICATION')}
+                  className="px-3 py-2 rounded-xl bg-black text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" /> Submit for Verification
+                </button>
+              )}
+              {status === 'Verification Required' && canApprove && (
+                <button
+                  type="button"
+                  onClick={() => runAction('VERIFY')}
+                  className="px-3 py-2 rounded-xl bg-black text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" /> Verify Quote
+                </button>
+              )}
+              {status === 'Admin Approval Required' && isSuperAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => runAction('APPROVE')}
+                    className="px-3 py-2 rounded-xl bg-[#27AE60] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve Quote
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => runAction('REJECT')}
+                    className="px-3 py-2 rounded-xl border border-red-200 text-[#E74C3C] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <XCircle className="w-3.5 h-3.5" /> Reject
+                  </button>
+                </>
+              )}
+              {status === 'Approved' && canApprove && (
+                <button
+                  type="button"
+                  onClick={() => runAction('MARK_SENT')}
+                  className="px-3 py-2 rounded-xl bg-[#FF7700] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" /> Mark Sent
+                </button>
+              )}
+              {(status === 'Sent' || status === 'Followup Needed') && canEdit && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => runAction('CONVERT')}
+                    className="px-3 py-2 rounded-xl bg-[#27AE60] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Mark Won
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => runAction('REJECT_CLIENT', { reason: 'Client Declined' })}
+                    className="px-3 py-2 rounded-xl border border-red-200 text-[#E74C3C] text-[11px] font-bold cursor-pointer"
+                  >
+                    Mark Lost
+                  </button>
+                </>
+              )}
+              {(status === 'Converted' || status === 'Approved') && (canEdit || isSuperAdmin) && (
+                <button
+                  type="button"
+                  onClick={createJobOrder}
+                  className="px-3 py-2 rounded-xl bg-black text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Wrench className="w-3.5 h-3.5" /> Create Job Order
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="border border-gray-200 rounded-2xl overflow-hidden">
             <button
               type="button"
@@ -160,7 +288,7 @@ export default function MobileQuotationDetailSheet({
                       <div key={item.id || idx} className="py-2 first:pt-0 last:pb-0 text-xs">
                         <div className="flex justify-between font-semibold text-gray-900">
                           <span className="truncate">{item.description || item.productName || `Item #${idx + 1}`}</span>
-                          <span>₹{Math.round(Number(item.totalPrice || item.finalPrice || 0)).toLocaleString('en-IN')}</span>
+                          <span>₹{Math.round(Number(item.total ?? item.totalPrice ?? item.finalPrice ?? 0)).toLocaleString('en-IN')}</span>
                         </div>
                         <div className="flex justify-between text-[11px] text-gray-500 mt-0.5">
                           {hasDims ? (
@@ -168,7 +296,7 @@ export default function MobileQuotationDetailSheet({
                           ) : (
                             <span>Qty: {item.quantity || 1}</span>
                           )}
-                          <span>Rate: ₹{Math.round(Number(item.unitRate || 0)).toLocaleString('en-IN')}</span>
+                          <span>Rate: ₹{Math.round(Number(item.unitPrice ?? item.unitRate ?? 0)).toLocaleString('en-IN')}</span>
                         </div>
                       </div>
                     );
@@ -178,7 +306,6 @@ export default function MobileQuotationDetailSheet({
             )}
           </div>
 
-          {/* Commercial Waterfall Breakdown */}
           <div className="bg-[#FAF9F5] p-3.5 rounded-2xl border border-gray-200 space-y-2 text-xs">
             <div className="flex justify-between text-gray-600">
               <span>Gross Total:</span>
@@ -210,14 +337,12 @@ export default function MobileQuotationDetailSheet({
             </div>
           </div>
 
-          {/* Status pill */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
             <span>Status:</span>
             <span className="font-bold text-gray-900">{status}</span>
           </div>
         </div>
 
-        {/* View-Only Bottom Actions */}
         <div className="pt-3 border-t border-gray-100 space-y-2">
           <button
             type="button"

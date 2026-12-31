@@ -112,14 +112,14 @@ describe("D'furn Mobile App (/app) & Desktop Promo Banner Suite", () => {
     assert.ok(!html.includes('initialQuotations'), 'No quotation payload should be serialized when blocked');
   });
 
-  test('APP-06: Sidebar renders Field App launcher with APK download link', async () => {
+  test('APP-06: Sidebar renders Mobile ERP App launcher with APK download link', async () => {
     const res = await fetch(`${BASE_URL}/clients`, {
       headers: { Cookie: adminCookieStr },
     });
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.ok(html.includes("Field App"));
-    assert.ok(html.includes("/download-app"));
+    assert.ok(html.includes('Mobile ERP App') || html.includes('Mobile App'));
+    assert.ok(html.includes('/download-app'));
   });
 
   test('APP-07: Owner UX Rule 2 · Zero em dashes in mobile app source code', () => {
