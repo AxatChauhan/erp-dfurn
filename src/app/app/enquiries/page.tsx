@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requireMobileAppPageAccess, hasPermission } from '@/lib/rbac/server-access';
 import MobileEnquiriesClient from './MobileEnquiriesClient';
 
 export const instant = false;
@@ -28,7 +28,19 @@ function MobileEnquiriesLoadingSkeleton() {
 
 async function MobileEnquiriesDataLoader() {
   await connection();
-  const session = await getAuthenticatedSession();
+  const { session, permissions, hasMobileAccess } = await requireMobileAppPageAccess();
+  if (!hasMobileAccess) {
+    return null;
+  }
+
+  if (!hasPermission(permissions, 'enquiries.view')) {
+    return (
+      <div className="bg-white rounded-2xl p-6 border border-gray-200 text-center space-y-2">
+        <div className="text-sm font-bold text-black">Enquiries Access Required</div>
+        <p className="text-xs text-gray-500">Ask Super Admin to enable Enquiries permission.</p>
+      </div>
+    );
+  }
 
   // Mobile App View-Only Mode: Scoped by role for Sales Rep data isolation
   const where: any = {};

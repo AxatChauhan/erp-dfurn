@@ -65,7 +65,7 @@ describe('HeisenByte Deep Audit: Mobile App (/app) & Main Site', () => {
     const res = await fetch(`${BASE_URL}/manifest.json`);
     assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
     const data = await res.json();
-    assert.equal(data.start_url, '/app/enquiries');
+    assert.equal(data.start_url, '/app');
     assert.equal(data.display, 'standalone');
     assert.equal(data.theme_color, '#FF7700');
     assert.ok(Array.isArray(data.icons) && data.icons.length >= 2, 'Must provide 192px and 512px icons');
@@ -99,16 +99,36 @@ describe('HeisenByte Deep Audit: Mobile App (/app) & Main Site', () => {
     assert.ok([307, 308, 302, 303].includes(res3.status), `Expected redirect, got ${res3.status}`);
   });
 
-  test('MOB-05: Authenticated users can load /app/enquiries and /app/quotations', async () => {
-    const res1 = await fetch(`${BASE_URL}/app/enquiries`, {
+  test('MOB-05: Sales Rep can load /app and /app/leads, while /app/enquiries and /app/quotations enforce RBAC', async () => {
+    const homeRes = await fetch(`${BASE_URL}/app`, {
       headers: { Cookie: salesCookieStr },
     });
-    assert.equal(res1.status, 200);
+    assert.equal(homeRes.status, 200);
+    const homeHtml = await homeRes.text();
+    assert.ok(!homeHtml.includes('Mobile App Access Disabled'));
 
-    const res2 = await fetch(`${BASE_URL}/app/quotations`, {
+    const leadsRes = await fetch(`${BASE_URL}/app/leads`, {
       headers: { Cookie: salesCookieStr },
     });
-    assert.equal(res2.status, 200);
+    assert.equal(leadsRes.status, 200);
+    const leadsHtml = await leadsRes.text();
+    assert.ok(!leadsHtml.includes('Leads Access Required'));
+
+    const enqRes = await fetch(`${BASE_URL}/app/enquiries`, {
+      headers: { Cookie: salesCookieStr },
+    });
+    assert.equal(enqRes.status, 200);
+    const enqHtml = await enqRes.text();
+    assert.ok(enqHtml.includes('Enquiries Access Required'), 'Sales Rep without enquiries.view must see guard');
+    assert.ok(!enqHtml.includes('initialEnquiries'), 'No enquiry payload should leak when blocked');
+
+    const quoteRes = await fetch(`${BASE_URL}/app/quotations`, {
+      headers: { Cookie: salesCookieStr },
+    });
+    assert.equal(quoteRes.status, 200);
+    const quoteHtml = await quoteRes.text();
+    assert.ok(quoteHtml.includes('Quotations Access Required'), 'Sales Rep without quotations.view must see guard');
+    assert.ok(!quoteHtml.includes('initialQuotations'), 'No quotation payload should leak when blocked');
   });
 
   // =========================================================================
@@ -200,6 +220,18 @@ describe('HeisenByte Deep Audit: Mobile App (/app) & Main Site', () => {
     );
   });
 
+  test('MOB-12: /app/enquiries and /app/quotations enforce view permissions before querying records', () => {
+    const enquiriesFile = path.join(__dirname, '..', 'src', 'app', 'app', 'enquiries', 'page.tsx');
+    const enquiriesContent = fs.readFileSync(enquiriesFile, 'utf8');
+    assert.ok(enquiriesContent.includes("'enquiries.view'"), "enquiries/page.tsx must check 'enquiries.view'");
+    assert.ok(enquiriesContent.includes('requireMobileAppPageAccess'), 'enquiries/page.tsx must use requireMobileAppPageAccess');
+
+    const quotationsFile = path.join(__dirname, '..', 'src', 'app', 'app', 'quotations', 'page.tsx');
+    const quotationsContent = fs.readFileSync(quotationsFile, 'utf8');
+    assert.ok(quotationsContent.includes("'quotations.view'"), "quotations/page.tsx must check 'quotations.view'");
+    assert.ok(quotationsContent.includes('requireMobileAppPageAccess'), 'quotations/page.tsx must use requireMobileAppPageAccess');
+  });
+
   // =========================================================================
   // SECTION 4: MAIN SITE INTEGRITY CHECKS
   // =========================================================================
@@ -223,7 +255,7 @@ describe('HeisenByte Deep Audit: Mobile App (/app) & Main Site', () => {
     assert.ok(location.includes('/clients'));
   });
 
-  test('MAIN-03: Owner Rule 2 - Zero em dashes (—) in main dashboard pages', async () => {
+  test('MAIN-03: Owner Rule 2 - Zero em dashes in main dashboard pages', async () => {
     const routes = ['/clients', '/enquiries', '/quotations'];
     for (const r of routes) {
       const res = await fetch(`${BASE_URL}${r}`, {
@@ -231,7 +263,7 @@ describe('HeisenByte Deep Audit: Mobile App (/app) & Main Site', () => {
       });
       assert.equal(res.status, 200);
       const html = await res.text();
-      assert.equal(html.includes('—'), false, `Banned em dash (—) detected in rendered HTML of ${r}`);
+      assert.equal(html.includes('\u2014'), false, `Banned em dash detected in rendered HTML of ${r}`);
     }
   });
 });

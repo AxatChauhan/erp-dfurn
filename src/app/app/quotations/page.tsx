@@ -1,11 +1,11 @@
 import React, { Suspense } from 'react';
 import { connection } from 'next/server';
+import { prisma } from '@/lib/prisma';
 import { fetchQuotationsData } from '@/app/api/quotations/route';
-import { getAuthenticatedSession } from '@/lib/auth';
+import { requireMobileAppPageAccess, hasPermission } from '@/lib/rbac/server-access';
 import MobileQuotationsClient from './MobileQuotationsClient';
 
 export const instant = false;
-
 
 function MobileQuotationsLoadingSkeleton() {
   return (
@@ -20,7 +20,6 @@ function MobileQuotationsLoadingSkeleton() {
       <div className="space-y-3 pt-2">
         <div className="h-28 bg-white rounded-2xl border border-gray-200/80 shadow-2xs" />
         <div className="h-28 bg-white rounded-2xl border border-gray-200/80 shadow-2xs" />
-        <div className="h-28 bg-white rounded-2xl border border-gray-200/80 shadow-2xs" />
       </div>
     </div>
   );
@@ -28,19 +27,48 @@ function MobileQuotationsLoadingSkeleton() {
 
 async function MobileQuotationsDataLoader() {
   await connection();
-  const session = await getAuthenticatedSession();
+  const { session, permissions, hasMobileAccess } = await requireMobileAppPageAccess();
+  if (!hasMobileAccess) {
+    return null;
+  }
 
-  // Mobile App View-Only Mode: Scoped by role for Sales Rep data isolation
-  const data = await fetchQuotationsData({
-    role: session?.role,
-    employeeId: session?.employeeId,
-    userId: session?.userId,
-  });
+  if (!hasPermission(permissions, 'quotations.view')) {
+    return (
+      <div className="bg-white rounded-2xl p-6 border border-gray-200 text-center space-y-2">
+        <div className="text-sm font-bold text-black">Quotations Access Required</div>
+        <p className="text-xs text-gray-500">Ask Super Admin to enable Quotations permission.</p>
+      </div>
+    );
+  }
+
+  const [data, qualifiedEnquiries] = await Promise.all([
+    fetchQuotationsData({
+      role: session?.role,
+      employeeId: session?.employeeId,
+      userId: session?.userId,
+    }),
+    prisma.enquiry.findMany({
+      where: { stage: 'Qualified', outcome: 'Open' },
+      take: 60,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        enquiryNumber: true,
+        client: { select: { name: true } },
+        quotations: { select: { id: true } },
+      },
+    }),
+  ]);
+
+  const waitingEnquiries = qualifiedEnquiries
+    .filter((e) => e.quotations.length === 0)
+    .map((e) => ({ id: e.id, enquiryNumber: e.enquiryNumber, clientName: e.client?.name || 'Client' }));
 
   return (
     <MobileQuotationsClient
       initialQuotations={data.quotations}
       salespersons={data.salespersons}
+      waitingEnquiries={waitingEnquiries}
       userRole={session?.role || 'USER'}
     />
   );
