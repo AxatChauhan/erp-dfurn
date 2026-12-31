@@ -1,11 +1,13 @@
 package com.dfurn.app
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.Dns
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -78,6 +80,7 @@ object ErpApiClient {
                 val res = chain.proceed(req)
                 val path = req.url.encodedPath
                 if (res.code == 401 &&
+                    isSameErpOrigin(req.url) &&
                     !path.startsWith("/api/auth/login") &&
                     !path.startsWith("/api/auth/logout")
                 ) {
@@ -96,6 +99,13 @@ object ErpApiClient {
     }
 
     private fun erpBaseUrl(): String = (baseUrlOverride ?: BuildConfig.ERP_BASE_URL).trimEnd('/')
+
+    private fun isSameErpOrigin(url: HttpUrl): Boolean {
+        val baseHttpUrl = erpBaseUrl().toHttpUrlOrNull() ?: return false
+        return url.scheme == baseHttpUrl.scheme &&
+            url.host == baseHttpUrl.host &&
+            url.port == baseHttpUrl.port
+    }
 
     private fun currentToken(): String? {
         tokenOverride?.let { return it.takeIf { value -> value.isNotBlank() } }
@@ -131,15 +141,21 @@ object ErpApiClient {
         return map
     }
 
-    private fun parseUserSession(userObj: JSONObject, fallbackUsername: String, token: String): LoggedInUserSession {
-        return LoggedInUserSession(
-            userId = userObj.cleanStr("id") ?: "",
-            name = userObj.cleanStr("name") ?: fallbackUsername,
-            username = userObj.cleanStr("username") ?: fallbackUsername,
-            role = userObj.cleanStr("role") ?: "SALES",
-            employeeId = userObj.cleanStr("employeeId"),
-            permissions = parsePermissions(userObj.optJSONObject("permissions")),
-            authToken = token
+    private fun parseUserSession(userObj: JSONObject, fallbackUsername: String, token: String): Result<LoggedInUserSession> {
+        val userId = userObj.cleanStr("id") ?: ""
+        if (userId.isBlank()) {
+            return Result.failure(Exception("Server did not return a user ID"))
+        }
+        return Result.success(
+            LoggedInUserSession(
+                userId = userId,
+                name = userObj.cleanStr("name") ?: fallbackUsername,
+                username = userObj.cleanStr("username") ?: fallbackUsername,
+                role = userObj.cleanStr("role") ?: "SALES",
+                employeeId = userObj.cleanStr("employeeId"),
+                permissions = parsePermissions(userObj.optJSONObject("permissions")),
+                authToken = token
+            )
         )
     }
 
@@ -166,8 +182,10 @@ object ErpApiClient {
                     if (token.isBlank()) {
                         return@withContext Result.failure(Exception("Server did not return a session token"))
                     }
-                    Result.success(parseUserSession(json, username, token))
+                    parseUserSession(json, username, token)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
@@ -188,8 +206,10 @@ object ErpApiClient {
                 }
                 val userObj = json.optJSONObject("user")
                     ?: return@withContext Result.failure(Exception("Missing user profile"))
-                Result.success(parseUserSession(userObj, "", token))
+                parseUserSession(userObj, "", token)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -201,6 +221,8 @@ object ErpApiClient {
                 .post("{}".toRequestBody(JSON_MEDIA_TYPE))
                 .build()
             client.newCall(req).execute().close()
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {}
     }
 
@@ -219,6 +241,8 @@ object ErpApiClient {
                 client.newCall(req).execute().use { res ->
                     res.isSuccessful
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 CrashReporter.recordNonFatal("device_token_register", e)
                 false
@@ -236,13 +260,14 @@ object ErpApiClient {
                 .delete()
                 .build()
             client.newCall(req).execute().close()
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {}
     }
 
     suspend fun downloadProtectedFile(url: String, destFile: File): Result<File> =
         withContext(Dispatchers.IO) {
             try {
-                val baseHttpUrl = erpBaseUrl().toHttpUrlOrNull()
                 val resolvedUrl = when {
                     url.startsWith("http://") || url.startsWith("https://") -> url
                     url.startsWith("/") -> "${erpBaseUrl()}$url"
@@ -252,11 +277,7 @@ object ErpApiClient {
                     ?: return@withContext Result.failure(Exception("Invalid download URL"))
 
                 val reqBuilder = Request.Builder().url(targetHttpUrl).get()
-                val isSameOrigin = baseHttpUrl != null &&
-                    targetHttpUrl.scheme == baseHttpUrl.scheme &&
-                    targetHttpUrl.host == baseHttpUrl.host &&
-                    targetHttpUrl.port == baseHttpUrl.port
-                if (isSameOrigin) {
+                if (isSameErpOrigin(targetHttpUrl)) {
                     currentToken()?.let { token ->
                         reqBuilder.addHeader("Authorization", "Bearer $token")
                     }
@@ -282,11 +303,16 @@ object ErpApiClient {
                             tempFile.delete()
                         }
                         Result.success(destFile)
+                    } catch (ce: CancellationException) {
+                        if (tempFile.exists()) tempFile.delete()
+                        throw ce
                     } catch (io: Exception) {
                         if (tempFile.exists()) tempFile.delete()
                         Result.failure(io)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
