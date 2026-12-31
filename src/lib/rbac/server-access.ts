@@ -52,7 +52,15 @@ export async function resolveUserPermissionsFromDb(
 }> {
   const canonicalRole = normalizePermissionRole(role);
 
-  if (!userId || userId.startsWith('usr-') || canonicalRole === 'SUPER_ADMIN') {
+  if (canonicalRole === 'SUPER_ADMIN') {
+    return {
+      role: canonicalRole,
+      permissions: buildEffectivePermissionMap(canonicalRole, DEFAULT_ROLE_PERMISSIONS.SUPER_ADMIN, null),
+      customOverrides: null,
+    };
+  }
+
+  if (!userId || userId.startsWith('usr-')) {
     const roleMaps = await getAllRolePermissionMapsFromDb();
     const roleBaseline = roleMaps[canonicalRole] || DEFAULT_ROLE_PERMISSIONS[canonicalRole];
     return {
@@ -143,6 +151,22 @@ export async function requireAnyPagePermission(keys: string[]): Promise<Authoriz
 
 export async function requirePagePermission(key: string): Promise<AuthorizedContext> {
   return requireAnyPagePermission([key]);
+}
+
+export async function requireMobileAppPageAccess(): Promise<
+  AuthorizedContext & { hasMobileAccess: boolean }
+> {
+  const session = await getAuthenticatedSession();
+  if (!session) {
+    redirect('/login');
+  }
+
+  const resolved = await resolveUserPermissionsFromDb(session.userId, session.role);
+  return {
+    session,
+    permissions: resolved.permissions,
+    hasMobileAccess: hasPermission(resolved.permissions, 'mobileApp.view'),
+  };
 }
 
 export function sanitizePermissionMap(raw: unknown): PermissionMap {

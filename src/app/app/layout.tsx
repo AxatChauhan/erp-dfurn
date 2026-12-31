@@ -2,8 +2,7 @@ import React, { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { LogOut, ShieldOff } from 'lucide-react';
-import { getAuthenticatedSession } from '@/lib/auth';
-import { hasPermission, resolveUserPermissionsFromDb } from '@/lib/rbac/server-access';
+import { requireMobileAppPageAccess } from '@/lib/rbac/server-access';
 import { MobileAppProvider } from './MobileAppContext';
 import MobileTopBar from './components/MobileTopBar';
 import MobileBottomNav from './components/MobileBottomNav';
@@ -30,16 +29,11 @@ export default async function MobileLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getAuthenticatedSession();
-  if (!session) {
-    redirect('/login');
-  }
-
-  const { permissions } = await resolveUserPermissionsFromDb(session.userId, session.role);
+  const { session, permissions, hasMobileAccess } = await requireMobileAppPageAccess();
   const userName = session.name || 'User';
   const role = session.role || 'USER';
 
-  if (!hasPermission(permissions, 'mobileApp.view')) {
+  if (!hasMobileAccess) {
     return (
       <div className="min-h-full flex flex-col items-center justify-center bg-[#F4F3ED] text-slate-800 antialiased px-5 py-10">
         <div className="w-full max-w-sm bg-white border border-gray-200 rounded-2xl p-6 shadow-sm text-center space-y-4">

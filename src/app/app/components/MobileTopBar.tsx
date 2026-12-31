@@ -89,6 +89,7 @@ export default function MobileTopBar() {
   const initials = userName && userName.length >= 2 ? userName.substring(0, 2).toUpperCase() : 'DF';
 
   return (
+    <>
     <header className="sticky top-0 z-40 bg-[#FAF9F5] border-b border-gray-200/80 px-4 py-3 flex items-center justify-between shadow-2xs backdrop-blur-md">
       <Link href="/app" className="flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-xs">
@@ -116,8 +117,6 @@ export default function MobileTopBar() {
         >
           <Search className="w-4 h-4" />
         </button>
-
-        <ErpGlobalSearchModal mode="app" open={searchOpen} onClose={() => setSearchOpen(false)} permissions={permissions} />
 
         <button
           type="button"
@@ -205,5 +204,7 @@ export default function MobileTopBar() {
         </div>
       )}
     </header>
+    <ErpGlobalSearchModal mode="app" open={searchOpen} onClose={() => setSearchOpen(false)} permissions={permissions} />
+    </>
   );
 }
